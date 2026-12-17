@@ -1,3 +1,4 @@
+import java.util.Properties
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.BuiltArtifactsLoader
 import com.android.build.api.variant.FilterConfiguration
@@ -114,7 +115,7 @@ android {
     signingConfigs {
         create("release") {
             val propsFile = rootProject.file("keystore.properties")
-            val props = if (propsFile.isFile) java.util.Properties().apply { propsFile.inputStream().use { load(it) } } else null
+            val props = if (propsFile.isFile) Properties().apply { propsFile.inputStream().use { load(it) } } else null
             fun setting(name: String, env: String) = props?.getProperty(name) ?: System.getenv(env)
             val store = setting("storeFile", "VOFFICE_KEYSTORE")
             if (store != null) {
