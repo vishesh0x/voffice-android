@@ -156,7 +156,7 @@ object DeckExport {
             documents.core.slideVideoPlan(
                 deck.slides.map { it.hidden },
                 deck.slides.map { it.clicks.toUInt() },
-                deck.slides.map { (it.fx?.durationMs ?: 0).toUInt() },
+                deck.slides.map { it.fx?.durationMs ?: 0u },
                 deck.slides.map { it.fx?.advanceAfterMs?.toLong() ?: -1L },
                 30u, secsPerStep,
             )
@@ -235,14 +235,15 @@ object DeckExport {
             val frames = maxOf(1L, totalMs * fps / 1000)
             var segIdx = 0
             var cur: Bitmap? = null
+            var curSegIdx = -1
             for (f in 0 until frames) {
                 val tMs = f * 1000 / fps
                 while (segIdx < plan.lastIndex && tMs >= plan[segIdx].startMs + plan[segIdx].durationMs) segIdx++
                 val seg = plan[segIdx]
-                if (cur == null || segIdx != (cur.tag as? Int)) {
+                if (cur == null || segIdx != curSegIdx) {
                     prev = cur
                     cur = renderSlide(deck, deck.slides[seg.slide].atStep(seg.step), 1280)
-                    cur.tag = segIdx
+                    curSegIdx = segIdx
                 }
                 val canvas = surface.lockCanvas(null)
                 try {

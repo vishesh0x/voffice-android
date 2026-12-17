@@ -9,7 +9,7 @@ import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material3.AssistChip
 import `in`.visheshraghuvanshi.voffice.office.Runs
 import `in`.visheshraghuvanshi.voffice.office.TextCase
-import `in`.visheshraghuvanshi.voffice.office.Notes
+import `in`.visheshraghuvanshi.voffice.office.Notes as DocNotes
 import `in`.visheshraghuvanshi.voffice.office.Templates
 import androidx.compose.material.icons.automirrored.rounded.*
 import `in`.visheshraghuvanshi.voffice.office.DocHistory
@@ -341,7 +341,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                             DropdownMenuItem(text = { Text(stringResource(R.string.spelling)) }, leadingIcon = { Icon(Icons.Rounded.Spellcheck, null) }, onClick = { menu = false; showSpelling = true })
                             DropdownMenuItem(text = { Text(stringResource(R.string.check_spelling)) }, leadingIcon = { Icon(Icons.Rounded.FontDownload, null) },
                                 trailingIcon = { if (spellOn) Icon(Icons.Rounded.Check, stringResource(R.string.on)) }, onClick = { menu = false; spellOn = !spellOn })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.grammar)) }, leadingIcon = { Icon(Icons.Rounded.Grammar, null) }, onClick = { menu = false; showGrammar = true })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.grammar)) }, leadingIcon = { Icon(Icons.Rounded.FactCheck, null) }, onClick = { menu = false; showGrammar = true })
                             DropdownMenuItem(text = { Text(stringResource(R.string.thesaurus)) }, leadingIcon = { Icon(Icons.Rounded.MenuBook, null) }, enabled = cur?.isBlock == false, onClick = { menu = false; showThesaurus = true })
                             DropdownMenuItem(text = { Text(stringResource(R.string.ruler)) }, leadingIcon = { Icon(Icons.Rounded.Straighten, null) },
                                 trailingIcon = { if (rulerOn) Icon(Icons.Rounded.Check, stringResource(R.string.on)) }, onClick = { menu = false; rulerOn = !rulerOn })
@@ -681,8 +681,8 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                 OutlinedTextField(h, { h = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.header_label)) })
                 OutlinedTextField(f, { f = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.footer_label)) })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AssistChip(onClick = { f = (f + " " + Notes.PAGE).trim() }, label = { Text(stringResource(R.string.page_number)) })
-                    AssistChip(onClick = { f = (f + " / " + Notes.PAGES).trim() }, label = { Text(stringResource(R.string.page_count)) })
+                    AssistChip(onClick = { f = (f + " " + DocNotes.PAGE).trim() }, label = { Text(stringResource(R.string.page_number)) })
+                    AssistChip(onClick = { f = (f + " / " + DocDocNotes.PAGES).trim() }, label = { Text(stringResource(R.string.page_count)) })
                 }
                 if (sec == 0) Row(verticalAlignment = Alignment.CenterVertically) { Text(stringResource(R.string.different_first_page), Modifier.weight(1f)); BoxSwitch(first, { first = it }) }
                 if (sec == 0 && first) {

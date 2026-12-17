@@ -1,9 +1,5 @@
 package `in`.visheshraghuvanshi.voffice.ui
 
-import in.visheshraghuvanshi.voffice.office.RustDoc
-
-import in.visheshraghuvanshi.voffice.office.DocModel
-
 import androidx.compose.material3.AssistChip
 
 import androidx.compose.foundation.layout.FlowRow
@@ -64,6 +60,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.graphicsLayer
 import `in`.visheshraghuvanshi.voffice.R
 import `in`.visheshraghuvanshi.voffice.office.DocModel
+import `in`.visheshraghuvanshi.voffice.office.RustDoc
 import `in`.visheshraghuvanshi.voffice.office.PStyle
 import `in`.visheshraghuvanshi.voffice.office.Para
 import `in`.visheshraghuvanshi.voffice.office.Run

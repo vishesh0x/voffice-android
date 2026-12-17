@@ -274,7 +274,7 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                     if (dir == 2) t.textDir.remove(k) else t.textDir[k] = dir + 1; bump()
                 }, label = { Text(stringResource(R.string.text_direction) + ": " + stringResource(
                     listOf(R.string.text_horizontal, R.string.text_bottom_to_top, R.string.text_top_to_bottom)[dir])) },
-                    leadingIcon = { Icon(Icons.Rounded.TextRotationVertical, null, Modifier.size(18.dp)) })
+                    leadingIcon = { Icon(Icons.Rounded.TextRotateVertical, null, Modifier.size(18.dp)) })
             }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically) {

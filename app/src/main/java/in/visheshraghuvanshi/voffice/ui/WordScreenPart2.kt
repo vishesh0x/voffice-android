@@ -5,10 +5,8 @@ import `in`.visheshraghuvanshi.voffice.ui.theme.asName
 import androidx.compose.material.icons.automirrored.rounded.Comment
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Badge
-import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material3.AssistChip
 import `in`.visheshraghuvanshi.voffice.office.Runs
-import `in`.visheshraghuvanshi.voffice.office.Notes
 import `in`.visheshraghuvanshi.voffice.office.Templates
 import androidx.compose.material.icons.automirrored.rounded.*
 import `in`.visheshraghuvanshi.voffice.office.DocHistory

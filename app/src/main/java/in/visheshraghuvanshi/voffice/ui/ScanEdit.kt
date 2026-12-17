@@ -396,14 +396,15 @@ private fun EditablePage(p: ScanPage, crop: Boolean) {
                     val srcH = (b.height / zoom).toInt().coerceAtLeast(1)
                     val sx = (c.x * b.width - srcW / 2f).toInt().coerceIn(0, maxOf(0, b.width - srcW))
                     val sy = (c.y * b.height - srcH / 2f).toInt().coerceIn(0, maxOf(0, b.height - srcH))
-                    val circle = Path().apply { addOval(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height)) }
+                    val canvasSize = this.size
+                    val circle = Path().apply { addOval(androidx.compose.ui.geometry.Rect(0f, 0f, canvasSize.width, canvasSize.height)) }
                     withTransform({ clipPath(circle) }) {
                         drawImage(b.asImageBitmap(),
                             srcOffset = androidx.compose.ui.unit.IntOffset(sx, sy),
                             srcSize = IntSize(srcW, srcH),
-                            dstSize = IntSize(size.width.toInt(), size.height.toInt()))
+                            dstSize = IntSize(canvasSize.width.toInt(), canvasSize.height.toInt()))
                     }
-                    drawCircle(Color.White, size.minDimension / 2f, center, style = Stroke(3.dp.toPx()))
+                    drawCircle(Color.White, canvasSize.minDimension / 2f, center, style = Stroke(3.dp.toPx()))
                     drawLine(handle, Offset(center.x - 14.dp.toPx(), center.y), Offset(center.x + 14.dp.toPx(), center.y), 2.dp.toPx())
                     drawLine(handle, Offset(center.x, center.y - 14.dp.toPx()), Offset(center.x, center.y + 14.dp.toPx()), 2.dp.toPx())
                 }

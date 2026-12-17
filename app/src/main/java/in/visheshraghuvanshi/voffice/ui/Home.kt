@@ -159,6 +159,7 @@ fun HomeScreen(
     var trashOpen by rememberSaveable { mutableStateOf(false) }
     // Move to folder: pick a destination tree (write permission), then copy-verify-delete (see FileOps.moveToFolder).
     var moveTarget by remember { mutableStateOf<DocEntry?>(null) }
+    val snack = remember { SnackbarHostState() }
     val movePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         val target = moveTarget; moveTarget = null
         if (uri != null && target != null) {
@@ -173,7 +174,6 @@ fun HomeScreen(
             }
         }
     }
-    val snack = remember { SnackbarHostState() }
 
     // Delete and remove are quick and can be undone: a library file goes to the system trash (Android 11+), a recent entry leaves the
     // list, and the snackbar's Undo puts each one back where it was. Without a system trash a delete is for good, so it asks first.

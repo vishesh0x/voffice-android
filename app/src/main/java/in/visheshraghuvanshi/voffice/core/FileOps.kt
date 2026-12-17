@@ -11,6 +11,7 @@ import `in`.visheshraghuvanshi.voffice.office.PptxDoc
 import `in`.visheshraghuvanshi.voffice.office.SheetRender
 import `in`.visheshraghuvanshi.voffice.office.detect
 import `in`.visheshraghuvanshi.voffice.office.exportPdf
+import `in`.visheshraghuvanshi.voffice.office.kindOf
 import `in`.visheshraghuvanshi.voffice.office.readDoc
 import `in`.visheshraghuvanshi.voffice.office.readSheet
 import `in`.visheshraghuvanshi.voffice.office.readZip
