@@ -682,7 +682,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                 OutlinedTextField(f, { f = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.footer_label)) })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AssistChip(onClick = { f = (f + " " + DocNotes.PAGE).trim() }, label = { Text(stringResource(R.string.page_number)) })
-                    AssistChip(onClick = { f = (f + " / " + DocDocNotes.PAGES).trim() }, label = { Text(stringResource(R.string.page_count)) })
+                    AssistChip(onClick = { f = (f + " / " + DocNotes.PAGES).trim() }, label = { Text(stringResource(R.string.page_count)) })
                 }
                 if (sec == 0) Row(verticalAlignment = Alignment.CenterVertically) { Text(stringResource(R.string.different_first_page), Modifier.weight(1f)); BoxSwitch(first, { first = it }) }
                 if (sec == 0 && first) {
