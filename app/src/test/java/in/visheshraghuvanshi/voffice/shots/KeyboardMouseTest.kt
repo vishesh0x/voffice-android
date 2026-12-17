@@ -164,13 +164,13 @@ class KeyboardMouseTest : ScreenTestBase() {
         shot("sheet-frozen") { SheetScreen(corpus("sales.xlsx"), onBack = {}) }
         settle()
         rule.onNodeWithContentDescription("More actions").performClick(); settle(4)
-        rule.onNodeWithText("Freeze top row").performClick(); settle(4)
+        rule.onNodeWithText("Freeze top row").performScrollTo().performClick(); settle(4)
         rule.onNodeWithContentDescription("More actions").performClick(); settle(4)
-        rule.onNodeWithText("Unfreeze").assertExists()
-        rule.onNodeWithText("Unfreeze").performClick(); settle(4)
+        rule.onNodeWithText("Unfreeze").performScrollTo().assertExists()
+        rule.onNodeWithText("Unfreeze").performScrollTo().performClick(); settle(4)
         rule.onNodeWithText("Pens").performClick(); settle(4)                    // A2
         rule.onNodeWithContentDescription("More actions").performClick(); settle(4)
-        rule.onNodeWithText("Freeze rows and columns before A2").performClick(); settle(4)
+        rule.onNodeWithText("Freeze rows and columns before A2").performScrollTo().performClick(); settle(4)
         val before = rule.onNodeWithContentDescription("Resize column A", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.left
         rule.onNodeWithContentDescription("Resize column A", useUnmergedTree = true).performTouchInput { swipeRight(startX = centerX, endX = centerX + 300f) }; settle(6)
         val after = rule.onNodeWithContentDescription("Resize column A", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.left
@@ -183,7 +183,7 @@ class KeyboardMouseTest : ScreenTestBase() {
         shot("sheet-filter") { SheetScreen(corpus("sales.xlsx"), onBack = {}) }
         settle()
         rule.onNodeWithContentDescription("More actions").performClick(); settle(4)
-        rule.onNodeWithText("Filter").performClick(); settle(4)
+        rule.onNodeWithText("Filter").performScrollTo().performClick(); settle(4)
         rule.onNodeWithContentDescription("Filter A", useUnmergedTree = true).performClick(); settle(6)
         rule.onNodeWithText("Clear").performClick(); settle(3)
         rule.onAllNodesWithText("Paper").onLast().performClick(); settle(3)

@@ -50,7 +50,6 @@ import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -1061,10 +1060,10 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                     val nums = if (ancR >= 0) (r1..r2).flatMap { r -> (c1..c2).mapNotNull { c -> s.value(r, c) as? Double } } else (0 until s.rows).mapNotNull { r -> s.value(r, selC) as? Double }
                     HorizontalDivider()
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             // Tapping the current sheet's tab opens its menu: rename, duplicate, move, hide, tab colour, delete.
                             // Hidden sheets are left out of the bar; the menu of any visible tab can bring them back.
-                            items(wb!!.sheets.withIndex().filter { !it.value.hidden }) { (i, sh) -> Box {
+                            wb!!.sheets.withIndex().filter { !it.value.hidden }.forEach { (i, sh) -> Box {
                                 FilterChip(selected = i == si, onClick = { if (i == si) tabMenu = i else { si = i; selR = 0; selC = 0; ancR = -1; ancC = -1 } }, label = { Text(sh.name) },
                                     leadingIcon = if (sh.tabColor != 0) ({ Box(Modifier.size(12.dp).clip(MaterialTheme.shapes.extraSmall).background(Color(sh.tabColor))) }) else null,
                                     trailingIcon = if (i == si) ({ Icon(Icons.Rounded.ArrowDropDown, stringResource(R.string.sheet_options), Modifier.size(18.dp)) }) else null)
@@ -1099,10 +1098,10 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                                             wb!!.sheets.getOrNull(si)?.hidden = false; selR = 0; selC = 0; dirty = true } })
                                 }
                             } }
-                            item { ExIconButton(onClick = {
+                            ExIconButton(onClick = {
                                 var k = wb!!.sheets.size + 1; while (!wb!!.nameOk("Sheet$k")) k++
                                 wb!!.addSheet(Sheet("Sheet$k")); si = wb!!.sheets.lastIndex; dirty = true
-                            }) { Icon(Icons.Rounded.Add, stringResource(R.string.add_sheet)) } }
+                            }) { Icon(Icons.Rounded.Add, stringResource(R.string.add_sheet)) }
                         }
                         s.filter?.let { f -> val total = (f.row + 1 until s.rows).count(); val shownN = (f.row + 1 until s.rows).count { s.rowVisible(it) }
                             if (shownN < total) Text(stringResource(R.string.rows_shown, shownN, total), Modifier.padding(end = 8.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary) }

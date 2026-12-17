@@ -435,15 +435,15 @@ class ScreenFlowsTest : ScreenTestBase() {
         rule.onNodeWithContentDescription("#C00000").performClick(); settle()
         // The current sheet's tab opens its menu: duplicate, then delete the copy again, then duplicate once more.
         rule.onNode(hasText(first[0]) and hasClickAction()).performClick(); settle(5)
-        rule.onNodeWithText(str(R.string.duplicate)).performClick(); settle()
-        rule.onNodeWithText("${first[0]} (2)").assertExists()
-        rule.onNode(hasText("${first[0]} (2)") and hasClickAction()).performClick(); settle(5)
-        rule.onNodeWithText(str(R.string.delete)).performClick(); settle()
+        rule.onNodeWithText(str(R.string.duplicate)).performScrollTo().performClick(); settle()
+        rule.onNodeWithText("${first[0]} (2)").performScrollTo().assertExists()
+        rule.onNode(hasText("${first[0]} (2)") and hasClickAction()).performScrollTo().performClick(); settle(5)
+        rule.onNodeWithText(str(R.string.delete)).performScrollTo().performClick(); settle()
         rule.onNodeWithText("${first[0]} (2)").assertDoesNotExist()
         // the sheet after the deleted one is now current; the first tap switches back, the second opens the menu
         rule.onNode(hasText(first[0]) and hasClickAction()).performClick(); settle()
         rule.onNode(hasText(first[0]) and hasClickAction()).performClick(); settle(5)
-        rule.onNodeWithText(str(R.string.duplicate)).performClick(); settle()
+        rule.onNodeWithText(str(R.string.duplicate)).performScrollTo().performClick(); settle()
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/ScreenFlowsTest-flow-sheet-tabs.png")
         rule.onNodeWithText(str(R.string.save)).performClick(); settle(30)
         val wb = Formats.readSheet(ctx, Uri.fromFile(f), f.name)
@@ -607,7 +607,7 @@ class ScreenFlowsTest : ScreenTestBase() {
         rule.onNodeWithContentDescription(str(R.string.cell_rc, 1, 3)).performScrollTo().performTextInput("Notes"); settle()
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/ScreenFlowsTest-flow-deck-table.png")
         rule.onNode(hasText(str(R.string.insert_shape)) and hasClickAction()).performScrollTo().performClick(); settle()
-        rule.onNodeWithText(str(R.string.shape_heart)).performClick(); settle()
+        rule.onNodeWithContentDescription(str(R.string.shape_heart)).performScrollTo().performClick(); settle()
         rule.onNodeWithText(str(R.string.save)).performClick(); settle(30)
         val after = f.inputStream().use { PptxDoc(readZip(it)) }
         val t = after.objects(0).first { it.kind == "table" }

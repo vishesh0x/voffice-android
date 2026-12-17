@@ -418,7 +418,7 @@ internal fun ShapeEditor(d: DeckDoc, o: SObject, move: (Float, Float, Float, Flo
             }
             if (ends != null) LineEnds(o.head, o.tail, ends)
             // Align to the slide
-            Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.align_on_slide), Modifier.width(72.dp), style = MaterialTheme.typography.labelMedium)
                 ExIconButton(onClick = { move(0f, o.y, o.w, o.h) }) { Icon(Icons.AutoMirrored.Rounded.AlignHorizontalLeft, stringResource(R.string.align_slide_left)) }
                 ExIconButton(onClick = { move((1f - o.w) / 2f, o.y, o.w, o.h) }) { Icon(Icons.Rounded.AlignHorizontalCenter, stringResource(R.string.align_slide_hcentre)) }
