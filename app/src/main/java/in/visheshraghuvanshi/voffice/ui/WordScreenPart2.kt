@@ -1,0 +1,225 @@
+package `in`.visheshraghuvanshi.voffice.ui
+
+import `in`.visheshraghuvanshi.voffice.core.Drafts
+import `in`.visheshraghuvanshi.voffice.ui.theme.asName
+import androidx.compose.material.icons.automirrored.rounded.Comment
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Badge
+import androidx.compose.material.icons.automirrored.rounded.Notes
+import androidx.compose.material3.AssistChip
+import `in`.visheshraghuvanshi.voffice.office.Runs
+import `in`.visheshraghuvanshi.voffice.office.Notes
+import `in`.visheshraghuvanshi.voffice.office.Templates
+import androidx.compose.material.icons.automirrored.rounded.*
+import `in`.visheshraghuvanshi.voffice.office.DocHistory
+import `in`.visheshraghuvanshi.voffice.core.Printing
+import androidx.compose.ui.input.key.isShiftPressed
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.collectLatest
+import androidx.compose.runtime.snapshotFlow
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.FormatAlignLeft
+import androidx.compose.material.icons.automirrored.rounded.FormatAlignRight
+import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import `in`.visheshraghuvanshi.voffice.core.*
+import `in`.visheshraghuvanshi.voffice.office.*
+import androidx.compose.ui.res.stringResource
+import `in`.visheshraghuvanshi.voffice.R
+import androidx.compose.ui.res.pluralStringResource
+import `in`.visheshraghuvanshi.voffice.office.detect
+import `in`.visheshraghuvanshi.voffice.office.exportPdf
+import `in`.visheshraghuvanshi.voffice.office.readDoc
+
+@Composable
+internal fun ToggleIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, desc: String, on: Boolean, onClick: () -> Unit) {
+    ExIconToggle(checked = on, onCheckedChange = { onClick() }) { Icon(icon, desc) }
+}
+
+// The paragraph editor needs onValueChange to see each edit before it is applied (Enter splits the paragraph, Track Changes keeps deleted
+// text, Backspace at the start joins paragraphs). The TextFieldState API has no direct match for that yet, so it stays on TextFieldValue.
+@Suppress("DEPRECATION")
+@Composable
+internal fun ParaField(
+    p: Para, number: Int, requestFocus: Boolean, onFocused: () -> Unit, onFocusHandled: () -> Unit, hint: Boolean, onTyping: (Boolean) -> Unit,
+    onEdited: () -> Unit, onSplit: (List<Run>) -> Unit, onBackspaceAtStart: () -> Unit, track: Boolean = false, onComment: (() -> Unit)? = null,
+) {
+    var tfv by remember(p) { mutableStateOf(TextFieldValue(p.text)) }
+    var wasFocused by remember { mutableStateOf(false) }
+    DisposableEffect(Unit) { onDispose { if (wasFocused) onTyping(false) } }   // a focused paragraph scrolled away or deleted
+    // Text changed from outside (undo, replace, change case): keep the selection when the length is the same.
+    LaunchedEffect(p.runs) { if (tfv.text != p.text) tfv = TextFieldValue(p.text, if (p.text.length == tfv.text.length) tfv.selection else TextRange(p.text.length)) }
+    val fr = remember { FocusRequester() }
+    LaunchedEffect(p.jump) { p.jump?.let { j -> val r = TextRange(j.start.coerceIn(0, p.text.length), j.end.coerceIn(0, p.text.length)); tfv = TextFieldValue(p.text, r); p.sel = r; quietly { fr.requestFocus() }; p.jump = null } }
+    LaunchedEffect(requestFocus) { if (requestFocus) { tfv = tfv.copy(selection = TextRange(tfv.text.length)); p.sel = tfv.selection; quietly { fr.requestFocus() }; onFocusHandled() } }
+    // The paragraph looks as it does in the document: its style's font, size, colour and spacing, with run formatting on top.
+    val render = LocalDocRender.current
+    val look = render.looks.of(p)
+    val style: TextStyle = docTextStyle(look, p, render)
+    val rich = remember(p.runs, render, p.dropCap) {
+        VisualTransformation { txt ->
+            val a = buildAnnotatedString {
+                // Small caps shown as capitals (same length, so offsets stay put) for fonts without an smcp feature.
+                val shown = StringBuilder(txt.text); var o = 0
+                for (r in p.runs) {
+                    val e = minOf(o + r.text.length, txt.text.length)
+                    if (r.smallCaps) for (k in o until e) { val up = shown[k].uppercaseChar(); if (up.toString().length == 1) shown[k] = up }
+                    o += r.text.length
+                }
+                append(shown.toString()); o = 0
+                for (r in p.runs) {
+                    val e = minOf(o + r.text.length, txt.text.length)
+                    if (o < e) runSpan(r, render)?.let { addStyle(it, o, e) }
+                    o += r.text.length
+                }
+                // Drop cap: the first letter large (inline; the editor does not float text around it).
+                if (p.dropCap && txt.text.isNotEmpty() && style.fontSize.isSpecified)
+                    addStyle(androidx.compose.ui.text.SpanStyle(fontSize = style.fontSize * 2.6f), 0, 1)
+            }
+            TransformedText(a, OffsetMapping.Identity)
+        }
+    }
+    // Spelling: checked a moment after typing stops; wavy lines are drawn under the words from the text's own layout.
+    val speller = LocalSpeller.current
+    val round = LocalSpellRound.current
+    var misspelt by remember(p) { mutableStateOf<List<Misspelling>>(emptyList()) }
+    var layout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
+    LaunchedEffect(speller, p.text, round) {
+        if (speller == null) { misspelt = emptyList(); return@LaunchedEffect }
+        kotlinx.coroutines.delay(600)
+        val t = p.text
+        // Deleted (tracked) text is not checked.
+        misspelt = speller.check(t).filter { x -> Runs.slice(p.runs, x.start, x.end).none { it.rev == 2 } }
+    }
+    val rule = look.ruleBelow
+    Row(Modifier.fillMaxWidth().then(if (rule != 0) Modifier.drawBehind {
+        // A paragraph border under the text (Word's Title style), 4 pt below it.
+        val y = size.height + 4f * render.scale * density
+        drawLine(Color(rule), androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), strokeWidth = (0.75f * render.scale * density).coerceAtLeast(1f))
+    }.padding(bottom = (5f * render.scale).dp) else Modifier)) {
+        // List labels hang in the indent, as in Word (0.25" for the label).
+        val label = (18f * render.scale).dp
+        if (DocLists.isList(p)) {
+            // Each level indents a further 0.25"; numbers wider than the label (iii., 10.) widen it rather than wrap.
+            if (p.level > 0) Spacer(Modifier.width((18f * render.scale * p.level).dp))
+            Text(DocLists.label(p, number), style = style.copy(textAlign = TextAlign.Start, textIndent = null), maxLines = 1, softWrap = false, modifier = Modifier.widthIn(min = label).padding(end = 2.dp))
+        }
+        // A right-click opens cut, copy, paste and select all, with the paragraph's format and a comment (a long press keeps the
+        // system's selection toolbar).
+        var menuAt by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
+        val change: (TextFieldValue) -> Unit = { nv ->
+                val typedEnter = nv.text.count { it == '\n' } > p.text.count { it == '\n' }
+                if (nv.text != p.text && track && !typedEnter) {
+                    // Track Changes: what is typed is marked inserted, what is removed stays, struck through, until accepted.
+                    val (nr, at) = Runs.editTracked(p.runs, nv.text, p.pending, tfv.selection.end); p.pending = null
+                    p.runs = nr; tfv = TextFieldValue(p.text, TextRange(at.coerceIn(0, p.text.length))); p.sel = tfv.selection; onEdited()
+                } else if (nv.text != p.text) {
+                    val newRuns = Runs.edit(p.runs, nv.text, p.pending); p.pending = null
+                    // Only an Enter typed now splits the paragraph; line breaks that came from the file stay inside it.
+                    var common = 0; while (common < p.text.length && common < nv.text.length && p.text[common] == nv.text[common]) common++
+                    val nl = if (nv.text.count { it == '\n' } > p.text.count { it == '\n' }) nv.text.indexOf('\n', common) else -1
+                    if (nl >= 0) {
+                        val before = Runs.slice(newRuns, 0, nl); val after = Runs.slice(newRuns, nl + 1, Runs.plain(newRuns).length)
+                        p.runs = Runs.norm(before); tfv = TextFieldValue(p.text, TextRange(p.text.length)); p.sel = tfv.selection; onSplit(Runs.norm(after))
+                    } else { p.runs = newRuns; tfv = nv; p.sel = nv.selection; onEdited() }
+                } else { if (nv.selection != tfv.selection) p.pending = null; tfv = nv; p.sel = nv.selection }
+            }
+        Box(Modifier.weight(1f)) {
+        BasicTextField(
+            value = tfv,
+            onValueChange = change,
+            textStyle = style, cursorBrush = SolidColor(render.accent), visualTransformation = rich, onTextLayout = { layout = it },
+            modifier = Modifier.fillMaxWidth().onRightClick { menuAt = it }.drawWithContent { drawContent(); val l = layout; if (l != null && misspelt.isNotEmpty() && l.layoutInput.text.length == tfv.text.length) drawSquiggles(l, misspelt, tfv.text.length) }.focusRequester(fr).onFocusChanged { f -> if (f.isFocused != wasFocused) { wasFocused = f.isFocused; onTyping(f.isFocused) }; if (f.isFocused) onFocused() }
+                .onPreviewKeyEvent { e ->
+                    when {
+                        e.type == KeyEventType.KeyDown && e.key == Key.Backspace && tfv.selection.collapsed && tfv.selection.start == 0 -> { onBackspaceAtStart(); true }
+                        // Tab / Shift+Tab in a list item: one level deeper / shallower, as in Word.
+                        e.type == KeyEventType.KeyDown && e.key == Key.Tab && DocLists.isList(p) -> { p.level = (p.level + if (e.isShiftPressed) -1 else 1).coerceIn(0, DocLists.MAX); onEdited(); true }
+                        else -> false
+                    } },
+            decorationBox = { inner ->
+                Box { if (p.text.isEmpty() && hint) Text(when (p.style) { PStyle.TITLE -> stringResource(R.string.title); PStyle.BODY -> stringResource(R.string.write_something); else -> p.style.localLabel() }, style = style.copy(color = render.ink.copy(alpha = 0.38f))); inner() }
+            })
+        TextEditMenu(menuAt, tfv, { v -> change(v); quietly { fr.requestFocus() } }, onDismiss = { menuAt = null }) { close ->
+            // Bold, italic and underline act on the selected text (or what is typed next), as the toolbar buttons do.
+            MenuRow(R.string.bold, Icons.Rounded.FormatBold) { close(); p.toggle(0); onEdited() }
+            MenuRow(R.string.italic, Icons.Rounded.FormatItalic) { close(); p.toggle(1); onEdited() }
+            MenuRow(R.string.underline, Icons.Rounded.FormatUnderlined) { close(); p.toggle(2); onEdited() }
+            onComment?.let { add -> MenuRow(R.string.add_comment, Icons.AutoMirrored.Rounded.Comment) { close(); add() } }
+        }
+        }
+    }
+}
+
+/** Headings as a navigable outline. */
+@Composable
+internal fun OutlineList(m: DocModel, onGo: (Int) -> Unit) {
+    val heads = m.paras.withIndex().filter { (it.value.style == PStyle.TITLE || it.value.style.isHeading) && it.value.text.isNotBlank() }
+    androidx.compose.foundation.lazy.LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        item { Text(stringResource(R.string.outline), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) }
+        if (heads.isEmpty()) item { Text(stringResource(R.string.add_headings_heading_13_to), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(8.dp)) }
+        items(heads.size) { k ->
+            val (idx, p) = heads[k]
+            val level = (p.style.outline - 1).coerceAtLeast(0)
+            Text(p.text, maxLines = 2, style = if (level == 0) MaterialTheme.typography.titleSmallEmphasized else MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(onClickLabel = stringResource(R.string.go_to_heading)) { onGo(idx) }.padding(start = (8 + 14 * level).dp, end = 8.dp, top = 8.dp, bottom = 8.dp))
+        }
+    }
+}
+
+
+@Composable
+internal fun PStyle.localLabel(): String {
+    val id = when (this) {
+        PStyle.BODY -> R.string.style_body; PStyle.TITLE -> R.string.title; PStyle.SUBTITLE -> R.string.style_subtitle
+        PStyle.H1 -> R.string.style_heading_1; PStyle.H2 -> R.string.style_heading_2; PStyle.H3 -> R.string.style_heading_3; PStyle.H4 -> R.string.style_heading_4
+        PStyle.H5 -> R.string.style_heading_5; PStyle.H6 -> R.string.style_heading_6
+        PStyle.BULLET -> R.string.bulleted_list; PStyle.NUMBER -> R.string.style_numbered_list; PStyle.QUOTE -> R.string.style_quote; PStyle.CODE -> R.string.style_code
+    }
+    return stringResource(id)
+}

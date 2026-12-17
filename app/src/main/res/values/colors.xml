@@ -1,0 +1,5 @@
+<resources>
+    <!-- Window and splash colours before Compose draws: the paper surface, and the paper tile behind the mark (the launcher icon background). -->
+    <color name="window">#F7F5F0</color>
+    <color name="brand">#F7F5F0</color>
+</resources>
