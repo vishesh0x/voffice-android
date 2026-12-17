@@ -417,12 +417,16 @@ internal fun ShapeEditor(d: DeckDoc, o: SObject, move: (Float, Float, Float, Flo
                 if (ungroup != null) ExTextButton(onClick = ungroup) { Text(stringResource(R.string.ungroup)) }
             }
             if (ends != null) LineEnds(o.head, o.tail, ends)
-            // Align to the slide
+            // Align to the slide: two rows of three, so every button fits the panel width
+            // (a 72dp label plus six 48dp icon buttons overflows it and clips the last ones).
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.align_on_slide), Modifier.width(72.dp), style = MaterialTheme.typography.labelMedium)
                 ExIconButton(onClick = { move(0f, o.y, o.w, o.h) }) { Icon(Icons.AutoMirrored.Rounded.AlignHorizontalLeft, stringResource(R.string.align_slide_left)) }
                 ExIconButton(onClick = { move((1f - o.w) / 2f, o.y, o.w, o.h) }) { Icon(Icons.Rounded.AlignHorizontalCenter, stringResource(R.string.align_slide_hcentre)) }
                 ExIconButton(onClick = { move(1f - o.w, o.y, o.w, o.h) }) { Icon(Icons.AutoMirrored.Rounded.AlignHorizontalRight, stringResource(R.string.align_slide_right)) }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.width(72.dp))
                 ExIconButton(onClick = { move(o.x, 0f, o.w, o.h) }) { Icon(Icons.Rounded.AlignVerticalTop, stringResource(R.string.align_slide_top)) }
                 ExIconButton(onClick = { move(o.x, (1f - o.h) / 2f, o.w, o.h) }) { Icon(Icons.Rounded.AlignVerticalCenter, stringResource(R.string.align_slide_vcentre)) }
                 ExIconButton(onClick = { move(o.x, 1f - o.h, o.w, o.h) }) { Icon(Icons.Rounded.AlignVerticalBottom, stringResource(R.string.align_slide_bottom)) }
@@ -526,11 +530,15 @@ internal fun ArrangeSeveral(d: DeckDoc, sel: List<SObject>, place: (List<documen
     Surface(shape = MaterialTheme.shapes.largeIncreased, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(pluralStringResource(R.plurals.objects_selected, sel.size, sel.size), style = MaterialTheme.typography.titleSmall)
-            Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+            // Two rows of three, as in ShapeEditor, so no button is clipped by the panel width.
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.align_on_slide), Modifier.width(72.dp), style = MaterialTheme.typography.labelMedium)
                 ExIconButton(onClick = { align(0) }) { Icon(Icons.AutoMirrored.Rounded.AlignHorizontalLeft, stringResource(R.string.align_slide_left)) }
                 ExIconButton(onClick = { align(1) }) { Icon(Icons.Rounded.AlignHorizontalCenter, stringResource(R.string.align_slide_hcentre)) }
                 ExIconButton(onClick = { align(2) }) { Icon(Icons.AutoMirrored.Rounded.AlignHorizontalRight, stringResource(R.string.align_slide_right)) }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.width(72.dp))
                 ExIconButton(onClick = { align(3) }) { Icon(Icons.Rounded.AlignVerticalTop, stringResource(R.string.align_slide_top)) }
                 ExIconButton(onClick = { align(4) }) { Icon(Icons.Rounded.AlignVerticalCenter, stringResource(R.string.align_slide_vcentre)) }
                 ExIconButton(onClick = { align(5) }) { Icon(Icons.Rounded.AlignVerticalBottom, stringResource(R.string.align_slide_bottom)) }

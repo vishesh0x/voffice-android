@@ -188,7 +188,8 @@ class KeyboardMouseTest : ScreenTestBase() {
         rule.onNodeWithContentDescription("Filter A", useUnmergedTree = true).performClick(); settle(6)
         rule.onNodeWithText("Clear").performClick(); settle(3)
         rule.onAllNodesWithText("Paper").onLast().performClick(); settle(3)
-        rule.onNodeWithText("Apply").performClick(); settle(6)
+        // Two "Apply" buttons in the sheet: the filter-by-condition one first, the sheet's own last.
+        rule.onAllNodesWithText("Apply").onLast().performScrollTo().performClick(); settle(6)
         rule.onAllNodesWithText("Pens").assertCountEquals(0)
         rule.onNodeWithText("1 of 5 rows shown").assertExists()
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/KeyboardMouseTest-sheet-filter.png")

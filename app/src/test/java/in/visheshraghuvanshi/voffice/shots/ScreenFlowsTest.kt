@@ -578,7 +578,7 @@ class ScreenFlowsTest : ScreenTestBase() {
         rule.onNodeWithText(str(R.string.tap_shape_hint)).performScrollTo(); settle(5)
         rule.onNode(hasText(title.label.take(23)) and androidx.compose.ui.test.isSelectable()).performClick(); settle()
         rule.onNodeWithContentDescription(str(R.string.align_slide_bottom)).performScrollTo().performClick(); settle()
-        rule.onNodeWithContentDescription(str(R.string.align_slide_hcentre)).performClick(); settle()
+        rule.onNodeWithContentDescription(str(R.string.align_slide_hcentre)).performScrollTo().performClick(); settle()
         rule.onAllNodesWithContentDescription("#4F7CAC")[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle()
         rule.onAllNodesWithContentDescription("#E07A5F")[1].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle()
         rule.onAllNodesWithContentDescription("#4F7CAC")[0].assertIsSelected()
