@@ -1,0 +1,174 @@
+package `in`.visheshraghuvanshi.voffice.core
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.pdf.PdfRenderer
+import android.net.Uri
+import android.os.ParcelFileDescriptor
+import android.util.LruCache
+import java.io.Closeable
+import java.io.File
+
+class PasswordRequired : Exception("password required")
+class WrongPassword : Exception("wrong password")
+
+
+/** Page renderer on top of android.graphics.pdf.PdfRenderer (fully on-device). */
+class PdfSource private constructor(
+    private val pfd: ParcelFileDescriptor,
+    private val renderer: PdfRenderer,
+    /** The URI the pages were read from (the original, or a decrypted cache copy). */
+    val effectiveUri: Uri,
+) : Closeable {
+    val pageCount: Int = renderer.pageCount
+    private val lock = Any()
+    private val cache = object : LruCache<String, Bitmap>((Runtime.getRuntime().maxMemory() / 6).toInt()) {
+        override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+    }
+
+    /** Set under [lock] by [close]; work that arrives later is cancelled instead of touching a closed renderer. */
+    private var closed = false
+    private fun checkOpen() { if (closed) throw kotlinx.coroutines.CancellationException("PDF closed") }
+
+    fun ratio(i: Int): Float = synchronized(lock) {
+        checkOpen()
+        renderer.openPage(i).use { it.width.toFloat() / it.height }
+    }
+
+    /** The size of page [i] as shown, in points (1/72 inch). */
+    fun pagePoints(i: Int): Pair<Float, Float> = synchronized(lock) {
+        checkOpen()
+        renderer.openPage(i).use { it.width.toFloat() to it.height.toFloat() }
+    }
+
+    fun render(i: Int, widthPx: Int): Bitmap {
+        val key = "$i@$widthPx"
+        cache.get(key)?.let { return it }
+        val bmp = synchronized(lock) {
+            checkOpen()
+            renderer.openPage(i).use { p ->
+                val (w, h) = fit(widthPx, p.width, p.height, maxPixels)
+                val b = try { Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888) } catch (e: OutOfMemoryError) {
+                    // Low memory: let go of the kept pages and draw this one at half size, which is blurred but does not crash.
+                    cache.evictAll(); Bitmap.createBitmap((w / 2).coerceAtLeast(1), (h / 2).coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+                }
+                b.also {
+                    it.eraseColor(Color.WHITE)
+                    p.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                }
+            }
+        }
+        cache.put(key, bmp)
+        return bmp
+    }
+
+    /**
+     * Draws only the part l, t, r, b (fractions of the page) of page [i] as it would be in a page drawn [fullW] pixels wide, for a sharp
+     * zoomed view. The result has at most [maxPx] pixels (it is drawn at a lower scale when it would have more); not kept in the cache.
+     */
+    fun renderRegion(i: Int, fullW: Int, l: Float, t: Float, r: Float, b: Float, maxPx: Int = maxPixels): Bitmap? = synchronized(lock) {
+        checkOpen()
+        renderer.openPage(i).use { p ->
+            if (p.width <= 0 || p.height <= 0 || r <= l || b <= t) return@use null
+            var scale = fullW.toFloat() / p.width
+            var w = (r - l) * p.width * scale; var h = (b - t) * p.height * scale
+            if (w * h > maxPx) { val k = kotlin.math.sqrt(maxPx / (w * h)); scale *= k; w *= k; h *= k }
+            val bw = w.toInt().coerceAtLeast(1); val bh = h.toInt().coerceAtLeast(1)
+            val bmp = try { Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888) } catch (e: OutOfMemoryError) { return@use null }
+            bmp.eraseColor(Color.WHITE)
+            val m = android.graphics.Matrix().apply { postScale(scale, scale); postTranslate(-l * p.width * scale, -t * p.height * scale) }
+            p.render(bmp, null, m, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+            bmp
+        }
+    }
+
+    /**
+     * Closes the renderer. Takes the same lock as rendering, so a screen that leaves while a page is being drawn on a background thread
+     * waits for that page instead of closing the renderer under it; later calls end with a CancellationException, which coroutines ignore.
+     */
+    override fun close() = synchronized(lock) {
+        if (closed) return@synchronized
+        closed = true
+        quietly { renderer.close() }; quietly { pfd.close() }
+        cache.evictAll()
+    }
+
+    /** The most pixels of one page bitmap: a share of the app's memory, at most 8 million (a phone with little memory gets less). */
+    private val maxPixels = maxPixelsFor(Runtime.getRuntime().maxMemory())
+
+    companion object {
+        /** About one twelfth of the heap per page (4 bytes a pixel), between 1 and 8 million pixels. */
+        fun maxPixelsFor(heapBytes: Long): Int = (heapBytes / 48).coerceIn(1_000_000L, 8_000_000L).toInt()
+        /**
+         * The bitmap size for a page [pageW] x [pageH] drawn [widthPx] wide, made smaller when it would have more than [maxPixels]
+         * pixels. A very tall page or a very wide screen otherwise asks for a bitmap that can crash the app.
+         */
+        fun fit(widthPx: Int, pageW: Int, pageH: Int, maxPixels: Int): Pair<Int, Int> {
+            val ratio = pageH.toFloat() / pageW.coerceAtLeast(1)
+            var w = widthPx.coerceAtLeast(1)
+            if (w.toLong() * (w * ratio).toLong() > maxPixels) w = kotlin.math.sqrt(maxPixels / ratio.toDouble()).toInt().coerceAtLeast(1)
+            return w to (w * ratio).toInt().coerceAtLeast(1)
+        }
+        fun open(ctx: Context, uri: Uri, password: String? = null): PdfSource {
+            var target = uri
+            if (password != null) target = Uri.fromFile(decrypt(ctx, uri, password))
+            return try {
+                build(ctx, target)
+            } catch (e: SecurityException) {
+                throw PasswordRequired()
+            } catch (e: java.io.IOException) {
+                // some providers hand out non-seekable descriptors: work on a cache copy
+                build(ctx, Uri.fromFile(ctx.copyToCache(uri)))
+            }
+        }
+
+        private fun build(ctx: Context, uri: Uri): PdfSource {
+            val pfd = ctx.contentResolver.openFileDescriptor(uri, "r") ?: throw java.io.IOException("cannot open")
+            return try { PdfSource(pfd, PdfRenderer(pfd), uri) } catch (e: Exception) { pfd.close(); throw e }
+        }
+
+        private fun decrypt(ctx: Context, uri: Uri, pw: String): File {
+            val out = File(ctx.cacheDir, "dec_${System.nanoTime()}.pdf")
+            val tmp = ctx.copyToCache(uri)
+            try {
+                RustPdf.unlock(tmp.path, pw, out.path)
+            } catch (e: Exception) {
+                out.delete()
+                throw if (e.message?.contains("Incorrect password", ignoreCase = true) == true) WrongPassword() else e
+            } finally { tmp.delete() }
+            return out
+        }
+
+        private val thumbs = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
+            override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+        }
+
+        private val pageCounts = java.util.concurrent.ConcurrentHashMap<String, Int>()
+        /** The page count seen when a thumbnail of this file was made, or null when none was made yet. */
+        fun knownPageCount(uri: Uri): Int? = pageCounts[uri.toString()]
+
+        fun thumbnail(ctx: Context, uri: Uri, page: Int = 0, width: Int = 240): Bitmap? {
+            val key = "$uri#$page@$width"
+            thumbs.get(key)?.let { return it }
+            return try {
+                open(ctx, uri).use { s -> pageCounts[uri.toString()] = s.pageCount; s.render(page, width).also { thumbs.put(key, it) } }
+            } catch (_: Throwable) { null }
+        }
+    }
+}
+
+fun Context.pdfPageCount(uri: Uri, password: String? = null): Int = PdfSource.open(this, uri, password).use { it.pageCount }
+
+/** Bookmarks (outline) of a PDF, flattened with depth; empty when there are none or the file cannot be read. */
+fun Context.pdfOutline(uri: Uri): List<OutlineItem> {
+    val tmp = copyToCache(uri)
+    return try { RustPdf.outline(tmp.path) } catch (_: Throwable) { emptyList() } finally { tmp.delete() }
+}
+
+/** page index -> highlight rectangles, for every page that contains [q]. */
+fun Context.pdfSearchHits(uri: Uri, q: String): Map<Int, List<NRect>> {
+    if (q.isBlank()) return emptyMap()
+    val tmp = copyToCache(uri)
+    return try { RustPdf.search(tmp.path, q.trim()) } finally { tmp.delete() }
+}

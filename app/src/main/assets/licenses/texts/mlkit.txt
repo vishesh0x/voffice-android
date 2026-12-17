@@ -1,0 +1,6 @@
+Google ML Kit Text Recognition v2 (com.google.mlkit:text-recognition, -devanagari, -chinese, -japanese, -korean), with its
+bundled models.
+
+Copyright Google LLC. Used under the ML Kit Terms of Service: https://developers.google.com/ml-kit/terms
+
+The models run on this device. Voffice has no internet permission, so no image, text or usage data leaves the device.

@@ -1,0 +1,1149 @@
+package `in`.visheshraghuvanshi.voffice.ui
+
+import `in`.visheshraghuvanshi.voffice.core.quietly
+import android.app.Presentation
+import android.content.Context
+import android.hardware.display.DisplayManager
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.Display
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.SideEffect
+import `in`.visheshraghuvanshi.voffice.office.Transitions
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Slideshow
+import androidx.compose.material.icons.automirrored.rounded.SpeakerNotes
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.savedstate.compose.LocalSavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import `in`.visheshraghuvanshi.voffice.R
+import `in`.visheshraghuvanshi.voffice.office.Deck
+import `in`.visheshraghuvanshi.voffice.office.SlideM
+import `in`.visheshraghuvanshi.voffice.office.Effects
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.material.icons.rounded.AdsClick
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Draw
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.LayersClear
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.utf16CodePoint
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.key
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import `in`.visheshraghuvanshi.voffice.office.Pptx
+import `in`.visheshraghuvanshi.voffice.office.SShape
+import `in`.visheshraghuvanshi.voffice.office.SlideFx
+import `in`.visheshraghuvanshi.voffice.office.draw
+import documents.core.SlideNamedRect
+import documents.core.SlideRect
+import documents.core.SlideShapeState
+import documents.core.SlideTimeline
+import documents.core.SlideTransition
+import documents.core.slideEase
+import documents.core.slideLerpRect
+import documents.core.slideMorphPairs
+import documents.core.slideTransitionDefaultMs
+import documents.core.slideTransitionFrame
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.rounded.CleaningServices
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material3.Slider
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.viewinterop.AndroidView
+import `in`.visheshraghuvanshi.voffice.office.SMedia
+
+/** A second screen for presenting (projector, monitor, TV, a Googlebook's external display), followed while the show runs. */
+@Composable
+private fun rememberPresentationDisplay(): Display? {
+    val ctx = LocalContext.current
+    val dm = remember { ctx.getSystemService(DisplayManager::class.java) }
+    fun find() = dm?.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)?.firstOrNull()
+    var display by remember { mutableStateOf(find()) }
+    DisposableEffect(dm) {
+        val l = object : DisplayManager.DisplayListener {
+            override fun onDisplayAdded(id: Int) { display = find() }
+            override fun onDisplayRemoved(id: Int) { display = find() }
+            override fun onDisplayChanged(id: Int) {}
+        }
+        dm?.registerDisplayListener(l, Handler(Looper.getMainLooper()))
+        onDispose { dm?.unregisterDisplayListener(l) }
+    }
+    return display
+}
+
+/** The audience's window on a second display: just the slide, black around it. */
+private class AudienceWindow(ctx: Context, display: Display, private val view: ComposeView) : Presentation(ctx, display) {
+    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContentView(view) }
+}
+
+@Composable
+private fun Audience(d: Deck, page: Int, step: Int, st: ShowState, replayKey: Int = 0) {
+    Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+        TransitionStage(d, page.coerceIn(0, d.slides.lastIndex), step, replayKey)
+        MediaLayer(d, page.coerceIn(0, d.slides.lastIndex), step, st, Modifier.fillMaxSize(), interactive = false)
+        InkLayer(st, page, d.wPt / d.hPt, interactive = false, Modifier.fillMaxSize())
+        st.blank?.let { Box(Modifier.fillMaxSize().background(it)) }
+    }
+}
+
+/** Presenter tools shared by the presenter's screen and the audience's: pen, eraser, laser pointer, blank screen, slide grid, typed slide number, timer. */
+@androidx.compose.runtime.Stable
+class ShowState {
+    var tool by mutableIntStateOf(NONE)
+    /** Ink per slide, each stroke coloured, points in fractions of the slide (so it lines up on any screen). */
+    val ink = androidx.compose.runtime.mutableStateMapOf<Int, List<InkStroke>>()
+    val stroke = androidx.compose.runtime.mutableStateListOf<Offset>()
+    var inkColor by mutableStateOf(InkRed)
+    var laser by mutableStateOf<Offset?>(null)
+    var blank by mutableStateOf<Color?>(null)
+    var grid by mutableStateOf(false)
+    var typed by mutableStateOf("")
+    /** Elapsed presenting time; ticks while the show runs unless paused, and survives switching views. */
+    var timerSec by mutableLongStateOf(0L)
+    var timerPaused by mutableStateOf(false)
+    /** Which embedded media are playing, by "page:shape" — shared so the audience screen plays what the presenter starts. */
+    val mediaPlaying = androidx.compose.runtime.mutableStateMapOf<String, Boolean>()
+    fun toggleMedia(key: String) { mediaPlaying[key] = mediaPlaying[key] != true }
+    fun toggle(t: Int) { tool = if (tool == t) NONE else t; laser = null }
+    fun blankWith(c: Color) { blank = if (blank == c) null else c }
+    /** Removes the last stroke drawn on [page]. */
+    fun undoStroke(page: Int) {
+        val cur = ink[page].orEmpty()
+        if (cur.isNotEmpty()) ink[page] = cur.dropLast(1)
+    }
+    /** Erases every stroke on [page] the eraser at [at] (fractions of the slide) touches; [aspect] is slide width / height. */
+    fun eraseAt(page: Int, at: Offset, aspect: Float) {
+        val cur = ink[page].orEmpty()
+        if (cur.isEmpty()) return
+        val kept = cur.filterNot { s -> strokeTouched(s.points, at, aspect, radius = 0.025f) }
+        if (kept.size != cur.size) ink[page] = kept
+    }
+    companion object { const val NONE = 0; const val PEN = 1; const val LASER = 2; const val ERASER = 3 }
+}
+
+private val InkRed = Color(0xFFE5302A)
+
+/** The pen colours offered while presenting. */
+private val InkColors = listOf(
+    InkRed, Color(0xFF1E6FE8), Color(0xFF1E9E4A), Color(0xFFF2A007),
+    Color(0xFF8E3BE0), Color.Black, Color.White,
+)
+
+/** True when the eraser disc at [at] ([radius] in slide heights, [aspect] correcting the x axis) touches a stroke. */
+private fun strokeTouched(points: List<Offset>, at: Offset, aspect: Float, radius: Float): Boolean {
+    fun scaled(p: Offset) = Offset(p.x * aspect, p.y)
+    val a = scaled(at)
+    if (points.size == 1) return (scaled(points[0]) - a).getDistance() <= radius
+    for (i in 0 until points.lastIndex) {
+        val p = scaled(points[i]); val q = scaled(points[i + 1])
+        val d = q - p
+        val len2 = d.x * d.x + d.y * d.y
+        val t = if (len2 <= 0f) 0f else (((a.x - p.x) * d.x + (a.y - p.y) * d.y) / len2).coerceIn(0f, 1f)
+        if ((Offset(p.x + d.x * t, p.y + d.y * t) - a).getDistance() <= radius) return true
+    }
+    return false
+}
+
+/** The hyperlink of the topmost visible shape at [at] (fractions of the slide), or null. Shapes not yet built in are skipped. */
+private fun linkAt(slide: SlideM, at: Offset, step: Int): String? {
+    for (sh in slide.shapes.asReversed()) {
+        val link = sh.link?.trim()?.takeIf { it.isNotEmpty() } ?: continue
+        if (sh.build > step) continue
+        var p = at
+        if (sh.rotation != 0f) {   // turn the point back around the shape's centre
+            val rad = Math.toRadians(-sh.rotation.toDouble())
+            val cx = sh.x + sh.w / 2; val cy = sh.y + sh.h / 2
+            val dx = at.x - cx; val dy = at.y - cy
+            p = Offset(cx + (dx * Math.cos(rad) - dy * Math.sin(rad)).toFloat(),
+                cy + (dx * Math.sin(rad) + dy * Math.cos(rad)).toFloat())
+        }
+        if (p.x in sh.x..(sh.x + sh.w) && p.y in sh.y..(sh.y + sh.h)) return link
+    }
+    return null
+}
+
+/** Opens a shape's hyperlink in the browser / mail app; a bare host gets https://. False when nothing can open it. */
+private fun openLink(ctx: Context, raw: String): Boolean {
+    val url = when {
+        raw.startsWith("#") -> return false                    // a jump inside the deck, not a web link
+        Regex("^[a-zA-Z][a-zA-Z0-9+.-]*:").containsMatchIn(raw) -> raw
+        else -> "https://$raw"
+    }
+    return runCatching {
+        ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))
+    }.isSuccess
+}
+
+/** Where a slide of [aspect] sits when fitted into [w] x [h], centred: left, top, width, height. */
+private fun fit(w: Float, h: Float, aspect: Float): FloatArray =
+    if (w / h > aspect) floatArrayOf((w - h * aspect) / 2, 0f, h * aspect, h) else floatArrayOf(0f, (h - w / aspect) / 2, w, w / aspect)
+
+/** Ink and the laser dot over the slide fitted into this box; with [interactive], dragging draws (pen), erases or points (laser). */
+@Composable
+fun InkLayer(st: ShowState, page: Int, aspect: Float, interactive: Boolean, modifier: Modifier) {
+    val tool = st.tool
+    val input = if (!interactive || tool == ShowState.NONE) Modifier else Modifier.pointerInput(tool, page) {
+        fun frac(o: Offset): Offset { val r = fit(size.width.toFloat(), size.height.toFloat(), aspect); return Offset((o.x - r[0]) / r[2], (o.y - r[1]) / r[3]) }
+        awaitEachGesture {
+            val down = awaitFirstDown()
+            down.consume()
+            when (tool) {
+                ShowState.PEN -> { st.stroke.clear(); st.stroke += frac(down.position) }
+                ShowState.ERASER -> st.eraseAt(page, frac(down.position), aspect)
+                else -> st.laser = frac(down.position)
+            }
+            while (true) {
+                val e = awaitPointerEvent(); val c = e.changes.firstOrNull { it.id == down.id } ?: break
+                if (!c.pressed) break
+                c.consume()
+                when (tool) {
+                    ShowState.PEN -> st.stroke += frac(c.position)
+                    ShowState.ERASER -> st.eraseAt(page, frac(c.position), aspect)
+                    else -> st.laser = frac(c.position)
+                }
+            }
+            when (tool) {
+                ShowState.PEN -> {
+                    if (st.stroke.isNotEmpty()) st.ink[page] = st.ink[page].orEmpty() + InkStroke(st.inkColor.toArgb(), st.stroke.toList())
+                    st.stroke.clear()
+                }
+                ShowState.LASER -> st.laser = null
+            }
+        }
+    }
+    androidx.compose.foundation.Canvas(modifier.then(input)) {
+        val r = fit(size.width, size.height, aspect)
+        fun at(p: Offset) = Offset(r[0] + p.x * r[2], r[1] + p.y * r[3])
+        val pen = androidx.compose.ui.graphics.drawscope.Stroke(width = r[2] * 0.005f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+        fun draw(pts: List<Offset>, color: Color) {
+            if (pts.isEmpty()) return
+            if (pts.size == 1) { drawCircle(color, pen.width / 2, at(pts[0])); return }
+            val path = androidx.compose.ui.graphics.Path().apply { moveTo(at(pts[0]).x, at(pts[0]).y); for (q in pts.drop(1)) at(q).let { lineTo(it.x, it.y) } }
+            drawPath(path, color, style = pen)
+        }
+        st.ink[page]?.forEach { draw(it.points, Color(it.colorArgb)) }
+        if (st.stroke.isNotEmpty()) draw(st.stroke, st.inkColor)
+        st.laser?.let { l -> val c = at(l); drawCircle(InkRed.copy(alpha = 0.25f), r[2] * 0.018f, c); drawCircle(InkRed, r[2] * 0.008f, c) }
+    }
+}
+
+/** Ink kept per deck between shows, as JSON in the app's files (keyed by the deck's draft key). */
+private fun inkFile(ctx: Context, key: String) =
+    java.io.File(java.io.File(ctx.filesDir, "ink").apply { mkdirs() }, key.replace(Regex("[^A-Za-z0-9-]"), "_") + ".json")
+
+private fun loadInk(ctx: Context, key: String?, st: ShowState) {
+    if (key == null) return
+    runCatching {
+        val f = inkFile(ctx, key)
+        if (!f.isFile) return
+        val root = org.json.JSONObject(f.readText())
+        for (name in root.keys()) {
+            val page = name.toIntOrNull() ?: continue
+            val arr = root.getJSONArray(name)
+            val strokes = ArrayList<InkStroke>()
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i); val pts = o.getJSONArray("p")
+                val points = ArrayList<Offset>()
+                var j = 0
+                while (j + 1 < pts.length()) { points += Offset(pts.getDouble(j).toFloat(), pts.getDouble(j + 1).toFloat()); j += 2 }
+                if (points.isNotEmpty()) strokes += InkStroke(o.getInt("c"), points)
+            }
+            if (strokes.isNotEmpty()) st.ink[page] = strokes
+        }
+    }
+}
+
+private fun saveInk(ctx: Context, key: String, ink: Map<Int, List<InkStroke>>) {
+    runCatching {
+        val root = org.json.JSONObject()
+        for ((page, strokes) in ink) {
+            if (strokes.isEmpty()) continue
+            val arr = org.json.JSONArray()
+            for (s in strokes) {
+                val pts = org.json.JSONArray()
+                for (p in s.points) { pts.put(p.x.toDouble()); pts.put(p.y.toDouble()) }
+                arr.put(org.json.JSONObject().put("c", s.colorArgb).put("p", pts))
+            }
+            root.put(page.toString(), arr)
+        }
+        val f = inkFile(ctx, key)
+        if (root.length() == 0) f.delete() else f.writeText(root.toString())
+    }
+}
+
+
+/** Embedded audio/video on the current slide, over its poster picture; tapping plays or pauses it. */
+@Composable
+private fun MediaLayer(d: Deck, page: Int, step: Int, st: ShowState, modifier: Modifier, interactive: Boolean) {
+    val slide = d.slides.getOrNull(page) ?: return
+    val mediaShapes = slide.shapes.withIndex().filter { it.value.media != null && it.value.build <= step }
+    if (mediaShapes.isEmpty()) return
+    BoxWithConstraints(modifier) {
+        val r = fit(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat(), d.wPt / d.hPt)
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        for ((idx, sh) in mediaShapes) {
+            val key = "$page:$idx"
+            Box(
+                Modifier
+                    .offset(with(density) { (r[0] + sh.x * r[2]).toDp() }, with(density) { (r[1] + sh.y * r[3]).toDp() })
+                    .size(with(density) { (sh.w * r[2]).toDp() }, with(density) { (sh.h * r[3]).toDp() })
+                    .graphicsLayer { rotationZ = sh.rotation },
+            ) {
+                SlideMedia(sh.media!!, playing = st.mediaPlaying[key] == true && st.blank == null, interactive = interactive,
+                    onToggle = { st.toggleMedia(key) }, onEnded = { st.mediaPlaying[key] = false })
+            }
+        }
+    }
+}
+
+/** One embedded clip: video in place of its poster, audio with a play button and progress; tap to play/pause, drag to seek. */
+@Composable
+private fun SlideMedia(media: SMedia, playing: Boolean, interactive: Boolean, onToggle: () -> Unit, onEnded: () -> Unit) {
+    val ctx = LocalContext.current
+    // The clip's bytes go to a cache file once; both players read from there.
+    val file by produceState<java.io.File?>(null, media) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                val ext = media.name.substringAfterLast('.', "").ifBlank { media.mime.substringAfterLast('/') }
+                    .filter { it.isLetterOrDigit() }.take(8).ifBlank { "bin" }
+                val dir = java.io.File(ctx.cacheDir, "slide-media").apply { mkdirs() }
+                val f = java.io.File(dir, (media.name + media.bytes.size).hashCode().toString() + "." + ext)
+                if (!f.isFile || f.length() != media.bytes.size.toLong()) f.writeBytes(media.bytes)
+                f
+            }.getOrNull()
+        }
+    }
+    val playingNow by rememberUpdatedState(playing)
+    var positionMs by remember(media) { mutableIntStateOf(0) }
+    var durationMs by remember(media) { mutableIntStateOf(0) }
+    var videoView by remember(media) { mutableStateOf<android.widget.VideoView?>(null) }
+    val audio = remember(media) { if (media.isVideo) null else android.media.MediaPlayer() }
+    DisposableEffect(media) {
+        onDispose { runCatching { audio?.release() } }
+    }
+    LaunchedEffect(file, audio) {
+        val f = file ?: return@LaunchedEffect
+        val player = audio ?: return@LaunchedEffect
+        runCatching {
+            player.reset()
+            player.setDataSource(f.path)
+            player.setOnPreparedListener { durationMs = it.duration; if (playingNow) it.start() }
+            player.setOnCompletionListener { onEnded() }
+            player.prepareAsync()
+        }
+    }
+    LaunchedEffect(playing, audio) {
+        val player = audio ?: return@LaunchedEffect
+        runCatching { if (playing) player.start() else if (player.isPlaying) player.pause() }
+    }
+    // Keep the progress bar honest while it plays.
+    LaunchedEffect(playing) {
+        while (playing) {
+            positionMs = runCatching { videoView?.currentPosition ?: audio?.currentPosition ?: positionMs }.getOrDefault(positionMs)
+            if (durationMs <= 0) durationMs = runCatching { videoView?.duration ?: audio?.duration ?: 0 }.getOrDefault(0).coerceAtLeast(0)
+            delay(400)
+        }
+    }
+    Box(Modifier.fillMaxSize()) {
+        if (media.isVideo && file != null) {
+            AndroidView(
+                factory = { c ->
+                    android.widget.VideoView(c).also { v ->
+                        videoView = v
+                        v.setVideoPath(file!!.path)
+                        v.setOnPreparedListener { mp -> durationMs = mp.duration; if (playingNow) v.start() }
+                        v.setOnCompletionListener { onEnded() }
+                        v.setOnErrorListener { _, _, _ -> onEnded(); true }
+                    }
+                },
+                update = { v ->
+                    if (playing && !v.isPlaying) runCatching { v.start() }
+                    else if (!playing && v.isPlaying) runCatching { v.pause() }
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        // A clear tap layer over the video surface (which would otherwise swallow the tap).
+        if (interactive) Box(Modifier.fillMaxSize().clickable(
+            onClickLabel = stringResource(if (playing) R.string.pause_media else R.string.play_media),
+        ) { onToggle() })
+        if (!playing || !media.isVideo) {
+            Box(Modifier.align(Alignment.Center).size(52.dp)
+                .background(Color.Black.copy(alpha = 0.55f), androidx.compose.foundation.shape.CircleShape),
+                contentAlignment = Alignment.Center) {
+                Icon(
+                    if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    stringResource(if (playing) R.string.pause_media else R.string.play_media),
+                    tint = Color.White, modifier = Modifier.size(30.dp),
+                )
+            }
+        }
+        if (interactive && durationMs > 0 && (playing || positionMs > 0)) {
+            Slider(
+                value = if (durationMs > 0) positionMs.toFloat() / durationMs else 0f,
+                onValueChange = { v ->
+                    val at = (v * durationMs).toInt()
+                    positionMs = at
+                    runCatching { videoView?.seekTo(at); audio?.seekTo(at) }
+                },
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 8.dp),
+            )
+        }
+    }
+}
+
+/** Every slide as a picture; tapping one goes there. */
+@Composable
+private fun SlideGrid(d: Deck, page: Int, go: (Int) -> Unit, close: () -> Unit) {
+    MaterialTheme(colorScheme = darkColorScheme(), typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
+        Surface(Modifier.fillMaxSize(), color = Color(0xFF111111), contentColor = Color.White) {
+            Column(Modifier.fillMaxSize().padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.all_slides), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                    ExIconButton(onClick = close) { Icon(Icons.Rounded.Close, stringResource(R.string.close)) }
+                }
+                androidx.compose.foundation.lazy.grid.LazyVerticalGrid(androidx.compose.foundation.lazy.grid.GridCells.Adaptive(220.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(d.slides.size) { i ->
+                        Column(Modifier.clickable(onClickLabel = stringResource(R.string.go_to_slide_n, i + 1)) { go(i) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                            SlideCanvas(d.slides[i], d, Modifier.fillMaxWidth().then(if (i == page) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.RoundedCornerShape(6.dp)) else Modifier), border = false)
+                            Text("${i + 1}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Pen, eraser, laser, blank, grid, replay and save-ink buttons, for the slide show on this screen and the presenter view. */
+@Composable
+private fun ShowTools(st: ShowState, tint: Color, onPreview: () -> Unit, onSaveInkPdf: () -> Unit, onSaveInkPng: () -> Unit) {
+    @Composable fun toggle(on: Boolean, icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, click: () -> Unit) =
+        androidx.compose.material3.IconToggleButton(on, { click() }, colors = androidx.compose.material3.IconButtonDefaults.iconToggleButtonColors(contentColor = tint, checkedContentColor = Color.Black, checkedContainerColor = Color.White)) { Icon(icon, label) }
+    toggle(st.tool == ShowState.PEN, Icons.Rounded.Draw, stringResource(R.string.pen)) { st.toggle(ShowState.PEN) }
+    toggle(st.tool == ShowState.ERASER, Icons.Rounded.CleaningServices, stringResource(R.string.annot_eraser)) { st.toggle(ShowState.ERASER) }
+    toggle(st.tool == ShowState.LASER, Icons.Rounded.AdsClick, stringResource(R.string.laser_pointer)) { st.toggle(ShowState.LASER) }
+    if (st.ink.values.any { it.isNotEmpty() }) {
+        var saveMenu by remember { mutableStateOf(false) }
+        Box {
+            ExIconButton(onClick = { saveMenu = true }) { Icon(Icons.Rounded.Save, stringResource(R.string.save_ink), tint = tint) }
+            DropdownMenu(saveMenu, { saveMenu = false }) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.save_annotated_pdf)) },
+                    onClick = { saveMenu = false; onSaveInkPdf() })
+                DropdownMenuItem(text = { Text(stringResource(R.string.save_annotated_image)) },
+                    onClick = { saveMenu = false; onSaveInkPng() })
+            }
+        }
+        ExIconButton(onClick = { st.ink.clear() }) { Icon(Icons.Rounded.LayersClear, stringResource(R.string.clear_ink), tint = tint) }
+    }
+    toggle(st.blank == Color.Black, Icons.Rounded.DarkMode, stringResource(R.string.black_screen)) { st.blankWith(Color.Black) }
+    toggle(st.blank == Color.White, Icons.Rounded.LightMode, stringResource(R.string.white_screen)) { st.blankWith(Color.White) }
+    ExIconButton(onClick = onPreview) { Icon(Icons.Rounded.Replay, stringResource(R.string.preview_transition), tint = tint) }
+    ExIconButton(onClick = { st.grid = true }) { Icon(Icons.Rounded.GridView, stringResource(R.string.all_slides), tint = tint) }
+}
+
+/** Pen colours, undo and clear for this slide, shown while the pen or eraser is on. */
+@Composable
+private fun InkBar(st: ShowState, page: Int, tint: Color) {
+    if (st.tool != ShowState.PEN && st.tool != ShowState.ERASER) return
+    Row(
+        Modifier.background(Color.Black.copy(alpha = 0.55f), androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
+            .padding(horizontal = 8.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        val names = listOf(R.string.ink_red, R.string.ink_blue, R.string.ink_green, R.string.ink_orange,
+            R.string.ink_purple, R.string.ink_black, R.string.ink_white)
+        InkColors.forEachIndexed { i, c ->
+            Box(
+                Modifier.size(26.dp)
+                    .background(c, androidx.compose.foundation.shape.CircleShape)
+                    .border(if (st.inkColor == c) 3.dp else 1.dp,
+                        if (st.inkColor == c) tint else tint.copy(alpha = 0.5f),
+                        androidx.compose.foundation.shape.CircleShape)
+                    .clickable(onClickLabel = stringResource(names[i])) { st.inkColor = c; if (st.tool == ShowState.ERASER) st.tool = ShowState.PEN },
+            )
+        }
+        ExIconButton(onClick = { st.undoStroke(page) }, enabled = st.ink[page].orEmpty().isNotEmpty()) {
+            Icon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.undo_stroke), tint = tint)
+        }
+        ExIconButton(onClick = { st.ink.remove(page) }, enabled = st.ink[page].orEmpty().isNotEmpty()) {
+            Icon(Icons.Rounded.LayersClear, stringResource(R.string.clear_slide_ink), tint = tint)
+        }
+    }
+}
+
+/** Fraction rectangle (x, y, w, h) around [shapes]. */
+private fun boxOf(shapes: List<SShape>): SlideRect =
+    if (shapes.isEmpty()) SlideRect(0f, 0f, 1f, 1f) else { val x = shapes.minOf { it.x }; val y = shapes.minOf { it.y }
+        SlideRect(x, y, shapes.maxOf { it.x + it.w } - x, shapes.maxOf { it.y + it.h } - y) }
+
+/**
+ * A slide made ready for the slide show: its animations laid out in time ([SlideTimeline], from the Rust core) and its shapes split
+ * into what never moves (the background and the shapes under the first animated one, drawn as one cached picture) and layers in
+ * drawing order, one per animated shape, each drawn on its own so it can fade, move, grow and turn. One per slide object.
+ */
+class SlidePlay private constructor(val slide: SlideM) {
+    class Part(val key: Int?, val slide: SlideM, val box: SlideRect)
+    val anims = SlideFx.animsOf(slide)
+    private val timeline: SlideTimeline? = if (anims.isEmpty()) null else runCatching {
+        SlideTimeline(anims, slide.shapes.mapNotNull { it.key }.distinct().map { it.toUInt() }) }.getOrNull()
+    /** Clicks the slide's animations take before the next slide. */
+    val clicks: Int = timeline?.clicks()?.toInt() ?: slide.clicks
+    val base: SlideM
+    val parts: List<Part>
+    init {
+        val animated = anims.map { it.key.toInt() }.toSet()
+        val first = slide.shapes.indexOfFirst { it.key in animated }
+        if (timeline == null || first < 0) { base = slide; parts = emptyList() }
+        else {
+            base = SlideM(slide.shapes.subList(0, first), slide.bg, slide.notes, slide.transition, slide.hidden)
+            val out = ArrayList<Part>(); var run = ArrayList<SShape>(); var runKey: Int? = null
+            fun flush() { if (run.isNotEmpty()) out += Part(runKey, SlideM(run, slide.bg, layer = true), boxOf(run)); run = ArrayList() }
+            for (sh in slide.shapes.subList(first, slide.shapes.size)) {
+                val k = sh.key?.takeIf { it in animated }
+                if (k != runKey || (k == null && run.isNotEmpty() && run.last().key in animated)) { flush(); runKey = k }
+                run += sh
+            }
+            flush(); parts = out
+        }
+    }
+    /** How long the animations of [click] run (0 = those that play when the slide opens). */
+    fun duration(click: Int): Int = timeline?.clickDurationMs(click.toUInt())?.toInt() ?: 0
+    /** Every animated shape's look [t] ms into [click]. */
+    fun states(click: Int, t: Int): Map<Int, SlideShapeState> =
+        timeline?.stateAt(click.coerceAtLeast(0).toUInt(), t.coerceAtLeast(0).toUInt())?.associateBy { it.key.toInt() } ?: emptyMap()
+
+    companion object {
+        private val cache = java.util.WeakHashMap<SlideM, SlidePlay>()
+        fun of(s: SlideM): SlidePlay = synchronized(cache) { cache.getOrPut(s) { SlidePlay(s) } }
+    }
+}
+
+/** One layer of slide shapes drawn straight onto the screen (recorded once; moving it only changes the layer's properties). */
+@Composable
+private fun ShapesLayer(slide: SlideM, d: Deck, modifier: Modifier) {
+    androidx.compose.foundation.Canvas(modifier) {
+        drawIntoCanvas { c -> Pptx.draw(c.nativeCanvas, slide, size.width, size.height, d.wPt) }
+    }
+}
+
+/** The transition of [s] as played: its own, or one made from the kind alone for slides read without one. */
+private fun transitionOf(s: SlideM?): SlideTransition = s?.fx ?: SlideFx.transition(s?.transition ?: Transitions.NONE)
+private fun lengthOf(t: SlideTransition): Int =
+    if (t.kind.toInt() == Transitions.NONE || t.kind.toInt() == Transitions.CUT) 0
+    else t.durationMs.toInt().takeIf { it > 0 } ?: runCatching { slideTransitionDefaultMs(t.kind).toInt() }.getOrDefault(700)
+/** Kinds Random picks from, each with a direction. */
+private val RandomKinds = listOf(Transitions.FADE, Transitions.PUSH, Transitions.WIPE, Transitions.COVER, Transitions.ZOOM, Transitions.SPLIT, Transitions.REVEAL, Transitions.DISSOLVE)
+
+/**
+ * The slide on show, entering with its own transition (every kind, for its length and in its direction; Morph moves the shapes the
+ * two slides share). Going back plays the transition of the slide being left in reverse. Skipped when animations are turned off.
+ */
+@Composable
+fun TransitionStage(d: Deck, page: Int, step: Int = Int.MAX_VALUE, replayKey: Int = 0) {
+    val reduced = LocalReducedMotion.current
+    var shown by remember { mutableIntStateOf(page) }
+    var from by remember { mutableIntStateOf(-1) }
+    var back by remember { mutableStateOf(false) }
+    var t by remember { mutableStateOf(transitionOf(d.slides.getOrNull(page))) }
+    val progress = remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
+    var lastReplay by remember { mutableIntStateOf(replayKey) }
+    if (page != shown || replayKey != lastReplay) {
+        // A replay re-enters the same slide from the one before it (or from black on the first slide).
+        val replaying = page == shown
+        lastReplay = replayKey
+        back = !replaying && page < shown
+        from = if (replaying) page - 1 else shown
+        shown = page
+        val src = transitionOf(d.slides.getOrNull(if (back) from else page))
+        t = if (src.kind.toInt() == Transitions.RANDOM) {
+            val k = RandomKinds.random()
+            SlideFx.transition(k, src.durationMs.toInt(), if (k == Transitions.REVEAL) (0..1).random() else (0..3).random(), src.advanceAfterMs?.toInt())
+        } else src
+        progress.floatValue = if (reduced || lengthOf(t) == 0) 1f else 0f
+    }
+    val ms = lengthOf(t)
+    LaunchedEffect(shown, replayKey) {
+        if (progress.floatValue < 1f) {
+            val start = withFrameMillis { it }
+            while (true) { val now = withFrameMillis { it }; val p = (now - start).toFloat() / ms; if (p >= 1f) break; progress.floatValue = p }
+        }
+        progress.floatValue = 1f; from = -1
+    }
+    val p = progress.floatValue
+    val kind = t.kind.toInt()
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val r = fit(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat(), d.wPt / d.hPt)
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        Box(Modifier.size(with(density) { r[2].toDp() }, with(density) { r[3].toDp() }).clipToBounds()) {
+            val stepOf = { i: Int -> if (i == shown) step else if (i < shown) Int.MAX_VALUE else 0 }
+            val leaving = from.takeIf { it in d.slides.indices && p < 1f }
+            if (leaving != null && kind == Transitions.MORPH) {
+                val (a, b) = if (back) d.slides[shown] to d.slides[leaving] else d.slides[leaving] to d.slides[shown]
+                MorphStage(a, b, d, if (back) 1f - p else p)
+            } else if (leaving == null) {
+                if (p < 1f) {
+                    // Replaying the first slide's transition: it enters over black, with no slide leaving.
+                    val f = runCatching { slideTransitionFrame(t.kind, t.direction, p) }.getOrNull()
+                    val l = f?.incoming
+                    Box(Modifier.fillMaxSize().background(Color.Black).then(if (l == null) Modifier else Modifier.graphicsLayer {
+                        alpha = l.opacity; translationX = l.dx * size.width; translationY = l.dy * size.height; scaleX = l.scale; scaleY = l.scale
+                    }.drawWithContent {
+                        clipRect(l.clipL * size.width, l.clipT * size.height, l.clipR * size.width, l.clipB * size.height) { this@drawWithContent.drawContent() }
+                    })) { BuildStage(d.slides[shown.coerceIn(0, d.slides.lastIndex)], d, step, Modifier.fillMaxSize(), openDelayMs = ms, replayKey = replayKey) }
+                } else key(shown, replayKey) { BuildStage(d.slides[shown.coerceIn(0, d.slides.lastIndex)], d, step, Modifier.fillMaxSize(), openDelayMs = 0, replayKey = replayKey) }
+            } else {
+                // Forward: the leaving slide is the frame's outgoing one. Back: the frame runs backwards with the roles swapped.
+                val f = runCatching { slideTransitionFrame(t.kind, t.direction, if (back) 1f - p else p) }.getOrNull()
+                val outgoing = if (back) shown else leaving; val incoming = if (back) leaving else shown
+                val order = if (f?.incomingOnTop != false) listOf(outgoing, incoming) else listOf(incoming, outgoing)
+                for (i in order) key(i) {
+                    val l = if (f == null) null else if (i == outgoing) f.outgoing else f.incoming
+                    Box(Modifier.fillMaxSize().then(if (l == null) Modifier else Modifier.graphicsLayer {
+                        alpha = l.opacity; translationX = l.dx * size.width; translationY = l.dy * size.height; scaleX = l.scale; scaleY = l.scale
+                    }.drawWithContent {
+                        clipRect(l.clipL * size.width, l.clipT * size.height, l.clipR * size.width, l.clipB * size.height) { this@drawWithContent.drawContent() }
+                    })) { BuildStage(d.slides[i], d, stepOf(i), Modifier.fillMaxSize(), openDelayMs = if (i == shown) ms else 0, replayKey = if (i == shown) replayKey else 0) }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Morph from [a] to [b] at [p] (0..1): shapes the two slides share (same name, else same text) move and resize from where they were
+ * to where they go, crossfading; the others fade out or in, over a crossfade of the two backgrounds.
+ */
+@Composable
+private fun MorphStage(a: SlideM, b: SlideM, d: Deck, p: Float) {
+    class Unit(val slide: SlideM, val name: String, val text: String, val box: SlideRect)
+    class Morph(val baseA: SlideM, val baseB: SlideM, val ua: List<Unit>, val ub: List<Unit>, val pairs: List<Pair<Int, Int>>)
+    val m = remember(a, b) {
+        fun units(s: SlideM) = s.shapes.filter { it.key != null }.groupBy { it.key!! }.values.map { g ->
+            Unit(SlideM(g, s.bg, layer = true), g.firstNotNullOfOrNull { it.name }.orEmpty(), g.joinToString("\n") { sh -> sh.lines.joinToString("\n") { it.words } }.trim(), boxOf(g)) }
+        val ua = units(a); val ub = units(b)
+        val pairs = ArrayList<Pair<Int, Int>>()
+        runCatching {
+            // First by name, then the rest by equal text.
+            slideMorphPairs(ua.map { SlideNamedRect(it.name, it.box) }, ub.map { SlideNamedRect(it.name, it.box) }).forEach { pairs += it.from.toInt() to it.to.toInt() }
+            val ra = ua.indices.filter { i -> pairs.none { it.first == i } }; val rb = ub.indices.filter { j -> pairs.none { it.second == j } }
+            slideMorphPairs(ra.map { SlideNamedRect(ua[it].text, ua[it].box) }, rb.map { SlideNamedRect(ub[it].text, ub[it].box) }).forEach { pairs += ra[it.from.toInt()] to rb[it.to.toInt()] }
+        }
+        Morph(SlideM(a.shapes.filter { it.key == null }, a.bg), SlideM(b.shapes.filter { it.key == null }, b.bg), ua, ub, pairs)
+    }
+    val e = runCatching { slideEase(p) }.getOrDefault(p)
+    @Composable fun place(u: Unit, at: SlideRect, alpha: Float) = ShapesLayer(u.slide, d, Modifier.fillMaxSize().graphicsLayer {
+        this.alpha = alpha
+        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(u.box.x, u.box.y)
+        scaleX = if (u.box.w > 0f) at.w / u.box.w else 1f; scaleY = if (u.box.h > 0f) at.h / u.box.h else 1f
+        translationX = (at.x - u.box.x) * size.width; translationY = (at.y - u.box.y) * size.height
+    })
+    Box(Modifier.fillMaxSize()) {
+        SlideCanvas(m.baseA, d, Modifier.fillMaxSize(), border = false)
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = e }) { SlideCanvas(m.baseB, d, Modifier.fillMaxSize(), border = false) }
+        m.ua.forEachIndexed { i, u -> if (m.pairs.none { it.first == i }) place(u, u.box, 1f - e) }
+        m.ub.forEachIndexed { j, u -> if (m.pairs.none { it.second == j }) place(u, u.box, e) }
+        for ((i, j) in m.pairs) {
+            val at = runCatching { slideLerpRect(m.ua[i].box, m.ub[j].box, e) }.getOrDefault(m.ub[j].box)
+            place(m.ua[i], at, 1f - e); place(m.ub[j], at, e)
+        }
+    }
+}
+
+/**
+ * A slide after [step] clicks, its animations played by the Rust core's timeline: entrances, emphasis and exits, each shape fading,
+ * moving, growing or turning as the timeline says. Going forward one click plays that click's effects for their real length (the
+ * effects that start by themselves play when the slide opens, after [openDelayMs]); going back or jumping shows the end state at once.
+ */
+@Composable
+fun BuildStage(s: SlideM, d: Deck, step: Int, modifier: Modifier = Modifier, openDelayMs: Int = 0, replayKey: Int = 0) {
+    val play = remember(s) { SlidePlay.of(s) }
+    if (play.parts.isEmpty()) { SlideCanvas(s, d, modifier, border = false); return }
+    val reduced = LocalReducedMotion.current
+    val click = step.coerceIn(0, play.clicks)
+    var shownClick by remember(s, replayKey) { mutableIntStateOf(-1) }
+    val time = remember(s, replayKey) { mutableIntStateOf(Int.MAX_VALUE) }
+    var playing by remember(s, replayKey) { mutableStateOf(false) }
+    if (shownClick != click) {
+        playing = click == shownClick + 1 && !reduced && play.duration(click) > 0
+        time.intValue = if (playing) 0 else Int.MAX_VALUE
+        shownClick = click
+    }
+    LaunchedEffect(s, click, playing, replayKey) {
+        if (!playing) return@LaunchedEffect
+        val len = play.duration(click)
+        if (click == 0 && openDelayMs > 0) delay(openDelayMs.toLong())
+        val start = withFrameMillis { it }
+        while (true) { val e = (withFrameMillis { it } - start).toInt(); if (e >= len) break; time.intValue = e }
+        time.intValue = Int.MAX_VALUE; playing = false
+    }
+    val states = remember(play) { androidx.compose.runtime.derivedStateOf { play.states(shownClick, time.intValue) } }
+    Box(modifier.aspectRatio(d.wPt / d.hPt).clipToBounds()) {
+        SlideCanvas(play.base, d, Modifier.fillMaxSize(), border = false)
+        for (part in play.parts) {
+            val k = part.key
+            if (k == null) ShapesLayer(part.slide, d, Modifier.fillMaxSize())
+            else ShapesLayer(part.slide, d, Modifier.fillMaxSize().graphicsLayer {
+                val st = states.value[k] ?: return@graphicsLayer
+                alpha = if (st.visible) st.opacity.coerceIn(0f, 1f) else 0f
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(part.box.x + part.box.w / 2, part.box.y + part.box.h / 2)
+                translationX = st.dx * size.width; translationY = st.dy * size.height
+                scaleX = st.scale; scaleY = st.scale; rotationZ = st.rotationDeg
+            })
+        }
+    }
+}
+
+private fun clock(s: Long) = if (s >= 3600) "%d:%02d:%02d".format(s / 3600, (s % 3600) / 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
+
+/**
+ * The slide show. With a second display connected, the audience sees the slides there and this screen becomes the presenter view
+ * (current and next slide, speaker notes, timer); without one, it shows the slides full screen and the presenter view is one tap
+ * (or the N key) away, for rehearsing. Arrows / Page keys / Space / Enter move, Home / End jump, Esc ends.
+ */
+@Composable
+fun SlideShow(d: Deck, start: Int, onPage: (Int) -> Unit, onExit: () -> Unit, inkKey: String? = null, deckTitle: String = "presentation") {
+    var page by remember { mutableIntStateOf(start.coerceIn(0, d.slides.lastIndex)) }
+    // Clicks shown on this slide: shapes set to appear on click come in one per step before the next slide.
+    var step by remember { mutableIntStateOf(0) }
+    var presenter by remember { mutableStateOf(false) }
+    var replayKey by remember { mutableIntStateOf(0) }
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    // Ink from an earlier show of this deck comes back, and every change is kept for the next one.
+    val st = remember(d, inkKey) { ShowState().also { loadInk(ctx, inkKey, it) } }
+    LaunchedEffect(st, inkKey) {
+        if (inkKey == null) return@LaunchedEffect
+        snapshotFlow { st.ink.toMap() }.collect { ink -> withContext(Dispatchers.IO) { saveInk(ctx, inkKey, ink) } }
+    }
+    // The presenter timer ticks for the whole show (both views), unless paused.
+    LaunchedEffect(st.timerPaused) { while (!st.timerPaused) { delay(1000); st.timerSec++ } }
+    val external = rememberPresentationDisplay()
+    val lifecycle = LocalLifecycleOwner.current
+    val saved = LocalSavedStateRegistryOwner.current
+    val currentPage by rememberUpdatedState(page)
+    val currentStep by rememberUpdatedState(step)
+    val currentReplay by rememberUpdatedState(replayKey)
+    LaunchedEffect(page) { onPage(page); st.mediaPlaying.clear() }
+    var previewJob by remember { mutableStateOf<Job?>(null) }
+    fun go(to: Int) { previewJob?.cancel(); page = to.coerceIn(0, d.slides.lastIndex); step = 0 }
+    fun clicksOf(i: Int) = SlidePlay.of(d.slides[i]).clicks
+    fun next() { previewJob?.cancel(); if (step < clicksOf(page)) step++ else if (page < d.slides.lastIndex) { page++; step = 0 } }
+    fun prev() { previewJob?.cancel(); if (step > 0) step-- else if (page > 0) { page--; step = clicksOf(page) } }
+    // Replay this slide's transition and then each build click, for checking them mid-show.
+    fun preview() {
+        previewJob?.cancel()
+        step = 0; replayKey++
+        val play = SlidePlay.of(d.slides[page])
+        val transitionMs = lengthOf(transitionOf(d.slides[page]))
+        previewJob = scope.launch {
+            delay(transitionMs + play.duration(0) + 450L)
+            for (s in 1..play.clicks) { step = s; delay(play.duration(s) + 450L) }
+        }
+    }
+    // Saving the ink: the whole deck as an annotated PDF, or this slide as an annotated picture.
+    val saveInkPdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { dst ->
+        if (dst != null) scope.exportFile(ctx, dst, ctx.getString(R.string.pdf_exported), { msg ->
+            android.widget.Toast.makeText(ctx, msg, android.widget.Toast.LENGTH_SHORT).show()
+        }) { DeckExport.writeAnnotatedPdf(d, st.ink.toMap(), it) }
+    }
+    val saveInkPng = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { dst ->
+        if (dst != null) scope.exportFile(ctx, dst, ctx.getString(R.string.images_exported), { msg ->
+            android.widget.Toast.makeText(ctx, msg, android.widget.Toast.LENGTH_SHORT).show()
+        }) { DeckExport.writeAnnotatedPng(d, d.slides[page], st.ink[page].orEmpty(), it) }
+    }
+    val baseName = deckTitle.substringBeforeLast('.').ifBlank { "presentation" }
+    fun onSaveInkPdf() { saveInkPdf.launch("$baseName-annotated.pdf") }
+    fun onSaveInkPng() { saveInkPng.launch("$baseName-slide-${page + 1}-annotated.png") }
+    // A slide set to move on by itself does so once its clicks are done and their effects have played.
+    LaunchedEffect(page, step) {
+        val s = d.slides[page]; val after = s.fx?.advanceAfterMs?.toLong() ?: return@LaunchedEffect
+        val play = SlidePlay.of(s)
+        if (step < play.clicks || page >= d.slides.lastIndex) return@LaunchedEffect
+        delay(maxOf(after, play.duration(step).toLong()))
+        if (st.blank == null && !st.grid) next()
+    }
+
+    // Slides on the second display for as long as it is connected.
+    DisposableEffect(external, d) {
+        val win = external?.let { disp ->
+            val v = ComposeView(ctx).apply {
+                setViewTreeLifecycleOwner(lifecycle); setViewTreeSavedStateRegistryOwner(saved)
+                setContent { MaterialTheme { Audience(d, currentPage, currentStep, st, currentReplay) } }
+            }
+            runCatching { AudienceWindow(ctx, disp, v).also { it.show() } }.getOrNull()
+        }
+        onDispose { quietly { win?.dismiss() } }
+    }
+
+    Dialog(onDismissRequest = onExit, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        val fr = remember { FocusRequester() }
+        // Switching between the audience and presenter views replaces the focused layout: take focus again so keys keep working.
+        LaunchedEffect(presenter, external) { quietly { fr.requestFocus() } }
+        val keys = Modifier.focusRequester(fr).focusTarget().onPreviewKeyEvent { e ->
+            val ch = e.utf16CodePoint.toChar()
+            if (e.type != KeyEventType.KeyDown) false
+            // A typed slide number and Enter go to that slide (as in PowerPoint and Impress).
+            else if (ch.isDigit()) { st.typed = (st.typed + ch).takeLast(4); true }
+            else if (e.key == Key.Enter && st.typed.isNotEmpty()) { st.typed.toIntOrNull()?.let { go(it - 1) }; st.typed = ""; true }
+            else when (e.key) {
+                Key.B, Key.Period -> { st.blankWith(Color.Black); true }
+                Key.W, Key.Comma -> { st.blankWith(Color.White); true }
+                Key.P -> { st.toggle(ShowState.PEN); true }
+                Key.L -> { st.toggle(ShowState.LASER); true }
+                Key.E -> { st.ink.remove(page); true }
+                Key.Z -> { st.undoStroke(page); true }
+                Key.T -> { st.timerPaused = !st.timerPaused; true }
+                Key.G -> { st.grid = !st.grid; true }
+                Key.DirectionRight, Key.DirectionDown, Key.PageDown, Key.Spacebar, Key.Enter -> { st.blank = null; next(); true }
+                Key.DirectionLeft, Key.DirectionUp, Key.PageUp, Key.Backspace -> { prev(); true }
+                Key.MoveHome -> { go(0); true }
+                Key.MoveEnd -> { go(d.slides.lastIndex); true }
+                Key.N -> { presenter = !presenter; true }
+                Key.Escape -> { when { st.grid -> st.grid = false; st.blank != null -> st.blank = null; st.tool != ShowState.NONE -> st.toggle(st.tool); else -> onExit() }; true }
+                else -> false
+            }
+        }
+        // The show fades up from black rather than cutting in (instant with animations off).
+        val reduced = LocalReducedMotion.current
+        val shown = remember { androidx.compose.animation.core.Animatable(if (reduced) 1f else 0f) }
+        LaunchedEffect(Unit) { shown.animateTo(1f, tween(220, easing = Motion.decelerate)) }
+        Box(Modifier.fillMaxSize().background(Color.Black)) { Box(Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }) {
+            if (external != null || presenter) PresenterView(d, page, step, st, ::next, ::prev, onExit, keys, external?.name, onAudience = if (external == null) ({ presenter = false }) else null,
+                replayKey = replayKey, onPreview = ::preview, onSaveInkPdf = ::onSaveInkPdf, onSaveInkPng = ::onSaveInkPng)
+            else AudienceOnDevice(d, page, step, st, ::next, ::prev, onExit, { presenter = true }, keys,
+                replayKey = replayKey, onPreview = ::preview, onSaveInkPdf = ::onSaveInkPdf, onSaveInkPng = ::onSaveInkPng)
+            if (st.typed.isNotEmpty()) Text(stringResource(R.string.go_to_slide_n, st.typed.toInt()), Modifier.align(Alignment.BottomStart).padding(16.dp)
+                .background(Color.Black.copy(alpha = 0.7f), androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 6.dp), color = Color.White)
+            if (st.grid) SlideGrid(d, page, { go(it); st.grid = false }) { st.grid = false }
+        } }
+    }
+}
+
+@Composable
+private fun AudienceOnDevice(d: Deck, page: Int, step: Int, st: ShowState, next: () -> Unit, prev: () -> Unit, onExit: () -> Unit, onPresenter: () -> Unit, keys: Modifier,
+                             replayKey: Int, onPreview: () -> Unit, onSaveInkPdf: () -> Unit, onSaveInkPng: () -> Unit) {
+    // Tap the right two thirds (or swipe left) for the next slide, the left third (or swipe right) for the previous one; with the pen,
+    // eraser or laser on, touches draw, erase or point instead. A tap on a shape with a hyperlink opens it instead of moving on.
+    // A blanked screen comes back on a tap.
+    val drawing = st.tool != ShowState.NONE
+    val ctx = LocalContext.current
+    var hoverLink by remember { mutableStateOf(false) }
+    fun frac(o: Offset, w: Int, h: Int): Offset {
+        val r = fit(w.toFloat(), h.toFloat(), d.wPt / d.hPt)
+        return Offset((o.x - r[0]) / r[2], (o.y - r[1]) / r[3])
+    }
+    Box(Modifier.fillMaxSize().background(Color.Black).then(keys)
+        .pointerHoverIcon(if (hoverLink && !drawing) PointerIcon.Hand else PointerIcon.Default)
+        .pointerInput(drawing, page, step) {
+            if (drawing) return@pointerInput
+            awaitPointerEventScope {
+                while (true) {
+                    val e = awaitPointerEvent()
+                    val change = e.changes.firstOrNull() ?: continue
+                    hoverLink = when (e.type) {
+                        PointerEventType.Move, PointerEventType.Enter ->
+                            linkAt(d.slides[page], frac(change.position, size.width, size.height), step) != null
+                        PointerEventType.Exit -> false
+                        else -> hoverLink
+                    }
+                }
+            }
+        }
+        .pointerInput(drawing) { if (!drawing) detectTapGestures { o ->
+            val link = if (st.blank == null) linkAt(d.slides[page], frac(o, size.width, size.height), step) else null
+            when {
+                st.blank != null -> st.blank = null
+                link != null -> if (!openLink(ctx, link))
+                    android.widget.Toast.makeText(ctx, R.string.link_no_app, android.widget.Toast.LENGTH_SHORT).show()
+                o.x < size.width / 3f -> prev()
+                else -> next()
+            }
+        } }.pointerInput(drawing) {
+            if (drawing) return@pointerInput
+            var dx = 0f
+            detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragEnd = { if (dx < -60f) next() else if (dx > 60f) prev() }) { _, drag -> dx += drag }
+        }) {
+        TransitionStage(d, page, step, replayKey)
+        MediaLayer(d, page, step, st, Modifier.fillMaxSize(), interactive = true)
+        InkLayer(st, page, d.wPt / d.hPt, interactive = true, Modifier.fillMaxSize())
+        st.blank?.let { c -> Box(Modifier.fillMaxSize().background(c).pointerInput(Unit) { detectTapGestures { st.blank = null } }) }
+        Column(Modifier.align(Alignment.TopEnd).padding(12.dp), horizontalAlignment = Alignment.End) {
+            Row {
+                ShowTools(st, if (st.blank == Color.White) Color.Black else Color.White, onPreview, onSaveInkPdf, onSaveInkPng)
+                ExIconButton(onClick = onPresenter) { Icon(Icons.AutoMirrored.Rounded.SpeakerNotes, stringResource(R.string.presenter_view), tint = Color.White) }
+                ExIconButton(onClick = onExit) { Icon(Icons.Rounded.Close, stringResource(R.string.exit_presentation), tint = Color.White) }
+            }
+            InkBar(st, page, Color.White)
+        }
+        Text("${page + 1} / ${d.slides.size}", Modifier.align(Alignment.BottomCenter).padding(12.dp), color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall)
+    }
+}
+
+@Composable
+private fun PresenterView(d: Deck, page: Int, step: Int, st: ShowState, next: () -> Unit, prev: () -> Unit, onExit: () -> Unit, keys: Modifier, screen: String?, onAudience: (() -> Unit)?,
+                          replayKey: Int, onPreview: () -> Unit, onSaveInkPdf: () -> Unit, onSaveInkPng: () -> Unit) {
+    val ctx = LocalContext.current
+    var showNotesPage by remember { mutableStateOf(false) }
+    MaterialTheme(colorScheme = darkColorScheme(), typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
+        Surface(Modifier.fillMaxSize().then(keys), color = Color(0xFF111111), contentColor = Color.White) {
+            BoxWithConstraints(Modifier.fillMaxSize().padding(16.dp)) {
+                val wide = maxWidth > maxHeight
+                val current: @Composable (Modifier) -> Unit = { m ->
+                    Column(m, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        val clicks = SlidePlay.of(d.slides[page]).clicks
+                        var hoverLink by remember(page, step) { mutableStateOf(false) }
+                        val drawing = st.tool != ShowState.NONE
+                        Box(Modifier.pointerHoverIcon(if (hoverLink && !drawing) PointerIcon.Hand else PointerIcon.Default)
+                            // Tapping a linked shape here opens it (on this screen); pen/eraser/laser touches go to the ink layer instead.
+                            .pointerInput(drawing, page, step) {
+                                if (drawing) return@pointerInput
+                                detectTapGestures { o ->
+                                    val link = linkAt(d.slides[page], Offset(o.x / size.width, o.y / size.height), step)
+                                    if (link != null && !openLink(ctx, link))
+                                        android.widget.Toast.makeText(ctx, R.string.link_no_app, android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                            .pointerInput(drawing, page, step) {
+                                if (drawing) return@pointerInput
+                                awaitPointerEventScope {
+                                    while (true) {
+                                        val e = awaitPointerEvent()
+                                        val change = e.changes.firstOrNull() ?: continue
+                                        hoverLink = when (e.type) {
+                                            PointerEventType.Move, PointerEventType.Enter ->
+                                                linkAt(d.slides[page], Offset(change.position.x / size.width, change.position.y / size.height), step) != null
+                                            PointerEventType.Exit -> false
+                                            else -> hoverLink
+                                        }
+                                    }
+                                }
+                            }) {
+                            BuildStage(d.slides[page], d, step, Modifier.fillMaxWidth(), replayKey = replayKey)
+                            MediaLayer(d, page, step, st, Modifier.matchParentSize(), interactive = true)
+                            // Ink drawn here shows on the audience's screen too.
+                            InkLayer(st, page, d.wPt / d.hPt, interactive = true, Modifier.matchParentSize())
+                            st.blank?.let { Box(Modifier.matchParentSize().background(it.copy(alpha = 0.85f))) }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            FilledTonalIconButton(onClick = prev, enabled = page > 0 || step > 0) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.previous_slide)) }
+                            Text("${page + 1} / ${d.slides.size}", style = MaterialTheme.typography.titleMedium)
+                            FilledTonalIconButton(onClick = next, enabled = page < d.slides.lastIndex || step < clicks) { Icon(Icons.AutoMirrored.Rounded.ArrowForward, stringResource(R.string.next_slide)) }
+                            if (clicks > 0) Text(stringResource(R.string.build_progress, step.coerceAtMost(clicks), clicks), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(Modifier.weight(1f))
+                            Text(clock(st.timerSec), style = MaterialTheme.typography.headlineSmall,
+                                color = if (st.timerPaused) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
+                            ExIconButton(onClick = { st.timerPaused = !st.timerPaused }) {
+                                Icon(if (st.timerPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
+                                    stringResource(if (st.timerPaused) R.string.resume else R.string.pause))
+                            }
+                            ExIconButton(onClick = { st.timerSec = 0L }) {
+                                Icon(Icons.Rounded.Replay, stringResource(R.string.reset_timer))
+                            }
+                        }
+                        InkBar(st, page, Color.White)
+                    }
+                }
+                val side: @Composable (Modifier) -> Unit = { m ->
+                    Column(m, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(screen?.let { stringResource(R.string.showing_on, it) } ?: stringResource(R.string.presenter_view), Modifier.weight(1f),
+                                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            ShowTools(st, Color.White, onPreview, onSaveInkPdf, onSaveInkPng)
+                            ExIconButton(onClick = { showNotesPage = true }) { Icon(Icons.Rounded.EditNote, stringResource(R.string.notes_page)) }
+                            onAudience?.let { ExIconButton(onClick = it) { Icon(Icons.Rounded.Slideshow, stringResource(R.string.audience_view)) } }
+                            ExIconButton(onClick = onExit) { Icon(Icons.Rounded.Close, stringResource(R.string.end_show)) }
+                        }
+                        Text(stringResource(R.string.next_slide_label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (page < d.slides.lastIndex) SlideCanvas(d.slides[page + 1], d, Modifier.width(220.dp), border = false)
+                        else Text(stringResource(R.string.end_of_show), style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.speaker_notes), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        val notes = d.slides[page].notes
+                        Text(notes.ifBlank { stringResource(R.string.no_notes) }, Modifier.verticalScroll(rememberScrollState()),
+                            fontSize = 20.sp, lineHeight = 28.sp, color = if (notes.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
+                    }
+                }
+                if (wide) Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) { current(Modifier.weight(0.62f)); side(Modifier.weight(0.38f).fillMaxHeight()) }
+                else Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { current(Modifier.fillMaxWidth()); side(Modifier.fillMaxWidth().weight(1f)) }
+            }
+        }
+    }
+    if (showNotesPage) NotesPageDialog(d, page) { showNotesPage = false }
+}
+
+/**
+ * A notes page, full screen: the slide at the top and its speaker notes under it, one page per slide.
+ * Used from the deck screen and from the presenter view.
+ */
+@Composable
+fun NotesPageDialog(d: Deck, start: Int, onDismiss: () -> Unit) {
+    var page by remember { mutableIntStateOf(start.coerceIn(0, d.slides.lastIndex)) }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxSize().padding(12.dp), shape = MaterialTheme.shapes.large) {
+            Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.notes_page), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                    ExIconButton(onClick = { page-- }, enabled = page > 0) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.previous_slide))
+                    }
+                    Text("${page + 1} / ${d.slides.size}", style = MaterialTheme.typography.titleMedium)
+                    ExIconButton(onClick = { page++ }, enabled = page < d.slides.lastIndex) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, stringResource(R.string.next_slide))
+                    }
+                    ExIconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, stringResource(R.string.close)) }
+                }
+                // A portrait page: slide on top, notes below, like the printed notes page.
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    SlideCanvas(d.slides[page], d, Modifier.fillMaxWidth())
+                    val notes = d.slides[page].notes
+                    Text(
+                        notes.ifBlank { stringResource(R.string.no_notes) },
+                        Modifier.fillMaxWidth(),
+                        fontSize = 18.sp, lineHeight = 26.sp,
+                        color = if (notes.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Preview of one slide's transition and build animations, replayed on demand: the transition runs, then
+ * each click step plays in turn. Used from the deck screen without starting the show.
+ */
+@Composable
+fun SlidePreviewDialog(d: Deck, page: Int, onDismiss: () -> Unit) {
+    val idx = page.coerceIn(0, d.slides.lastIndex)
+    var step by remember(idx) { mutableIntStateOf(0) }
+    var replayKey by remember(idx) { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
+    var job by remember { mutableStateOf<Job?>(null) }
+    fun replay() {
+        job?.cancel()
+        step = 0; replayKey++
+        val play = SlidePlay.of(d.slides[idx])
+        val transitionMs = lengthOf(transitionOf(d.slides[idx]))
+        job = scope.launch {
+            delay(transitionMs + play.duration(0) + 450L)
+            for (s in 1..play.clicks) { step = s; delay(play.duration(s) + 450L) }
+        }
+    }
+    LaunchedEffect(idx) { replay() }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxSize().padding(12.dp), shape = MaterialTheme.shapes.large, color = Color.Black, contentColor = Color.White) {
+            Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.preview_transition), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                    ExIconButton(onClick = { replay() }) { Icon(Icons.Rounded.Replay, stringResource(R.string.replay_preview)) }
+                    ExIconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, stringResource(R.string.close)) }
+                }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    TransitionStage(d, idx, step, replayKey)
+                }
+                val clicks = SlidePlay.of(d.slides[idx]).clicks
+                if (clicks > 0) Text(stringResource(R.string.build_progress, step.coerceAtMost(clicks), clicks),
+                    style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.7f))
+            }
+        }
+    }
+}

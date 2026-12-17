@@ -1,0 +1,22 @@
+local.properties
+.gradle/
+build/
+.kotlin/
+*.iml
+.idea/
+.DS_Store
+*.keystore
+*.jks
+# Rust core (in voffice-core; the libraries it builds for the app land here)
+app/src/rust/jniLibs/
+
+# Build outputs and packaged copies never belong in the repository
+*.zip
+*.bundle
+*.apk
+*.aab
+
+# Locally signed test APKs
+/dist/
+
+keystore.properties
