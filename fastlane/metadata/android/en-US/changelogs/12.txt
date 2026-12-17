@@ -1,0 +1,9 @@
+Voffice 2.2
+• On-device text recognition (ML Kit) for scans and pictures, with no download
+• Long press or right-click in PDF, Word, Sheets and Slides for a menu
+• PDF: select and mark text, a reading view, saved signatures
+• Scanner: book mode, ID cards, business cards, whiteboard filter
+• Home: tags, Trash with Undo, select many files
+• Home screen widget, Quick Settings tile and app lock
+• Smoother motion and a new icon
+• Built for Android API 37.2

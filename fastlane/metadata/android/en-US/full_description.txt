@@ -1,0 +1,58 @@
+Voffice is a private office suite and PDF editor that works offline, on your device. Open, edit and create documents, spreadsheets, presentations and PDFs, and scan paper into searchable PDFs. No ads, no account, no internet permission.
+
+Nothing you open is uploaded, tracked or synced. Voffice opens Word, Excel and PowerPoint files (DOCX, XLSX, PPTX), OpenDocument files and PDFs, and saves them back in the same formats.
+
+<b>Why Voffice</b>
+• One app for documents, spreadsheets, slides, PDF tools and a document scanner
+• Works offline: the app has no internet permission
+• No ads, no sign-in, no subscription
+• Files stay in Documents/Voffice, where any file manager can find them
+• Made for phones, tablets, foldables and Chromebooks, with keyboard and mouse
+• In English, Hindi, Spanish, Portuguese, French, German and Indonesian
+
+<b>Documents</b>
+• Open and edit DOCX, DOC, ODT, FODT, RTF, TXT and Markdown
+• Fonts, colours, styles, headings, multi-level lists, tables, pictures and links
+• Headers, footers, footnotes, table of contents, columns and watermarks
+• Comments and tracked changes: accept or reject them
+• Mail merge from a CSV, Excel or ODS list
+• Spell check, find and replace, format painter, read aloud, export to PDF
+
+<b>Spreadsheets</b>
+• Open and edit XLSX, XLS, ODS, FODS and CSV
+• A formula engine with about 80 functions and references between sheets
+• Number formats, merged cells, freeze panes, sort and filter
+• Conditional formatting, data validation and charts that save into Excel and LibreOffice files
+
+<b>Presentations</b>
+• Open and edit PPTX, PPT, ODP and FODP
+• Layouts, text boxes, pictures, shapes and tables
+• Transitions, entrance effects, speaker notes and slide numbers
+• Present with presenter view, pen, laser pointer and a slide grid
+
+<b>PDF reader and PDF editor</b>
+• Scroll, single-page or book view, with pinch and double-tap zoom
+• A page bar that gets small or hides while you read; a reading view that reflows the text
+• Search, thumbnails, passwords, bookmarks and comments
+• Select text, then copy it, highlight it, underline it or strike it through
+• Organise, merge, split, extract, insert, rotate and crop pages
+• Draw and sign, fill forms, redact, add a watermark or page numbers
+• Compress, protect with a password or unlock
+• PDF to Word, Excel or images, images to PDF, and compare two PDFs
+
+<b>Document scanner</b>
+• Live edge detection and auto-capture, perspective crop and clean-paper filters
+• Whiteboard filter, book mode (two pages from one photo) and ID card copies
+• Business cards to a new contact
+• On-device text recognition makes scans searchable: Latin-script languages, Hindi and other Devanagari languages, Chinese, Japanese and Korean
+
+<b>Templates</b>
+Résumé, letter, report, meeting notes, proposal, budget, invoice, pitch deck and more, ready to fill in.
+
+<b>Made for every screen</b>
+Material 3 Expressive design with light and dark themes. Long press or right-click in a document for a menu. Shortcuts such as Ctrl+S, Ctrl+Z and Ctrl+F, and drag and drop. A home screen widget, a Quick Settings tile and an optional app lock.
+
+<b>Private by design</b>
+Voffice uses the camera only to scan, on your device. It needs no storage permission. It collects no data.
+
+Voffice: a free, offline office suite for documents, spreadsheets, presentations and PDFs, with a PDF editor and a document scanner in one app.

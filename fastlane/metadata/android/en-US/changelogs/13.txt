@@ -1,0 +1,6 @@
+Voffice 2.3
+• New languages: Spanish, Portuguese (Brazil), French, German and Indonesian, with a language picker on every Android version
+• PDF: the page count follows the page you read; zoom and move around in every view; a page bar that hides; book view fills the screen
+• Calm screen changes: no shrinking screen on Back, and a file grows out of its card
+• Better Excel formulas, old .xls and .ppt files and .pptx tables
+• Large files use less memory; fixes for PDF page marks

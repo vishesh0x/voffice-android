@@ -1,0 +1,8 @@
+Voffice 2.1
+• Launcher shortcuts: Scan, Create new, Open a file and your recent files
+• Home: starred files strip, previews from the first recent file
+• A closed file now shrinks back into its card in Recents
+• Right-click or long press opens the file menu on every file
+• Scanner: Reset crop no longer crashes; a searchable PDF still saves when text recognition fails
+• Classic look removed; Paper is the only look
+• Even grids on the Tools screen and other fixes

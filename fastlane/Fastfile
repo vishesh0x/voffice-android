@@ -1,0 +1,26 @@
+default_platform(:android)
+
+platform :android do
+  desc "Run unit tests (play flavour)"
+  lane :test do
+    gradle(task: ":app:testDebugUnitTest")
+  end
+
+  desc "Build a signed release bundle for Google Play (needs keystore.properties or VOFFICE_* env vars)"
+  lane :bundle do
+    gradle(task: ":app:bundleRelease")
+  end
+
+  desc "Upload the release bundle to Play internal testing (needs PLAY_JSON_KEY_FILE)"
+  lane :internal do
+    bundle
+    upload_to_play_store(
+      track: "internal",
+      aab: "app/build/outputs/bundle/release/app-release.aab",
+      json_key: ENV["PLAY_JSON_KEY_FILE"],
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+end
