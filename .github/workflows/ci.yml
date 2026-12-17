@@ -1,0 +1,82 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  wrapper:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: gradle/actions/wrapper-validation@v4
+      - name: No large files in git (screenshots/fixtures stay small; use LFS deliberately if this ever fails)
+        run: |
+          large=$(find . -path ./.git -prune -o -type f -size +2M -print)
+          if [ -n "$large" ]; then echo "Files over 2 MB:"; echo "$large"; exit 1; fi
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: voffice-core/rust
+      - name: Install cargo-ndk and the NDK
+        run: |
+          cargo install cargo-ndk --locked
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;30.0.16248370"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Assemble debug APK (arm64-v8a, pinned core enforced)
+        run: |
+          chmod +x gradlew voffice-core/rust/build-android.sh
+          ./gradlew :app:assembleDebug -Pabis=arm64-v8a -Pvoffice.strictCoreVersion=true
+      - name: Unit tests (Robolectric + Roborazzi screenshots recorded)
+        run: ./gradlew :app:testDebugUnitTest -Pabis=arm64-v8a -Pvoffice.strictCoreVersion=true -Pshots
+      - name: Upload UI screenshots for visual inspection
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-screenshots
+          path: app/build/outputs/roborazzi
+          if-no-files-found: ignore
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: voffice-core/rust
+      - name: Install cargo-ndk and the NDK
+        run: |
+          cargo install cargo-ndk --locked
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;30.0.16248370"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: On-device smoke test (emulator)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          script: |
+            chmod +x gradlew voffice-core/rust/build-android.sh
+            ./gradlew :app:connectedDebugAndroidTest -Pabis=x86_64 -Pvoffice.strictCoreVersion=true
