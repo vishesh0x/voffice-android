@@ -1400,11 +1400,11 @@
     <string name="sheet_num_fraction">भिन्न</string>
     <string name="sheet_num_scientific">वैज्ञानिक</string>
     <string name="sheet_num_text">टेक्स्ट</string>
-    <string name="sheet_num_percent2">प्रतिशत 0.00%</string>
+    <string name="sheet_num_percent2">प्रतिशत 0.00%%</string>
     <string name="sheet_num_accounting">लेखांकन</string>
     <string name="sheet_num_red_neg">ऋणात्मक लाल में</string>
     <string name="sheet_num_custom">कस्टम फ़ॉर्मेट…</string>
-    <string name="sheet_num_custom_hint">फ़ॉर्मेट जैसे ₹#,##0.00 या 0.0%</string>
+    <string name="sheet_num_custom_hint">फ़ॉर्मेट जैसे ₹#,##0.00 या 0.0%%</string>
     <string name="sheet_row_height">पंक्ति की ऊँचाई…</string>
     <string name="sheet_row_height_pt">पॉइंट में ऊँचाई (डिफ़ॉल्ट के लिए खाली छोड़ें)</string>
     <string name="sheet_group_rows">पंक्तियाँ समूहित करें</string>
@@ -1442,7 +1442,7 @@
     <string name="cond_top_bottom">ऊपर / नीचे</string>
     <string name="cond_top_n">शीर्ष %1$s</string>
     <string name="cond_bottom_n">निचले %1$s</string>
-    <string name="cond_count">कितने (या 10%)</string>
+    <string name="cond_count">कितने (या 10%%)</string>
     <string name="cond_icons_arrows">तीर</string>
     <string name="cond_icons_circles">वृत्त</string>
     <string name="cond_min">न्यूनतम (सबसे छोटे के लिए खाली)</string>

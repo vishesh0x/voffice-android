@@ -181,7 +181,9 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
             draft = withContext(Dispatchers.IO) { Drafts.find(ctx, draftKey) }
         } catch (e: Throwable) { error = ctx.openFailure(uri, e, ctx.getString(R.string.cant_open_spreadsheet_msg)) }
     }
-    DraftOnStop(draftKey, dirty, wb?.let { b -> { os -> Formats.writeSheet(b, "draft.xlsx", os) } })
+    DraftOnStop(draftKey, dirty, wb?.let { b -> { os -> Formats.writeSheet(b, "draft.xlsx", os) } },
+        autoUri = docUri, autoWrite = wb?.let { b -> { os -> Formats.writeSheet(b, docUri?.let { ctx.queryMeta(it).name } ?: "draft.xlsx", os) } },
+        onAutoSaved = { dirty = false })
     val sheet = wb?.sheets?.getOrNull(si)
     HandoffEffect(docUri, Kind.SHEET, selR, selC)
     LaunchedEffect(wb) { if (wb != null) Handoff.takePending()?.let { selR = it.first; selC = it.second } }

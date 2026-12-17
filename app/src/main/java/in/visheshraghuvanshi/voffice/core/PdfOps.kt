@@ -323,8 +323,8 @@ object PdfOps {
     fun pageRows(ctx: Context, uri: Uri, pw: String? = null): List<List<List<String>>> = withCopy(ctx, uri, pw) { rust.pageRows(it, "") }
 
     /** Encrypts with AES-256: [openPw] opens the file, [ownerPw] (empty = random) holds [allowed] permissions. */
-    fun protectWith(ctx: Context, uri: Uri, openPw: String, ownerPw: String, allowed: PdfPermissions, out: File): File {
-        withCopy(ctx, uri) { rust.protectWith(it, openPw, ownerPw, allowed, true, out.path) }
+    fun protectWith(ctx: Context, uri: Uri, openPw: String, ownerPw: String, allowed: PdfPermissions, out: File, aes256: Boolean = true): File {
+        withCopy(ctx, uri) { rust.protectWith(it, openPw, ownerPw, allowed, aes256, out.path) }
         return out
     }
 

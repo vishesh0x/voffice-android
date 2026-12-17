@@ -281,15 +281,29 @@ fun ScanEditScreen(vm: ScanViewModel, onAddMore: () -> Unit, onBack: () -> Unit,
                             }
                             else -> {
                                 // Text / Word / table / receipt: OCR every page, structure and write in the Rust core.
-                                val pagesLines = snapshot.map { p ->
+                                // A table also gets each page picture, so lines are assigned to cells by the ruling
+                                // lines detected on it (column guessing when the page is borderless).
+                                val pagesLines = mutableListOf<List<`in`.visheshraghuvanshi.voffice.core.OcrLine>>()
+                                val pagesImages = mutableListOf<Pair<List<`in`.visheshraghuvanshi.voffice.core.OcrLine>, `in`.visheshraghuvanshi.voffice.core.ScanPixels?>>()
+                                for (p in snapshot) {
                                     val b = pageBitmap(p)
                                     val lines = ocrLines(b, script)
                                     if (lines == null) textLost = true
+                                    val ls = lines.orEmpty()
+                                    pagesLines += ls
+                                    pagesImages += ls to if (format == ScanExport.TABLE) {
+                                        val s = if (b.config == Bitmap.Config.ARGB_8888) b else b.copy(Bitmap.Config.ARGB_8888, false)
+                                        try {
+                                            val buf = java.nio.ByteBuffer.allocate(s.width * s.height * 4)
+                                            s.copyPixelsToBuffer(buf)
+                                            `in`.visheshraghuvanshi.voffice.core.ScanPixels(buf.array(), s.width, s.height)
+                                        } finally { if (s !== b) s.recycle() }
+                                    } else null
                                     b.recycle()
-                                    lines.orEmpty()
                                 }
                                 val out = uniqueFile(ctx.libraryDir(), name.trim() + "." + format.extension)
-                                out.writeBytes(ScanTools.export(format, pagesLines))
+                                out.writeBytes(if (format == ScanExport.TABLE) ScanTools.tableXlsxFromImages(pagesImages)
+                                    else ScanTools.export(format, pagesLines))
                                 ctx.publish(out)
                             }
                         }

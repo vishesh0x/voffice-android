@@ -264,7 +264,9 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
         }
     }
     BackHandler(enabled = dirty) { showDiscard = true }
-    DraftOnStop(draftKey, dirty, deck?.let { d -> { os -> val pd = doc; if (pd != null && !outlineMode) pd.write(os) else Pptx.write(d, os) } })
+    DraftOnStop(draftKey, dirty, deck?.let { d -> { os -> val pd = doc; if (pd != null && !outlineMode) pd.write(os) else Pptx.write(d, os) } },
+        autoUri = docUri, autoWrite = deck?.let { d -> { os -> val pd = doc; if (pd != null && !outlineMode) pd.write(os) else Pptx.write(d, os) } },
+        onAutoSaved = { dirty = false })
     BackHandler(enabled = presenting) { presenting = false }
 
     fun editorPanel(m: Modifier) = @Composable {

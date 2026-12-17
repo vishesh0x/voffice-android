@@ -1390,11 +1390,11 @@
     <string name="sheet_num_fraction">Bruch</string>
     <string name="sheet_num_scientific">Wissenschaftlich</string>
     <string name="sheet_num_text">Text</string>
-    <string name="sheet_num_percent2">Prozent 0.00%</string>
+    <string name="sheet_num_percent2">Prozent 0.00%%</string>
     <string name="sheet_num_accounting">Buchhaltung</string>
     <string name="sheet_num_red_neg">Negative Zahlen in Rot</string>
     <string name="sheet_num_custom">Benutzerdefiniertes Format…</string>
-    <string name="sheet_num_custom_hint">Format wie ₹#,##0.00 oder 0.0%</string>
+    <string name="sheet_num_custom_hint">Format wie ₹#,##0.00 oder 0.0%%</string>
     <string name="sheet_row_height">Zeilenhöhe…</string>
     <string name="sheet_row_height_pt">Höhe in Punkt (leer für Standard)</string>
     <string name="sheet_group_rows">Zeilen gruppieren</string>
@@ -1432,7 +1432,7 @@
     <string name="cond_top_bottom">Oben / unten</string>
     <string name="cond_top_n">Oberste %1$s</string>
     <string name="cond_bottom_n">Unterste %1$s</string>
-    <string name="cond_count">Wie viele (oder 10%)</string>
+    <string name="cond_count">Wie viele (oder 10%%)</string>
     <string name="cond_icons_arrows">Pfeile</string>
     <string name="cond_icons_circles">Kreise</string>
     <string name="cond_min">Minimum (leer für kleinstes)</string>

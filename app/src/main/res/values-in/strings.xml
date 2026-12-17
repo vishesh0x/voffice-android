@@ -1373,11 +1373,11 @@
     <string name="sheet_num_fraction">Pecahan</string>
     <string name="sheet_num_scientific">Ilmiah</string>
     <string name="sheet_num_text">Teks</string>
-    <string name="sheet_num_percent2">Persen 0.00%</string>
+    <string name="sheet_num_percent2">Persen 0.00%%</string>
     <string name="sheet_num_accounting">Akuntansi</string>
     <string name="sheet_num_red_neg">Negatif merah</string>
     <string name="sheet_num_custom">Format khusus…</string>
-    <string name="sheet_num_custom_hint">Format seperti ₹#,##0.00 atau 0.0%</string>
+    <string name="sheet_num_custom_hint">Format seperti ₹#,##0.00 atau 0.0%%</string>
     <string name="sheet_row_height">Tinggi baris…</string>
     <string name="sheet_row_height_pt">Tinggi dalam poin (kosong untuk bawaan)</string>
     <string name="sheet_group_rows">Kelompokkan baris</string>
@@ -1415,7 +1415,7 @@
     <string name="cond_top_bottom">Atas / bawah</string>
     <string name="cond_top_n">Teratas %1$s</string>
     <string name="cond_bottom_n">Terbawah %1$s</string>
-    <string name="cond_count">Berapa banyak (atau 10%)</string>
+    <string name="cond_count">Berapa banyak (atau 10%%)</string>
     <string name="cond_icons_arrows">Panah</string>
     <string name="cond_icons_circles">Lingkaran</string>
     <string name="cond_min">Minimum (kosong untuk terkecil)</string>

@@ -87,6 +87,10 @@ enum class Tool(
     SPLIT_EVERY(R.string.split_every, R.string.split_every_sub, Icons.AutoMirrored.Rounded.CallSplit, range = true),
     OPTIMIZE(R.string.optimize_pdf, R.string.optimize_pdf_sub, Icons.Rounded.Compress),
     VERIFY_SIG(R.string.verify_signatures, R.string.verify_signatures_sub, Icons.Rounded.CheckCircle),
+    SIGN(R.string.sign_pdf, R.string.sign_pdf_sub, Icons.Rounded.Draw),
+    XFDF_EXPORT(R.string.xfdf_export, R.string.xfdf_export_sub, Icons.Rounded.UploadFile),
+    XFDF_IMPORT(R.string.xfdf_import, R.string.xfdf_import_sub, Icons.Rounded.Download),
+    PDFA(R.string.pdfa_convert, R.string.pdfa_convert_sub, Icons.Rounded.Verified),
 }
 
 /** Tools whose password field is only for protected PDFs. */
@@ -95,11 +99,23 @@ private val OptionalPassword = setOf(Tool.TEXT, Tool.TO_WORD, Tool.TO_EXCEL, Too
 /** Settings of the tools that need more than the common fields: crop margins (left, top, right, bottom) and document properties. */
 class ToolExtra(val margins: List<Float> = listOf(0f, 0f, 0f, 0f), val meta: List<String> = listOf("", "", "", ""))
 
+/** Options of the round-2 PDF tools (protect permissions, Bates/header placement, signing, XFDF, PDF/A). */
+class PdfToolOptions(
+    var ownerPw: String = "", var aes256: Boolean = true,
+    var allowed: PdfPermissions = PdfPermissions.ALL,
+    var place: Int = 5, var batesStart: String = "1", var batesDigits: String = "6", var batesSuffix: String = "",
+    var footerText: String = "{page} / {pages}", var headerPlace: Int = 1, var footerPlace: Int = 4, var hfSize: Int = 1,
+    var identity: SignIdentityStore.Stored? = null, var identityPw: String = "",
+    var signReason: String = "", var signLocation: String = "", var signPage: String = "",
+    var signPlace: Int = 0, var signVisible: Boolean = true, var signPicture: Boolean = true,
+    var xfdfUri: Uri? = null, var pdfaCheckOnly: Boolean = false,
+)
+
 private data class Card(val id: String, @StringRes val title: Int, @StringRes val sub: Int, val icon: ImageVector)
 private val Sections = listOf(
     R.string.section_organize to listOf(Card("organize", R.string.organize_pages, R.string.organize_pages_sub, Icons.Rounded.ViewModule)) + listOf(Tool.MERGE, Tool.SPLIT, Tool.SPLIT_EVERY, Tool.EXTRACT, Tool.DELETE, Tool.ROTATE, Tool.CROP).map { Card(it.name, it.title, it.sub, it.icon) },
-    R.string.section_edit_protect to listOf(Card("annotate", R.string.draw_sign, R.string.annotate_sub, Icons.Rounded.Draw), Card("form", R.string.fill_form, R.string.fill_form_sub, Icons.Rounded.EditNote), Card("redact", R.string.redact, R.string.redact_sub, Icons.Rounded.VisibilityOff)) + listOf(Tool.WATERMARK, Tool.NUMBERS, Tool.BATES, Tool.HEADER_FOOTER, Tool.PROTECT, Tool.UNLOCK, Tool.VERIFY_SIG, Tool.PROPERTIES, Tool.COMPARE).map { Card(it.name, it.title, it.sub, it.icon) },
-    R.string.section_convert_export to listOf(Tool.IMAGES_TO_PDF, Tool.TO_IMAGES, Tool.TEXT, Tool.TO_WORD, Tool.TO_EXCEL, Tool.TO_PPTX, Tool.TO_EPUB, Tool.CONVERT, Tool.COMPRESS, Tool.OPTIMIZE).map { Card(it.name, it.title, it.sub, it.icon) },
+    R.string.section_edit_protect to listOf(Card("annotate", R.string.draw_sign, R.string.annotate_sub, Icons.Rounded.Draw), Card("form", R.string.fill_form, R.string.fill_form_sub, Icons.Rounded.EditNote), Card("redact", R.string.redact, R.string.redact_sub, Icons.Rounded.VisibilityOff)) + listOf(Tool.WATERMARK, Tool.NUMBERS, Tool.BATES, Tool.HEADER_FOOTER, Tool.PROTECT, Tool.UNLOCK, Tool.SIGN, Tool.VERIFY_SIG, Tool.XFDF_EXPORT, Tool.XFDF_IMPORT, Tool.PROPERTIES, Tool.COMPARE).map { Card(it.name, it.title, it.sub, it.icon) },
+    R.string.section_convert_export to listOf(Tool.IMAGES_TO_PDF, Tool.TO_IMAGES, Tool.TEXT, Tool.TO_WORD, Tool.TO_EXCEL, Tool.TO_PPTX, Tool.TO_EPUB, Tool.PDFA, Tool.CONVERT, Tool.COMPRESS, Tool.OPTIMIZE).map { Card(it.name, it.title, it.sub, it.icon) },
 )
 
 @Composable
@@ -216,6 +232,9 @@ fun ToolScreen(tool: Tool, initial: Uri?, onBack: () -> Unit, onOpen: (Uri) -> U
     var textOut by remember { mutableStateOf<String?>(null) }
     var margins by remember { mutableStateOf(listOf(0.05f, 0.05f, 0.05f, 0.05f)) }
     var meta by remember { mutableStateOf(listOf("", "", "", "")) }
+    val opts = remember { PdfToolOptions() }
+    var optsTick by remember { mutableIntStateOf(0) }   // bumped when an option changes, to recompose the panels
+    fun bump() { optsTick++ }
 
     suspend fun pick(uris: List<Uri>) {
         val list = withContext(Dispatchers.IO) {
@@ -239,7 +258,7 @@ fun ToolScreen(tool: Tool, initial: Uri?, onBack: () -> Unit, onOpen: (Uri) -> U
         scope.launch {
             busy = true; error = null; message = null; results = emptyList(); textOut = null
             try {
-                val outs = withContext(Dispatchers.IO) { execute(ctx, tool, inputs, range, pw, wm, choice, flatten, ToolExtra(margins, meta)) { message = it; if (it.startsWith("TEXT\n")) textOut = it.removePrefix("TEXT\n") }.map { f -> ctx.publish(f) } }
+                val outs = withContext(Dispatchers.IO) { execute(ctx, tool, inputs, range, pw, wm, choice, flatten, ToolExtra(margins, meta), opts) { message = it; if (it.startsWith("TEXT\n")) textOut = it.removePrefix("TEXT\n") }.map { f -> ctx.publish(f) } }
                 results = outs
             } catch (e: Throwable) {
                 error = when {
@@ -250,7 +269,7 @@ fun ToolScreen(tool: Tool, initial: Uri?, onBack: () -> Unit, onOpen: (Uri) -> U
         }
     }
 
-    val ready = inputs.isNotEmpty() && (!tool.password || tool in OptionalPassword || pw.isNotEmpty()) && (!tool.text || tool == Tool.BATES || wm.isNotBlank()) && (!tool.range || tool == Tool.SPLIT || tool == Tool.CROP || range.isNotBlank()) && (tool != Tool.COMPARE || inputs.size == 2) && !busy
+    val ready = inputs.isNotEmpty() && (!tool.password || tool in OptionalPassword || pw.isNotEmpty() || (tool == Tool.PROTECT && opts.ownerPw.isNotEmpty())) && (!tool.text || tool == Tool.BATES || wm.isNotBlank()) && (!tool.range || tool == Tool.SPLIT || tool == Tool.CROP || range.isNotBlank()) && (tool != Tool.COMPARE || inputs.size == 2) && (tool != Tool.SIGN || opts.identity != null) && (tool != Tool.XFDF_IMPORT || opts.xfdfUri != null) && !busy
 
     Scaffold(topBar = {
         TopAppBar(title = { Text(stringResource(tool.title), Modifier.screenTitle(), style = MaterialTheme.typography.headlineSmall) },
@@ -309,6 +328,7 @@ fun ToolScreen(tool: Tool, initial: Uri?, onBack: () -> Unit, onOpen: (Uri) -> U
                     }
                 }
 
+                if (optsTick >= 0) PdfToolPanels(tool, opts, ::bump)
                 ExButton(onClick = { run() }, enabled = ready, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(if (busy) stringResource(R.string.working) else stringResource(tool.title)) }
                 if (busy) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -336,7 +356,7 @@ fun ToolScreen(tool: Tool, initial: Uri?, onBack: () -> Unit, onOpen: (Uri) -> U
     }
 }
 
-private fun execute(ctx: android.content.Context, tool: Tool, inputs: List<Picked>, range: String, pw: String, wm: String, choice: Int, flatten: Boolean, extra: ToolExtra, report: (String) -> Unit): List<File> {
+private fun execute(ctx: android.content.Context, tool: Tool, inputs: List<Picked>, range: String, pw: String, wm: String, choice: Int, flatten: Boolean, extra: ToolExtra, opts: PdfToolOptions, report: (String) -> Unit): List<File> {
     val dir = ctx.libraryDir()
     val first = inputs.firstOrNull()?.uri
     val base = inputs.firstOrNull()?.name?.substringBeforeLast('.') ?: ctx.getString(R.string.name_document)
@@ -362,7 +382,7 @@ private fun execute(ctx: android.content.Context, tool: Tool, inputs: List<Picke
         Tool.COMPRESS -> { val o = PdfOps.compress(ctx, first!!, choice.coerceIn(0, 2), flatten, out("(compressed)"))
             if (inputs[0].size > 0 && o.length() >= inputs[0].size) { o.delete(); report(ctx.getString(R.string.already_optimised, niceSize(inputs[0].size))); emptyList() }
             else { report("${niceSize(inputs[0].size)} → ${niceSize(o.length())}"); listOf(o) } }
-        Tool.PROTECT -> listOf(PdfOps.protectWith(ctx, first!!, pw, "", PdfPermissions.ALL, out("(locked)")))   // AES-256
+        Tool.PROTECT -> listOf(PdfOps.protectWith(ctx, first!!, pw, opts.ownerPw, opts.allowed, out("(locked)"), opts.aes256))
         Tool.UNLOCK -> listOf(PdfOps.unlock(ctx, first!!, pw, out("(unlocked)")))
         Tool.WATERMARK -> listOf(PdfOps.watermark(ctx, first!!, wm.trim(), out("(watermarked)")))
         Tool.NUMBERS -> listOf(PdfOps.pageNumbers(ctx, first!!, out("(numbered)")))
@@ -400,10 +420,22 @@ private fun execute(ctx: android.content.Context, tool: Tool, inputs: List<Picke
             listOf(fresh("$base.pptx").also { f -> f.outputStream().use { Pptx.write(PdfConvert.toDeck(texts), it) } })
         }
         Tool.TO_EPUB -> listOf(PdfOps.toEpub(ctx, first!!, base, "", java.util.Locale.getDefault().language, fresh("$base.epub"), pw.ifEmpty { null }))
-        Tool.BATES -> listOf(PdfOps.bates(ctx, first!!, wm.trim(), 1, 6, out("(bates)")))
-        Tool.HEADER_FOOTER -> listOf(PdfOps.headerFooter(ctx, first!!,
-            HeaderFooterSpec(places = listOf("", wm.trim(), "", "", "{page} / {pages}", ""),
+        Tool.BATES -> {
+            val places = MutableList(6) { "" }; places[opts.place.coerceIn(0, 5)] = "{bates}"
+            listOf(PdfOps.headerFooter(ctx, first!!, HeaderFooterSpec(places = places,
+                batesPrefix = wm.trim(), batesSuffix = opts.batesSuffix,
+                batesStart = opts.batesStart.toLongOrNull() ?: 1,
+                batesDigits = (opts.batesDigits.toIntOrNull() ?: 6).coerceIn(1, 12)), out("(bates)")))
+        }
+        Tool.HEADER_FOOTER -> {
+            val places = MutableList(6) { "" }
+            places[opts.headerPlace.coerceIn(0, 5)] = wm.trim()
+            val fp = opts.footerPlace.coerceIn(0, 5)
+            places[fp] = if (places[fp].isBlank()) opts.footerText.trim() else places[fp] + "  " + opts.footerText.trim()
+            listOf(PdfOps.headerFooter(ctx, first!!, HeaderFooterSpec(places = places,
+                size = floatArrayOf(8f, 10f, 13f)[opts.hfSize.coerceIn(0, 2)],
                 date = java.text.DateFormat.getDateInstance().format(java.util.Date())), out("(header-footer)")))
+        }
         Tool.SPLIT_EVERY -> {
             val every = range.trim().toIntOrNull()?.takeIf { it > 0 } ?: error(ctx.getString(R.string.split_every_hint))
             PdfOps.splitEvery(ctx, first!!, every, dir, base, pw.ifEmpty { null })
@@ -414,11 +446,65 @@ private fun execute(ctx: android.content.Context, tool: Tool, inputs: List<Picke
         Tool.VERIFY_SIG -> {
             val reports = PdfOps.verifySignatures(ctx, first!!)
             val text = if (reports.isEmpty()) ctx.getString(R.string.no_signatures) else reports.joinToString("\n\n") { r ->
-                listOf(r.signer.ifBlank { r.fieldName }, r.email, r.signingTime, r.reason,
-                    if (r.valid) "✓" else "✗ " + r.problem).filter { it.isNotBlank() }.joinToString("\n")
+                val lines = mutableListOf<String>()
+                lines += (if (r.valid) "✓ " else "✗ ") + r.signer.ifBlank { r.fieldName }
+                if (r.email.isNotBlank()) lines += r.email
+                if (r.signingTime.isNotBlank()) lines += ctx.getString(R.string.sig_signed_at, r.signingTime)
+                if (r.page >= 0) lines += ctx.getString(R.string.page_n, r.page + 1)
+                if (r.reason.isNotBlank()) lines += ctx.getString(R.string.sig_reason, r.reason)
+                if (r.location.isNotBlank()) lines += ctx.getString(R.string.sig_location, r.location)
+                lines += when {
+                    r.problem.isNotBlank() -> ctx.getString(R.string.sig_problem, r.problem)
+                    !r.digestOk -> ctx.getString(R.string.sig_changed)
+                    !r.signatureOk -> ctx.getString(R.string.sig_bad_signature)
+                    r.laterChanges -> ctx.getString(R.string.sig_later_changes)
+                    !r.coversWholeFile -> ctx.getString(R.string.sig_partial_coverage)
+                    else -> ctx.getString(R.string.sig_intact)
+                }
+                if (r.selfSigned) lines += ctx.getString(R.string.sig_self_signed)
+                r.cert?.let { c ->
+                    if (c.issuerCn.isNotBlank()) lines += ctx.getString(R.string.sig_issuer, c.issuerCn)
+                    if (c.notAfter.isNotBlank()) lines += ctx.getString(R.string.cert_valid_until, c.notAfter.substringBefore(' '))
+                    if (c.fingerprintHex.isNotBlank()) lines += "SHA-256: " + c.fingerprintHex.chunked(8).joinToString(" ")
+                }
+                if (r.signatureAlgorithm.isNotBlank()) lines += r.signatureAlgorithm + " · " + r.digestAlgorithm
+                lines.joinToString("\n")
             }
             report("TEXT\n$text")
             emptyList()
+        }
+        Tool.SIGN -> {
+            val stored = opts.identity ?: error(ctx.getString(R.string.no_identity_yet))
+            val identity = SignIdentityStore.unlock(ctx, stored, opts.identityPw)
+            try {
+                val pages = ctx.pdfPageCount(first!!)
+                val page = (opts.signPage.toIntOrNull()?.minus(1) ?: (pages - 1)).coerceIn(0, (pages - 1).coerceAtLeast(0))
+                val rect = if (!opts.signVisible) null else when (opts.signPlace) {
+                    1 -> NRect(0.04f, 0.84f, 0.46f, 0.96f)
+                    2 -> NRect(0.54f, 0.04f, 0.96f, 0.16f)
+                    3 -> NRect(0.04f, 0.04f, 0.46f, 0.16f)
+                    else -> NRect(0.54f, 0.84f, 0.96f, 0.96f)
+                }
+                val picture = if (opts.signVisible && opts.signPicture)
+                    SavedSignatures.list(ctx).firstOrNull()?.let { SavedSignatures.load(it) }?.let { PdfOps.signaturePicture(it) }
+                else null
+                listOf(PdfOps.sign(ctx, first!!, identity, SignOptions(page = page, rect = rect,
+                    reason = opts.signReason.trim(), location = opts.signLocation.trim(),
+                    contact = stored.email, picture = picture), out("(signed)")))
+            } finally { identity.keyDer.fill(0) }
+        }
+        Tool.XFDF_EXPORT -> listOf(fresh("$base.xfdf").also { it.writeText(PdfOps.exportXfdf(ctx, first!!)) })
+        Tool.XFDF_IMPORT -> listOf(PdfOps.importXfdf(ctx, first!!, opts.xfdfUri ?: error(ctx.getString(R.string.no_xfdf_chosen)), out("(comments)")))
+        Tool.PDFA -> {
+            if (opts.pdfaCheckOnly) {
+                report("TEXT\n" + pdfaText(ctx, PdfOps.pdfaReport(ctx, first!!)))
+                emptyList()
+            } else {
+                val o = out("(PDF-A)")
+                val r = PdfOps.convertPdfa(ctx, first!!, base, "", o)
+                report("TEXT\n" + pdfaText(ctx, r))
+                listOf(o)
+            }
         }
         Tool.CONVERT -> inputs.map { p ->
             val o = fresh(p.name.substringBeforeLast('.') + ".pdf")
@@ -436,6 +522,16 @@ private fun execute(ctx: android.content.Context, tool: Tool, inputs: List<Picke
             }; o
         }
     } } catch (e: Throwable) { made.forEach { it.delete() }; throw e }
+}
+
+/** A PDF/A report as readable lines. */
+private fun pdfaText(ctx: android.content.Context, r: PdfAReport): String {
+    val lines = mutableListOf<String>()
+    lines += if (r.compliant) ctx.getString(R.string.pdfa_compliant, r.part) else ctx.getString(R.string.pdfa_not_compliant)
+    lines += ctx.getString(R.string.pdfa_fonts, r.fontsEmbedded, r.fontsTotal)
+    if (r.unembeddedFonts.isNotEmpty()) lines += ctx.getString(R.string.pdfa_unembedded, r.unembeddedFonts.joinToString(", "))
+    lines += r.issues.map { "• $it" }
+    return lines.joinToString("\n")
 }
 
 /** Four margin sliders with a preview of the first chosen page and the part that stays. */
@@ -469,6 +565,222 @@ private fun CropMargins(uri: Uri?, margins: List<Float>, onChange: (List<Float>)
                     Text("${(margins[i] * 100).roundToInt()}%", Modifier.width(44.dp), style = MaterialTheme.typography.labelMedium, textAlign = androidx.compose.ui.text.style.TextAlign.End)
                 }
             }
+        }
+    }
+}
+
+/** The six header/footer/Bates places, in [HeaderFooterSpec] order. */
+@Composable
+private fun placeLabels() = listOf(
+    stringResource(R.string.place_top_left), stringResource(R.string.place_top_centre), stringResource(R.string.place_top_right),
+    stringResource(R.string.place_bottom_left), stringResource(R.string.place_bottom_centre), stringResource(R.string.place_bottom_right))
+
+@Composable
+private fun PlaceChoice(selected: Int, onSelect: (Int) -> Unit) {
+    val labels = placeLabels()
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        ConnectedChoice(labels.take(3), selected.coerceIn(0, 2), { onSelect(it) })
+        ConnectedChoice(labels.drop(3), (selected - 3).coerceIn(0, 2), { onSelect(it + 3) })
+    }
+}
+
+@Composable
+private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        BoxSwitch(checked, onChange)
+    }
+}
+
+/** Extra option panels for protect / Bates / header-footer / sign / XFDF import / PDF-A. */
+@Composable
+private fun PdfToolPanels(tool: Tool, opts: PdfToolOptions, bump: () -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    when (tool) {
+        Tool.PROTECT -> HairCard {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val ownerField = androidx.compose.foundation.text.input.rememberTextFieldState(opts.ownerPw)
+                LaunchedEffect(ownerField.text) { opts.ownerPw = ownerField.text.toString() }
+                OutlinedSecureTextField(ownerField, Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.owner_password)) },
+                    supportingText = { Text(stringResource(R.string.owner_password_hint)) },
+                    textObfuscationMode = androidx.compose.foundation.text.input.TextObfuscationMode.Hidden,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+                ConnectedChoice(listOf("AES-256", "AES-128"), if (opts.aes256) 0 else 1, { opts.aes256 = it == 0; bump() })
+                Text(stringResource(R.string.permissions_with_open_password), style = MaterialTheme.typography.titleSmall)
+                val a = opts.allowed
+                SwitchRow(stringResource(R.string.perm_print), a.print) { opts.allowed = a.copy(print = it); bump() }
+                SwitchRow(stringResource(R.string.perm_print_high), a.printHigh) { opts.allowed = a.copy(printHigh = it); bump() }
+                SwitchRow(stringResource(R.string.perm_copy), a.copy) { opts.allowed = a.copy(copy = it); bump() }
+                SwitchRow(stringResource(R.string.perm_edit), a.edit) { opts.allowed = a.copy(edit = it); bump() }
+                SwitchRow(stringResource(R.string.perm_annotate), a.annotate) { opts.allowed = a.copy(annotate = it); bump() }
+                SwitchRow(stringResource(R.string.perm_fill_forms), a.fillForms) { opts.allowed = a.copy(fillForms = it); bump() }
+                SwitchRow(stringResource(R.string.perm_assemble), a.assemble) { opts.allowed = a.copy(assemble = it); bump() }
+            }
+        }
+        Tool.BATES -> HairCard {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.bates_place), style = MaterialTheme.typography.titleSmall)
+                PlaceChoice(opts.place) { opts.place = it; bump() }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(opts.batesStart, { opts.batesStart = it.filter { c -> c.isDigit() || c == '-' }; bump() },
+                        Modifier.weight(1f), label = { Text(stringResource(R.string.bates_start)) }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    OutlinedTextField(opts.batesDigits, { opts.batesDigits = it.filter { c -> c.isDigit() }; bump() },
+                        Modifier.weight(1f), label = { Text(stringResource(R.string.bates_digits)) }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    OutlinedTextField(opts.batesSuffix, { opts.batesSuffix = it; bump() },
+                        Modifier.weight(1f), label = { Text(stringResource(R.string.bates_suffix)) }, singleLine = true)
+                }
+            }
+        }
+        Tool.HEADER_FOOTER -> HairCard {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(opts.footerText, { opts.footerText = it; bump() }, Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.footer_text)) },
+                    supportingText = { Text(stringResource(R.string.header_footer_tokens)) }, singleLine = true)
+                Text(stringResource(R.string.header_place), style = MaterialTheme.typography.titleSmall)
+                PlaceChoice(opts.headerPlace) { opts.headerPlace = it; bump() }
+                Text(stringResource(R.string.footer_place), style = MaterialTheme.typography.titleSmall)
+                PlaceChoice(opts.footerPlace) { opts.footerPlace = it; bump() }
+                ConnectedChoice(listOf(stringResource(R.string.size_small), stringResource(R.string.size_medium), stringResource(R.string.size_large)),
+                    opts.hfSize.coerceIn(0, 2), { opts.hfSize = it; bump() })
+            }
+        }
+        Tool.SIGN -> SignPanel(opts, bump)
+        Tool.XFDF_IMPORT -> HairCard {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                var name by remember { mutableStateOf<String?>(null) }
+                val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u ->
+                    if (u != null) { ctx.persistRead(u); opts.xfdfUri = u; name = ctx.queryMeta(u).name; bump() }
+                }
+                Text(name ?: stringResource(R.string.no_xfdf_chosen), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                ExTonalButton(onClick = { picker.launch(arrayOf("application/vnd.adobe.xfdf", "text/xml", "application/xml", "*/*")) }) {
+                    Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.choose_xfdf))
+                }
+            }
+        }
+        Tool.PDFA -> HairCard {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ConnectedChoice(listOf(stringResource(R.string.pdfa_convert_action), stringResource(R.string.pdfa_check_only)),
+                    if (opts.pdfaCheckOnly) 1 else 0, { opts.pdfaCheckOnly = it == 1; bump() })
+                Text(stringResource(R.string.pdfa_hint), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        else -> Unit
+    }
+}
+
+/** Signing identity choice/creation plus visible-box placement. Keys stay encrypted (see SignIdentityStore). */
+@Composable
+private fun SignPanel(opts: PdfToolOptions, bump: () -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var identities by remember { mutableStateOf<List<SignIdentityStore.Stored>>(emptyList()) }
+    var creating by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var name by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var org by remember { mutableStateOf("") }
+    var years by remember { mutableStateOf("5") }
+    val newPwField = androidx.compose.foundation.text.input.rememberTextFieldState()
+    val idPwField = androidx.compose.foundation.text.input.rememberTextFieldState()
+    LaunchedEffect(Unit) {
+        identities = withContext(Dispatchers.IO) { SignIdentityStore.list(ctx) }
+        if (opts.identity == null) opts.identity = identities.firstOrNull()
+        bump()
+    }
+    HairCard {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.signing_identity), style = MaterialTheme.typography.titleSmall)
+            if (identities.isEmpty() && !creating) Text(stringResource(R.string.no_identity_yet),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            identities.forEach { id ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(opts.identity?.id == id.id, { opts.identity = id; bump() })
+                    Column(Modifier.weight(1f)) {
+                        Text(id.name, style = MaterialTheme.typography.bodyLarge)
+                        Text(listOf(id.email, id.org).filter { it.isNotBlank() }.joinToString(" · ") +
+                            if (id.passwordProtected) " · 🔒" else "",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        val info = remember(id.id) { runCatching { PdfOps.identityInfo(id.certDer) }.getOrNull() }
+                        info?.let {
+                            Text(stringResource(R.string.cert_valid_until, it.notAfter.substringBefore(' ')) + " · " +
+                                it.fingerprintHex.take(16) + "…",
+                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    ExIconButton(onClick = {
+                        scope.launch {
+                            withContext(Dispatchers.IO) { SignIdentityStore.delete(ctx, id.id) }
+                            identities = withContext(Dispatchers.IO) { SignIdentityStore.list(ctx) }
+                            if (opts.identity?.id == id.id) opts.identity = identities.firstOrNull()
+                            bump()
+                        }
+                    }) { Icon(Icons.Rounded.Delete, stringResource(R.string.delete_identity)) }
+                }
+            }
+            if (creating) {
+                OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.identity_name)) }, singleLine = true)
+                OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.identity_email)) }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
+                OutlinedTextField(org, { org = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.identity_org)) }, singleLine = true)
+                OutlinedTextField(years, { years = it.filter { c -> c.isDigit() } }, Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.identity_years)) }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                OutlinedSecureTextField(newPwField, Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.identity_password_optional)) },
+                    supportingText = { Text(stringResource(R.string.identity_password_hint)) },
+                    textObfuscationMode = androidx.compose.foundation.text.input.TextObfuscationMode.Hidden,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ExButton(enabled = name.isNotBlank(), onClick = {
+                        scope.launch {
+                            try {
+                                val made = withContext(Dispatchers.IO) {
+                                    SignIdentityStore.create(ctx, name, email, org, years.toIntOrNull() ?: 5, newPwField.text.toString())
+                                }
+                                identities = withContext(Dispatchers.IO) { SignIdentityStore.list(ctx) }
+                                opts.identity = identities.firstOrNull { it.id == made.id } ?: made
+                                creating = false; error = null; bump()
+                            } catch (e: Throwable) { error = e.message }
+                        }
+                    }) { Text(stringResource(R.string.create_identity)) }
+                    ExTextButton(onClick = { creating = false }) { Text(stringResource(R.string.cancel)) }
+                }
+            } else {
+                ExTonalButton(onClick = { creating = true }) {
+                    Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.new_identity))
+                }
+            }
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            if (opts.identity?.passwordProtected == true) {
+                LaunchedEffect(idPwField.text) { opts.identityPw = idPwField.text.toString() }
+                OutlinedSecureTextField(idPwField, Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.identity_password)) },
+                    textObfuscationMode = androidx.compose.foundation.text.input.TextObfuscationMode.Hidden,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+            }
+            OutlinedTextField(opts.signReason, { opts.signReason = it; bump() }, Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.sign_reason)) }, singleLine = true)
+            OutlinedTextField(opts.signLocation, { opts.signLocation = it; bump() }, Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.sign_location)) }, singleLine = true)
+            OutlinedTextField(opts.signPage, { opts.signPage = it.filter { c -> c.isDigit() }; bump() }, Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.sign_page)) },
+                supportingText = { Text(stringResource(R.string.sign_page_hint)) }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+            SwitchRow(stringResource(R.string.sign_visible_box), opts.signVisible) { opts.signVisible = it; bump() }
+            if (opts.signVisible) {
+                ConnectedChoice(listOf(
+                    stringResource(R.string.place_bottom_right), stringResource(R.string.place_bottom_left),
+                    stringResource(R.string.place_top_right), stringResource(R.string.place_top_left)),
+                    opts.signPlace.coerceIn(0, 3), { opts.signPlace = it; bump() })
+                SwitchRow(stringResource(R.string.sign_use_drawn), opts.signPicture) { opts.signPicture = it; bump() }
+            }
+            Text(stringResource(R.string.sign_self_signed_hint), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

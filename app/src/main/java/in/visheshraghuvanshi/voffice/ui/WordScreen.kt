@@ -100,7 +100,9 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
     // Unsaved changes are written to a draft when the app goes to the background (Android may then close it to free memory) and offered back on the next open.
     val draftKey = remember(uri) { Drafts.key(uri, "docx") }
     var draft by remember(uri) { mutableStateOf<java.io.File?>(null) }
-    DraftOnStop(draftKey, dirty, model?.let { m -> { os -> Formats.writeDoc(m, "draft.docx", os) } })
+    DraftOnStop(draftKey, dirty, model?.let { m -> { os -> Formats.writeDoc(m, "draft.docx", os) } },
+        autoUri = docUri, autoWrite = model?.let { m -> { os -> writeDoc(m, docUri?.let { ctx.queryMeta(it).name } ?: "draft.docx", os) } },
+        onAutoSaved = { dirty = false })
     var focused by remember { mutableIntStateOf(0) }
     // Pictures and tables show as selected, and an empty paragraph shows its hint, only once the user has picked a block: a file
     // that starts with a picture should not open with it selected.

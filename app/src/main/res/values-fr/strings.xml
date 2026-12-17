@@ -1407,11 +1407,11 @@
     <string name="sheet_num_fraction">Fraction</string>
     <string name="sheet_num_scientific">Scientifique</string>
     <string name="sheet_num_text">Texte</string>
-    <string name="sheet_num_percent2">Pourcentage 0.00%</string>
+    <string name="sheet_num_percent2">Pourcentage 0.00%%</string>
     <string name="sheet_num_accounting">Comptabilité</string>
     <string name="sheet_num_red_neg">Négatifs en rouge</string>
     <string name="sheet_num_custom">Format personnalisé…</string>
-    <string name="sheet_num_custom_hint">Format tel que ₹#,##0.00 ou 0.0%</string>
+    <string name="sheet_num_custom_hint">Format tel que ₹#,##0.00 ou 0.0%%</string>
     <string name="sheet_row_height">Hauteur de ligne…</string>
     <string name="sheet_row_height_pt">Hauteur en points (vide pour la valeur par défaut)</string>
     <string name="sheet_group_rows">Grouper les lignes</string>
@@ -1449,7 +1449,7 @@
     <string name="cond_top_bottom">Haut / bas</string>
     <string name="cond_top_n">Premiers %1$s</string>
     <string name="cond_bottom_n">Derniers %1$s</string>
-    <string name="cond_count">Combien (ou 10 %)</string>
+    <string name="cond_count">Combien (ou 10 %%)</string>
     <string name="cond_icons_arrows">Flèches</string>
     <string name="cond_icons_circles">Cercles</string>
     <string name="cond_min">Minimum (vide pour le plus petit)</string>

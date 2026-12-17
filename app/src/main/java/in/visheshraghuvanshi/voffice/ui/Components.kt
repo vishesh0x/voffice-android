@@ -394,14 +394,31 @@ fun SaveAction(visible: Boolean, enabled: Boolean = true, onSave: () -> Unit) {
     }
 }
 
-/** Writes [write] to the draft [key] while [dirty]: when the screen goes to the background and every 30 s (see Drafts). */
+/**
+ * Writes [write] to the draft [key] while [dirty]: when the screen goes to the background and every 30 s (see Drafts).
+ * When the user has turned auto-save on and [autoUri]/[autoWrite] are given, the original file is overwritten instead
+ * (through AutoSave, which clears the draft) and [onAutoSaved] runs so the editor can clear its dirty flag; a failed
+ * or disabled auto-save falls back to the draft journal exactly as before.
+ */
 @Composable
-fun DraftOnStop(key: String, dirty: Boolean, write: ((java.io.OutputStream) -> Unit)?) {
+fun DraftOnStop(
+    key: String, dirty: Boolean, write: ((java.io.OutputStream) -> Unit)?,
+    autoUri: android.net.Uri? = null, autoWrite: ((java.io.OutputStream) -> Unit)? = null,
+    onAutoSaved: () -> Unit = {},
+) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val w by androidx.compose.runtime.rememberUpdatedState(write); val d by androidx.compose.runtime.rememberUpdatedState(dirty)
+    val au by androidx.compose.runtime.rememberUpdatedState(autoUri); val aw by androidx.compose.runtime.rememberUpdatedState(autoWrite)
+    val saved by androidx.compose.runtime.rememberUpdatedState(onAutoSaved)
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) {
         val fn = w
-        if (d && fn != null) kotlin.concurrent.thread(name = "draft") { `in`.visheshraghuvanshi.voffice.core.Drafts.save(ctx, key, fn) }
+        if (d && fn != null) kotlin.concurrent.thread(name = "draft") {
+            val afn = aw
+            val done = afn != null && kotlinx.coroutines.runBlocking {
+                `in`.visheshraghuvanshi.voffice.core.AutoSave.saveIfEnabled(ctx, au, true, key, afn)
+            }
+            if (done) saved() else `in`.visheshraghuvanshi.voffice.core.Drafts.save(ctx, key, fn)
+        }
     }
     // Also every 30 seconds while there are changes, so a crash or a flat battery loses at most half a minute of work.
     androidx.compose.runtime.LaunchedEffect(key) {
@@ -410,8 +427,13 @@ fun DraftOnStop(key: String, dirty: Boolean, write: ((java.io.OutputStream) -> U
             val fn = w
             if (!d || fn == null) continue
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                `in`.visheshraghuvanshi.voffice.core.Drafts.save(ctx, key, fn)
-                if (!d) `in`.visheshraghuvanshi.voffice.core.Drafts.clear(ctx, key)   // saved meanwhile: the draft is not needed
+                val afn = aw
+                val done = afn != null &&
+                    `in`.visheshraghuvanshi.voffice.core.AutoSave.saveIfEnabled(ctx, au, true, key, afn)
+                if (done) saved() else {
+                    `in`.visheshraghuvanshi.voffice.core.Drafts.save(ctx, key, fn)
+                    if (!d) `in`.visheshraghuvanshi.voffice.core.Drafts.clear(ctx, key)   // saved meanwhile: the draft is not needed
+                }
             }
         }
     }
