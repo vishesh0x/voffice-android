@@ -117,3 +117,20 @@ private fun FieldRow(f: FormField, value: String, onChange: (String) -> Unit, mo
         }
     }
 }
+
+/** Convert an Acrobat form date/time format (m = month, M = minute, tt = AM/PM)
+ *  to a java.text.SimpleDateFormat pattern (M = month, m = minute, a = AM/PM). */
+internal fun acrobatDatePattern(acrobat: String): String {
+    val tokens = listOf(
+        "mmmm" to "\u0001", "mmm" to "\u0002", "mm" to "\u0003", "m" to "\u0004",
+        "MM" to "\u0005", "M" to "\u0006", "tt" to "\u0007", "t" to "\u0008",
+    )
+    var s = acrobat
+    for ((from, placeholder) in tokens) s = s.replace(from, placeholder)
+    val back = mapOf(
+        "\u0001" to "MMMM", "\u0002" to "MMM", "\u0003" to "MM", "\u0004" to "M",
+        "\u0005" to "mm", "\u0006" to "m", "\u0007" to "a", "\u0008" to "a",
+    )
+    for ((placeholder, to) in back) s = s.replace(placeholder, to)
+    return s
+}
