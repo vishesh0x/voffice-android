@@ -216,21 +216,37 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
     val cellLine = when { t.borders -> render.ink; selected -> MaterialTheme.colorScheme.outlineVariant; else -> Color.Transparent }
     val fr = t.fractions()
     val mapTick = tick // read so map changes above redraw the grid
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val dens = androidx.compose.ui.platform.LocalDensity.current
+    // The widest word of each column, so that a narrow column on a phone does not break words ("Wee k").
+    val wordW = remember(t, mapTick, cellStyle, pad) {
+        List(t.colCount) { c ->
+            val words = t.cells.flatMap { row -> row.getOrElse(c) { "" }.split(' ', '\n', '\t') }.filter { it.isNotEmpty() }
+                .sortedByDescending { it.length }.take(3)
+            val px = words.maxOfOrNull { measurer.measure(it, cellStyle, maxLines = 1, softWrap = false).size.width } ?: 0
+            with(dens) { px.toDp().value } * 1.04f + 2 * pad.value + 2f
+        }
+    }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         // A table with its own lines (top rule, inside lines, no sides) draws them per cell; other tables draw a box round every cell.
         val ownLines = t.lines.size == 6
-        Column(Modifier.fillMaxWidth().then(if (ownLines) Modifier else Modifier.cellBorder(t.borderStyle, cellLine, hair))) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val avail = maxWidth.value
+        val colW = fitColumns(fr, wordW, avail)
+        val total = colW.sum()
+        Column((if (total > avail + 0.5f) Modifier.horizontalScroll(rememberScrollState()).width(total.dp) else Modifier.fillMaxWidth())
+            .then(if (ownLines) Modifier else Modifier.cellBorder(t.borderStyle, cellLine, hair))) {
             t.cells.forEachIndexed { r, row ->
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                     for (c in 0 until t.colCount) {
                         if (t.isCovered(r, c)) continue // covered by a merge: the spanning cell takes its width
                         val (rowSpan, colSpan) = t.spanAt(r, c)
-                        val weight = (c until minOf(c + colSpan, t.colCount)).sumOf { fr.getOrElse(it) { 1f }.toDouble() }.toFloat()
-                            .coerceAtLeast(0.01f)
+                        val cw = (c until minOf(c + colSpan, t.colCount)).sumOf { colW.getOrElse(it) { 0f }.toDouble() }.toFloat()
+                            .coerceAtLeast(1f)
                         val shade = t.shading[TableData.richKey(r, c)]
                         val dir = t.textDir[TableData.richKey(r, c)] ?: 0
                         val isCell = selected && cell == r to c
-                        var box = Modifier.weight(weight).fillMaxHeight()
+                        var box = Modifier.width(cw.dp).fillMaxHeight()
                             .then(if (rowSpan > 1) Modifier.heightIn(min = (36 * rowSpan).dp) else Modifier)
                             .background(when {
                                 shade != null -> Color(shade)
@@ -258,6 +274,7 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                     }
                 }
             }
+        }
         }
         if (selected) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -321,6 +338,31 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
             }
         }
     }
+}
+
+/**
+ * Column widths (dp) for a table [avail] wide: each column takes its share [fr], but never less than its widest word
+ * [minW] (capped at 60% of the width, so one long link does not take the table). A column that grows takes the room
+ * from the columns that have room to give; when there is not enough, the table is wider than [avail] and scrolls.
+ */
+internal fun fitColumns(fr: List<Float>, minW: List<Float>, avail: Float): List<Float> {
+    val n = fr.size
+    if (n == 0) return emptyList()
+    val sum = fr.sum().takeIf { it > 0f } ?: n.toFloat()
+    val want = List(n) { (fr[it].coerceAtLeast(0f).takeIf { sum > 0f } ?: 1f) / sum * avail }
+    val floor = List(n) { minOf(minW.getOrElse(it) { 0f }, avail * 0.6f) }
+    val w = MutableList(n) { maxOf(want[it], floor[it]) }
+    var over = w.sum() - avail
+    if (over > 0f) {
+        // Take the extra from the columns above their floor, in proportion to the room each has.
+        val room = List(n) { (w[it] - floor[it]).coerceAtLeast(0f) }
+        val total = room.sum()
+        if (total > 0f) {
+            val take = minOf(over, total)
+            for (i in 0 until n) w[i] -= room[i] / total * take
+        }
+    }
+    return w
 }
 
 /** A table cell's own paragraphs, drawn with their styles and run formatting like body text. */
