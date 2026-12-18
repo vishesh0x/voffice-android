@@ -211,8 +211,12 @@ private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end
                 appendRuns(sb, p.runs, look.bold, look.italic)
             }
             val align = when (p.align) { 1 -> Layout.Alignment.ALIGN_CENTER; 2 -> Layout.Alignment.ALIGN_OPPOSITE; else -> Layout.Alignment.ALIGN_NORMAL }
-            val x = left + p.indent + hang
-            val layout = StaticLayout.Builder.obtain(txt, 0, txt.length, paint, (width - p.indent - hang).toInt().coerceAtLeast(20)).setAlignment(align)
+            // A mark (a small square before a label) sits on the first line, before the text.
+            val mark = p.mark
+            val markW = if (mark != null) (mark.frac * width).coerceIn(2f, width / 4) else 0f
+            val markGap = if (mark != null) 2f else 0f
+            val x = left + p.indent + hang + markW + markGap
+            val layout = StaticLayout.Builder.obtain(txt, 0, txt.length, paint, (width - p.indent - hang - markW - markGap).toInt().coerceAtLeast(20)).setAlignment(align)
                 .setLineSpacing(0f, (p.line ?: look.line) * 1.0f)
                 .setJustificationMode(if (p.align == 3) android.graphics.text.LineBreaker.JUSTIFICATION_MODE_INTER_WORD else android.graphics.text.LineBreaker.JUSTIFICATION_MODE_NONE).build()
             y += if (y > top) before else 0f
@@ -220,6 +224,15 @@ private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end
             if (label.isNotEmpty() && layout.lineCount > 0) {   // the list label hangs in the indent, on the first line
                 ensure((layout.getLineBottom(0) - layout.getLineTop(0)).toFloat())
                 page.canvas.drawText(label, left + p.indent, y + layout.getLineBaseline(0), paint)
+            }
+            if (mark != null && layout.lineCount > 0) {
+                ensure((layout.getLineBottom(0) - layout.getLineTop(0)).toFloat())
+                `in`.visheshraghuvanshi.voffice.core.ImageProc.decodeBytes(mark.bytes, 200)?.let { bm ->
+                    val h = markW / mark.aspect.coerceIn(0.1f, 20f)
+                    val mid = y + (layout.getLineTop(0) + layout.getLineBottom(0)) / 2f
+                    val mx = left + p.indent + hang
+                    page.canvas.drawBitmap(bm, null, android.graphics.RectF(mx, mid - h / 2, mx + markW, mid + h / 2), Paint(Paint.FILTER_BITMAP_FLAG))
+                }
             }
             drawLayout(layout, x)
             if (look.ruleBelow != 0) { page.canvas.drawLine(left, y + 4f, left + width, y + 4f, Paint().apply { color = look.ruleBelow; strokeWidth = 0.75f }); y += 5f }

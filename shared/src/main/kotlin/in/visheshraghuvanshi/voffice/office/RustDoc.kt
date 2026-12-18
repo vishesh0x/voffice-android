@@ -43,11 +43,13 @@ object RustDoc {
 
     /** A paragraph, or null when it is a picture the platform cannot read. */
     private fun para(s: UByte, id: String?, rs: List<NRun>, align: Int, im: NImage?, table: NTable?, before: Float?, after: Float?, line: Float?,
-                     indent: Float, first: Float, pageBreak: Boolean, level: Int, joined: Boolean, dropCap: Boolean = false, sectionBreak: Boolean = false, textBox: DocTextBox? = null): Para? {
+                     indent: Float, first: Float, pageBreak: Boolean, level: Int, joined: Boolean, dropCap: Boolean = false, sectionBreak: Boolean = false, textBox: DocTextBox? = null, mark: NImage? = null): Para? {
         val p = Para(style(s), rs.map { it.kotlin() })
         p.styleId = id; p.align = align; p.before = before; p.after = after; p.line = line; p.indent = indent; p.firstLine = first
         p.pageBreak = pageBreak; p.level = level; p.joined = joined; p.dropCap = dropCap; p.sectionBreak = sectionBreak
         if (textBox != null) p.textBox = TextBoxBlock(textBox.text, textBox.shape, textBox.fill)
+        // A mark the platform cannot decode is left out; the text stays.
+        if (mark != null) p.mark = ImageBlock.from(mark.bytes, mark.frac)
         if (im != null) p.image = ImageBlock.from(im.bytes, im.frac)?.also { it.cropL = im.cropL; it.cropT = im.cropT; it.cropR = im.cropR; it.cropB = im.cropB; it.rotation = im.rotation; it.wrap = im.wrap } ?: return null
         if (table != null) p.table = TableData(table.rows, table.borders, table.widths.ifEmpty { null }).also { t ->
             for (sp in table.spans) t.spans[TableData.richKey(sp.row.toInt(), sp.col.toInt())] = sp.rowSpan.toInt() to sp.colSpan.toInt()
@@ -70,7 +72,7 @@ object RustDoc {
         val n = d.paras.size
         val got = arrayOfNulls<Para>(n)
         for ((k, p) in d.paras.withIndex()) if (!p.standIn)
-            got[k] = para(p.style, p.styleId, p.runs, p.align, p.image, p.table, p.before, p.after, p.line, p.indent, p.firstLine, p.pageBreak, p.level, p.joined, p.dropCap, p.sectionBreak, p.textBox)
+            got[k] = para(p.style, p.styleId, p.runs, p.align, p.image, p.table, p.before, p.after, p.line, p.indent, p.firstLine, p.pageBreak, p.level, p.joined, p.dropCap, p.sectionBreak, p.textBox, p.mark)
         // Which stand-ins stay, which page breaks they take over and what the end trim drops is
         // decided in the Rust core (core_more.rs); making the paragraphs stays here, because a
         // picture the platform cannot read is only known here.
@@ -117,7 +119,7 @@ object RustDoc {
                     t.textDir.entries.sortedBy { it.key }.map { (k, v) -> DocCellValue((k shr 16).toUInt(), (k and 0xFFFF).toUInt(), v) },
                     t.cellPad, t.borderStyle, t.repeatHeader, t.lines.map { DocEdge(it.width, it.color) })
             }
-            NPara(p.style.ordinal.toUByte(), p.styleId, p.runs.map { it.native() }, p.align, p.image?.native(), t, p.before, p.after, p.line, p.indent, p.firstLine, p.pageBreak, p.level, p.joined, false, p.dropCap, p.sectionBreak, p.textBox?.let { DocTextBox(it.text, it.shape, it.fill) })
+            NPara(p.style.ordinal.toUByte(), p.styleId, p.runs.map { it.native() }, p.align, p.image?.native(), t, p.before, p.after, p.line, p.indent, p.firstLine, p.pageBreak, p.level, p.joined, false, p.dropCap, p.sectionBreak, p.textBox?.let { DocTextBox(it.text, it.shape, it.fill) }, p.mark?.native())
         }
         val lk = m.looks; val pg = lk.page
         return DocData(paras, lk.byStyle.map { (s, l) -> DocStyleLook(s.ordinal.toUByte(), l.native()) }, lk.byId.map { (id, l) -> DocIdLook(id, l.native()) },

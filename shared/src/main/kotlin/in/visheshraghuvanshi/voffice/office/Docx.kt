@@ -301,7 +301,7 @@ data class HfArt(val pic: ImageBlock? = null, val slot: Int = 0, val rule: Strin
 private data class ParaFmt(val align: Int = 0, val image: ImageBlock? = null, val table: TableData? = null, val before: Float? = null,
                            val after: Float? = null, val line: Float? = null, val indent: Float = 0f, val firstLine: Float = 0f,
                            val pageBreak: Boolean = false, val level: Int = 0, val dropCap: Boolean = false,
-                           val sectionBreak: Boolean = false, val textBox: TextBoxBlock? = null) {
+                           val sectionBreak: Boolean = false, val textBox: TextBoxBlock? = null, val mark: ImageBlock? = null) {
     companion object { val Plain = ParaFmt() }
 }
 
@@ -328,6 +328,8 @@ class Para(style: PStyle = PStyle.BODY, runs: List<Run> = emptyList()) {
     var image: ImageBlock? get() = fmt.image; set(v) { if (v !== fmt.image) fmt = fmt.copy(image = v) }
     var table: TableData? get() = fmt.table; set(v) { if (v !== fmt.table) fmt = fmt.copy(table = v) }
     var textBox: TextBoxBlock? get() = fmt.textBox; set(v) { if (v !== fmt.textBox) fmt = fmt.copy(textBox = v) }
+    /** A small picture in front of the text, on the same line (a coloured square before a label). It is not a block. */
+    var mark: ImageBlock? get() = fmt.mark; set(v) { if (v !== fmt.mark) fmt = fmt.copy(mark = v) }
     val isBlock: Boolean get() = image != null || table != null || textBox != null
     /** The first letter is a drop cap (large, sunk into the paragraph). */
     var dropCap: Boolean get() = fmt.dropCap; set(v) { if (v != fmt.dropCap) fmt = fmt.copy(dropCap = v) }
@@ -383,8 +385,9 @@ class Para(style: PStyle = PStyle.BODY, runs: List<Run> = emptyList()) {
 data class ParaSnap(val style: PStyle, val styleId: String?, val runs: List<Run>, val align: Int, val image: ImageBlock?, val frac: Float,
                     val table: TableSnap?, val before: Float?, val after: Float?, val line: Float?, val indent: Float,
                     val firstLine: Float, val pageBreak: Boolean, val level: Int = 0, val joined: Boolean = false,
-                    val dropCap: Boolean = false, val sectionBreak: Boolean = false, val textBox: TextBoxBlock? = null) {
+                    val dropCap: Boolean = false, val sectionBreak: Boolean = false, val textBox: TextBoxBlock? = null, val mark: ImageBlock? = null) {
     fun toPara(): Para = Para(style, runs).also { p ->
+        p.mark = mark
         p.styleId = styleId; p.align = align; p.image = image?.also { it.frac = frac }; p.table = table?.toTable()
         p.before = before; p.after = after; p.line = line; p.indent = indent; p.firstLine = firstLine; p.pageBreak = pageBreak; p.level = level; p.joined = joined
         p.dropCap = dropCap; p.sectionBreak = sectionBreak; p.textBox = textBox?.copy()
@@ -392,7 +395,7 @@ data class ParaSnap(val style: PStyle, val styleId: String?, val runs: List<Run>
 }
 
 fun Para.snap() = ParaSnap(style, styleId, runs, align, image, image?.frac ?: 0f, table?.snap(), before, after, line, indent, firstLine, pageBreak, level, joined,
-    dropCap, sectionBreak, textBox?.copy())
+    dropCap, sectionBreak, textBox?.copy(), mark)
 
 /** Multi-level lists: each level's label, and the numbers of numbered paragraphs (each level counts on its own, as in Word).
  *  Implemented in the Rust core (`rust/core/src/doc/mod.rs` lists, reached through core_more). */

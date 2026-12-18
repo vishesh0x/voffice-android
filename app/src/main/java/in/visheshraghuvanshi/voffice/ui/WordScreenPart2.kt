@@ -58,6 +58,7 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -155,6 +156,19 @@ internal fun ParaField(
             // Each level indents a further 0.25"; numbers wider than the label (iii., 10.) widen it rather than wrap.
             if (p.level > 0) Spacer(Modifier.width((18f * render.scale * p.level).dp))
             Text(DocLists.label(p, number, render.looks), style = style.copy(textAlign = TextAlign.Start, textIndent = null), maxLines = 1, softWrap = false, modifier = Modifier.widthIn(min = label).padding(end = 2.dp))
+        }
+        // A mark (a small square before a label) sits on the first line, before the text.
+        p.mark?.let { mk ->
+            val markW = (mk.frac * render.looks.page.sane().textWidth * render.scale).coerceAtLeast(3f).dp
+            val markH = markW / mk.aspect.coerceIn(0.1f, 20f)
+            val bmp = produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, mk) {
+                value = withContext(Dispatchers.Default) { ImageProc.decodeBytes(mk.bytes, 200)?.asImageBitmap() }
+            }.value
+            val lineH = with(androidx.compose.ui.platform.LocalDensity.current) { (style.fontSize.takeIf { it.isSpecified }?.toDp() ?: 14.dp) * 1.25f }
+            val top = ((lineH - markH) / 2).coerceAtLeast(0.dp)
+            if (bmp != null) androidx.compose.foundation.Image(bmp, null, Modifier.padding(top = top, end = 2.dp).width(markW).height(markH),
+                contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
+            else Spacer(Modifier.padding(top = top, end = 2.dp).width(markW).height(markH))
         }
         // A right-click opens cut, copy, paste and select all, with the paragraph's format and a comment (a long press keeps the
         // system's selection toolbar).
