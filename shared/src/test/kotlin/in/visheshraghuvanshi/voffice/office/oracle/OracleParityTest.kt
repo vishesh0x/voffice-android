@@ -1,5 +1,6 @@
 package `in`.visheshraghuvanshi.voffice.office.oracle
 
+import `in`.visheshraghuvanshi.voffice.office.EngineCases
 import `in`.visheshraghuvanshi.voffice.office.Formats
 import `in`.visheshraghuvanshi.voffice.office.Sheet
 import `in`.visheshraghuvanshi.voffice.office.Workbook
@@ -30,11 +31,10 @@ class OracleParityTest {
     }
 
     @Test fun sharedCasesAgree() {
-        val file = listOf("../rust/testdata/engine_cases.tsv", "rust/testdata/engine_cases.tsv").map { File(it) }.firstOrNull { it.exists() }
-        assumeTrue(file != null)
+        val file = EngineCases.file()
         val diffs = ArrayList<String>(); var sheet = Sheet("S"); var n = 0
         fun check() { if (sheet.cells.isNotEmpty()) { diffs += Oracle.diff(sheet); n++ } }
-        for (line in file!!.readLines()) {
+        for (line in file.readLines()) {
             if (line.startsWith("#") || line.isBlank()) continue
             val p = line.split('\t', limit = 3)
             when (p[0]) {

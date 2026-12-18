@@ -1,17 +1,15 @@
 package `in`.visheshraghuvanshi.voffice.office
 
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
 
 /** Runs rust/testdata/engine_cases.tsv, the file the Rust engine's tests also run, so both engines must agree. */
 class SharedCasesTest {
     @Test fun sharedEngineCases() {
-        val file = listOf("../rust/testdata/engine_cases.tsv", "rust/testdata/engine_cases.tsv").map { File(it) }.firstOrNull { it.exists() }
-        assumeTrue("shared case file not found", file != null)
+        val file = EngineCases.file()
         val failures = ArrayList<String>(); var name = ""; var sheet = Sheet("S"); var count = 0
-        for (line in file!!.readLines()) {
+        for (line in file.readLines()) {
             if (line.startsWith("#") || line.isBlank()) continue
             val p = line.split('\t', limit = 3)
             when (p[0]) {

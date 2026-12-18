@@ -75,5 +75,7 @@ tasks.test {
         ?: file("src/test/resources/corpus")).absolutePath)
     // Optional folder of real-world files (too large to keep in git): ./gradlew :shared:test -Psamples=/path/to/folder
     providers.gradleProperty("samples").orNull?.let { systemProperty("samples.dir", it); outputs.upToDateWhen { false } }
+    // The cases both engines must agree on (SharedCasesTest, OracleParityTest), from the core submodule.
+    systemProperty("engine.cases", rustDir.resolve("testdata/engine_cases.tsv").absolutePath)
     maxHeapSize = "2g"
 }
