@@ -71,6 +71,12 @@ object PdfOps {
     fun imagesToPdf(ctx: Context, uris: List<Uri>, out: File): File =
         writeScanPdf(out, uris.size, 0.88f, false) { i -> ImageProc.decodeUri(ctx, uris[i], 2400) to emptyList() }
 
+    /** [b] drawn on a white page with no transparency (for JPEG). */
+    fun onWhite(b: Bitmap): Bitmap = Bitmap.createBitmap(b.width, b.height, Bitmap.Config.ARGB_8888).also { out ->
+        val c = android.graphics.Canvas(out); c.drawColor(android.graphics.Color.WHITE); c.drawBitmap(b, 0f, 0f, null)
+        out.setHasAlpha(false)
+    }
+
     /**
      * Writes a PDF of [count] picture pages. [page] produces page i (the bitmap and its OCR lines) and is called once per page, in order;
      * each bitmap is recycled after use. [a4] centres the picture on an A4 sheet, otherwise the page takes the picture's aspect.
@@ -79,7 +85,9 @@ object PdfOps {
     internal inline fun writeScanPdf(out: File, count: Int, quality: Float, a4: Boolean, page: (Int) -> Pair<Bitmap, List<OcrLine>>): File {
         val sink = RustPdf.scanSink()
         for (i in 0 until count) {
-            val (bmp, ocr) = page(i)
+            val (picture, ocr) = page(i)
+            // JPEG has no transparency: the clear parts of a PNG (a logo, a screenshot) became black. Put them on white paper.
+            val bmp = if (picture.hasAlpha()) onWhite(picture).also { picture.recycle() } else picture
             val bos = ByteArrayOutputStream()
             bmp.compress(Bitmap.CompressFormat.JPEG, (quality * 100).toInt().coerceIn(30, 100), bos)
             bmp.recycle()
@@ -93,7 +101,9 @@ object PdfOps {
     internal inline fun writeScanPdfSized(out: File, count: Int, quality: Float, sheet: ScanSheet, dpi: Int, page: (Int) -> Pair<Bitmap, List<OcrLine>>): File {
         val sink = RustPdf.scanSink()
         for (i in 0 until count) {
-            val (bmp, ocr) = page(i)
+            val (picture, ocr) = page(i)
+            // JPEG has no transparency: the clear parts of a PNG (a logo, a screenshot) became black. Put them on white paper.
+            val bmp = if (picture.hasAlpha()) onWhite(picture).also { picture.recycle() } else picture
             val bos = ByteArrayOutputStream()
             bmp.compress(Bitmap.CompressFormat.JPEG, (quality * 100).toInt().coerceIn(30, 100), bos)
             bmp.recycle()
