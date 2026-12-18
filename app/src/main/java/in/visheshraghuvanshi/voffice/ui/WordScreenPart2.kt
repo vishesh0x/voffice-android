@@ -61,6 +61,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.isSpecified
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -77,6 +78,14 @@ import `in`.visheshraghuvanshi.voffice.office.readDoc
 @Composable
 internal fun ToggleIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, desc: String, on: Boolean, onClick: () -> Unit) {
     ExIconToggle(checked = on, onCheckedChange = { onClick() }) { Icon(icon, desc) }
+}
+
+/** Compose draws a tab as nothing, so "1<tab>What we will build" read "1What we will build". A tab shows as an em space made
+ *  one em wider (about Word's gap after a short label); the text keeps its length, so cursor positions stay put. */
+internal fun showTabs(s: String): String = s.replace('\t', '\u2003')
+
+internal fun androidx.compose.ui.text.AnnotatedString.Builder.tabGaps(text: CharSequence) {
+    for (k in text.indices) if (text[k] == '\t') addStyle(androidx.compose.ui.text.SpanStyle(letterSpacing = 1.em), k, k + 1)
 }
 
 // The paragraph editor needs onValueChange to see each edit before it is applied (Enter splits the paragraph, Track Changes keeps deleted
@@ -109,7 +118,7 @@ internal fun ParaField(
                     if (r.smallCaps) for (k in o until e) { val up = shown[k].uppercaseChar(); if (up.toString().length == 1) shown[k] = up }
                     o += r.text.length
                 }
-                append(shown.toString()); o = 0
+                append(showTabs(shown.toString())); tabGaps(txt.text); o = 0
                 for (r in p.runs) {
                     val e = minOf(o + r.text.length, txt.text.length)
                     if (o < e) runSpan(r, render)?.let { addStyle(it, o, e) }
