@@ -43,6 +43,12 @@ jobs:
           ./gradlew :app:assembleDebug -Pabis=arm64-v8a -Pvoffice.strictCoreVersion=true
       - name: Unit tests (Robolectric + Roborazzi screenshots recorded)
         run: ./gradlew :app:testDebugUnitTest -Pabis=arm64-v8a -Pvoffice.strictCoreVersion=true -Pshots
+      # The shared Kotlin model/glue suite (corpus/complex format tests) lives in this repository since
+      # 2026-12-18; host-only, so no NDK: it builds the host Rust library from the pinned core submodule.
+      - name: Shared module tests (plain JVM, host Rust library)
+        run: |
+          chmod +x voffice-core/rust/build-host.sh
+          ./gradlew :shared:test -PhostOnly=true -Pvoffice.strictCoreVersion=true
       - name: Upload UI screenshots for visual inspection
         if: always()
         uses: actions/upload-artifact@v4
