@@ -1,0 +1,198 @@
+# Makes the .docx fixtures for DocxParityTest (python-docx 1.2, Pillow, LibreOffice, pandoc).
+# Run: python3 make_docx.py <out dir> <corpus dir>
+import io, os, re, shutil, subprocess, sys, tempfile, zipfile
+from docx import Document
+from docx.enum.section import WD_ORIENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK, WD_COLOR_INDEX
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.shared import Pt, RGBColor, Inches, Cm
+from PIL import Image
+
+out, corpus = sys.argv[1], sys.argv[2]
+os.makedirs(out, exist_ok=True)
+
+
+def pic(fmt, w, h, color=(200, 40, 40)):
+    b = io.BytesIO()
+    Image.new("RGB", (w, h), color).save(b, fmt)
+    b.seek(0)
+    return b
+
+
+def link(par, url, text):
+    part = par.part
+    rid = part.relate_to(url, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink", is_external=True)
+    h = OxmlElement("w:hyperlink")
+    h.set(qn("r:id"), rid)
+    r = OxmlElement("w:r")
+    t = OxmlElement("w:t")
+    t.text = text
+    r.append(t)
+    h.append(r)
+    par._p.append(h)
+
+
+def field(par, instr):
+    for kind, extra in (("begin", None), (None, instr), ("separate", None), (None, "1"), ("end", None)):
+        r = OxmlElement("w:r")
+        if kind:
+            fc = OxmlElement("w:fldChar")
+            fc.set(qn("w:fldCharType"), kind)
+            r.append(fc)
+        elif extra == instr:
+            it = OxmlElement("w:instrText")
+            it.text = instr
+            r.append(it)
+        else:
+            t = OxmlElement("w:t")
+            t.text = extra
+            r.append(t)
+        par._p.append(r)
+
+
+# 1. Styles, character formats, alignment, spacing, indents, page breaks.
+d = Document()
+d.add_heading("Report title", 0)
+d.add_heading("Heading one", 1)
+d.add_heading("Heading two", 2)
+d.add_heading("Heading three", 3)
+d.add_heading("Heading four", 4)
+p = d.add_paragraph("Plain ")
+r = p.add_run("bold"); r.bold = True
+r = p.add_run(" italic"); r.italic = True
+r = p.add_run(" under"); r.underline = True
+r = p.add_run(" strike"); r.font.strike = True
+r = p.add_run(" red 14"); r.font.color.rgb = RGBColor(0xC0, 0x10, 0x20); r.font.size = Pt(14)
+r = p.add_run(" mono"); r.font.name = "Courier New"
+r = p.add_run(" hl"); r.font.highlight_color = WD_COLOR_INDEX.YELLOW
+r = p.add_run(" sup"); r.font.superscript = True
+r = p.add_run(" sub"); r.font.subscript = True
+r = p.add_run(" tab\tand\nbreak")
+p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+p.paragraph_format.space_before = Pt(6); p.paragraph_format.space_after = Pt(12); p.paragraph_format.line_spacing = 1.5
+p.paragraph_format.left_indent = Cm(1); p.paragraph_format.first_line_indent = Cm(-0.5)
+q = d.add_paragraph("Centred quote", style="Quote"); q.alignment = WD_ALIGN_PARAGRAPH.CENTER
+d.add_paragraph("Intense", style="Intense Quote")
+d.add_paragraph("Subtitle text", style="Subtitle")
+d.add_paragraph("Right").alignment = WD_ALIGN_PARAGRAPH.RIGHT
+x = d.add_paragraph("Exact line"); x.paragraph_format.line_spacing = Pt(18)
+d.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
+d.add_paragraph("After a page break")
+y = d.add_paragraph("Before is a page"); y.paragraph_format.page_break_before = True
+z = d.add_paragraph("text then break"); z.add_run().add_break(WD_BREAK.PAGE); z.add_run("more")
+d.add_paragraph("next after break")
+p = d.add_paragraph("Links: "); link(p, "https://example.com/a?b=1&c=2", "example"); p.add_run(" and ")
+h = OxmlElement("w:hyperlink"); h.set(qn("w:anchor"), "mark"); rr = OxmlElement("w:r"); tt = OxmlElement("w:t"); tt.text = "inside"; rr.append(tt); h.append(rr); p._p.append(h)
+d.add_paragraph("Merge «First Name» and «City»")
+d.save(f"{out}/styles-runs.docx")
+
+# 2. Lists: bullets, numbers, levels, List Bullet styles.
+d = Document()
+for i in range(3):
+    d.add_paragraph(f"bullet {i}", style="List Bullet")
+d.add_paragraph("bullet two", style="List Bullet 2")
+d.add_paragraph("bullet three", style="List Bullet 3")
+for i in range(3):
+    d.add_paragraph(f"number {i}", style="List Number")
+d.add_paragraph("number two", style="List Number 2")
+d.add_paragraph("plain list para", style="List Paragraph")
+d.add_paragraph("after the list")
+d.save(f"{out}/lists.docx")
+
+# 3. Tables: widths, borders, rich cells, merged cells, nested table, empty cells.
+d = Document()
+t = d.add_table(rows=3, cols=3); t.style = "Table Grid"
+for i in range(3):
+    for j in range(3):
+        t.cell(i, j).text = f"r{i}c{j}"
+c = t.cell(1, 1); c.paragraphs[0].runs[0].bold = True; c.add_paragraph("second line")
+t.cell(2, 0).merge(t.cell(2, 1))
+inner = t.cell(0, 2).add_table(rows=1, cols=2); inner.cell(0, 0).text = "in"; inner.cell(0, 1).text = "ner"
+d.add_paragraph("between")
+t2 = d.add_table(rows=2, cols=2)
+t2.cell(0, 0).text = "no lines"; t2.cell(1, 1).text = ""
+t2.columns[0].width = Inches(1); t2.columns[1].width = Inches(4)
+t3 = d.add_table(rows=1, cols=2); t3.style = "Light Grid Accent 1"
+t3.cell(0, 0).paragraphs[0].add_run().add_picture(pic("PNG", 40, 30), width=Inches(1))
+t3.cell(0, 1).text = "cell with a picture beside"
+d.save(f"{out}/tables.docx")
+
+# 4. Pictures: png, jpeg, gif, bmp, big png, picture with text, picture after page break.
+d = Document()
+d.add_paragraph("Pictures")
+d.add_picture(pic("PNG", 120, 80), width=Inches(2))
+d.add_picture(pic("JPEG", 90, 60, (20, 120, 200)), width=Inches(6))
+d.add_picture(pic("GIF", 50, 50), width=Inches(1))
+d.add_picture(pic("BMP", 30, 20), width=Inches(1))
+d.add_picture(pic("PNG", 2400, 1200, (10, 200, 10)))
+p = d.add_paragraph("text and "); p.add_run().add_picture(pic("PNG", 20, 20), width=Inches(0.5)); p.add_run(" more")
+d.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
+d.add_picture(pic("PNG", 64, 64))
+d.add_paragraph("end")
+d.save(f"{out}/pictures.docx")
+
+# 5. Header, footer, page fields, first page, landscape, columns, margins.
+d = Document()
+s = d.sections[0]
+s.orientation = WD_ORIENT.LANDSCAPE; s.page_width, s.page_height = s.page_height, s.page_width
+s.left_margin = Cm(1.5); s.top_margin = Cm(3)
+cols = OxmlElement("w:cols"); cols.set(qn("w:num"), "2"); cols.set(qn("w:space"), "500"); s._sectPr.append(cols)
+s.header.paragraphs[0].text = "Company header"
+fp = s.footer.paragraphs[0]; fp.add_run("Page "); field(fp, " PAGE "); fp.add_run(" of "); field(fp, "NUMPAGES")
+s.different_first_page_header_footer = True
+s.first_page_header.paragraphs[0].text = "First page header"
+s.first_page_footer.paragraphs[0].text = "First footer"
+for i in range(5):
+    d.add_paragraph(f"Column text {i} " * 20)
+d.save(f"{out}/page-setup.docx")
+
+# 6. Comments.
+d = Document()
+p = d.add_paragraph("Commented ")
+r = p.add_run("words here")
+d.add_comment(r, text="Check this\nsecond line", author="Asha Rao", initials="AR")
+p2 = d.add_paragraph("Another paragraph")
+d.add_comment(p2.runs[0], text="Second", author="Ben")
+d.add_paragraph("no comment")
+d.save(f"{out}/comments.docx")
+
+
+def patch(src, dst, fn):
+    with zipfile.ZipFile(src) as zi, zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as zo:
+        for it in zi.infolist():
+            b = zi.read(it.filename)
+            if it.filename == "word/document.xml":
+                b = fn(b.decode()).encode()
+            zo.writestr(it, b)
+
+
+# 7. Tracked changes (insertions, deletions, moves) in body and table.
+d = Document()
+d.add_paragraph("KEEPA INSB DELC tail")
+d.add_paragraph("MOVEFROM x MOVETO")
+t = d.add_table(rows=1, cols=1); t.cell(0, 0).text = "cell INSD DELE"
+tmp = f"{out}/_t.docx"; d.save(tmp)
+A = 'w:id="{}" w:author="Editor One" w:date="2026-01-02T03:04:05Z"'
+def tracked(x):
+    n = iter(range(1, 99))
+    x = re.sub(r"<w:r>(<w:t[^>]*>)([^<]*)(INS\w)([^<]*)</w:t></w:r>", lambda m: f'<w:r>{m.group(1)}{m.group(2)}</w:t></w:r><w:ins {A.format(next(n))}><w:r><w:t xml:space="preserve">{m.group(3)}</w:t></w:r></w:ins><w:r>{m.group(1)}{m.group(4)}</w:t></w:r>', x)
+    x = re.sub(r"<w:r>(<w:t[^>]*>)([^<]*)(DEL\w)([^<]*)</w:t></w:r>", lambda m: f'<w:r>{m.group(1)}{m.group(2)}</w:t></w:r><w:del {A.format(next(n))}><w:r><w:delText xml:space="preserve">{m.group(3)}</w:delText></w:r></w:del><w:r>{m.group(1)}{m.group(4)}</w:t></w:r>', x)
+    x = x.replace("MOVEFROM", '</w:t></w:r><w:moveFrom ' + A.format(90) + '><w:r><w:t>MOVEFROM</w:t></w:r></w:moveFrom><w:r><w:t xml:space="preserve">', 1)
+    x = x.replace("MOVETO", '</w:t></w:r><w:moveTo ' + A.format(91) + '><w:r><w:t>MOVETO</w:t></w:r></w:moveTo><w:r><w:t xml:space="preserve">', 1)
+    return x
+patch(tmp, f"{out}/tracked.docx", tracked)
+
+# 8. Footnotes, endnotes, watermark from LibreOffice and pandoc.
+work = tempfile.mkdtemp()
+for name in ("report.odt", "comments.odt", "hf-notes.odt", "report.rtf", "report.doc", "report.fodt"):
+    src = os.path.join(corpus, name)
+    if os.path.exists(src):
+        subprocess.run(["soffice", "--headless", "--convert-to", "docx", "--outdir", work, src], check=True, capture_output=True)
+        base = os.path.splitext(name)[0]
+        shutil.move(os.path.join(work, base + ".docx"), f"{out}/lo-{base}-{name.split('.')[-1]}.docx")
+subprocess.run(["pandoc", os.path.join(corpus, "notes.md"), "-o", f"{out}/pandoc-notes.docx"], check=True)
+md = "# Title\n\nText with a note.[^1] And *emph* **strong** `code`.\n\n> quote\n\n1. one\n2. two\n    - nested\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n[^1]: The note text.\n"
+open(os.path.join(work, "x.md"), "w").write(md)
+subprocess.run(["pandoc", os.path.join(work, "x.md"), "-o", f"{out}/pandoc-mixed.docx"], check=True)
+os.remove(tmp)
