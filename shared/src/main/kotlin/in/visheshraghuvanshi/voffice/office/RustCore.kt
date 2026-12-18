@@ -117,7 +117,7 @@ object RustCore {
     } finally { list.forEach { it.close() } }
 
     /** Native errors become IOExceptions, which the screens already report as "can't open / can't save". */
-    private inline fun <T> native(block: () -> T): T = try { block() } catch (e: CoreException) { throw IOException(e.message ?: "Invalid file", e) }
+    private inline fun <T> native(block: () -> T): T = try { block() } catch (e: CoreException) { throw IOException(e.message ?: "Invalid file", e) } catch (e: documents.core.InternalException) { throw IOException("Internal fault in the core: ${e.message}", e) }
 
     // ---------------------------------------------------------------- codecs
     // The FFI functions are called fully qualified: they share names with these members, and an unqualified readXlsx(bytes) would

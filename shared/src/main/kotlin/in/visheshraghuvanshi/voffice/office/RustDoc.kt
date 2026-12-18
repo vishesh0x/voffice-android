@@ -124,7 +124,7 @@ object RustDoc {
             m.sections.map { DocSection(it.header, it.footer) }, lk.bullets)
     }
 
-    private inline fun <T> io(f: () -> T): T = try { f() } catch (e: CoreException) { throw IOException(e.message, e) }
+    private inline fun <T> io(f: () -> T): T = try { f() } catch (e: CoreException) { throw IOException(e.message, e) } catch (e: documents.core.InternalException) { throw IOException("Internal fault in the core: ${e.message}", e) }
 
     fun readRtf(bytes: ByteArray): DocModel = io { model(documents.core.readRtf(bytes), trimEnd = true) }
     fun readDocx(bytes: ByteArray, rejectChanges: Boolean = false, keepChanges: Boolean = false): DocModel =
