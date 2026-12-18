@@ -218,7 +218,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u ->
         if (u != null) scope.launch {
             val img = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openInputStream(u)!!.use { ImageBlock.from(it.readBytes()) } }.getOrNull() }
-            if (img == null) toast(ctx.getString(R.string.cant_read_image)) else insertBlock(Para().also { it.image = img })
+            if (img == null) toast(ctx.getString(R.string.cant_read_image)) else insertBlock(Para().also { it.image = img; it.align = 1 })
         }
     }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(DOCX)) { dst ->

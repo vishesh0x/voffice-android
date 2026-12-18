@@ -42,6 +42,9 @@ import `in`.visheshraghuvanshi.voffice.R
  * In the flow layout a left/right float is drawn narrower and aligned to that side, and behind/in-front
  * keeps its place in the flow with a badge saying so (there is no text flowing over it in the editor).
  */
+/** Where an inline picture sits for paragraph alignment [align] (0 start, 1 centre, 2 end, 3 justified = start). */
+internal fun inlineAlign(align: Int): Alignment.Horizontal = when (align) { 1 -> Alignment.CenterHorizontally; 2 -> Alignment.End; else -> Alignment.Start }
+
 @Composable
 fun ImageBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: () -> Unit, onDelete: () -> Unit) {
     val im = p.image ?: return
@@ -53,8 +56,9 @@ fun ImageBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
     val bmp = bmpState.value
     var tried by remember(im) { androidx.compose.runtime.mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(im) { kotlinx.coroutines.delay(1500); tried = true }
-    val align = when (im.wrap) { 1 -> Alignment.Start; 2 -> Alignment.End; else -> Alignment.CenterHorizontally }
-    val shownFrac = (im.frac * if (im.wrap == 1 || im.wrap == 2) 0.55f else 1f).coerceIn(0.08f, 1f)
+    // An inline picture takes its paragraph's alignment, as on the printed page (a small mark before a label stays at the start).
+    val align = when (im.wrap) { 1 -> Alignment.Start; 2 -> Alignment.End; 0 -> inlineAlign(p.align); else -> Alignment.CenterHorizontally }
+    val shownFrac = (im.frac * if (im.wrap == 1 || im.wrap == 2) 0.55f else 1f).coerceIn(0.01f, 1f)
     Column(Modifier.fillMaxWidth(), horizontalAlignment = align, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.fillMaxWidth(shownFrac).aspectRatio(im.aspect.coerceIn(0.1f, 10f)).clip(RectangleShape)
             .border(if (selected) 2.dp else 0.dp, if (selected) render.accent else Color.Transparent)
