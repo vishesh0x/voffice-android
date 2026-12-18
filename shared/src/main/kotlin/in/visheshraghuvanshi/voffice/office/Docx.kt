@@ -163,6 +163,18 @@ class TableData(rows: List<List<String>>, borders: Boolean = true, widths: List<
     var borderStyle by mutableStateOf(0)
     /** The first row repeats at the top of every page the table spans. */
     var repeatHeader by mutableStateOf(false)
+    /** The file's own lines: top, left, bottom, right, inside horizontal, inside vertical. Empty: every line follows [borders]
+     *  and [borderStyle] (a table made in the app, or one whose style was changed in the app). */
+    var lines by mutableStateOf<List<TableEdge>>(emptyList())
+    /** The lines of the cell at ([r], [c]) that spans [rs] rows and [cs] columns, as top, left, bottom, right; null when the table
+     *  has no lines of its own. An inside line is drawn once, at the top or left of the cell after it. */
+    fun cellEdges(r: Int, c: Int, rs: Int = 1, cs: Int = 1): List<TableEdge>? {
+        if (lines.size != 6) return null
+        val none = TableEdge(0f, 0)
+        if (!borders) return List(4) { none }
+        return listOf(if (r == 0) lines[0] else lines[4], if (c == 0) lines[1] else lines[5],
+            if (r + rs >= rowCount) lines[2] else none, if (c + cs >= colCount) lines[3] else none)
+    }
     fun spanAt(r: Int, c: Int): Pair<Int, Int> = spans[richKey(r, c)] ?: (1 to 1)
     /** The top-left cell covering (r, c), or null when (r, c) is not covered by a merge. */
     fun coveredBy(r: Int, c: Int): Pair<Int, Int>? =
@@ -238,7 +250,7 @@ class TableData(rows: List<List<String>>, borders: Boolean = true, widths: List<
     fun plain() = documents.core.tablePlain(cells.map { it.toList() })
     fun copy() = snap().toTable()
     fun snap() = TableSnap(cells.map { it.toList() }, borders, widths.toList().ifEmpty { null }, HashMap(rich),
-        HashMap(spans), HashMap(shading), HashMap(textDir), cellPad, borderStyle, repeatHeader)
+        HashMap(spans), HashMap(shading), HashMap(textDir), cellPad, borderStyle, repeatHeader, lines)
     companion object {
         fun blank(rows: Int, cols: Int) = TableData(List(rows) { List(cols) { "" } })
         fun richKey(r: Int, c: Int) = (r shl 16) or (c and 0xFFFF)
@@ -252,12 +264,15 @@ class TableData(rows: List<List<String>>, borders: Boolean = true, widths: List<
 data class TableSnap(val rows: List<List<String>>, val borders: Boolean, val widths: List<Float>?, val rich: Map<Int, List<Para>> = emptyMap(),
                      val spans: Map<Int, Pair<Int, Int>> = emptyMap(), val shading: Map<Int, Int> = emptyMap(),
                      val textDir: Map<Int, Int> = emptyMap(), val cellPad: Float = 5f, val borderStyle: Int = 0,
-                     val repeatHeader: Boolean = false) {
+                     val repeatHeader: Boolean = false, val lines: List<TableEdge> = emptyList()) {
     fun toTable() = TableData(rows, borders, widths).also {
         it.rich.putAll(rich); it.spans.putAll(spans); it.shading.putAll(shading); it.textDir.putAll(textDir)
-        it.cellPad = cellPad; it.borderStyle = borderStyle; it.repeatHeader = repeatHeader
+        it.cellPad = cellPad; it.borderStyle = borderStyle; it.repeatHeader = repeatHeader; it.lines = lines
     }
 }
+
+/** One table line: [width] in points (0 = no line), [color] ARGB (0 = the text colour). */
+data class TableEdge(val width: Float, val color: Int)
 
 /** A text box / shape block: [shape] 0 rectangle, 1 rounded rectangle, 2 oval, 3 line (no text). */
 class TextBoxBlock(text: String = "", shape: Int = 0, fill: Int = 0) {

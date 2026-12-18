@@ -5,6 +5,7 @@ import documents.core.DocBookmark
 import documents.core.DocCellPara
 import documents.core.DocCellSpan
 import documents.core.DocCellValue
+import documents.core.DocEdge
 import documents.core.DocSection
 import documents.core.DocTextBox
 import documents.core.DocData
@@ -50,6 +51,7 @@ object RustDoc {
             for (v in table.shading) t.shading[TableData.richKey(v.row.toInt(), v.col.toInt())] = v.value
             for (v in table.textDir) t.textDir[TableData.richKey(v.row.toInt(), v.col.toInt())] = v.value
             t.cellPad = table.cellPad; t.borderStyle = table.borderStyle; t.repeatHeader = table.repeatHeader
+            t.lines = table.lines.map { TableEdge(it.width, it.color) }
             for (c in table.rich) t.rich[TableData.richKey(c.row.toInt(), c.col.toInt())] = c.paras.mapNotNull { cp ->
                 para(cp.style, cp.styleId, cp.runs, cp.align, cp.image, null, cp.before, cp.after, cp.line, cp.indent, cp.firstLine, cp.pageBreak, cp.level, false)
             }
@@ -109,7 +111,7 @@ object RustDoc {
                     t.spans.entries.sortedBy { it.key }.map { (k, v) -> DocCellSpan((k shr 16).toUInt(), (k and 0xFFFF).toUInt(), v.first.toUInt(), v.second.toUInt()) },
                     t.shading.entries.sortedBy { it.key }.map { (k, v) -> DocCellValue((k shr 16).toUInt(), (k and 0xFFFF).toUInt(), v) },
                     t.textDir.entries.sortedBy { it.key }.map { (k, v) -> DocCellValue((k shr 16).toUInt(), (k and 0xFFFF).toUInt(), v) },
-                    t.cellPad, t.borderStyle, t.repeatHeader)
+                    t.cellPad, t.borderStyle, t.repeatHeader, t.lines.map { DocEdge(it.width, it.color) })
             }
             NPara(p.style.ordinal.toUByte(), p.styleId, p.runs.map { it.native() }, p.align, p.image?.native(), t, p.before, p.after, p.line, p.indent, p.firstLine, p.pageBreak, p.level, p.joined, false, p.dropCap, p.sectionBreak, p.textBox?.let { DocTextBox(it.text, it.shape, it.fill) })
         }

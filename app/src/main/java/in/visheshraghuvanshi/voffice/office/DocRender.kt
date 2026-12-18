@@ -95,6 +95,25 @@ private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end
         // Footnotes are printed after the text, under a short rule, smaller.
         val notes = if (m.footnotes.isEmpty()) emptyList() else listOf(Para(PStyle.BODY, listOf(Run("―――――", size = 9f)))) +
             m.footnotes.mapIndexed { k, t -> Para(PStyle.BODY, listOf(Run("${Notes.sup(k + 1)} $t", size = 9f))).also { it.after = 2f } }
+        /** Appends [runs] to [sb] with their own formats (bold, size, colour, font, ...). */
+        fun appendRuns(sb: android.text.SpannableStringBuilder, runs: List<Run>, bold: Boolean, italic: Boolean) {
+            for (r in runs) {
+                val st = sb.length; sb.append(r.text); val en = sb.length
+                if (r.b || r.i) sb.setSpan(android.text.style.StyleSpan(if (r.b && r.i) Typeface.BOLD_ITALIC else if (r.b) Typeface.BOLD else Typeface.ITALIC), st, en, 0)
+                if (r.u) sb.setSpan(android.text.style.UnderlineSpan(), st, en, 0)
+                if (r.strike) sb.setSpan(android.text.style.StrikethroughSpan(), st, en, 0)
+                if (r.size > 0f) sb.setSpan(android.text.style.AbsoluteSizeSpan(Math.round(r.size)), st, en, 0)
+                if (r.color != 0) sb.setSpan(android.text.style.ForegroundColorSpan(r.color), st, en, 0)
+                else if (r.link != null) sb.setSpan(android.text.style.ForegroundColorSpan(0xFF1155CC.toInt()), st, en, 0)
+                if (r.link != null && !r.u) sb.setSpan(android.text.style.UnderlineSpan(), st, en, 0)
+                if (r.hl != 0) sb.setSpan(android.text.style.BackgroundColorSpan(r.hl), st, en, 0)
+                if (r.va != 0) {
+                    sb.setSpan(if (r.va == 1) android.text.style.SuperscriptSpan() else android.text.style.SubscriptSpan(), st, en, 0)
+                    sb.setSpan(android.text.style.RelativeSizeSpan(0.6f), st, en, 0)
+                }
+                r.font?.let { f -> sb.setSpan(android.text.style.TypefaceSpan(face(f, r.b || bold, r.i || italic)), st, en, 0) }
+            }
+        }
         val all = m.paras + notes
         val pdfNums = DocLists.numbers(all)
         for ((idx, p) in all.withIndex()) {
@@ -116,13 +135,31 @@ private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end
                 val xs = FloatArray(cols + 1).also { x -> for (c in 0 until cols) x[c + 1] = x[c] + width * fr.getOrElse(c) { 1f / cols } }
                 val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = body.sizePt; color = if (body.color != 0) body.color else 0xFF000000.toInt(); typeface = face(body.font, false, false) }
                 val border = Paint().apply { style = Paint.Style.STROKE; strokeWidth = 0.5f; color = 0xFF000000.toInt() }
-                for (row in tb.cells) {
-                    val layouts = (0 until cols).map { c -> val t = row.getOrElse(c) { "" }.ifEmpty { " " }; StaticLayout.Builder.obtain(t, 0, t.length, tp, (xs[c + 1] - xs[c] - 10.8f).toInt().coerceAtLeast(10)).build() }
-                    val rh = (layouts.maxOf { it.height } + 2f)
+                // Each cell with its own fill, padding, formatted text and the file's own lines, as on screen.
+                val pad = tb.cellPad.coerceIn(0f, 30f)
+                tb.cells.forEachIndexed { r, row ->
+                    val layouts = (0 until cols).map { c ->
+                        val rich = tb.richAt(r, c)
+                        val t: CharSequence = if (!rich.isNullOrEmpty()) android.text.SpannableStringBuilder().also { sb ->
+                            rich.forEachIndexed { k, cp -> if (k > 0) sb.append("\n"); if (cp.runs.isEmpty()) sb.append(" ") else appendRuns(sb, cp.runs, false, false) }
+                        } else row.getOrElse(c) { "" }.ifEmpty { " " }
+                        val al = when (rich?.firstOrNull()?.align) { 1 -> Layout.Alignment.ALIGN_CENTER; 2 -> Layout.Alignment.ALIGN_OPPOSITE; else -> Layout.Alignment.ALIGN_NORMAL }
+                        StaticLayout.Builder.obtain(t, 0, t.length, tp, (xs[c + 1] - xs[c] - 2 * pad).toInt().coerceAtLeast(10)).setAlignment(al).build()
+                    }
+                    val rh = layouts.maxOf { it.height } + pad
                     ensure(rh)
                     layouts.forEachIndexed { c, l ->
-                        if (tb.borders) page.canvas.drawRect(left + xs[c], y, left + xs[c + 1], y + rh, border)
-                        page.canvas.save(); page.canvas.translate(left + xs[c] + 5.4f, y + 1f); l.draw(page.canvas); page.canvas.restore()
+                        val x0 = left + xs[c]; val x1 = left + xs[c + 1]
+                        tb.shading[TableData.richKey(r, c)]?.let { f -> page.canvas.drawRect(x0, y, x1, y + rh, Paint().apply { color = f }) }
+                        page.canvas.save(); page.canvas.translate(x0 + pad, y + pad / 2); l.draw(page.canvas); page.canvas.restore()
+                        val e = tb.cellEdges(r, c)
+                        if (e != null) {
+                            fun ink(k: Int) = Paint().apply { color = if (e[k].color != 0) e[k].color else 0xFF000000.toInt() }
+                            if (e[0].width > 0f) page.canvas.drawRect(x0, y, x1, y + e[0].width, ink(0))
+                            if (e[1].width > 0f) page.canvas.drawRect(x0, y, x0 + e[1].width, y + rh, ink(1))
+                            if (e[2].width > 0f) page.canvas.drawRect(x0, y + rh - e[2].width, x1, y + rh, ink(2))
+                            if (e[3].width > 0f) page.canvas.drawRect(x1 - e[3].width, y, x1, y + rh, ink(3))
+                        } else if (tb.borders) page.canvas.drawRect(x0, y, x1, y + rh, border)
                     }
                     y += rh
                 }
@@ -142,22 +179,7 @@ private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end
             val hang = if (label.isNotEmpty()) 18f + 18f * p.level.coerceIn(0, DocLists.MAX) else 0f
             val txt = android.text.SpannableStringBuilder().also { sb ->
                 if (p.runs.isEmpty()) sb.append(" ")
-                for (r in p.runs) {
-                    val st = sb.length; sb.append(r.text); val en = sb.length
-                    if (r.b || r.i) sb.setSpan(android.text.style.StyleSpan(if (r.b && r.i) Typeface.BOLD_ITALIC else if (r.b) Typeface.BOLD else Typeface.ITALIC), st, en, 0)
-                    if (r.u) sb.setSpan(android.text.style.UnderlineSpan(), st, en, 0)
-                    if (r.strike) sb.setSpan(android.text.style.StrikethroughSpan(), st, en, 0)
-                    if (r.size > 0f) sb.setSpan(android.text.style.AbsoluteSizeSpan(Math.round(r.size)), st, en, 0)
-                    if (r.color != 0) sb.setSpan(android.text.style.ForegroundColorSpan(r.color), st, en, 0)
-                    else if (r.link != null) sb.setSpan(android.text.style.ForegroundColorSpan(0xFF1155CC.toInt()), st, en, 0)
-                    if (r.link != null && !r.u) sb.setSpan(android.text.style.UnderlineSpan(), st, en, 0)
-                    if (r.hl != 0) sb.setSpan(android.text.style.BackgroundColorSpan(r.hl), st, en, 0)
-                    if (r.va != 0) {
-                        sb.setSpan(if (r.va == 1) android.text.style.SuperscriptSpan() else android.text.style.SubscriptSpan(), st, en, 0)
-                        sb.setSpan(android.text.style.RelativeSizeSpan(0.6f), st, en, 0)
-                    }
-                    r.font?.let { f -> sb.setSpan(android.text.style.TypefaceSpan(face(f, r.b || look.bold, r.i || look.italic)), st, en, 0) }
-                }
+                appendRuns(sb, p.runs, look.bold, look.italic)
             }
             val align = when (p.align) { 1 -> Layout.Alignment.ALIGN_CENTER; 2 -> Layout.Alignment.ALIGN_OPPOSITE; else -> Layout.Alignment.ALIGN_NORMAL }
             val x = left + p.indent + hang

@@ -188,6 +188,16 @@ private fun Modifier.cellBorder(style: Int, color: Color, width: androidx.compos
         }
     }
 
+/** The file's own lines of one cell ([TableData.cellEdges]: top, left, bottom, right), each in its width and colour (0 = [ink]). */
+private fun Modifier.edgeLines(e: List<TableEdge>, ink: Color, scale: Float): Modifier = drawBehind {
+    fun w(k: Int) = (e[k].width * scale).dp.toPx().coerceAtLeast(1f)
+    fun col(k: Int) = if (e[k].color == 0) ink else Color(e[k].color)
+    if (e[0].width > 0f) drawRect(col(0), size = androidx.compose.ui.geometry.Size(size.width, w(0)))
+    if (e[1].width > 0f) drawRect(col(1), size = androidx.compose.ui.geometry.Size(w(1), size.height))
+    if (e[2].width > 0f) drawRect(col(2), topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - w(2)), size = androidx.compose.ui.geometry.Size(size.width, w(2)))
+    if (e[3].width > 0f) drawRect(col(3), topLeft = androidx.compose.ui.geometry.Offset(size.width - w(3), 0f), size = androidx.compose.ui.geometry.Size(w(3), size.height))
+}
+
 /** An editable grid of text cells with row / column, merge, shading, padding, border and header controls. */
 @Composable
 fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: () -> Unit, onDelete: () -> Unit) {
@@ -207,7 +217,9 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
     val fr = t.fractions()
     val mapTick = tick // read so map changes above redraw the grid
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Column(Modifier.fillMaxWidth().cellBorder(t.borderStyle, cellLine, hair)) {
+        // A table with its own lines (top rule, inside lines, no sides) draws them per cell; other tables draw a box round every cell.
+        val ownLines = t.lines.size == 6
+        Column(Modifier.fillMaxWidth().then(if (ownLines) Modifier else Modifier.cellBorder(t.borderStyle, cellLine, hair))) {
             t.cells.forEachIndexed { r, row ->
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                     for (c in 0 until t.colCount) {
@@ -226,7 +238,8 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                                 t.repeatHeader && r == 0 -> render.muted.copy(alpha = 0.16f)
                                 else -> Color.Transparent
                             })
-                            .cellBorder(t.borderStyle, if (isCell) render.accent else cellLine, if (isCell) 1.5.dp else hair)
+                            .then(t.cellEdges(r, c, rowSpan, colSpan)?.let { e -> Modifier.edgeLines(e, render.ink, render.scale) } ?: Modifier)
+                            .cellBorder(t.borderStyle, if (isCell) render.accent else if (ownLines) Color.Transparent else cellLine, if (isCell) 1.5.dp else hair)
                             .padding(horizontal = pad, vertical = pad / 2)
                         if (dir != 0) box = box.graphicsLayer { rotationZ = if (dir == 1) -90f else 90f }
                         val v = row.getOrElse(c) { "" }
@@ -303,7 +316,7 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(R.string.border_single, R.string.border_double, R.string.border_dashed, R.string.border_dotted, R.string.border_thick)
                     .forEachIndexed { v, id ->
-                        FilterChip(selected = t.borderStyle == v, onClick = { t.borderStyle = v; bump() }, label = { Text(stringResource(id)) })
+                        FilterChip(selected = t.borderStyle == v, onClick = { t.borderStyle = v; t.lines = emptyList(); bump() }, label = { Text(stringResource(id)) })
                     }
             }
         }
