@@ -1,5 +1,6 @@
 package `in`.visheshraghuvanshi.voffice.ui
 
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.clickable
@@ -144,24 +145,47 @@ fun PaperRow(first: Boolean, last: Boolean, pageBreak: Boolean, spaceTop: Dp, sp
 }
 
 
-/** A header or footer on the paper, as on every printed page ({PAGE} shown as 1); tap to edit. */
+/** A header or footer on the paper, as on every printed page ({PAGE} shown as 1); tap to edit. [art] adds the file's logo and
+ *  its line (under a header, over a footer). */
 @Composable
-fun HeaderFooterStrip(text: String, onEdit: () -> Unit) {
+fun HeaderFooterStrip(text: String, art: `in`.visheshraghuvanshi.voffice.office.HfArt = `in`.visheshraghuvanshi.voffice.office.HfArt(),
+                      header: Boolean = true, onEdit: () -> Unit) {
     val r = LocalDocRender.current
     val notes = `in`.visheshraghuvanshi.voffice.office.Notes
+    val pic = art.pic
+    val bmp = androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, pic) {
+        value = pic?.let { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { `in`.visheshraghuvanshi.voffice.core.ImageProc.decodeBytes(it.bytes, 800)?.asImageBitmap() } }
+    }.value
+    val picW = pic?.let { (it.frac * r.looks.page.sane().textWidth * r.scale).coerceAtLeast(8f).dp }
+    val rule = art.ruleColor?.let { r.readable(it) }
     androidx.compose.foundation.layout.Column(
         Modifier.fillMaxWidth().background(r.paper).clickable(onClick = onEdit).padding(start = r.marginL, end = r.marginR, top = 10.dp, bottom = 10.dp)) {
-        // Each line puts its text at the tab stops: left, centre and right, as in Word.
-        for (line in notes.fields(text, 1, 1).split("\n")) {
+        if (!header && rule != null) Spacer(Modifier.fillMaxWidth().height(1.dp).background(rule))
+        if (!header && rule != null) Spacer(Modifier.height(6.dp))
+        // Each line puts its text at the tab stops: left, centre and right, as in Word; the logo starts its tab place.
+        val lines = notes.fields(text, 1, 1).split("\n")
+        lines.forEachIndexed { i, line ->
             androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {
                 val parts = notes.tabParts(line)
                 val aligns = listOf(androidx.compose.ui.Alignment.CenterStart, androidx.compose.ui.Alignment.Center, androidx.compose.ui.Alignment.CenterEnd)
-                parts.forEachIndexed { k, t ->
-                    if (t.isNotEmpty()) androidx.compose.material3.Text(t, Modifier.align(aligns[k]), color = r.muted,
-                        fontSize = (9f * r.scale).coerceAtLeast(11f).sp, maxLines = 1)
+                for (k in 0..2) {
+                    val t = parts[k]
+                    val withPic = i == 0 && pic != null && picW != null && art.slot.coerceIn(0, 2) == k
+                    if (t.isEmpty() && !withPic) continue
+                    androidx.compose.foundation.layout.Row(Modifier.align(aligns[k]), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        if (withPic) {
+                            val h = picW!! / pic!!.aspect.coerceIn(0.1f, 20f)
+                            if (bmp != null) androidx.compose.foundation.Image(bmp, null, Modifier.width(picW).height(h), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
+                            else Spacer(Modifier.width(picW).height(h))
+                            if (t.isNotEmpty()) Spacer(Modifier.width(6.dp))
+                        }
+                        if (t.isNotEmpty()) androidx.compose.material3.Text(t, color = r.muted, fontSize = (9f * r.scale).coerceAtLeast(11f).sp, maxLines = 1)
+                    }
                 }
             }
         }
+        if (header && rule != null) Spacer(Modifier.height(6.dp))
+        if (header && rule != null) Spacer(Modifier.fillMaxWidth().height(1.dp).background(rule))
     }
 }
 

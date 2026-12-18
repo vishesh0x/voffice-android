@@ -409,7 +409,10 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                                     }
                                 }
                             }
-                            m.headerOn(1).takeIf { it.isNotBlank() }?.let { h -> item(key = "header") { HeaderFooterStrip(h) { showHF = true } } }
+                            run {
+                                val h = m.headerOn(1); val art = if (m.firstPage) `in`.visheshraghuvanshi.voffice.office.HfArt() else m.headerArt
+                                if (h.isNotBlank() || art.pic != null || art.rule.isNotEmpty()) item(key = "header") { HeaderFooterStrip(h, art, header = true) { showHF = true } }
+                            }
                             val listNumbers = DocLists.numbers(m.paras)
                             val lineNos = if (page.lineNumbers) { var n = 0; m.paras.map { p -> if (p.pageBreak) n = 0; ++n } } else null
                             itemsIndexed(m.paras, key = { _, p -> System.identityHashCode(p) }) { i, p ->
@@ -442,7 +445,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                               }
                             }
                             if (m.footnotes.isNotEmpty()) item(key = "notes") { FootnotesBlock(m) { changed() } }
-                            if (m.footer.isNotBlank()) item(key = "footer") { HeaderFooterStrip(m.footer) { showHF = true } }
+                            if (m.footer.isNotBlank() || m.footerArt.pic != null || m.footerArt.rule.isNotEmpty()) item(key = "footer") { HeaderFooterStrip(m.footer, m.footerArt, header = false) { showHF = true } }
                         }
                         }
                         if (gridOn) DocGridlines(scale, Modifier.width(paperW).fillMaxHeight())

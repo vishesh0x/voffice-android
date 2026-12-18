@@ -291,6 +291,12 @@ class Bookmark(val name: String, var para: Para?)
 /** Header/footer of one section (section 0 uses [DocModel.header] / [DocModel.footer]). */
 data class SectionProps(val header: String = "", val footer: String = "")
 
+/** A header or footer picture at a tab place ([slot] 0 left, 1 centre, 2 right) and the colour of its line ("RRGGBB", "" for none). */
+data class HfArt(val pic: ImageBlock? = null, val slot: Int = 0, val rule: String = "") {
+    /** The line colour as an ARGB int, or null for no line. */
+    val ruleColor: Int? get() = rule.takeIf { it.length == 6 }?.toLongOrNull(16)?.let { (0xFF000000 or it).toInt() }
+}
+
 /** The paragraph settings that rarely change (one state for all of them, see [Para]). */
 private data class ParaFmt(val align: Int = 0, val image: ImageBlock? = null, val table: TableData? = null, val before: Float? = null,
                            val after: Float? = null, val line: Float? = null, val indent: Float = 0f, val firstLine: Float = 0f,
@@ -447,6 +453,9 @@ class DocModel(paras: List<Para> = listOf(Para()), looks: DocLooks = DocLooks.De
     var firstFooter by mutableStateOf("")
     /** Text printed large and faint, diagonally across every page (DRAFT, CONFIDENTIAL); "" for none. */
     var watermark by mutableStateOf("")
+    /** The picture (a logo) and the line of the header and of the footer, as the file has them. */
+    var headerArt by mutableStateOf(HfArt())
+    var footerArt by mutableStateOf(HfArt())
     /** The header / footer shown on page [n] (1-based). */
     fun headerOn(n: Int) = if (firstPage && n == 1) firstHeader else header
     fun footerOn(n: Int) = if (firstPage && n == 1) firstFooter else footer
@@ -469,7 +478,7 @@ class DocModel(paras: List<Para> = listOf(Para()), looks: DocLooks = DocLooks.De
         if (!hasRevisions) return this
         val copy = DocModel(snapshot().map { s -> s.copy(runs = Runs.resolve(s.runs, true)).toPara() }, looks)
         copy.header = header; copy.footer = footer; copy.firstPage = firstPage; copy.firstHeader = firstHeader; copy.firstFooter = firstFooter
-        copy.watermark = watermark; copy.footnotes.addAll(footnotes); copy.sections.addAll(sections)
+        copy.watermark = watermark; copy.headerArt = headerArt; copy.footerArt = footerArt; copy.footnotes.addAll(footnotes); copy.sections.addAll(sections)
         for (b in bookmarks) copy.bookmarks += Bookmark(b.name, paras.indexOfFirst { it === b.para }.let { copy.paras.getOrNull(it) })
         for (c in comments) copy.comments += Comment(c.author, c.date, c.text, paras.indexOfFirst { it === c.para }.let { copy.paras.getOrNull(it) }, c.quote)
         return copy

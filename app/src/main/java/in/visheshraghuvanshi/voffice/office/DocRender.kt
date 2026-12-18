@@ -34,16 +34,35 @@ fun Docx.layoutPages(doc: DocModel, begin: (Int) -> android.graphics.Canvas, end
         } else 0
         val pg = m.looks.page.sane()
         val hfPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 9f; color = 0xFF555555.toInt(); textAlign = Paint.Align.CENTER }
-        fun hf(c: android.graphics.Canvas, text: String, baseline: Float, n: Int) {
-            if (text.isBlank()) return
+        // Header and footer pictures (a logo), decoded once for all pages.
+        val artBitmaps = listOf(m.headerArt, m.footerArt).map { a -> a.pic?.let { `in`.visheshraghuvanshi.voffice.core.ImageProc.decodeBytes(it.bytes, 800) } }
+        fun hf(c: android.graphics.Canvas, text: String, baseline: Float, n: Int, art: HfArt = HfArt(), bmp: android.graphics.Bitmap? = null, header: Boolean = true) {
+            val pic = art.pic
+            if (text.isBlank() && pic == null && art.ruleColor == null) return
             val lines = Notes.fields(text, n, total).split("\n")
+            // The picture sits at the start of its tab place on the first line, as in Word.
+            val picW = if (pic != null && bmp != null) (pic.frac * pg.textWidth).coerceIn(4f, pg.textWidth) else 0f
+            val picH = if (picW > 0f) picW / pic!!.aspect.coerceIn(0.1f, 20f) else 0f
             // Text at tab stops: left at the left margin, centre in the middle, right at the right margin.
             lines.forEachIndexed { i, l ->
                 val (left, mid, right) = Notes.tabParts(l)
                 val y = baseline + i * 11f
-                if (left.isNotEmpty()) c.drawText(left, pg.left + hfPaint.measureText(left) / 2, y, hfPaint)
-                if (mid.isNotEmpty()) c.drawText(mid, pg.wPt / 2, y, hfPaint)
+                val gap = if (i == 0 && picW > 0f) picW + 4f else 0f
+                if (i == 0 && picW > 0f && bmp != null) {
+                    val textW = when (art.slot) { 0 -> hfPaint.measureText(left); 1 -> hfPaint.measureText(mid); else -> hfPaint.measureText(right) }
+                    val x = when (art.slot) { 0 -> pg.left; 1 -> pg.wPt / 2 - (picW + 4f + textW) / 2; else -> pg.wPt - pg.right - textW - (if (textW > 0f) 4f else 0f) - picW }
+                    val top = y - 3f - picH / 2
+                    c.drawBitmap(bmp, null, android.graphics.RectF(x, top, x + picW, top + picH), Paint(Paint.FILTER_BITMAP_FLAG))
+                }
+                if (left.isNotEmpty()) c.drawText(left, pg.left + (if (art.slot == 0) gap else 0f) + hfPaint.measureText(left) / 2, y, hfPaint)
+                if (mid.isNotEmpty()) c.drawText(mid, pg.wPt / 2 + (if (art.slot == 1) gap / 2 else 0f), y, hfPaint)
                 if (right.isNotEmpty()) c.drawText(right, pg.wPt - pg.right - hfPaint.measureText(right) / 2, y, hfPaint)
+            }
+            // The line under the header or over the footer, across the text width.
+            art.ruleColor?.let { col ->
+                val tall = maxOf(11f, picH)
+                val ly = if (header) baseline + (lines.size - 1) * 11f + maxOf(6f, picH / 2) else baseline - tall + 1f
+                c.drawLine(pg.left, ly, pg.wPt - pg.right, ly, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = col; strokeWidth = 0.5f })
             }
         }
         // The watermark is drawn first, so the page's text lies over it: large, light grey, corner to corner.
@@ -58,7 +77,10 @@ fun Docx.layoutPages(doc: DocModel, begin: (Int) -> android.graphics.Canvas, end
         layoutBody(m, begin = { n -> begin(n).also { c ->
             watermark(c)
             val footer = m.footerOn(n)
-            hf(c, m.headerOn(n), pg.top / 2 + 3f, n); hf(c, footer, pg.hPt - pg.bottom / 2 - (footer.split("\n").size - 1) * 11f + 3f, n)
+            // The file's logo and lines go with the default header and footer (not a different first page's).
+            val own = !(m.firstPage && n == 1)
+            hf(c, m.headerOn(n), pg.top / 2 + 3f, n, if (own) m.headerArt else HfArt(), artBitmaps[0], header = true)
+            hf(c, footer, pg.hPt - pg.bottom / 2 - (footer.split("\n").size - 1) * 11f + 3f, n, if (own) m.footerArt else HfArt(), artBitmaps[1], header = false)
         } }, end = end)
     }
 

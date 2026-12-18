@@ -6,6 +6,7 @@ import documents.core.DocCellPara
 import documents.core.DocCellSpan
 import documents.core.DocCellValue
 import documents.core.DocEdge
+import documents.core.DocHfArt
 import documents.core.DocSection
 import documents.core.DocTextBox
 import documents.core.DocData
@@ -35,6 +36,8 @@ object RustDoc {
     private fun Run.native() = NRun(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps)
     private fun NLook.kotlin() = Look(font, sizePt, color, bold, italic, before, after, line, align, ruleBelow, contextual)
     private fun Look.native() = NLook(font, sizePt, color, bold, italic, before, after, line, align, ruleBelow, contextual)
+    private fun DocHfArt.kotlin() = HfArt(pic?.let { im -> ImageBlock.from(im.bytes, im.frac) }, slot, rule)
+    private fun HfArt.native() = DocHfArt(pic?.native(), slot, rule)
     private fun ImageBlock.native() = NImage(bytes, ext, wPx, hPx, frac, cropL, cropT, cropR, cropB, rotation, wrap)
     private fun style(i: UByte) = styles.getOrElse(i.toInt()) { PStyle.BODY }
 
@@ -94,6 +97,7 @@ object RustDoc {
             d.byId.associateTo(LinkedHashMap()) { it.id to it.look.kotlin() }, PageSetup(pg.w, pg.h, pg.left, pg.right, pg.top, pg.bottom, pg.cols, pg.colGap, pg.lineNumbers), d.bullets)
         val m = DocModel(paras, looks)
         m.header = d.header; m.footer = d.footer; m.firstPage = d.firstPage; m.firstHeader = d.firstHeader; m.firstFooter = d.firstFooter
+        m.headerArt = d.headerArt.kotlin(); m.footerArt = d.footerArt.kotlin()
         m.watermark = d.watermark; m.trackedChanges = d.trackedChanges; m.revAuthor = d.revAuthor; m.footnotes.addAll(d.footnotes)
         for (b in d.bookmarks) m.bookmarks += Bookmark(b.name, b.para?.toInt()?.let { at.getOrNull(it) }?.let { m.paras.getOrNull(it) })
         for (sec in d.sections) m.sections += SectionProps(sec.header, sec.footer)
@@ -121,7 +125,7 @@ object RustDoc {
             m.watermark, m.comments.map { c -> NComment(c.author, c.date, c.text, m.paras.indexOfFirst { it === c.para }.takeIf { it >= 0 }?.toUInt(), c.quote) },
             m.trackedChanges, m.revAuthor, m.footnotes.toList(),
             m.bookmarks.map { b -> DocBookmark(b.name, m.paras.indexOfFirst { it === b.para }.takeIf { it >= 0 }?.toUInt()) },
-            m.sections.map { DocSection(it.header, it.footer) }, lk.bullets)
+            m.sections.map { DocSection(it.header, it.footer) }, lk.bullets, m.headerArt.native(), m.footerArt.native())
     }
 
     private inline fun <T> io(f: () -> T): T = try { f() } catch (e: CoreException) { throw IOException(e.message, e) } catch (e: documents.core.InternalException) { throw IOException("Internal fault in the core: ${e.message}", e) }
