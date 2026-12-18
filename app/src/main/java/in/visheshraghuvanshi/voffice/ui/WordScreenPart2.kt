@@ -154,7 +154,7 @@ internal fun ParaField(
         if (DocLists.isList(p)) {
             // Each level indents a further 0.25"; numbers wider than the label (iii., 10.) widen it rather than wrap.
             if (p.level > 0) Spacer(Modifier.width((18f * render.scale * p.level).dp))
-            Text(DocLists.label(p, number), style = style.copy(textAlign = TextAlign.Start, textIndent = null), maxLines = 1, softWrap = false, modifier = Modifier.widthIn(min = label).padding(end = 2.dp))
+            Text(DocLists.label(p, number, render.looks), style = style.copy(textAlign = TextAlign.Start, textIndent = null), maxLines = 1, softWrap = false, modifier = Modifier.widthIn(min = label).padding(end = 2.dp))
         }
         // A right-click opens cut, copy, paste and select all, with the paragraph's format and a comment (a long press keeps the
         // system's selection toolbar).

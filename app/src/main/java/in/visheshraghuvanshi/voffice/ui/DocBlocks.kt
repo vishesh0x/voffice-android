@@ -332,7 +332,7 @@ private fun RichCell(ps: List<Para>, render: DocRender, modifier: Modifier) {
             val look = render.looks.of(p)
             val style = docTextStyle(look, p, render)
             val text = androidx.compose.ui.text.buildAnnotatedString {
-                if (p.style == PStyle.BULLET) append("•  ")
+                if (p.style == PStyle.BULLET) append(render.looks.bullet(p.level) + "  ")
                 for (run in p.runs) { val t = showTabs(run.text); val sp = runSpan(run, render); if (sp != null) withStyle(sp) { append(t) } else append(t) }
             }
             val before = ((p.before ?: look.before) * render.scale).dp; val after = ((p.after ?: look.after) * render.scale).dp

@@ -338,7 +338,7 @@ fun PageSetupDialog(m: DocModel, onDone: () -> Unit, onDismiss: () -> Unit) {
             fun pt(s: String, fallback: Float) = (s.replace(',', '.').toFloatOrNull()?.times(28.3465f) ?: fallback)
             val np = PageSetup(pt(wCm, page.wPt), pt(hCm, page.hPt), pt(lCm, page.left), pt(rCm, page.right),
                 pt(tCm, page.top), pt(bCm, page.bottom)).copy(cols = cols + 1, colGap = page.colGap, lineNumbers = lineNumbers).sane()
-            m.looks = DocLooks(m.looks.byStyle, m.looks.byId, np); onDone()
+            m.looks = DocLooks(m.looks.byStyle, m.looks.byId, np, m.looks.bullets); onDone()
         }) { Text(stringResource(R.string.ok)) } },
         dismissButton = { ExTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
 }

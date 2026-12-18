@@ -175,7 +175,7 @@ private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end
             val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                 textSize = look.sizePt; color = if (look.color != 0) look.color else 0xFF000000.toInt(); typeface = face(look.font, look.bold, look.italic)
             }
-            val label = DocLists.label(p, num)
+            val label = DocLists.label(p, num, m.looks)
             val hang = if (label.isNotEmpty()) 18f + 18f * p.level.coerceIn(0, DocLists.MAX) else 0f
             val txt = android.text.SpannableStringBuilder().also { sb ->
                 if (p.runs.isEmpty()) sb.append(" ")

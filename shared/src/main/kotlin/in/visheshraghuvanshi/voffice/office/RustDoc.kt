@@ -91,7 +91,7 @@ object RustDoc {
         for (k in 0 until n) { if (!plan.keep[k]) continue; val q = got[k] ?: continue; at[k] = paras.size; paras += q }
         val pg = d.page
         val looks = DocLooks(d.byStyle.associateTo(LinkedHashMap()) { style(it.style) to it.look.kotlin() },
-            d.byId.associateTo(LinkedHashMap()) { it.id to it.look.kotlin() }, PageSetup(pg.w, pg.h, pg.left, pg.right, pg.top, pg.bottom, pg.cols, pg.colGap, pg.lineNumbers))
+            d.byId.associateTo(LinkedHashMap()) { it.id to it.look.kotlin() }, PageSetup(pg.w, pg.h, pg.left, pg.right, pg.top, pg.bottom, pg.cols, pg.colGap, pg.lineNumbers), d.bullets)
         val m = DocModel(paras, looks)
         m.header = d.header; m.footer = d.footer; m.firstPage = d.firstPage; m.firstHeader = d.firstHeader; m.firstFooter = d.firstFooter
         m.watermark = d.watermark; m.trackedChanges = d.trackedChanges; m.revAuthor = d.revAuthor; m.footnotes.addAll(d.footnotes)
@@ -121,7 +121,7 @@ object RustDoc {
             m.watermark, m.comments.map { c -> NComment(c.author, c.date, c.text, m.paras.indexOfFirst { it === c.para }.takeIf { it >= 0 }?.toUInt(), c.quote) },
             m.trackedChanges, m.revAuthor, m.footnotes.toList(),
             m.bookmarks.map { b -> DocBookmark(b.name, m.paras.indexOfFirst { it === b.para }.takeIf { it >= 0 }?.toUInt()) },
-            m.sections.map { DocSection(it.header, it.footer) })
+            m.sections.map { DocSection(it.header, it.footer) }, lk.bullets)
     }
 
     private inline fun <T> io(f: () -> T): T = try { f() } catch (e: CoreException) { throw IOException(e.message, e) }

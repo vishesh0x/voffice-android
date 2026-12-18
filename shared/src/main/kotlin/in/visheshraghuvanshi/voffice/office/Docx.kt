@@ -397,6 +397,8 @@ object DocLists {
     /** Word's default multi-level numbering: 1. a. i. repeating. */
     fun number(level: Int, n: Int): String = documents.core.docListNumber(level, n)
     fun label(p: Para, n: Int) = documents.core.docListLabel(p.style.ordinal, p.level, n)
+    /** As [label], with the file's own bullet marks from [looks]. */
+    fun label(p: Para, n: Int, looks: DocLooks): String = if (p.style == PStyle.BULLET && !p.isBlock) looks.bullet(p.level) else label(p, n)
     /** The number of each paragraph in [ps] (0 for paragraphs that are not numbered). A deeper item does not end its parent's list. */
     fun numbers(ps: List<Para>): IntArray =
         documents.core.docListNumbers(ps.map { it.style.ordinal }, ps.map { it.level }, ps.map { it.isBlock }).toIntArray()
@@ -496,14 +498,14 @@ class DocModel(paras: List<Para> = listOf(Para()), looks: DocLooks = DocLooks.De
     fun createCustomStyle(name: String, look: Look): String {
         val clean = name.trim().ifEmpty { "My Style" }
         val id = CUSTOM_PREFIX + clean
-        looks = DocLooks(looks.byStyle, looks.byId + (id to look), looks.page)
+        looks = DocLooks(looks.byStyle, looks.byId + (id to look), looks.page, looks.bullets)
         return id
     }
     /** Applies the custom style [name] to [para] (its look comes from [DocLooks.byId]). */
     fun applyCustomStyle(para: Para, name: String) { para.styleId = CUSTOM_PREFIX + name }
     fun deleteCustomStyle(name: String) {
         val id = CUSTOM_PREFIX + name
-        looks = DocLooks(looks.byStyle, looks.byId - id, looks.page)
+        looks = DocLooks(looks.byStyle, looks.byId - id, looks.page, looks.bullets)
         for (p in paras) if (p.styleId == id) p.styleId = null
     }
 

@@ -41,8 +41,12 @@ data class PageSetup(val wPt: Float = 595.3f, val hPt: Float = 841.9f, val left:
  * The looks of a document: one per style id of the file ([byId], so "Subtitle" or "Intense Quote" keep their own look) and one per
  * app paragraph style ([byStyle], used for paragraphs without a known style id and for paragraphs whose style was changed in the app).
  */
-class DocLooks(val byStyle: Map<PStyle, Look>, val byId: Map<String, Look> = emptyMap(), val page: PageSetup = PageSetup()) {
+class DocLooks(val byStyle: Map<PStyle, Look>, val byId: Map<String, Look> = emptyMap(), val page: PageSetup = PageSetup(),
+               /** The file's own bullet mark for each list level ("" where it gives none); empty for the app's marks. */
+               val bullets: List<String> = emptyList()) {
     val body: Look get() = byStyle[PStyle.BODY] ?: Look()
+    /** The bullet mark for a list level: the file's own when it has one, else the app's. */
+    fun bullet(level: Int): String = bullets.getOrNull(level.coerceIn(0, DocLists.MAX))?.takeIf { it.isNotEmpty() } ?: DocLists.bullet(level)
     // Map lookups over the observable model (the Rust Looks::of is the same rule over the plain model).
     fun of(p: Para): Look = p.styleId?.let { byId[it] } ?: byStyle[p.style] ?: body
 
