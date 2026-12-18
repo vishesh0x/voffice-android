@@ -40,6 +40,13 @@ fun Docx.layoutPages(doc: DocModel, begin: (Int) -> android.graphics.Canvas, end
         fun hf(c: android.graphics.Canvas, text: String, baseline: Float, n: Int, art: HfArt = HfArt(), bmp: android.graphics.Bitmap? = null, header: Boolean = true) {
             val pic = art.pic
             if (text.isBlank() && pic == null && art.ruleColor == null) return
+            // The header's own font, colour and size, where the file gave them.
+            val hfPaint = if (art.font.isEmpty() && art.textColor == null && art.size <= 0f) hfPaint else TextPaint(hfPaint).apply {
+                if (art.font.isNotEmpty()) typeface = DocFonts.typeface(art.font, false, false)
+                    ?: when (DocLooks.family(art.font)) { 1 -> Typeface.SERIF; 2 -> Typeface.MONOSPACE; else -> Typeface.SANS_SERIF }
+                art.textColor?.let { color = it }
+                if (art.size > 0f) textSize = art.size.coerceIn(4f, 72f)
+            }
             val lines = Notes.fields(text, n, total).split("\n")
             // The picture sits at the start of its tab place on the first line, as in Word.
             val picW = if (pic != null && bmp != null) (pic.frac * pg.textWidth).coerceIn(4f, pg.textWidth) else 0f

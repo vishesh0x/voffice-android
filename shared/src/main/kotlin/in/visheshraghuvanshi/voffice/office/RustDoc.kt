@@ -36,8 +36,8 @@ object RustDoc {
     private fun Run.native() = NRun(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps)
     private fun NLook.kotlin() = Look(font, sizePt, color, bold, italic, before, after, line, align, ruleBelow, contextual)
     private fun Look.native() = NLook(font, sizePt, color, bold, italic, before, after, line, align, ruleBelow, contextual)
-    private fun DocHfArt.kotlin() = HfArt(pic?.let { im -> ImageBlock.from(im.bytes, im.frac) }, slot, rule)
-    private fun HfArt.native() = DocHfArt(pic?.native(), slot, rule)
+    private fun DocHfArt.kotlin() = HfArt(pic?.let { im -> ImageBlock.from(im.bytes, im.frac) }, slot, rule, font, color, size)
+    private fun HfArt.native() = DocHfArt(pic?.native(), slot, rule, font, color, size)
     private fun ImageBlock.native() = NImage(bytes, ext, wPx, hPx, frac, cropL, cropT, cropR, cropB, rotation, wrap)
     private fun style(i: UByte) = styles.getOrElse(i.toInt()) { PStyle.BODY }
 

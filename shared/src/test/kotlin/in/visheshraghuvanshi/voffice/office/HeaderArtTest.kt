@@ -32,6 +32,15 @@ class HeaderArtTest {
         assertEquals(m.header, back.header)
     }
 
+    /** The kit's header text is 7 pt IBM Plex Mono in grey; the page drew it in the default font. */
+    @Test fun headerTextLookSurvivesASave() {
+        val m = DocModel(mutableListOf(Para(PStyle.BODY, "Body")))
+        m.header = "VS-PRO"; m.headerArt = HfArt(font = "IBM Plex Mono", color = "6E6A60", size = 7f)
+        val back = RustDoc.readDocx(RustDoc.writeDocx(m)).headerArt
+        assertEquals(Triple("IBM Plex Mono", "6E6A60", 7f), Triple(back.font, back.color, back.size))
+        assertEquals(0xFF6E6A60.toInt(), back.textColor)
+    }
+
     @Test fun noLineMeansNoColour() {
         assertNull(HfArt().ruleColor)
         assertNull(HfArt(rule = "bad").ruleColor)

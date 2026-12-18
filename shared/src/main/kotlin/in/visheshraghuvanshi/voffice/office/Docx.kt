@@ -298,9 +298,13 @@ class EmbeddedFont(val family: String, val bold: Boolean, val italic: Boolean, v
 }
 
 /** A header or footer picture at a tab place ([slot] 0 left, 1 centre, 2 right) and the colour of its line ("RRGGBB", "" for none). */
-data class HfArt(val pic: ImageBlock? = null, val slot: Int = 0, val rule: String = "") {
+data class HfArt(val pic: ImageBlock? = null, val slot: Int = 0, val rule: String = "",
+                 /** The font, colour ("RRGGBB") and size (points) of the header or footer text: "", "" and 0 for the defaults. */
+                 val font: String = "", val color: String = "", val size: Float = 0f) {
     /** The line colour as an ARGB int, or null for no line. */
     val ruleColor: Int? get() = rule.takeIf { it.length == 6 }?.toLongOrNull(16)?.let { (0xFF000000 or it).toInt() }
+    /** The text colour as an ARGB int, or null for the default. */
+    val textColor: Int? get() = color.takeIf { it.length == 6 }?.toLongOrNull(16)?.let { (0xFF000000 or it).toInt() }
 }
 
 /** The paragraph settings that rarely change (one state for all of them, see [Para]). */

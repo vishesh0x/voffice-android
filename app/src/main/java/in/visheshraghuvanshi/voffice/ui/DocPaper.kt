@@ -179,7 +179,9 @@ fun HeaderFooterStrip(text: String, art: `in`.visheshraghuvanshi.voffice.office.
                             else Spacer(Modifier.width(picW).height(h))
                             if (t.isNotEmpty()) Spacer(Modifier.width(6.dp))
                         }
-                        if (t.isNotEmpty()) androidx.compose.material3.Text(t, color = r.muted, fontSize = (9f * r.scale).coerceAtLeast(11f).sp, maxLines = 1)
+                        if (t.isNotEmpty()) androidx.compose.material3.Text(t, color = art.textColor?.let { r.readable(it) } ?: r.muted,
+                            fontSize = ((if (art.size > 0f) art.size else 9f) * r.scale).coerceAtLeast(9f).sp, maxLines = 1,
+                            fontFamily = art.font.takeIf { it.isNotEmpty() }?.let { fontFamilyOf(it) })
                     }
                 }
             }
