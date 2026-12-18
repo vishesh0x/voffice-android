@@ -29,10 +29,10 @@ object RustCore {
 
     private fun CellFmt.native() = CellFormat(bold, italic, align, num, fill, underline, color, valign, wrap, shrink, rotation, unlocked,
         borderLeft.style, borderLeft.color, borderRight.style, borderRight.color,
-        borderTop.style, borderTop.color, borderBottom.style, borderBottom.color, numFmt)
+        borderTop.style, borderTop.color, borderBottom.style, borderBottom.color, numFmt, size)
     private fun CellFormat.kotlin() = CellFmt(bold, italic, align, num, fill, underline, color, valign, wrap, shrink, rotation, unlocked,
         BorderFmt(borderLeftStyle, borderLeftColor), BorderFmt(borderRightStyle, borderRightColor),
-        BorderFmt(borderTopStyle, borderTopColor), BorderFmt(borderBottomStyle, borderBottomColor), numFmt)
+        BorderFmt(borderTopStyle, borderTopColor), BorderFmt(borderBottomStyle, borderBottomColor), numFmt, size)
     private fun ChartSpec.native() = ChartInfo(type, r1.toUInt(), c1.toUInt(), r2.toUInt(), c2.toUInt(), header, title)
     private fun ChartInfo.kotlin() = ChartSpec(kind, r1.toInt(), c1.toInt(), r2.toInt(), c2.toInt(), header, title)
 

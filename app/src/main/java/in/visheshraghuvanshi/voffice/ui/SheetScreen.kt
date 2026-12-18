@@ -681,17 +681,20 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                     val measurer = rememberTextMeasurer()
                     val cellStyle = MaterialTheme.typography.bodyMedium
                     val wrapCache = remember(s) { HashMap<String, Int>() }
-                    fun wrapPx(c: Int, t: String, bold: Boolean): Float {
+                    fun wrapPx(c: Int, t: String, bold: Boolean, scale: Float = 1f): Float {
                         val wPx = with(density) { (colW(c) - 16.dp).toPx() }.toInt().coerceAtLeast(1)
-                        return wrapCache.getOrPut("$wPx|$zf|$bold|$t") {
-                            measurer.measure(t, cellStyle.copy(fontSize = cellStyle.fontSize * zf,
+                        return wrapCache.getOrPut("$wPx|$zf|$bold|$scale|$t") {
+                            measurer.measure(t, cellStyle.copy(fontSize = cellStyle.fontSize * zf * scale,
                                 fontWeight = if (bold) androidx.compose.ui.text.font.FontWeight.Bold else null),
                                 constraints = Constraints(maxWidth = wPx)).size.height
                         }.toFloat()
                     }
                     fun rowHFor(r: Int): Dp = s.rowHeights[r]?.let { ((it * 160f / 72f).dp * zf).coerceIn(10.dp, 420.dp) } ?: run {
-                        val px = wrapRowHeight(s, r, cols, { c -> s.value(r, c).let { v -> if (v is Double) s.shown(r, c) else fmt(v) } }) { c, t -> wrapPx(c, t, s.lookOf(r, c).bold) }
-                        if (px <= 0f) rowH else maxOf(rowH, (with(density) { px.toDp() } + 10.dp * zf)).coerceAtMost(420.dp * zf)
+                        val px = wrapRowHeight(s, r, cols, { c -> s.value(r, c).let { v -> if (v is Double) s.shown(r, c) else fmt(v) } }) { c, t -> s.lookOf(r, c).let { f -> wrapPx(c, t, f.bold, f.sizeScale) } }
+                        // A larger font (a 20 pt title) needs a taller row too.
+                        val big = (0 until cols).maxOfOrNull { c -> s.fmtOf(r, c).let { f -> if (f.size > 0 && s.raw(r, c).isNotEmpty()) f.sizeScale else 1f } } ?: 1f
+                        val base = if (big > 1f) rowH * big else rowH
+                        if (px <= 0f) base else maxOf(base, (with(density) { px.toDp() } + 10.dp * zf)).coerceAtMost(420.dp * zf)
                     }
                     val rowGroups = outlineRuns(s.rowOutline)
                     val colGroups = outlineRuns(s.colOutline)
@@ -854,7 +857,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                                     topHit && topRule!!.color != 0 -> Color(topRule.color)
                                     else -> ink
                                 },
-                                style = MaterialTheme.typography.bodyMedium.let { it.copy(fontSize = it.fontSize * zf * shrinkF) }.copy(
+                                style = MaterialTheme.typography.bodyMedium.let { it.copy(fontSize = it.fontSize * zf * shrinkF * cf.sizeScale) }.copy(
                                     fontWeight = if (cf.bold || topHit && topRule!!.bold) androidx.compose.ui.text.font.FontWeight.Bold
                                         else if (header && r == 0) androidx.compose.ui.text.font.FontWeight.SemiBold else null,
                                     fontStyle = if (cf.italic) androidx.compose.ui.text.font.FontStyle.Italic else null,

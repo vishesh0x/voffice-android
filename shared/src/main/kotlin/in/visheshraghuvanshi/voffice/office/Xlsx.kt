@@ -50,8 +50,11 @@ data class CellFmt(val bold: Boolean = false, val italic: Boolean = false, val a
                    val unlocked: Boolean = false,
                    val borderLeft: BorderFmt = BorderFmt(), val borderRight: BorderFmt = BorderFmt(),
                    val borderTop: BorderFmt = BorderFmt(), val borderBottom: BorderFmt = BorderFmt(),
-                   /** Custom number-format text, used when [num] is 16. */ val numFmt: String = "") {
+                   /** Custom number-format text, used when [num] is 16. */ val numFmt: String = "",
+                   /** Font size in half points; 0 = the workbook's default (11 pt). */ val size: Int = 0) {
     val plain get() = this == CellFmt()
+    /** The text size against the default 11 pt (2.0 for a 22 pt title). */
+    val sizeScale: Float get() = if (size > 0) (size / 22f).coerceIn(0.3f, 6f) else 1f
 }
 
 /** A chart over a cell range. [type]: 0 column, 1 line, 2 pie. With several columns the first one holds the category labels. */
