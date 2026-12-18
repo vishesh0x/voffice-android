@@ -6,6 +6,7 @@ import kotlin.math.roundToInt
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.layout.onSizeChanged
@@ -739,7 +740,12 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                             listOf(Alignment.CenterStart, Alignment.Center, Alignment.CenterEnd),
                             listOf(Alignment.BottomStart, Alignment.BottomCenter, Alignment.BottomEnd),
                         )[when (cf.valign) { 1 -> 0; 3 -> 2; else -> 1 }][alignIdx]
-                        Box(Modifier.size(w, rowHFor(r)).background(base).then(if (tint != null) Modifier.background(tint) else Modifier)
+                        // Text wider than its cell shows over the empty cells after it, as in Excel, instead of stopping with "…".
+                        val spillTo = if (m == null && numV == null && v !is SheetErr && !cf.wrap && !cf.shrink && cf.rotation == 0 && alignIdx == 0
+                            && spark == null && icon == null && shownText.isNotEmpty()) textSpill(s, r, c, cols) else c
+                        val spillW = if (spillTo > c) (c + 1..spillTo).fold(0.dp) { a, k -> a + colW(k) } else 0.dp
+                        Box(Modifier.size(w, rowHFor(r)).then(if (spillW > 0.dp) Modifier.zIndex(1f) else Modifier)
+                            .background(base).then(if (tint != null) Modifier.background(tint) else Modifier)
                             .drawBehind {
                                 // Data bar behind the value.
                                 if (barRule != null && barTo > barFrom)
@@ -818,6 +824,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                             val shrinkF = if (cf.shrink && shownText.isNotEmpty())
                                 ((w.value - 16f) / (shownText.length * 7.2f * zf)).coerceIn(0.45f, 1f) else 1f
                             Text(shownText, Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                .then(if (spillW > 0.dp) Modifier.wrapContentWidth(Alignment.Start, unbounded = true).width(w + spillW - 16.dp) else Modifier)
                                 .then(if (icon != null) Modifier.padding(start = 16.dp) else Modifier)
                                 // Excel rotation is counter-clockwise; 255 is vertical text.
                                 .then(if (cf.rotation != 0) Modifier.rotate(if (cf.rotation == 255) -90f else -cf.rotation.toFloat()) else Modifier),
@@ -1349,6 +1356,16 @@ internal fun cellInk(argb: Int, behind: Color, plainGrid: Boolean, theme: Color)
 
 /** Dp per character of column width (Excel's default 8.43 characters is about the default 104 dp column). */
 private const val CHAR_DP = 12.3f
+
+/**
+ * The last column that a text in ([r], [c]) may show over: the run of empty cells after it (no value, not merged), as Excel
+ * lets a long text continue over its empty neighbours. [c] itself when the next cell has a value. Looks at most 30 columns on.
+ */
+internal fun textSpill(s: Sheet, r: Int, c: Int, cols: Int): Int {
+    var k = c + 1
+    while (k < cols && k <= c + 30 && s.raw(r, k).isEmpty() && s.mergeCovering(r, k) == null) k++
+    return k - 1
+}
 
 /** Contiguous outline groups in [map] (index → level, level > 0) as [start, end, maxLevel] runs. */
 internal fun outlineRuns(map: Map<Int, Int>): List<IntArray> {
