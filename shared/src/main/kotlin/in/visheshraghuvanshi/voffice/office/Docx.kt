@@ -417,6 +417,10 @@ object Notes {
     fun number(mark: String): Int = documents.core.notesNumber(mark)
     const val PAGE = "{PAGE}"; const val PAGES = "{PAGES}"
     fun fields(text: String, page: Int, pages: Int) = documents.core.notesFields(text, page, pages)
+    /** The left, centre and right parts of a header or footer line, as Word puts text at its tab stops. */
+    fun tabParts(line: String): List<String> = documents.core.notesTabParts(line)
+    /** Header or footer text as typed, with its tabs kept (plain trim() would drop a leading tab). */
+    fun trimLines(text: String): String = text.trim { it == ' ' || it == '\n' || it == '\r' }
     /** Splits [text] into plain pieces and footnote marks of notes 1..[count] (other superscript digits stay text): (text, note) pairs. */
     fun split(text: String, count: Int): List<Pair<String, Int>> =
         documents.core.notesSplit(text, count).map { it.text to it.note }

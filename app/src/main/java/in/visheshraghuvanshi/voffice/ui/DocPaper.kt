@@ -148,10 +148,21 @@ fun PaperRow(first: Boolean, last: Boolean, pageBreak: Boolean, spaceTop: Dp, sp
 @Composable
 fun HeaderFooterStrip(text: String, onEdit: () -> Unit) {
     val r = LocalDocRender.current
-    androidx.compose.material3.Text(`in`.visheshraghuvanshi.voffice.office.Notes.fields(text, 1, 1),
-        Modifier.fillMaxWidth().background(r.paper).clickable(onClick = onEdit).padding(start = r.marginL, end = r.marginR, top = 10.dp, bottom = 10.dp),
-        color = r.muted, fontSize = (9f * r.scale).coerceAtLeast(11f).sp,
-        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    val notes = `in`.visheshraghuvanshi.voffice.office.Notes
+    androidx.compose.foundation.layout.Column(
+        Modifier.fillMaxWidth().background(r.paper).clickable(onClick = onEdit).padding(start = r.marginL, end = r.marginR, top = 10.dp, bottom = 10.dp)) {
+        // Each line puts its text at the tab stops: left, centre and right, as in Word.
+        for (line in notes.fields(text, 1, 1).split("\n")) {
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {
+                val parts = notes.tabParts(line)
+                val aligns = listOf(androidx.compose.ui.Alignment.CenterStart, androidx.compose.ui.Alignment.Center, androidx.compose.ui.Alignment.CenterEnd)
+                parts.forEachIndexed { k, t ->
+                    if (t.isNotEmpty()) androidx.compose.material3.Text(t, Modifier.align(aligns[k]), color = r.muted,
+                        fontSize = (9f * r.scale).coerceAtLeast(11f).sp, maxLines = 1)
+                }
+            }
+        }
+    }
 }
 
 /** The document's footnotes after its text: number, editable text, remove. */

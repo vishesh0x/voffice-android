@@ -691,8 +691,8 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                 }
             } },
             confirmButton = { ExTextButton(onClick = {
-                if (sec == 0) { mm.header = h.trim(); mm.footer = f.trim(); mm.firstPage = first; mm.firstHeader = fh.trim(); mm.firstFooter = ff.trim() }
-                else { mm.syncSections(); if (sec - 1 in mm.sections.indices) mm.sections[sec - 1] = SectionProps(h.trim(), f.trim()) }
+                if (sec == 0) { mm.header = DocNotes.trimLines(h); mm.footer = DocNotes.trimLines(f); mm.firstPage = first; mm.firstHeader = DocNotes.trimLines(fh); mm.firstFooter = DocNotes.trimLines(ff) }
+                else { mm.syncSections(); if (sec - 1 in mm.sections.indices) mm.sections[sec - 1] = SectionProps(DocNotes.trimLines(h), DocNotes.trimLines(f)) }
                 changed(); showHF = false }) { Text(stringResource(R.string.ok)) } },
             dismissButton = { ExTextButton(onClick = { showHF = false }) { Text(stringResource(R.string.cancel)) } })
     }

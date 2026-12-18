@@ -37,7 +37,14 @@ fun Docx.layoutPages(doc: DocModel, begin: (Int) -> android.graphics.Canvas, end
         fun hf(c: android.graphics.Canvas, text: String, baseline: Float, n: Int) {
             if (text.isBlank()) return
             val lines = Notes.fields(text, n, total).split("\n")
-            lines.forEachIndexed { i, l -> c.drawText(l, pg.wPt / 2, baseline + i * 11f, hfPaint) }
+            // Text at tab stops: left at the left margin, centre in the middle, right at the right margin.
+            lines.forEachIndexed { i, l ->
+                val (left, mid, right) = Notes.tabParts(l)
+                val y = baseline + i * 11f
+                if (left.isNotEmpty()) c.drawText(left, pg.left + hfPaint.measureText(left) / 2, y, hfPaint)
+                if (mid.isNotEmpty()) c.drawText(mid, pg.wPt / 2, y, hfPaint)
+                if (right.isNotEmpty()) c.drawText(right, pg.wPt - pg.right - hfPaint.measureText(right) / 2, y, hfPaint)
+            }
         }
         // The watermark is drawn first, so the page's text lies over it: large, light grey, corner to corner.
         val wm = m.watermark.trim()
