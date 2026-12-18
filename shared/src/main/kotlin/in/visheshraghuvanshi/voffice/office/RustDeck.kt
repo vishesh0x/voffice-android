@@ -15,6 +15,9 @@ import documents.core.DeckSeries
 import documents.core.DeckShape
 import documents.core.DeckTable
 import documents.core.SlideDeck
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import java.io.IOException
 import java.io.OutputStream
 
@@ -92,7 +95,19 @@ internal object RustDeck {
 
 /** A [DeckDoc] whose package lives in the Rust core; every call delegates to the [handle]. */
 abstract class RustDeckDoc(private val handle: DeckHandle) : DeckDoc {
-    override val version: Int get() = handle.version()
+    // Observable, as the Kotlin codecs' version was: the editor reads it in composition
+    // (remember(doc, doc.version) { doc.deck() }), so a plain getter left the UI showing
+    // the pre-edit deck whenever no other state happened to change.
+    private var versionState by mutableIntStateOf(handle.version())
+    override val version: Int get() = versionState
+
+    /** Runs a mutation, then publishes the core's new version so the UI recomposes. */
+    private fun <T> mut(block: () -> T): T {
+        val r = block()
+        versionState = handle.version()
+        return r
+    }
+
     override val changed: Boolean get() = handle.changed()
     private val caps get() = handle.caps()
     override val supportsObjects: Boolean get() = caps.supportsObjects
@@ -112,83 +127,83 @@ abstract class RustDeckDoc(private val handle: DeckHandle) : DeckDoc {
     override val supportsLayoutChange: Boolean get() = caps.supportsLayoutChange
 
     override fun deck(): Deck = with(RustDeck) { handle.deck().kotlin() }
-    override fun setText(line: SLine, text: String) { with(RustDeck) { line.refId() }?.let { handle.setText(it, text) } }
-    override fun move(i: Int, to: Int) = handle.moveSlide(i, to)
-    override fun delete(i: Int) = handle.delete(i)
-    override fun duplicate(i: Int) = handle.duplicate(i)
+    override fun setText(line: SLine, text: String) { mut { with(RustDeck) { line.refId() }?.let { handle.setText(it, text) } } }
+    override fun move(i: Int, to: Int) = mut { handle.moveSlide(i, to) }
+    override fun delete(i: Int) = mut { handle.delete(i) }
+    override fun duplicate(i: Int) = mut { handle.duplicate(i) }
     override fun write(out: OutputStream) { out.write(handle.write()) }
 
     override fun objects(slide: Int): List<SObject> = with(RustDeck) { handle.objects(slide).map { it.kotlin() } }
-    override fun addPicture(slide: Int, img: ImageBlock): Boolean = with(RustDeck) { handle.addPicture(slide, img.native()) }
-    override fun addShape(slide: Int, kind: String, color: Int): Boolean = handle.addShape(slide, kind, color)
+    override fun addPicture(slide: Int, img: ImageBlock): Boolean = mut { with(RustDeck) { handle.addPicture(slide, img.native()) } }
+    override fun addShape(slide: Int, kind: String, color: Int): Boolean = mut { handle.addShape(slide, kind, color) }
     override fun updateObject(slide: Int, id: Int, x: Float, y: Float, w: Float, h: Float, color: Int?) =
-        handle.updateObject(slide, id, x, y, w, h, color)
-    override fun removeObject(slide: Int, id: Int) = handle.removeObject(slide, id)
-    override fun addSlide(after: Int, layout: Int, texts: List<String>): Boolean = handle.addSlide(after, layout, texts)
-    override fun addTextBox(slide: Int, text: String): Boolean = handle.addTextBox(slide, text)
+        mut { handle.updateObject(slide, id, x, y, w, h, color) }
+    override fun removeObject(slide: Int, id: Int) = mut { handle.removeObject(slide, id) }
+    override fun addSlide(after: Int, layout: Int, texts: List<String>): Boolean = mut { handle.addSlide(after, layout, texts) }
+    override fun addTextBox(slide: Int, text: String): Boolean = mut { handle.addTextBox(slide, text) }
     override fun formatLine(line: SLine, f: LineFmt) {
         val ref = with(RustDeck) { line.refId() } ?: return
-        handle.formatLine(ref, with(RustDeck) { f.native() })
+        mut { handle.formatLine(ref, with(RustDeck) { f.native() }) }
     }
-    override fun setBackground(slide: Int, color: Int?) = handle.setBackground(slide, color)
-    override fun setNotes(slide: Int, text: String) = handle.setNotes(slide, text)
-    override fun reorderObject(slide: Int, id: Int, forward: Boolean) = handle.reorderObject(slide, id, forward)
-    override fun duplicateObject(slide: Int, id: Int): Int? = handle.duplicateObject(slide, id)
-    override fun setFill(slide: Int, id: Int, color: Int?) = handle.setFill(slide, id, color)
-    override fun setOutline(slide: Int, id: Int, color: Int?, widthPt: Float) = handle.setOutline(slide, id, color, widthPt)
-    override fun setRotation(slide: Int, id: Int, degrees: Float) = handle.setRotation(slide, id, degrees)
-    override fun setTransition(slide: Int, kind: Int) = handle.setTransition(slide, kind)
-    override fun setBuilds(slide: Int, keys: List<Int>, effects: List<Int>) = handle.setBuilds(slide, keys, effects)
-    override fun setTransitionFx(slide: Int, t: documents.core.SlideTransition) = handle.setTransitionFx(slide, t)
-    override fun setAnims(slide: Int, anims: List<documents.core.SlideAnim>) = handle.setAnims(slide, anims)
-    override fun setHidden(slide: Int, hidden: Boolean) = handle.setHidden(slide, hidden)
-    override fun setSlideNumbers(on: Boolean) = handle.setSlideNumbers(on)
-    override fun addTable(slide: Int, rows: Int, cols: Int): Int? = handle.addTable(slide, rows, cols)
+    override fun setBackground(slide: Int, color: Int?) = mut { handle.setBackground(slide, color) }
+    override fun setNotes(slide: Int, text: String) = mut { handle.setNotes(slide, text) }
+    override fun reorderObject(slide: Int, id: Int, forward: Boolean) = mut { handle.reorderObject(slide, id, forward) }
+    override fun duplicateObject(slide: Int, id: Int): Int? = mut { handle.duplicateObject(slide, id) }
+    override fun setFill(slide: Int, id: Int, color: Int?) = mut { handle.setFill(slide, id, color) }
+    override fun setOutline(slide: Int, id: Int, color: Int?, widthPt: Float) = mut { handle.setOutline(slide, id, color, widthPt) }
+    override fun setRotation(slide: Int, id: Int, degrees: Float) = mut { handle.setRotation(slide, id, degrees) }
+    override fun setTransition(slide: Int, kind: Int) = mut { handle.setTransition(slide, kind) }
+    override fun setBuilds(slide: Int, keys: List<Int>, effects: List<Int>) = mut { handle.setBuilds(slide, keys, effects) }
+    override fun setTransitionFx(slide: Int, t: documents.core.SlideTransition) = mut { handle.setTransitionFx(slide, t) }
+    override fun setAnims(slide: Int, anims: List<documents.core.SlideAnim>) = mut { handle.setAnims(slide, anims) }
+    override fun setHidden(slide: Int, hidden: Boolean) = mut { handle.setHidden(slide, hidden) }
+    override fun setSlideNumbers(on: Boolean) = mut { handle.setSlideNumbers(on) }
+    override fun addTable(slide: Int, rows: Int, cols: Int): Int? = mut { handle.addTable(slide, rows, cols) }
     override fun tableCells(slide: Int, id: Int): List<List<String>>? = handle.tableCells(slide, id)
-    override fun setTable(slide: Int, id: Int, cells: List<List<String>>): Boolean = handle.setTable(slide, id, cells)
+    override fun setTable(slide: Int, id: Int, cells: List<List<String>>): Boolean = mut { handle.setTable(slide, id, cells) }
     override fun tableHasMergedCells(slide: Int, id: Int): Boolean = handle.tableHasMergedCells(slide, id)
     override fun linkOf(slide: Int, id: Int): String? = handle.linkOf(slide, id)
-    override fun setLink(slide: Int, id: Int, url: String?) = handle.setLink(slide, id, url)
+    override fun setLink(slide: Int, id: Int, url: String?) = mut { handle.setLink(slide, id, url) }
     override fun addChart(slide: Int, kind: Int, categories: List<String>, series: List<Pair<String, List<Double>>>, title: String): Int? =
-        handle.addChart(slide, kind, categories, RustDeck.series(series), title)
-    override fun addLine(slide: Int, kind: String, color: Int, head: Int, tail: Int): Int? = handle.addLine(slide, kind, color, head, tail)
-    override fun setLineEnds(slide: Int, id: Int, head: Int, tail: Int) = handle.setLineEnds(slide, id, head, tail)
-    override fun flipObject(slide: Int, id: Int, horizontal: Boolean) = handle.flipObject(slide, id, horizontal)
-    override fun orderObjects(slide: Int, ids: List<Int>, how: Int) = handle.orderObjects(slide, ids, how)
-    override fun groupObjects(slide: Int, ids: List<Int>): Int? = handle.groupObjects(slide, ids)
-    override fun ungroupObject(slide: Int, id: Int): List<Int> = handle.ungroupObject(slide, id)
+        mut { handle.addChart(slide, kind, categories, RustDeck.series(series), title) }
+    override fun addLine(slide: Int, kind: String, color: Int, head: Int, tail: Int): Int? = mut { handle.addLine(slide, kind, color, head, tail) }
+    override fun setLineEnds(slide: Int, id: Int, head: Int, tail: Int) = mut { handle.setLineEnds(slide, id, head, tail) }
+    override fun flipObject(slide: Int, id: Int, horizontal: Boolean) = mut { handle.flipObject(slide, id, horizontal) }
+    override fun orderObjects(slide: Int, ids: List<Int>, how: Int) = mut { handle.orderObjects(slide, ids, how) }
+    override fun groupObjects(slide: Int, ids: List<Int>): Int? = mut { handle.groupObjects(slide, ids) }
+    override fun ungroupObject(slide: Int, id: Int): List<Int> = mut { handle.ungroupObject(slide, id) }
     override fun shapeStyle(slide: Int, id: Int): documents.core.SlideShapeStyle? = handle.shapeStyle(slide, id)
-    override fun setShapeStyle(slide: Int, id: Int, style: documents.core.SlideShapeStyle) = handle.setShapeStyle(slide, id, style)
-    override fun setBackgroundFill(slide: Int, fill: documents.core.SlideFill?) = handle.setBackgroundFill(slide, fill)
+    override fun setShapeStyle(slide: Int, id: Int, style: documents.core.SlideShapeStyle) = mut { handle.setShapeStyle(slide, id, style) }
+    override fun setBackgroundFill(slide: Int, fill: documents.core.SlideFill?) = mut { handle.setBackgroundFill(slide, fill) }
     override fun setBackgroundPicture(slide: Int, img: ImageBlock): Boolean =
-        with(RustDeck) { handle.setBackgroundPicture(slide, img.native()) }
-    override fun applyBackgroundToAll(from: Int) = handle.applyBackgroundToAll(from)
+        mut { with(RustDeck) { handle.setBackgroundPicture(slide, img.native()) } }
+    override fun applyBackgroundToAll(from: Int) = mut { handle.applyBackgroundToAll(from) }
     override fun theme(): documents.core.SlideTheme? = handle.theme()
-    override fun applyTheme(theme: documents.core.SlideTheme) = handle.applyTheme(theme)
-    override fun setSlideSize(wPt: Float, hPt: Float, fit: Int) = handle.setSlideSize(wPt, hPt, fit)
+    override fun applyTheme(theme: documents.core.SlideTheme) = mut { handle.applyTheme(theme) }
+    override fun setSlideSize(wPt: Float, hPt: Float, fit: Int) = mut { handle.setSlideSize(wPt, hPt, fit) }
     override fun addMedia(slide: Int, bytes: ByteArray, mime: String, kind: Int, poster: ImageBlock?, name: String): Int? =
-        with(RustDeck) { handle.addMedia(slide, bytes, mime, kind, poster?.native(), name) }
+        mut { with(RustDeck) { handle.addMedia(slide, bytes, mime, kind, poster?.native(), name) } }
     override fun mediaOf(slide: Int, id: Int): SMedia? = with(RustDeck) { handle.mediaOf(slide, id)?.kotlin() }
     override fun connectShapes(slide: Int, startId: Int, endId: Int, startSide: Int, endSide: Int, color: Int, kind: String): Int? =
-        handle.connectShapes(slide, startId, endId, startSide, endSide, color, kind)
+        mut { handle.connectShapes(slide, startId, endId, startSide, endSide, color, kind) }
     override fun connectorOf(slide: Int, id: Int): SConnector? = with(RustDeck) { handle.connectorOf(slide, id)?.kotlin() }
     override fun setConnectorEnds(slide: Int, id: Int, startId: Int?, startSide: Int, endId: Int?, endSide: Int): Boolean =
-        handle.setConnectorEnds(slide, id, startId, startSide, endId, endSide)
+        mut { handle.setConnectorEnds(slide, id, startId, startSide, endId, endSide) }
     override fun altTextOf(slide: Int, id: Int): String? = handle.altTextOf(slide, id)
-    override fun setAltText(slide: Int, id: Int, text: String?) = handle.setAltText(slide, id, text)
+    override fun setAltText(slide: Int, id: Int, text: String?) = mut { handle.setAltText(slide, id, text) }
     override fun cropOf(slide: Int, id: Int): SCrop? = with(RustDeck) { handle.cropOf(slide, id)?.kotlin() }
-    override fun setCrop(slide: Int, id: Int, crop: SCrop?): Boolean = with(RustDeck) { handle.setCrop(slide, id, crop?.native()) }
+    override fun setCrop(slide: Int, id: Int, crop: SCrop?): Boolean = mut { with(RustDeck) { handle.setCrop(slide, id, crop?.native()) } }
     override fun replacePicture(slide: Int, id: Int, img: ImageBlock): Boolean =
-        with(RustDeck) { handle.replacePicture(slide, id, img.native()) }
+        mut { with(RustDeck) { handle.replacePicture(slide, id, img.native()) } }
     override fun chartOf(slide: Int, id: Int): SChart? = with(RustDeck) { handle.chartOf(slide, id)?.kotlin() }
     override fun updateChart(slide: Int, id: Int, categories: List<String>, series: List<Pair<String, List<Double>>>, title: String): Boolean =
-        handle.updateChart(slide, id, categories, RustDeck.series(series), title)
-    override fun changeLayout(slide: Int, layout: Int): Boolean = handle.changeLayout(slide, layout)
+        mut { handle.updateChart(slide, id, categories, RustDeck.series(series), title) }
+    override fun changeLayout(slide: Int, layout: Int): Boolean = mut { handle.changeLayout(slide, layout) }
     override fun mergeTableCells(slide: Int, id: Int, r1: Int, c1: Int, r2: Int, c2: Int): Boolean =
-        handle.mergeTableCells(slide, id, r1, c1, r2, c2)
-    override fun splitTableCell(slide: Int, id: Int, row: Int, col: Int): Boolean = handle.splitTableCell(slide, id, row, col)
+        mut { handle.mergeTableCells(slide, id, r1, c1, r2, c2) }
+    override fun splitTableCell(slide: Int, id: Int, row: Int, col: Int): Boolean = mut { handle.splitTableCell(slide, id, row, col) }
     override fun tableStyleOf(slide: Int, id: Int): String? = handle.tableStyleOf(slide, id)
-    override fun setTableStyle(slide: Int, id: Int, style: String): Boolean = handle.setTableStyle(slide, id, style)
+    override fun setTableStyle(slide: Int, id: Int, style: String): Boolean = mut { handle.setTableStyle(slide, id, style) }
 }
 
 /** Opens a Rust deck editor, turning the core's error into the [IOException] the Kotlin codecs threw. */
