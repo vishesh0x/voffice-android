@@ -137,8 +137,9 @@ object Formats {
         // Only .docx keeps tracked changes; other formats get the text with them accepted.
         val m = if (plan.accept) doc.accepted() else doc
         when (plan.action) {
-            0 -> os.write(Docx.toMarkdown(m).toByteArray())
-            1 -> os.write(Docx.toPlain(m).toByteArray())
+            // A text file keeps the encoding, byte-order mark and line ends it was opened with (UTF-8 and LF for a new one).
+            0 -> os.write(documents.core.encodeText(Docx.toMarkdown(m), doc.textForm))
+            1 -> os.write(documents.core.encodeText(Docx.toPlain(m), doc.textForm))
             2 -> Odf.writeOdt(m, os)
             3 -> os.write(RustDoc.writeRtf(m))
             4 -> os.write(Html.write(m, plan.title).toByteArray())

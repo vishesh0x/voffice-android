@@ -40,7 +40,7 @@ object Docx {
                 if (p.table.isNotEmpty()) para.table = TableData(p.table)
             }
         }
-        return DocModel(paras).also { m -> m.footnotes.addAll(r.footnotes) }
+        return DocModel(paras).also { m -> m.footnotes.addAll(r.footnotes); m.textForm = documents.core.textForm(bytes) }
     }
 
     /** Inline Markdown: **bold** / __bold__, *italic* / _italic_, ~~strike~~, `code` and [links](url) become formatted runs. */

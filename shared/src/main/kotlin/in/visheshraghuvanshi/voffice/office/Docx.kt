@@ -471,6 +471,8 @@ class DocModel(paras: List<Para> = listOf(Para()), looks: DocLooks = DocLooks.De
     var footerArt by mutableStateOf(HfArt())
     /** The fonts that the file carries inside it; they are written again on save. */
     var fonts: List<EmbeddedFont> = emptyList()
+    /** How a .txt / .md file was written (encoding, byte-order mark, line end; documents.core.textForm), so Save keeps it. */
+    var textForm: Int = 0
     /** The header / footer shown on page [n] (1-based). */
     fun headerOn(n: Int) = if (firstPage && n == 1) firstHeader else header
     fun footerOn(n: Int) = if (firstPage && n == 1) firstFooter else footer

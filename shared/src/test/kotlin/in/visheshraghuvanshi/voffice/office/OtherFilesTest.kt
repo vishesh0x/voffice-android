@@ -54,4 +54,23 @@ class OtherFilesTest {
         assertTrue(m.paras.map { it.text }.containsAll(listOf("Title", "Text bold")))
         assertTrue(m.paras.none { it.text.contains("alert") })
     }
+
+    // T17: Save keeps a text file's encoding, byte-order mark and line ends (it used to write UTF-8 with LF always).
+    @Test fun saveKeepsTheTextForm() {
+        val files = listOf(
+            "Windows lines\r\nsecond\r\n".toByteArray(),
+            byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + "Unicode text\r\nzwei\r\n".toByteArray(Charsets.UTF_16LE),
+            "Old café\r\n".toByteArray(charset("windows-1252")),
+            byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) + "# Notes\n\nText\n".toByteArray(),
+        )
+        for ((i, bytes) in files.withIndex()) {
+            val name = if (i == 3) "notes.md" else "file.txt"
+            val m = Formats.readDoc(bytes.inputStream(), Formats.detect(name) { bytes.inputStream() })
+            val out = java.io.ByteArrayOutputStream().also { Formats.writeDoc(m, name, it) }.toByteArray()
+            assertEquals(String(bytes, Charsets.ISO_8859_1), String(out, Charsets.ISO_8859_1))
+        }
+        // A new document is written as UTF-8 with LF.
+        val fresh = java.io.ByteArrayOutputStream().also { Formats.writeDoc(DocModel(listOf(Para(PStyle.BODY, "a"), Para(PStyle.BODY, "b"))), "new.txt", it) }
+        assertEquals("a\nb", fresh.toString(Charsets.UTF_8.name()))
+    }
 }
