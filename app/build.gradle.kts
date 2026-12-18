@@ -101,7 +101,7 @@ android {
     dependenciesInfo { includeInApk = false; includeInBundle = true }
     testOptions { unitTests { isReturnDefaultValues = true; isIncludeAndroidResources = true } }
     sourceSets {
-        // The corpus of real files lives once, in voffice-core (shared/src/test/resources/corpus); the app tests open
+        // The corpus of real files lives once, in shared/src/test/resources/corpus; the app tests open
         // it from the classpath, and the shared tests open the same files through corpus.dir.
         getByName("test") { resources.srcDir(project(":shared").projectDir.resolve("src/test/resources")) }
     }
@@ -254,8 +254,8 @@ dependencies {
 
 // Native core (Rust): built by the shared module's buildRustCore task (bindings there, libraries into src/rust/jniLibs here).
 run {
-    // rust/ lives in voffice-core, next to the shared module (see settings.gradle.kts for how :shared is found).
-    val rustDir = project(":shared").projectDir.parentFile.resolve("rust")
+    // rust/ lives in voffice-core (see settings.gradle.kts for how that checkout is found).
+    val rustDir = (extensions.extraProperties.get("vofficeCoreDir") as java.io.File).resolve("rust")
     val buildRustCore = ":shared:buildRustCore"
     tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(buildRustCore) }
     tasks.withType<Test>().configureEach {

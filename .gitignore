@@ -9,6 +9,8 @@ build/
 *.jks
 # Rust core (in voffice-core; the libraries it builds for the app land here)
 app/src/rust/jniLibs/
+shared/build/
+shared/src/rust/kotlin/documents/
 
 # Build outputs and packaged copies never belong in the repository
 *.zip

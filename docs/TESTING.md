@@ -4,7 +4,7 @@ Voffice: everything below runs on a computer (no device or emulator): Android co
 files the app writes are opened by other software (LibreOffice, pikepdf, pypdf).
 
 ```
-./gradlew :shared:test                     # 222 tests of the shared module on a plain JVM (no Android): engines, codecs, every corpus format
+./gradlew :shared:test -PhostOnly=true     # shared module tests on a plain JVM (no Android/NDK): models/glue, every corpus format
 ./gradlew testDebugUnitTest            # 278 Android tests under Robolectric (features, screens, journeys, rendering)
 ./gradlew testDebugUnitTest -Pshots    # also writes screenshots of every screen to app/build/outputs/roborazzi
 ./gradlew lintDebug                        # Android lint, 0 errors expected

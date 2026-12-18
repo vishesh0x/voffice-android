@@ -52,7 +52,7 @@ Chinese, Japanese, Korean), so it works offline and without Google Play services
 the Play bundle and Play internal-track upload.
 
 ## Building from a terminal
-The shared logic lives in [voffice-core](https://github.com/vishesh0x/voffice-core). Clone it next to this repository
+The Rust engine lives in [voffice-core](https://github.com/vishesh0x/voffice-core) (pure Rust). Clone it next to this repository
 (the usual layout, so core edits are picked up live), or use the submodule:
 
 ```
@@ -61,8 +61,8 @@ git clone https://github.com/vishesh0x/voffice-core   # sibling checkout, prefer
 # or: git -C voffice-android submodule update --init
 ```
 
-`settings.gradle.kts` finds voffice-core (sibling first, then the submodule, or `-PvofficeCoreDir=<path>`) and includes
-its `shared/` module as `:shared`.
+`settings.gradle.kts` finds voffice-core (sibling first, then the submodule, or `-PvofficeCoreDir=<path>`) for its
+`rust/` tree; the Kotlin `shared/` module (models + UniFFI glue) lives in this repository since 2026-12-18.
 
 `./gradlew` needs a full JDK 17-25 (it must include `javac`; a Java *runtime* alone fails with "does not provide the required capabilities: [JAVA_COMPILER]").
 Install your distribution's `-devel` / `-jdk` package, or point Gradle at Android Studio's bundled JDK:
@@ -72,13 +72,14 @@ Install your distribution's `-devel` / `-jdk` package, or point Gradle at Androi
 
 - `app/`: the Android app. Screens, rendering (slides, document pages, PDF export with Android's graphics), files and sharing,
   scanner, OCR. It sets the platform hooks (`Pictures.codec`) at start-up.
-- [voffice-core](https://github.com/vishesh0x/voffice-core) (`../voffice-core`, or the `voffice-core/` submodule): the shared
-  logic — `shared/` (plain Kotlin/JVM, no Android classes: document, sheet and slide models; readers and writers for every
-  format; format detection; the Kotlin side of the Rust core) and `rust/` (the native core: spreadsheet engine and codecs,
-  PDF tools, imaging). Pictures stay encoded (`Picture`) and the platform decodes them when drawing.
+- `shared/`: plain Kotlin/JVM, no Android classes — document, sheet and slide models, observable state and the
+  UniFFI glue over the Rust core (moved here from voffice-core on 2026-12-18). Pictures stay encoded (`Picture`)
+  and the platform decodes them when drawing. The format test corpus lives in `shared/src/test/resources/`.
+- [voffice-core](https://github.com/vishesh0x/voffice-core) (`../voffice-core`, or the `voffice-core/` submodule):
+  the pure-Rust engine — every codec and all logic, exposed through UniFFI (`rust/ffi`).
 
 ## Native core (required)
-PDF operations, scanner image processing and the XLSX / ODS / CSV codecs run in the Rust core (in voffice-core, see its
+All format codecs, PDF operations and scanner image processing run in the Rust core (in voffice-core, see its
 `rust/README.md`). Every build compiles it (`:shared:buildRustCore` writes the libraries into `app/src/rust/jniLibs`), so
 you need Rust 1.89 or newer (rustup), `cargo-ndk` and the Android NDK r30 (the build script checks each and says what is
 missing). Unit tests also call it on your computer through the host library the build produces
@@ -86,12 +87,12 @@ missing). Unit tests also call it on your computer through the host library the 
 
 ## Tests
 ```
-./gradlew :shared:test                     # shared module (voffice-core) on a plain JVM: engines, codecs, every format
+./gradlew :shared:test -PhostOnly=true     # shared module on a plain JVM: models/glue, corpus + complex formats
 ./gradlew testDebugUnitTest            # Android side: corpus, features, native Rust glue, screens, journeys
 ./gradlew testDebugUnitTest -Pshots    # also writes screenshots of every screen to app/build/outputs/roborazzi
 cd ../voffice-core/rust && cargo test --workspace   # Rust core
 ```
-`app/src/test/resources/corpus` holds real files in every supported format; add a file there whenever one fails to open.
+`shared/src/test/resources/corpus` holds real files in every supported format; add a file there whenever one fails to open.
 
 ## Languages
 English, Hindi (हिन्दी), Spanish (Español), Portuguese (Português, Brazil), French (Français), German (Deutsch) and Indonesian (Bahasa Indonesia). Choose the app language in Settings → Language, on every Android version. To add a language, copy `app/src/main/res/values/strings.xml` to `values-xx/strings.xml` and translate it.
