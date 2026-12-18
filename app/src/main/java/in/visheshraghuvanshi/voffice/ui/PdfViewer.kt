@@ -304,6 +304,7 @@ fun PdfViewerScreen(uri: Uri, onBack: () -> Unit, onTool: (String, Uri) -> Unit,
     var showInfo by remember { mutableStateOf(false) }
     var reading by remember { mutableStateOf(false) }
     var linkAsk by remember { mutableStateOf<String?>(null) }
+    var showAnnots by remember { mutableStateOf(false) }
     var fit by rememberSaveable(uri) { mutableStateOf(PageFit.Auto) }
     var fitTick by remember { mutableLongStateOf(0L) }
     var fitRatio by rememberSaveable(uri) { mutableFloatStateOf(0.707f) }
@@ -448,6 +449,8 @@ fun PdfViewerScreen(uri: Uri, onBack: () -> Unit, onTool: (String, Uri) -> Unit,
                                     }
                                 })
                             DropdownMenuItem(text = { Text(stringResource(R.string.reading_view)) }, leadingIcon = { Icon(Icons.Rounded.FormatSize, null) }, enabled = ready != null, onClick = { menu = false; reading = true })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.annot_list_title)) }, leadingIcon = { Icon(Icons.Rounded.Layers, null) }, enabled = ready != null,
+                                onClick = { menu = false; showAnnots = true })
                             DropdownMenuItem(text = { Text(stringResource(R.string.pdf_tools)) }, leadingIcon = { Icon(Icons.Rounded.Handyman, null) }, onClick = { menu = false; showTools = true })
                             DropdownMenuItem(text = { Text(stringResource(R.string.print)) }, leadingIcon = { Icon(Icons.Rounded.Print, null) }, onClick = { menu = false; printPdf() })
                             DropdownMenuItem(text = { Text(stringResource(R.string.share)) }, leadingIcon = { Icon(Icons.Rounded.Share, null) }, onClick = { menu = false; ctx.share(shown) })
@@ -499,6 +502,10 @@ fun PdfViewerScreen(uri: Uri, onBack: () -> Unit, onTool: (String, Uri) -> Unit,
                     }
                     // Ink, shapes, text boxes and stamps are drawn over the pages too (read page by page from the same copy).
                     val annots by produceState<AnnotPages?>(null, local) { local?.let { value = AnnotPages.open(it.path) } }
+                    // The annotation list keeps the last copy it read while an edit reloads the file, so the sheet stays open.
+                    var annotPath by remember { mutableStateOf<String?>(null) }
+                    LaunchedEffect(local) { local?.let { annotPath = it.path } }
+                    if (showAnnots) annotPath?.let { p -> AnnotListSheet(p, onGo = ::go, onEdit = ::applyEdit, onDismiss = { showAnnots = false }) }
                     val onLink: (PageLink) -> Unit = { l ->
                         if (l.uri.isNotBlank()) { if (isOpenableLink(l.uri)) linkAsk = l.uri.trim() } else if (l.target in 0 until count) go(l.target)
                     }
