@@ -66,7 +66,12 @@ object Previews {
 
     /** First page of a document, laid out like the page: margins, a title, headings, body text, list bullets, table rows. */
     private fun page(ctx: Context, uri: Uri, width: Int): Bitmap {
-        val m = Formats.readDoc(ctx, uri, ctx.queryMeta(uri).name)
+        val name = ctx.queryMeta(uri).name
+        val format = Formats.detect(ctx, uri, name)
+        // A text file can be 40 MB; the first page needs only its start, so read 64 KB of it (not the whole file).
+        val m = if (format == "txt" || format == "md") (ctx.contentResolver.openInputStream(uri) ?: throw java.io.FileNotFoundException(name)).use { i ->
+            Formats.readDoc(java.io.ByteArrayInputStream(i.readUpTo(65_536)), format)
+        } else Formats.readDoc(ctx, uri, name, format)
         val h = (width / 0.75f).toInt()
         val bmp = Bitmap.createBitmap(width, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp); c.drawColor(Color.WHITE)
