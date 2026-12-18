@@ -27,6 +27,7 @@ fun Docx.exportPdf(m: DocModel, out: OutputStream) {
     /** Lays the document out on pages of its own size (points): [begin] gives the canvas of page n, [end] finishes the current page. */
 fun Docx.layoutPages(doc: DocModel, begin: (Int) -> android.graphics.Canvas, end: () -> Unit) {
         val m = doc.accepted()   // pages print the text with its tracked changes accepted
+        DocFonts.use(m.fonts)
         // "Page {PAGE} of {PAGES}" needs the page count before the first page is drawn: lay out once without drawing to count.
         val total = if ((m.header + m.footer + m.firstHeader + m.firstFooter).contains(Notes.PAGES)) {
             val scratch = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
@@ -102,6 +103,7 @@ private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end
         fun nextFrame() { if (col < cols - 1) { col++; left = pg.left + col * (width + gap); y = top } else newPage() }
         fun ensure(h: Float) { if (y + h > bottomY && y > top) nextFrame() }
         fun face(font: String?, bold: Boolean, italic: Boolean): Typeface {
+            DocFonts.typeface(font, bold, italic)?.let { return it }
             val base = when (DocLooks.family(font)) { 1 -> Typeface.SERIF; 2 -> Typeface.MONOSPACE; else -> if (DocLooks.isLight(font) && !bold) Typeface.create("sans-serif-light", Typeface.NORMAL) else Typeface.SANS_SERIF }
             return Typeface.create(base, when { bold && italic -> Typeface.BOLD_ITALIC; bold -> Typeface.BOLD; italic -> Typeface.ITALIC; else -> Typeface.NORMAL })
         }

@@ -57,7 +57,7 @@ val InkColor = Color(0xFF000000)
 /** The editor's own marks on the page (cursor, selected picture): the app's document ink, fixed because the page is always white. */
 val PageAccent = Color(0xFF2B5BA6)
 
-fun fontFamilyOf(name: String?): FontFamily = when (DocLooks.family(name)) { 1 -> FontFamily.Serif; 2 -> FontFamily.Monospace; else -> FontFamily.SansSerif }
+fun fontFamilyOf(name: String?): FontFamily = `in`.visheshraghuvanshi.voffice.office.DocFonts.family(name) ?: when (DocLooks.family(name)) { 1 -> FontFamily.Serif; 2 -> FontFamily.Monospace; else -> FontFamily.SansSerif }
 
 /** The text style of a paragraph from its look (and its own direct spacing / alignment). */
 fun docTextStyle(look: Look, p: Para?, r: DocRender): TextStyle {
