@@ -308,7 +308,6 @@ fun AnnotateScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
         val w = work ?: return
         saving = true
         val byPage = pending.groupBy { it.page }.mapValues { (_, l) -> l.map { it.rec } }.toSortedMap()
-        val name = ctx.queryMeta(uri).name.substringBeforeLast('.') + " (signed).pdf"
         scope.launch {
             val r = eraseLock.withLock {
                 withContext(Dispatchers.IO) {
@@ -321,7 +320,7 @@ fun AnnotateScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
                                 PdfAnnotOps.add(cur.path, pg, recs, author, out.path)
                                 cur = out
                             }
-                            val dst = uniqueFile(ctx.libraryDir(), name)
+                            val dst = uniqueFile(ctx.libraryDir(), ctx.queryMeta(uri).name.substringBeforeLast('.') + " (signed).pdf")
                             cur.copyTo(dst, overwrite = true)
                             ctx.publish(dst)
                         } finally { temps.forEach { it.delete() } }
