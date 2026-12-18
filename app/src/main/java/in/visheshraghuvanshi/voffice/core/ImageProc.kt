@@ -48,15 +48,16 @@ object ImageProc {
         while (max(o.outWidth, o.outHeight) / (s * 2) >= maxDim) s *= 2
         val bm = BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = s })
             ?: throw java.io.IOException("Cannot decode image")
-        val deg = when (runCatching { ExifInterface(path).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1) }.getOrDefault(1)) {
-            6 -> 90; 3 -> 180; 8 -> 270; else -> 0
-        }
-        return rotatedAndScaled(bm, deg, maxDim)
+        val turn = ExifTurn.of(runCatching { ExifInterface(path).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1) }.getOrDefault(1))
+        return rotatedAndScaled(bm, turn, maxDim)
     }
 
-    /** Applies the EXIF rotation and the size cap, recycling the bitmaps that each step replaces. */
-    private fun rotatedAndScaled(bm: Bitmap, deg: Int, maxDim: Int): Bitmap {
-        val r = rotate(bm, deg); if (r !== bm) bm.recycle()
+    /** Applies the EXIF turn (and mirror) and the size cap, recycling the bitmaps that each step replaces. */
+    private fun rotatedAndScaled(bm: Bitmap, turn: ExifTurn, maxDim: Int): Bitmap {
+        // Turn first, then mirror: EXIF 5 (transpose) is a quarter turn clockwise and then a mirror left to right.
+        val t = rotate(bm, turn.degrees); if (t !== bm) bm.recycle()
+        val r = if (turn.mirror) Bitmap.createBitmap(t, 0, 0, t.width, t.height, Matrix().apply { postScale(-1f, 1f) }, true) else t
+        if (r !== t) t.recycle()
         val s = scaleDown(r, maxDim); if (s !== r) r.recycle()
         return s
     }
@@ -68,8 +69,8 @@ object ImageProc {
         while (max(o.outWidth, o.outHeight) / (s * 2) >= maxDim) s *= 2
         val bm = ctx.contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = s }) }
             ?: throw java.io.IOException(ctx.getString(R.string.image_format_unsupported))
-        val deg = runCatching { ctx.contentResolver.openInputStream(uri)!!.use { ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1) } }.getOrDefault(1).let { when (it) { 6 -> 90; 3 -> 180; 8 -> 270; else -> 0 } }
-        return rotatedAndScaled(bm, deg, maxDim)
+        val turn = ExifTurn.of(runCatching { ctx.contentResolver.openInputStream(uri)!!.use { ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1) } }.getOrDefault(1))
+        return rotatedAndScaled(bm, turn, maxDim)
     }
 
     fun rotate(b: Bitmap, deg: Int): Bitmap {
