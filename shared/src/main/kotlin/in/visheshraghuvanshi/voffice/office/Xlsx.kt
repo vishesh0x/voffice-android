@@ -35,6 +35,13 @@ fun resolveGoTo(input: String, names: Map<String, String> = emptyMap()): GoToTar
 class SheetErr(val code: String) { override fun toString() = code }
 
 /** One cell border side: [style] 0 none, 1 thin, 2 medium, 3 thick, 4 double, 5 dashed, 6 dotted, 7 hair; [color] ARGB (0 = automatic). */
+/** A picture over the grid. Its top-left corner is at cell ([row], [col]) plus [dx]/[dy]; all lengths in EMU (914400 to the inch). */
+class SheetPicture(val row: Int, val col: Int, val dx: Long, val dy: Long, val cx: Long, val cy: Long, val bytes: ByteArray, val ext: String) {
+    override fun equals(other: Any?) = other is SheetPicture && row == other.row && col == other.col && dx == other.dx && dy == other.dy &&
+        cx == other.cx && cy == other.cy && ext == other.ext && bytes.contentEquals(other.bytes)
+    override fun hashCode() = ((row * 31 + col) * 31 + cx.hashCode()) * 31 + bytes.contentHashCode()
+}
+
 data class BorderFmt(val style: Int = 0, val color: Int = 0)
 
 /**
@@ -157,6 +164,8 @@ class Sheet(var name: String) {
     val cells = mutableStateMapOf<Long, String>()
     val fmts = mutableStateMapOf<Long, CellFmt>()
     val charts = mutableStateListOf<ChartSpec>()
+    /** Pictures over the grid, such as a logo. */
+    val pictures = mutableStateListOf<SheetPicture>()
     /** Column widths that are not the default, in characters (Excel's unit); the grid and the files use them. */
     val colWidths = mutableStateMapOf<Int, Float>()
     /** Rows at the top and columns at the left that stay in view while scrolling. */
@@ -409,7 +418,7 @@ class Workbook(val sheets: MutableList<Sheet>) {
         c.tabColor = src.tabColor; c.sheetProtected = src.sheetProtected; c.showGridlines = src.showGridlines
         c.hiddenRows.addAll(src.hiddenRows); c.hiddenCols.addAll(src.hiddenCols); c.comments.putAll(src.comments)
         c.rowHeights.putAll(src.rowHeights); c.rowOutline.putAll(src.rowOutline); c.colOutline.putAll(src.colOutline)
-        c.sparklines.addAll(src.sparklines)
+        c.sparklines.addAll(src.sparklines); c.pictures.addAll(src.pictures)
         sheets.add(i + 1, c); return c
     }
     /**

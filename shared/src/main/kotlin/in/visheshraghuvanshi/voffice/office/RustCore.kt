@@ -64,6 +64,7 @@ object RustCore {
             e.setColOutline(sheet.colOutline.map { (c, l) -> OutlineEntryRec(c.toUInt(), l.toUByte()) })
             e.setComments(sheet.comments.map { (k, v) -> SheetCommentRec((k shr 20).toUInt(), (k and 0xFFFFF).toUInt(), v) })
             e.setSparklines(sheet.sparklines.map { sp -> SparklineRec(sp.r.toUInt(), sp.c.toUInt(), sp.kind.toUByte(), sp.r1.toUInt(), sp.c1.toUInt(), sp.r2.toUInt(), sp.c2.toUInt(), sp.color.toUInt(), sp.markers) })
+            e.setPictures(sheet.pictures.map { p -> documents.core.SheetPicRec(p.row.toUInt(), p.col.toUInt(), p.dx, p.dy, p.cx, p.cy, p.bytes, p.ext) })
             e.setNames(names.map { (n, f) -> NameRec(n, f) })
         } catch (t: Throwable) { e.close(); throw t }
         return e
@@ -76,7 +77,7 @@ object RustCore {
     fun copyInto(e: SheetEngine, s: Sheet) {
         s.cells.clear(); s.fmts.clear(); s.charts.clear(); s.colWidths.clear(); s.cond.clear(); s.validations.clear(); s.merges.clear()
         s.comments.clear(); s.hiddenRows.clear(); s.hiddenCols.clear()
-        s.rowHeights.clear(); s.rowOutline.clear(); s.colOutline.clear(); s.sparklines.clear()
+        s.rowHeights.clear(); s.rowOutline.clear(); s.colOutline.clear(); s.sparklines.clear(); s.pictures.clear()
         fill(e, s)
     }
 
@@ -100,6 +101,7 @@ object RustCore {
         for (o in e.rowOutline()) s.rowOutline[o.index.toInt()] = o.level.toInt()
         for (o in e.colOutline()) s.colOutline[o.index.toInt()] = o.level.toInt()
         for (c in e.comments()) if (c.text.isNotEmpty()) s.comments[cellKey(c.row.toInt(), c.col.toInt())] = c.text
+        for (p in e.pictures()) s.pictures += SheetPicture(p.row.toInt(), p.col.toInt(), p.dx, p.dy, p.cx, p.cy, p.data, p.ext)
         for (sp in e.sparklines()) s.sparklines += SparklineSpec(sp.r.toInt(), sp.c.toInt(), sp.kind.toInt(), sp.r1.toInt(), sp.c1.toInt(), sp.r2.toInt(), sp.c2.toInt(), sp.color.toInt(), sp.markers)
     }
 

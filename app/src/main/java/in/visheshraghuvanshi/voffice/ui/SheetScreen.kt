@@ -4,6 +4,7 @@ import androidx.compose.foundation.gestures.scrollable
 import `in`.visheshraghuvanshi.voffice.ui.theme.asName
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.ui.zIndex
@@ -1033,8 +1034,9 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                             scrolled(Modifier.weight(1f)) { a, b -> cells(r, a, b) }
                         }
                     }
+                    val gridList = rememberLazyListState()
                     Box(Modifier.weight(1f).fillMaxWidth().zoomGestures(zoom).scrollable(hState, androidx.compose.foundation.gestures.Orientation.Horizontal)) {
-                    LazyColumn(Modifier.fillMaxSize(), state = rememberLazyListState()) {
+                    LazyColumn(Modifier.fillMaxSize(), state = gridList) {
                         stickyHeader {
                             Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
                                 // Column outline gutter: +/− on the summary column after each group.
@@ -1080,6 +1082,39 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                         }
                         val bodyRows = (fRows until rows).filter { s.rowVisible(it) }   // rows a filter hides are left out
                         items(bodyRows, key = { it }) { r -> gridRow(r) }
+                    }
+                    // Pictures (a logo and the like) float over the cells at their anchor cell. They move with the grid and stay
+                    // below the column headers and right of the row numbers.
+                    if (s.pictures.isNotEmpty()) {
+                        val topH = headH + (if (colGroups.isNotEmpty()) 22.dp * zf else 0.dp) +
+                            (0 until fRows).filter { s.rowVisible(it) }.fold(0.dp) { a, r -> a + rowHFor(r) } + (if (fRows > 0) 2.dp else 0.dp)
+                        val frozenW = (0 until fCols).fold(0.dp) { a, c -> a + colW(c) } + (if (fCols > 0) 2.dp else 0.dp)
+                        val leftW = hdrW + gutterW
+                        fun rowPx(r: Int) = if (s.rowVisible(r)) with(density) { rowHFor(r).toPx() } else 0f
+                        val colPx = (0 until fCols).map { c -> with(density) { colW(c).toPx() } }
+                        Box(Modifier.matchParentSize().padding(start = leftW, top = topH).clipToBounds()) {
+                            for (p in s.pictures) {
+                                val bmp = remember(p) { runCatching { android.graphics.BitmapFactory.decodeByteArray(p.bytes, 0, p.bytes.size)?.asImageBitmap() }.getOrNull() } ?: continue
+                                val emuDp = 160f / 72f / 12700f * zf
+                                androidx.compose.foundation.Image(bmp, null, Modifier.size((p.cx * emuDp).dp, (p.cy * emuDp).dp).offset {
+                                    val x = if (p.col < fCols) (0 until p.col).sumOf { colPx[it].toDouble() }.toFloat()
+                                        else with(density) { frozenW.toPx() } + (xs.getOrElse(p.col - fCols) { xs.last() } - hPos.floatValue)
+                                    // Rows scroll in the list: measure from the first body row in view.
+                                    // A picture in the frozen rows sits partly under the header strip (a known limit).
+                                    val y = if (p.row < fRows) (0 until p.row).sumOf { rowPx(it).toDouble() }.toFloat() - (0 until fRows).sumOf { rowPx(it).toDouble() }.toFloat()
+                                    else {
+                                        val first = gridList.layoutInfo.visibleItemsInfo.firstOrNull { it.key is Int }
+                                        if (first == null) -1e6f else {
+                                            val k = first.key as Int
+                                            var yy = first.offset.toFloat() - with(density) { topH.toPx() }
+                                            if (p.row >= k) for (i in k until p.row) yy += rowPx(i) else for (i in p.row until k) yy -= rowPx(i)
+                                            yy
+                                        }
+                                    }
+                                    IntOffset((x + p.dx * emuDp * density.density).roundToInt(), (y + p.dy * emuDp * density.density).roundToInt())
+                                })
+                            }
+                        }
                     }
                     ZoomBar(zoom, Modifier.align(Alignment.BottomEnd).padding(12.dp))
                     }
