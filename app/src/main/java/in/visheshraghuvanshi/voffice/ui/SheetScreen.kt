@@ -77,6 +77,8 @@ import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -675,7 +677,22 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                     val borderInk = MaterialTheme.colorScheme.onSurfaceVariant
                     val fillHandleLabel = stringResource(R.string.sheet_fill_handle)
                     /** Row height: the sheet's own height in points (160/72 dp per point), else the default, scaled by zoom. */
-                    fun rowHFor(r: Int): Dp = s.rowHeights[r]?.let { ((it * 160f / 72f).dp * zf).coerceIn(10.dp, 420.dp) } ?: rowH
+                    // A row with no height of its own grows to show its wrapped text, as Excel does when it opens the file.
+                    val measurer = rememberTextMeasurer()
+                    val cellStyle = MaterialTheme.typography.bodyMedium
+                    val wrapCache = remember(s) { HashMap<String, Int>() }
+                    fun wrapPx(c: Int, t: String, bold: Boolean): Float {
+                        val wPx = with(density) { (colW(c) - 16.dp).toPx() }.toInt().coerceAtLeast(1)
+                        return wrapCache.getOrPut("$wPx|$zf|$bold|$t") {
+                            measurer.measure(t, cellStyle.copy(fontSize = cellStyle.fontSize * zf,
+                                fontWeight = if (bold) androidx.compose.ui.text.font.FontWeight.Bold else null),
+                                constraints = Constraints(maxWidth = wPx)).size.height
+                        }.toFloat()
+                    }
+                    fun rowHFor(r: Int): Dp = s.rowHeights[r]?.let { ((it * 160f / 72f).dp * zf).coerceIn(10.dp, 420.dp) } ?: run {
+                        val px = wrapRowHeight(s, r, cols, { c -> s.value(r, c).let { v -> if (v is Double) s.shown(r, c) else fmt(v) } }) { c, t -> wrapPx(c, t, s.lookOf(r, c).bold) }
+                        if (px <= 0f) rowH else maxOf(rowH, (with(density) { px.toDp() } + 10.dp * zf)).coerceAtMost(420.dp * zf)
+                    }
                     val rowGroups = outlineRuns(s.rowOutline)
                     val colGroups = outlineRuns(s.colOutline)
                     val gutterW = if (rowGroups.isEmpty()) 0.dp else 22.dp * zf
@@ -744,7 +761,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                         val spillTo = if (m == null && numV == null && v !is SheetErr && !cf.wrap && !cf.shrink && cf.rotation == 0 && alignIdx == 0
                             && spark == null && icon == null && shownText.isNotEmpty()) textSpill(s, r, c, cols) else c
                         val spillW = if (spillTo > c) (c + 1..spillTo).fold(0.dp) { a, k -> a + colW(k) } else 0.dp
-                        Box(Modifier.size(w, rowHFor(r)).then(if (spillW > 0.dp) Modifier.zIndex(1f) else Modifier)
+                        Box(Modifier.size(w, rowHFor(r)).then(if (spillW > 0.dp) Modifier.zIndex(1f) else if (cf.wrap) Modifier.clipToBounds() else Modifier)
                             .background(base).then(if (tint != null) Modifier.background(tint) else Modifier)
                             .drawBehind {
                                 // Data bar behind the value.
@@ -1361,6 +1378,21 @@ private const val CHAR_DP = 12.3f
  * The last column that a text in ([r], [c]) may show over: the run of empty cells after it (no value, not merged), as Excel
  * lets a long text continue over its empty neighbours. [c] itself when the next cell has a value. Looks at most 30 columns on.
  */
+/** The tallest wrapped text in row [r], in pixels, as [heightOf] measures it; 0 when the row has its own height or no wrapped text.
+ *  Merged cells and turned text do not count, as in Excel's auto-fit. */
+internal fun wrapRowHeight(s: Sheet, r: Int, cols: Int, textOf: (Int) -> String, heightOf: (Int, String) -> Float): Float {
+    if (s.rowHeights[r] != null) return 0f
+    var h = 0f
+    for (c in 0 until cols) {
+        if (s.raw(r, c).isEmpty() || !s.colVisible(c) || s.mergeCovering(r, c) != null) continue
+        val f = s.lookOf(r, c)
+        if (!f.wrap || f.rotation != 0) continue
+        val t = textOf(c)
+        if (t.isNotEmpty()) h = maxOf(h, heightOf(c, t))
+    }
+    return h
+}
+
 internal fun textSpill(s: Sheet, r: Int, c: Int, cols: Int): Int {
     var k = c + 1
     while (k < cols && k <= c + 30 && s.raw(r, k).isEmpty() && s.mergeCovering(r, k) == null) k++
