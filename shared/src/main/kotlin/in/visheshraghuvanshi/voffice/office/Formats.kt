@@ -21,7 +21,8 @@ object Formats {
      */
     fun detect(name: String, open: () -> InputStream?): String {
         val hint = documents.core.formatVariant(ext(name)) ?: ext(name)
-        val head = runCatching { open()?.use { it.readUpTo(8) } }.getOrNull() ?: return hint
+        // 16 bytes: a WebP picture and the brand of an HEIF / AVIF picture (not a video) are at bytes 8 to 12.
+        val head = runCatching { open()?.use { it.readUpTo(16) } }.getOrNull() ?: return hint
         val probes = documents.core.formatProbes(head)
         val zip = probes and 1 != 0
         val ole = probes and 2 != 0
@@ -99,6 +100,9 @@ object Formats {
      */
     fun opensAsCopy(name: String, format: String): Boolean = documents.core.formatOpensAsCopy(name, format)
 
+    /** A file Voffice cannot open at all ([detect] said "unsupported": an archive, audio, video, a program, binary data). */
+    class UnsupportedFormatException : java.io.IOException("Voffice can’t open this type of file")
+
     /** Hand-written binary readers report corrupt input as index errors; turn those into one readable message. */
     inline fun <T> legacy(read: () -> T): T = try { read() } catch (e: java.io.IOException) { throw e } catch (e: RuntimeException) {
         throw java.io.IOException("This file is damaged or uses a version that isn’t supported", e)
@@ -116,6 +120,7 @@ object Formats {
 
     /** Reads a document of a detected [format] (see [detect]). */
     fun readDoc(input: InputStream, format: String, rejectChanges: Boolean = false, keepChanges: Boolean = false): DocModel = input.use { i ->
+        if (format == "unsupported") throw UnsupportedFormatException()
         when (documents.core.readDocKind(format)) {
             0 -> Docx.read(i, rejectChanges, keepChanges)
             1 -> Odf.readOdt(i, rejectChanges)
@@ -145,6 +150,7 @@ object Formats {
 
     /** Reads a sheet of a detected [format]: xlsx / ods / csv are decoded by the Rust core; the legacy .xls reader is still Kotlin. */
     fun readSheet(input: InputStream, format: String): Workbook = input.use { i ->
+        if (format == "unsupported") throw UnsupportedFormatException()
         when (documents.core.readSheetKind(format)) {
             0 -> RustCore.readCsv(decodeText(i.readBoundedOrThrow()).toByteArray(Charsets.UTF_8))
             1 -> i.readBoundedOrThrow().let { b -> RustCore.readOds(if (FlatOdf.kind(b) != null) FlatOdf.toZip(b) else b) }

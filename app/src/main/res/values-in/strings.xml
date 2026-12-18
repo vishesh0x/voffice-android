@@ -654,6 +654,8 @@
     <string name="edit_cell">Edit sel</string>
     <string name="zoom_percent" formatted="true">%1$d%%</string>
     <string name="file_moved_or_deleted">File ini sudah dipindahkan atau dihapus, jadi dihapus dari Terbaru.</string>
+    <string name="file_type_unsupported">Voffice tidak dapat membuka jenis file ini. Anda dapat membukanya di aplikasi lain.</string>
+    <string name="open_in_another_app">Buka di aplikasi lain</string>
     <string name="file_access_lost">Voffice tidak bisa membaca file ini lagi. Buka lagi dari pengelola file Anda.</string>
     <string name="file_too_big_for_device">File ini terlalu besar untuk dibuka di perangkat ini.</string>
     <string name="restore_draft_title">Pulihkan perubahan yang belum disimpan?</string>

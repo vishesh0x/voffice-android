@@ -1,0 +1,57 @@
+package `in`.visheshraghuvanshi.voffice.office
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * The "other" files (text, Markdown, HTML, pictures, and files Voffice cannot open) through the real Kotlin entry points:
+ * [Formats.detect] with its stream probes and [Formats.readDoc]. The cases are in voffice-robustness/other.md.
+ */
+class OtherFilesTest {
+    private fun detect(name: String, bytes: ByteArray) = Formats.detect(name) { bytes.inputStream() }
+    private fun zip(vararg entries: Pair<String, String>): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        java.util.zip.ZipOutputStream(out).use { z -> for ((n, t) in entries) { z.putNextEntry(java.util.zip.ZipEntry(n)); z.write(t.toByteArray()); z.closeEntry() } }
+        return out.toByteArray()
+    }
+
+    // P10: detect reads 16 head bytes, so WebP and HEIF/AVIF pictures are told apart from WAV, AVI and MP4.
+    @Test fun picturesAndMediaAreToldApart() {
+        assertEquals("image", detect("photo", "RIFF\u0024\u0000\u0000\u0000WEBPVP8 ....".toByteArray(Charsets.ISO_8859_1)))
+        assertEquals("image", detect("photo", byteArrayOf(0, 0, 0, 0x18) + "ftypheic\u0000\u0000\u0000\u0000".toByteArray()))
+        assertEquals("unsupported", detect("song.wav", "RIFF\u0024\u0000\u0000\u0000WAVEfmt ....".toByteArray(Charsets.ISO_8859_1)))
+        assertEquals("unsupported", detect("clip.mp4", byteArrayOf(0, 0, 0, 0x18) + "ftypmp42\u0000\u0000\u0000\u0000".toByteArray()))
+    }
+
+    // C1, C2: an EPUB, a plain zip and binary data with no known name are "unsupported", and reading one says so clearly.
+    @Test fun filesVofficeCannotOpenSaySo() {
+        val epub = zip("mimetype" to "application/epub+zip", "META-INF/container.xml" to "<container/>")
+        assertEquals("unsupported", detect("book.epub", epub))
+        assertEquals("unsupported", detect("files.zip", zip("a.txt" to "hello")))
+        assertEquals("docx", detect("report.docx", zip("[Content_Types].xml" to "wordprocessingml")))
+        val e = assertThrows(Formats.UnsupportedFormatException::class.java) { Formats.readDoc(epub.inputStream(), "unsupported") }
+        assertTrue(e is java.io.IOException)
+        assertThrows(Formats.UnsupportedFormatException::class.java) { Formats.readSheet(epub.inputStream(), "unsupported") }
+    }
+
+    // T3, T9: BOM-less UTF-16 and old Mac line ends open as real lines of text in the editor model.
+    @Test fun textOpensLineByLine() {
+        val u16 = "Hello, café\r\nSecond line".toByteArray(Charsets.UTF_16LE)
+        assertEquals("txt", detect("export", u16))
+        val m = Formats.readDoc(u16.inputStream(), "txt")
+        assertEquals(listOf("Hello, café", "Second line"), m.paras.map { it.text })
+        val cr = Formats.readDoc("a\rb\rc".toByteArray().inputStream(), "txt")
+        assertEquals(listOf("a", "b", "c"), cr.paras.map { it.text })
+    }
+
+    // H7: HTML is read by the HTML reader (the app sends "html" to the document editor).
+    @Test fun htmlOpensAsADocument() {
+        val html = "<!DOCTYPE html><html><head><script>alert(1)</script></head><body><h1>Title</h1><p>Text <b>bold</b></p></body></html>"
+        assertEquals("html", detect("page", html.toByteArray()))
+        val m = Formats.readDoc(html.toByteArray().inputStream(), "html")
+        assertTrue(m.paras.map { it.text }.containsAll(listOf("Title", "Text bold")))
+        assertTrue(m.paras.none { it.text.contains("alert") })
+    }
+}

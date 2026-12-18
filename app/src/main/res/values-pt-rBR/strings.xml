@@ -678,6 +678,8 @@
     <string name="edit_cell">Editar célula</string>
     <string name="zoom_percent" formatted="true">%1$d%%</string>
     <string name="file_moved_or_deleted">Este arquivo foi movido ou excluído, então saiu de Recentes.</string>
+    <string name="file_type_unsupported">O Voffice não consegue abrir este tipo de arquivo. Você pode abrir em outro app.</string>
+    <string name="open_in_another_app">Abrir em outro app</string>
     <string name="file_access_lost">O Voffice não consegue mais ler este arquivo. Abra-o de novo pelo seu gerenciador de arquivos.</string>
     <string name="file_too_big_for_device">Este arquivo é grande demais para abrir neste aparelho.</string>
     <string name="restore_draft_title">Restaurar alterações não salvas?</string>

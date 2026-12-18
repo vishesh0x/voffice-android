@@ -15,10 +15,13 @@ fun Formats.readDoc(ctx: Context, uri: Uri, @Suppress("UNUSED_PARAMETER") name: 
 fun Formats.readSheet(ctx: Context, uri: Uri, name: String): Workbook = readSheet(ctx, uri, name, detect(ctx, uri, name))
 fun Formats.readSheet(ctx: Context, uri: Uri, @Suppress("UNUSED_PARAMETER") name: String, format: String): Workbook = readSheet(ctx.openOrThrow(uri), format)
 
-/** The document family of a detected format. */
+/**
+ * The document family of a detected format. HTML opens in the document editor (its reader is there); a file
+ * Voffice cannot open ("unsupported") goes there too, and the editor shows a clear message, in place of a PDF error.
+ */
 fun Formats.kindOf(format: String): Kind? = when (format) {
     "pdf" -> Kind.PDF
-    "docx", "doc", "odt", "rtf", "txt", "md" -> Kind.DOC
+    "docx", "doc", "odt", "rtf", "txt", "md", "html", "unsupported" -> Kind.DOC
     "pptx", "ppt", "odp" -> Kind.SLIDES
     "xlsx", "xls", "ods", "csv" -> Kind.SHEET
     else -> null

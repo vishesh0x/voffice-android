@@ -666,6 +666,8 @@
     <string name="edit_cell">Zelle bearbeiten</string>
     <string name="zoom_percent" formatted="true">%1$d %%</string>
     <string name="file_moved_or_deleted">Diese Datei wurde verschoben oder gelöscht und daher aus „Zuletzt verwendet“ entfernt.</string>
+    <string name="file_type_unsupported">Voffice kann diesen Dateityp nicht öffnen. Du kannst die Datei in einer anderen App öffnen.</string>
+    <string name="open_in_another_app">In anderer App öffnen</string>
     <string name="file_access_lost">Voffice kann diese Datei nicht mehr lesen. Öffnen Sie sie erneut über Ihren Dateimanager.</string>
     <string name="file_too_big_for_device">Diese Datei ist zu groß, um sie auf diesem Gerät zu öffnen.</string>
     <string name="restore_draft_title">Nicht gespeicherte Änderungen wiederherstellen?</string>

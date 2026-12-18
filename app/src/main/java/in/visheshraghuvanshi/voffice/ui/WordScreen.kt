@@ -165,7 +165,8 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
             return@LaunchedEffect
         }
         try {
-            val nm = ctx.queryMeta(uri).name
+            // The name is read off the main thread too: a cloud provider can take a while to answer.
+            val nm = withContext(Dispatchers.IO) { ctx.queryMeta(uri).name }
             val format = withContext(Dispatchers.IO) { Formats.detect(ctx, uri, nm) }
             model = withContext(Dispatchers.IO) { Formats.readDoc(ctx, uri, nm, format, keepChanges = true) }
             // Legacy .doc, .docm / .dotx and files whose content is not what the name says are opened as a copy: the first Save asks
@@ -367,7 +368,8 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
         Box(Modifier.padding(pad).fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.TopCenter) {
             val m = model
             when {
-                error != null -> EmptyState(Icons.Rounded.ErrorOutline, stringResource(R.string.cant_open_document), error!!, Modifier.align(Alignment.Center))
+                error != null -> EmptyState(Icons.Rounded.ErrorOutline, stringResource(R.string.cant_open_document), error!!, Modifier.align(Alignment.Center),
+                    action = uri?.let { u -> { ExTextButton(onClick = { quietly { ctx.openElsewhere(u) } }) { Text(stringResource(R.string.open_in_another_app)) } } })
                 m == null -> LoadingIndicator(Modifier.align(Alignment.Center).size(64.dp))
                 else -> {
                     if (win.expanded) Surface(Modifier.align(Alignment.CenterStart).width(248.dp).fillMaxHeight().padding(12.dp), shape = MaterialTheme.shapes.largeIncreased, color = MaterialTheme.colorScheme.surfaceContainerLow,

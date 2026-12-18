@@ -74,7 +74,8 @@ fun ImageScreen(uri: Uri, onBack: () -> Unit, onScan: (Uri) -> Unit, onToPdf: (U
                 .pointerInput(uri) { detectTapGestures(onDoubleTap = { zoom.toggle(it) }) }, contentAlignment = Alignment.Center) {
                 val b = bmp
                 when {
-                    error != null -> EmptyState(Icons.Rounded.BrokenImage, stringResource(R.string.cant_open_image), error!!)
+                    error != null -> EmptyState(Icons.Rounded.BrokenImage, stringResource(R.string.cant_open_image), error!!,
+                        action = { ExTextButton(onClick = { quietly { ctx.openElsewhere(uri) } }) { Text(stringResource(R.string.open_in_another_app)) } })
                     b == null -> LoadingIndicator(Modifier.size(64.dp))
                     else -> {
                         // The picture is fitted with bands above or beside it: the pan stops at the picture's edges, not the screen's.

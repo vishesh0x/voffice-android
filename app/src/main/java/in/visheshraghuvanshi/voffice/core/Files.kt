@@ -23,7 +23,7 @@ enum class Kind(@StringRes val label: Int, val exts: Set<String>) {
     DOC(R.string.kind_document, setOf("docx", "doc", "odt", "rtf", "txt", "md", "docm", "dotx", "dotm", "dot", "ott", "fodt", "markdown", "text")),
     SLIDES(R.string.slides, setOf("pptx", "ppt", "odp", "pptm", "ppsx", "ppsm", "potx", "potm", "pps", "pot", "otp", "fodp")),
     SHEET(R.string.kind_sheet, setOf("xlsx", "xls", "ods", "csv", "xlsm", "xltx", "xltm", "xlt", "ots", "fods", "tsv")),
-    IMAGE(R.string.kind_image, setOf("jpg", "jpeg", "png", "webp", "heic", "heif"));
+    IMAGE(R.string.kind_image, setOf("jpg", "jpeg", "png", "webp", "heic", "heif", "gif", "bmp", "avif"));
 
     companion object {
         fun ofName(name: String): Kind? {
@@ -70,6 +70,7 @@ fun mimeFor(name: String): String = when (name.substringAfterLast('.', "").lower
     "ppt" -> "application/vnd.ms-powerpoint"; "odp" -> "application/vnd.oasis.opendocument.presentation"
     "xls" -> "application/vnd.ms-excel"; "ods" -> "application/vnd.oasis.opendocument.spreadsheet"
     "jpg", "jpeg" -> "image/jpeg"; "png" -> "image/png"; "webp" -> "image/webp"; "heic" -> "image/heic"; "heif" -> "image/heif"
+    "gif" -> "image/gif"; "bmp" -> "image/bmp"; "avif" -> "image/avif"
     "csv" -> "text/csv"; "md" -> "text/markdown"; "txt" -> "text/plain"
     else -> "application/octet-stream"
 }
@@ -183,6 +184,14 @@ fun Context.share(uri: Uri) {
     startActivity(Intent.createChooser(i, getString(R.string.share)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
+/** Offers the other apps that can open this file (for a file Voffice cannot open, or cannot open well). */
+fun Context.openElsewhere(uri: Uri) {
+    val target = shareUri(uri)
+    val mime = runCatching { contentResolver.getType(target) }.getOrNull() ?: mimeFor(queryMeta(uri).name).takeIf { it != "application/octet-stream" } ?: "*/*"
+    val i = Intent(Intent.ACTION_VIEW).apply { setDataAndType(target, mime); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+    startActivity(Intent.createChooser(i, getString(R.string.open_in_another_app)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+}
+
 /** Shares more than one file in one go (one chooser); a single file goes through [share]. */
 fun Context.shareMany(uris: List<Uri>) {
     if (uris.size <= 1) { uris.firstOrNull()?.let { share(it) }; return }
@@ -288,6 +297,7 @@ fun Context.failureText(e: Throwable, fallback: String): String {
         e is java.io.FileNotFoundException -> getString(R.string.file_moved_or_deleted)
         e is SecurityException -> getString(R.string.file_access_lost)
         e is OutOfMemoryError -> getString(R.string.file_too_big_for_device)
+        e is `in`.visheshraghuvanshi.voffice.office.Formats.UnsupportedFormatException -> getString(R.string.file_type_unsupported)
         // The size limits get the translated message; other exception texts are English, so another language gets [fallback].
         msg != null && (msg.contains("too large", ignoreCase = true) || msg.startsWith("Too many files")) && e is java.io.IOException -> getString(R.string.file_too_big_for_device)
         resources.configuration.locales[0].language != "en" -> fallback
