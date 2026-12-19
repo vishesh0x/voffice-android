@@ -22,6 +22,8 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -45,28 +47,45 @@ class ViewZoom(val min: Float = 0.5f, val max: Float = 3f) {
     var value by mutableFloatStateOf(1f)
     fun by(f: Float) { set(value * f) }
     fun set(v: Float) { value = v.coerceIn(min, max).let { if (abs(it - 1f) < 0.03f) 1f else it } }
-    fun reset() { value = 1f }
-    val percent get() = (value * 100).roundToInt()
+    fun reset() { value = 1f; live = 1f }
+    val percent get() = (value * live * 100).roundToInt()
+    /**
+     * The part of a pinch that is still going on, for screens that draw it as a picture scale ([liveZoom]) and lay out again only
+     * when the fingers lift. A sheet or document laid out again at every pinch step re-measured every cell or paragraph each frame,
+     * which lagged on slow phones; a scale of what is already drawn costs nothing.
+     */
+    var live by mutableFloatStateOf(1f)
 }
+
+/** Draws the pinch that is still going on ([ViewZoom.live]) as a scale around [origin]; only the drawing layer reads it. */
+fun Modifier.liveZoom(z: ViewZoom, origin: TransformOrigin = TransformOrigin(0f, 0f)): Modifier =
+    graphicsLayer { val k = z.live; scaleX = k; scaleY = k; transformOrigin = origin }
 
 /**
  * Two-finger pinch and Ctrl + mouse wheel change [z]. One-finger drags, taps and plain scrolling are left alone, so lists still
- * scroll and text fields still take taps.
+ * scroll and text fields still take taps. With [deferred], a pinch only moves [ViewZoom.live] (draw it with [liveZoom]) and sets the
+ * zoom itself once, when the fingers lift.
  */
-fun Modifier.zoomGestures(z: ViewZoom): Modifier = pointerInput(z) {
+fun Modifier.zoomGestures(z: ViewZoom, deferred: Boolean = false): Modifier = pointerInput(z, deferred) {
     awaitEachGesture {
         awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         // The pinch is added up here, not read back from [z]: [ViewZoom.set] snaps values close to 100 % to 100 %, so a slow pinch
         // (many small steps of about 1 %) read back each time would stay at 100 % and never zoom.
-        var raw = z.value
-        do {
-            val ev = awaitPointerEvent(PointerEventPass.Initial)
-            if (ev.changes.count { it.pressed } >= 2) {
-                val f = ev.calculateZoom()
-                if (f != 1f) { raw = (raw * f).coerceIn(z.min, z.max); z.set(raw) }
-                ev.changes.forEach { it.consume() }
-            }
-        } while (ev.changes.any { it.pressed })
+        val start = z.value
+        var raw = start
+        try {
+            do {
+                val ev = awaitPointerEvent(PointerEventPass.Initial)
+                if (ev.changes.count { it.pressed } >= 2) {
+                    val f = ev.calculateZoom()
+                    if (f != 1f) { raw = (raw * f).coerceIn(z.min, z.max); if (deferred) z.live = raw / start else z.set(raw) }
+                    ev.changes.forEach { it.consume() }
+                }
+            } while (ev.changes.any { it.pressed })
+        } finally {
+            // Also when the gesture is cancelled (the screen left mid-pinch): the scale drawn so far becomes the zoom.
+            if (deferred && z.live != 1f) { z.live = 1f; z.set(raw) }
+        }
     }
 }.pointerInput(z) {
     awaitPointerEventScope {

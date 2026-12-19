@@ -1041,8 +1041,10 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                         }
                     }
                     val gridList = rememberLazyListState()
-                    Box(Modifier.weight(1f).fillMaxWidth().zoomGestures(zoom).scrollable(hState, androidx.compose.foundation.gestures.Orientation.Horizontal)) {
-                    LazyColumn(Modifier.fillMaxSize(), state = gridList) {
+                    Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().zoomGestures(zoom, deferred = true).scrollable(hState, androidx.compose.foundation.gestures.Orientation.Horizontal)) {
+                    // While the fingers pinch, the grid as drawn is scaled (no cell is laid out again); the sheet is laid out at the
+                    // new zoom once, when they lift. Laying out every cell, header and wrapped text at every pinch step lagged on slow phones.
+                    LazyColumn(Modifier.fillMaxSize().liveZoom(zoom), state = gridList) {
                         stickyHeader {
                             Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
                                 // Column outline gutter: +/− on the summary column after each group.
