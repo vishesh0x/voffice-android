@@ -635,8 +635,7 @@ class DocHistory(private val m: DocModel, private val limit: Int = 100) {
      * The state now. A paragraph that did not change keeps the snapshot object of the last state, so the steps share them and a step
      * of a large document costs about one reference per paragraph.
      */
-    private fun state(): State {
-        val before = if (this::last.isInitialized) last.paras else emptyList()
+    private fun state(before: List<ParaSnap> = last.paras): State {
         val now = ArrayList<ParaSnap>(m.paras.size)
         for ((i, p) in m.paras.withIndex()) { val s = p.snap(); val old = before.getOrNull(i); now += if (old == s) old else s }
         return State(now, m.looks)
@@ -646,8 +645,7 @@ class DocHistory(private val m: DocModel, private val limit: Int = 100) {
     private fun restore(s: State) { m.restore(s.paras); m.looks = s.looks }
     private val undos = ArrayDeque<State>()
     private val redos = ArrayDeque<State>()
-    private lateinit var last: State
-    init { last = state() }
+    private var last: State = state(emptyList())
     var canUndo by mutableStateOf(false); private set
     var canRedo by mutableStateOf(false); private set
     private fun update() { canUndo = undos.isNotEmpty(); canRedo = redos.isNotEmpty() }
