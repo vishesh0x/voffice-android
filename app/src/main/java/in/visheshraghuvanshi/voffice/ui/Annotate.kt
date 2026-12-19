@@ -553,9 +553,9 @@ private fun StylePanel(ink: Int, onInk: (Int) -> Unit, width: Float, range: Clos
                 }
             }
             Text(stringResource(R.string.annot_thickness_pt, width), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
-            Slider(width.coerceIn(range), onWidth, valueRange = range)
+            ExSlider(width.coerceIn(range), onWidth, valueRange = range)
             Text(stringResource(R.string.annot_opacity_percent, (alpha * 100).toInt()), style = MaterialTheme.typography.labelLarge)
-            Slider(alpha, onAlpha, valueRange = 0.1f..1f)
+            ExSlider(alpha, onAlpha, valueRange = 0.1f..1f)
         }
     }
 }

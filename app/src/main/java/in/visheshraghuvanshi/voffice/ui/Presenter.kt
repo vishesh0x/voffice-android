@@ -139,7 +139,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.offset
-import androidx.compose.material3.Slider
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.viewinterop.AndroidView
 import `in`.visheshraghuvanshi.voffice.office.SMedia
@@ -471,7 +470,7 @@ private fun SlideMedia(media: SMedia, playing: Boolean, interactive: Boolean, on
             }
         }
         if (interactive && durationMs > 0 && (playing || positionMs > 0)) {
-            Slider(
+            ExSlider(
                 value = if (durationMs > 0) positionMs.toFloat() / durationMs else 0f,
                 onValueChange = { v ->
                     val at = (v * durationMs).toInt()

@@ -329,11 +329,15 @@ fun Modifier.bouncy(source: androidx.compose.foundation.interaction.MutableInter
     pressFeedback(source, pressedScale)
 
 
-/** Slider wrapper. The value-based overload is deprecated in favour of a SliderState API whose signature differs between Material 3 releases, so the deprecation is suppressed here in one place. */
-@Suppress("DEPRECATION")
+/**
+ * Slider over a value that the caller holds. It does what Material 3's deprecated value-based Slider does inside: a [SliderState] that is
+ * made again when [steps] or [valueRange] change, and that follows [value] at each composition, with the default thumb and track.
+ */
 @androidx.compose.runtime.Composable
 fun ExSlider(value: Float, onValueChange: (Float) -> Unit, modifier: Modifier = Modifier, valueRange: ClosedFloatingPointRange<Float> = 0f..1f, steps: Int = 0) {
-    androidx.compose.material3.Slider(value = value, onValueChange = onValueChange, modifier = modifier, valueRange = valueRange, steps = steps)
+    val state = androidx.compose.runtime.remember(steps, valueRange) { androidx.compose.material3.SliderState(value, steps, valueRange) }
+    state.value = value
+    androidx.compose.material3.Slider(state = state, onValueChange = onValueChange, modifier = modifier)
 }
 
 /**
