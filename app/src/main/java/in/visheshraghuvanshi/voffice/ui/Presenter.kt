@@ -871,6 +871,7 @@ fun SlideShow(d: Deck, start: Int, onPage: (Int) -> Unit, onExit: () -> Unit, in
     }
 
     Dialog(onDismissRequest = onExit, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        HideSystemBars()
         val fr = remember { FocusRequester() }
         // Switching between the audience and presenter views replaces the focused layout: take focus again so keys keep working.
         LaunchedEffect(presenter, external) { quietly { fr.requestFocus() } }
@@ -1144,5 +1145,22 @@ fun SlidePreviewDialog(d: Deck, page: Int, onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.7f))
             }
         }
+    }
+}
+
+
+/**
+ * Full screen for the show: the status and navigation bars of the show's window are hidden (a swipe from the edge shows them for
+ * a moment), as in PowerPoint and Google Slides. They stayed on top of the slides before. The app's own window is not touched.
+ */
+@Composable
+fun HideSystemBars() {
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(view) {
+        val window = (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+        val bars = window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
+        bars?.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        bars?.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        onDispose { bars?.show(androidx.core.view.WindowInsetsCompat.Type.systemBars()) }
     }
 }
