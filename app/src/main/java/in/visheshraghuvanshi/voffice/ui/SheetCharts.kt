@@ -86,7 +86,10 @@ fun ChartCanvas(type: Int, data: ChartData, modifier: Modifier = Modifier) {
             val all = data.series.flatMap { it.second }
             val top = maxOf(all.maxOrNull() ?: 0.0, 0.0); val bottom = minOf(all.minOrNull() ?: 0.0, 0.0)
             val span = (top - bottom).let { if (it == 0.0) 1.0 else it }
-            val left = 6f; val right = size.width - 6f; val upper = 8f; val lower = size.height - 22f
+            // Room under the plot for the category names, measured at the user's font size (a fixed 22 px let the names run below the
+            // chart and over the legend on high-density screens and with large text).
+            val labelH = if (n <= 12) measurer.measure("Ag", TextStyle(fontSize = 10.sp)).size.height.toFloat() else 0f
+            val left = 6f; val right = size.width - 6f; val upper = 8f; val lower = size.height - labelH - 4.dp.toPx()
             fun y(v: Double) = (lower - (v - bottom) / span * (lower - upper)).toFloat()
             drawLine(axis, Offset(left, y(0.0)), Offset(right, y(0.0)), 1.5f)
             val gw = (right - left) / n
@@ -114,7 +117,7 @@ fun ChartCanvas(type: Int, data: ChartData, modifier: Modifier = Modifier) {
             }
             if (n <= 12) data.categories.forEachIndexed { i, t ->
                 val l = measurer.measure(t, TextStyle(fontSize = 10.sp, color = label), overflow = TextOverflow.Ellipsis, maxLines = 1, constraints = Constraints(maxWidth = gw.toInt().coerceAtLeast(1)))
-                drawText(l, topLeft = Offset(left + i * gw + (gw - l.size.width) / 2, size.height - 18f))
+                drawText(l, topLeft = Offset(left + i * gw + (gw - l.size.width) / 2, lower + 3.dp.toPx()))
             }
         }
         val names = if (type == 2 || type == 5) data.categories else data.series.map { it.first }
