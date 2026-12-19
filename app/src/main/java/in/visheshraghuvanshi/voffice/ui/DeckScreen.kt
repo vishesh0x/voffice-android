@@ -219,7 +219,7 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
     if (current >= count && count > 0) current = count - 1
 
     val pptxOut = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.presentationml.presentation")) { dst ->
-        val d = deck; if (dst != null && d != null) { val pd = doc; val inPlace = pd is PptxDoc && !outlineMode; scope.exportFile(ctx, dst, ctx.getString(R.string.saved), ::toast) { if (inPlace) (pd as PptxDoc).write(it) else Pptx.write(d, it) } }
+        val d = deck; if (dst != null && d != null) { val pd = doc; val inPlace = pd is PptxDoc && !outlineMode; scope.exportFile(ctx, dst, ctx.getString(R.string.saved), ::toast) { if (inPlace) pd.write(it) else Pptx.write(d, it) } }
     }
     val pdfOut = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { dst ->
         val d = deck; val opt = pdfOptions
