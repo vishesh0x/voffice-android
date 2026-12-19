@@ -73,4 +73,16 @@ class OtherFilesTest {
         val fresh = java.io.ByteArrayOutputStream().also { Formats.writeDoc(DocModel(listOf(Para(PStyle.BODY, "a"), Para(PStyle.BODY, "b"))), "new.txt", it) }
         assertEquals("a\nb", fresh.toString(Charsets.UTF_8.name()))
     }
+
+    // M9: a Markdown list that starts at 3 shows 3 in the editor and is saved with 3; table alignment is saved.
+    @Test fun markdownKeepsListStartAndTableAlignment() {
+        val md = "3. three\n4. four\n\n| a | b |\n|:--|--:|\n| 1 | 2 |\n"
+        val m = Formats.readDoc(md.toByteArray().inputStream(), "md")
+        assertEquals(listOf(3, 4), DocLists.numbers(m.paras).filter { it > 0 })
+        val snapBack = DocModel(m.snapshot().map { it.toPara() })
+        assertEquals(3, snapBack.paras[0].start)
+        val out = java.io.ByteArrayOutputStream().also { Formats.writeDoc(m, "x.md", it) }.toString(Charsets.UTF_8.name())
+        assertTrue(out, out.contains("3. three\n4. four"))
+        assertTrue(out, out.contains("| :--- | ---: |"))
+    }
 }

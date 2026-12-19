@@ -163,6 +163,8 @@ class TableData(rows: List<List<String>>, borders: Boolean = true, widths: List<
     var borderStyle by mutableStateOf(0)
     /** The first row repeats at the top of every page the table spans. */
     var repeatHeader by mutableStateOf(false)
+    /** Column alignment from a Markdown table (0 none, 1 left, 2 centre, 3 right); empty for none. */
+    var colAlign: List<Int> = emptyList()
     /** The file's own lines: top, left, bottom, right, inside horizontal, inside vertical. Empty: every line follows [borders]
      *  and [borderStyle] (a table made in the app, or one whose style was changed in the app). */
     var lines by mutableStateOf<List<TableEdge>>(emptyList())
@@ -250,7 +252,7 @@ class TableData(rows: List<List<String>>, borders: Boolean = true, widths: List<
     fun plain() = documents.core.tablePlain(cells.map { it.toList() })
     fun copy() = snap().toTable()
     fun snap() = TableSnap(cells.map { it.toList() }, borders, widths.toList().ifEmpty { null }, HashMap(rich),
-        HashMap(spans), HashMap(shading), HashMap(textDir), cellPad, borderStyle, repeatHeader, lines)
+        HashMap(spans), HashMap(shading), HashMap(textDir), cellPad, borderStyle, repeatHeader, lines, colAlign)
     companion object {
         fun blank(rows: Int, cols: Int) = TableData(List(rows) { List(cols) { "" } })
         /** A cell key: row in the high 16 bits (read back with ushr, so rows up to 65,535 work; Word allows 32,767). */
@@ -265,10 +267,10 @@ class TableData(rows: List<List<String>>, borders: Boolean = true, widths: List<
 data class TableSnap(val rows: List<List<String>>, val borders: Boolean, val widths: List<Float>?, val rich: Map<Int, List<Para>> = emptyMap(),
                      val spans: Map<Int, Pair<Int, Int>> = emptyMap(), val shading: Map<Int, Int> = emptyMap(),
                      val textDir: Map<Int, Int> = emptyMap(), val cellPad: Float = 5f, val borderStyle: Int = 0,
-                     val repeatHeader: Boolean = false, val lines: List<TableEdge> = emptyList()) {
+                     val repeatHeader: Boolean = false, val lines: List<TableEdge> = emptyList(), val colAlign: List<Int> = emptyList()) {
     fun toTable() = TableData(rows, borders, widths).also {
         it.rich.putAll(rich); it.spans.putAll(spans); it.shading.putAll(shading); it.textDir.putAll(textDir)
-        it.cellPad = cellPad; it.borderStyle = borderStyle; it.repeatHeader = repeatHeader; it.lines = lines
+        it.cellPad = cellPad; it.borderStyle = borderStyle; it.repeatHeader = repeatHeader; it.lines = lines; it.colAlign = colAlign
     }
 }
 
@@ -350,6 +352,8 @@ class Para(style: PStyle = PStyle.BODY, runs: List<Run> = emptyList()) {
     var styleId: String? = null
     /** A piece of a very long line of a text file, cut so that the editor stays fast; saved to text it joins the line before it again. */
     var joined: Boolean = false
+    /** The number a numbered list starts at, on its first item (0: count on); from Markdown "3." items. */
+    var start: Int = 0
     /** Direct paragraph formatting from the file (points; null = the style's). */
     var before: Float? get() = fmt.before; set(v) { if (v != fmt.before) fmt = fmt.copy(before = v) }
     var after: Float? get() = fmt.after; set(v) { if (v != fmt.after) fmt = fmt.copy(after = v) }
@@ -396,17 +400,18 @@ class Para(style: PStyle = PStyle.BODY, runs: List<Run> = emptyList()) {
 data class ParaSnap(val style: PStyle, val styleId: String?, val runs: List<Run>, val align: Int, val image: ImageBlock?, val frac: Float,
                     val table: TableSnap?, val before: Float?, val after: Float?, val line: Float?, val indent: Float,
                     val firstLine: Float, val pageBreak: Boolean, val level: Int = 0, val joined: Boolean = false,
-                    val dropCap: Boolean = false, val sectionBreak: Boolean = false, val textBox: TextBoxBlock? = null, val mark: ImageBlock? = null) {
+                    val dropCap: Boolean = false, val sectionBreak: Boolean = false, val textBox: TextBoxBlock? = null, val mark: ImageBlock? = null,
+                    val start: Int = 0) {
     fun toPara(): Para = Para(style, runs).also { p ->
         p.mark = mark
         p.styleId = styleId; p.align = align; p.image = image?.also { it.frac = frac }; p.table = table?.toTable()
-        p.before = before; p.after = after; p.line = line; p.indent = indent; p.firstLine = firstLine; p.pageBreak = pageBreak; p.level = level; p.joined = joined
+        p.before = before; p.after = after; p.line = line; p.indent = indent; p.firstLine = firstLine; p.pageBreak = pageBreak; p.level = level; p.joined = joined; p.start = start
         p.dropCap = dropCap; p.sectionBreak = sectionBreak; p.textBox = textBox?.copy()
     }
 }
 
 fun Para.snap() = ParaSnap(style, styleId, runs, align, image, image?.frac ?: 0f, table?.snap(), before, after, line, indent, firstLine, pageBreak, level, joined,
-    dropCap, sectionBreak, textBox?.copy(), mark)
+    dropCap, sectionBreak, textBox?.copy(), mark, start)
 
 /** Multi-level lists: each level's label, and the numbers of numbered paragraphs (each level counts on its own, as in Word).
  *  Implemented in the Rust core (`rust/core/src/doc/mod.rs` lists, reached through core_more). */
@@ -421,7 +426,7 @@ object DocLists {
     fun label(p: Para, n: Int, looks: DocLooks): String = if (p.style == PStyle.BULLET && !p.isBlock) looks.bullet(p.level) else label(p, n)
     /** The number of each paragraph in [ps] (0 for paragraphs that are not numbered). A deeper item does not end its parent's list. */
     fun numbers(ps: List<Para>): IntArray =
-        documents.core.docListNumbers(ps.map { it.style.ordinal }, ps.map { it.level }, ps.map { it.isBlock }).toIntArray()
+        documents.core.docListNumbersFrom(ps.map { it.style.ordinal }, ps.map { it.level }, ps.map { it.isBlock }, ps.map { it.start }).toIntArray()
     fun alpha(n: Int): String = documents.core.docListAlpha(n)
     fun roman(n: Int): String = documents.core.docListRoman(n)
 }

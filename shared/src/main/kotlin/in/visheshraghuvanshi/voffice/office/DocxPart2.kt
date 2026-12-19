@@ -37,7 +37,8 @@ object Docx {
             Para(PStyle.values()[p.style], p.runs.kotlinRuns()).also { para ->
                 para.level = p.level
                 para.joined = p.joined
-                if (p.table.isNotEmpty()) para.table = TableData(p.table)
+                para.start = p.start
+                if (p.table.isNotEmpty()) para.table = TableData(p.table).also { it.colAlign = p.tableAlign }
             }
         }
         return DocModel(paras).also { m -> m.footnotes.addAll(r.footnotes); m.textForm = documents.core.textForm(bytes) }
@@ -50,7 +51,7 @@ object Docx {
     private fun records(m: DocModel): List<documents.core.TextParaRec> = m.paras.map { p ->
         documents.core.TextParaRec(
             p.style.ordinal, p.runs.ffi(), p.level, p.joined, p.image != null,
-            p.table?.cells?.map { it.toList() } ?: emptyList(), p.textBox?.text,
+            p.table?.cells?.map { it.toList() } ?: emptyList(), p.textBox?.text, p.start, p.table?.colAlign ?: emptyList(),
         )
     }
 
