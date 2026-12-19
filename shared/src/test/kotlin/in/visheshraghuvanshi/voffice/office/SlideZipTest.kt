@@ -43,4 +43,13 @@ class SlideZipTest {
         val e = runCatching { readZip(ByteArray(600) { 0x41 }.inputStream()) }.exceptionOrNull()
         assertTrue("$e", e is IOException)
     }
+
+    @Test fun aDuplicatePartKeepsTheReadableCopy() {
+        // The same slide part twice, the later copy broken: before, the later copy won and the slide was lost.
+        val bytes = javaClass.getResource("/slides/duplicate-part.pptx")!!.readBytes()
+        val whole = PptxDoc(readZip(File(corpus, "notes.pptx").inputStream())).deck()
+        val deck = PptxDoc(readZip(bytes.inputStream())).deck()
+        assertEquals(whole.slides.size, deck.slides.size)
+        assertEquals(whole.slides[0].shapes.size, deck.slides[0].shapes.size)
+    }
 }

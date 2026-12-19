@@ -92,7 +92,8 @@ fun readZip(input0: InputStream, maxEntry: Int = 64_000_000, maxTotal: Long = 25
                     val bytes = z.readBounded(maxEntry) ?: throw ZipLimit("“${e.name}” inside the package is too large to open")
                     total += bytes.size
                     if (total > maxTotal) throw ZipLimit("The package is too large to open")
-                    m[e.name] = bytes
+                    // The same part twice: the core decides which copy to keep (the readable one).
+                    if (m.put(e.name, bytes) != null) return coreEntries(all)
                 }
                 e = z.nextEntry
             }
