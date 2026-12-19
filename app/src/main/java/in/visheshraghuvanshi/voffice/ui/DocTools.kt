@@ -351,9 +351,8 @@ fun GrammarDialog(m: DocModel, onJump: (Int) -> Unit, onDismiss: () -> Unit) {
                     val p = m.paras[i]
                     val snippet = p.text.substring(issue.start.coerceIn(0, p.text.length), issue.end.coerceIn(0, p.text.length))
                     ListItem(
-                        headlineContent = { Text(issue.message) },
                         supportingContent = { Text(listOf(snippet, issue.suggestions.joinToString(", ")).filter { it.isNotBlank() }.joinToString(" → ")) },
-                        modifier = Modifier.clickable { onJump(i) })
+                        modifier = Modifier.clickable { onJump(i) }) { Text(issue.message) }
                 }
             }
         },
@@ -413,8 +412,7 @@ fun BookmarksDialog(m: DocModel, onGo: (Int) -> Unit, onChanged: () -> Unit, onD
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Surface(onClick = { val i = m.bookmarkAt(b.name); if (i >= 0) onGo(i) }, modifier = Modifier.weight(1f),
                         shape = MaterialTheme.shapes.small) {
-                        ListItem(headlineContent = { Text(b.name) },
-                            supportingContent = { b.para?.text?.takeIf { it.isNotBlank() }?.let { Text(it, maxLines = 1) } })
+                        ListItem(supportingContent = { b.para?.text?.takeIf { it.isNotBlank() }?.let { Text(it, maxLines = 1) } }) { Text(b.name) }
                     }
                     ExIconButton(onClick = { m.bookmarks.remove(b); onChanged() }) {
                         Icon(androidx.compose.material.icons.Icons.Rounded.Delete, stringResource(R.string.delete_bookmark, b.name)) }
@@ -449,7 +447,7 @@ fun CrossRefDialog(m: DocModel, onPick: (String) -> Unit, onDismiss: () -> Unit)
             if (m.bookmarks.isEmpty()) Text(stringResource(R.string.no_bookmarks_yet), style = MaterialTheme.typography.bodyMedium)
             m.bookmarks.toList().forEach { b ->
                 Surface(onClick = { onPick(b.name) }, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth()) {
-                    ListItem(headlineContent = { Text(m.crossRefText(b.name)) }, supportingContent = { Text(b.name) })
+                    ListItem(supportingContent = { Text(b.name) }) { Text(m.crossRefText(b.name)) }
                 }
             }
         } },
