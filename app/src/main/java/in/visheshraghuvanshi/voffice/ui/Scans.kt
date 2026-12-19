@@ -78,13 +78,12 @@ fun ScansScreen(onOpen: (Uri) -> Unit, onNewScan: () -> Unit, onImport: (List<Ur
             if (withContext(Dispatchers.IO) { ctx.untrashLibrary(Uri.parse(e.uri)) }) tick++ else snack.showSnackbar(ctx.getString(R.string.cant_restore_file, e.name))
         }
     }
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scroll = screenBarScroll()
     val bg = MaterialTheme.colorScheme.background
 
     Scaffold(Modifier.nestedScroll(scroll.nestedScrollConnection), containerColor = bg, snackbarHost = { SnackbarHost(snack, Modifier.padding(bottom = if (win.compact) PillClearance else 0.dp)) }, topBar = {
-        LargeFlexibleTopAppBar(title = { Text(stringResource(R.string.scans), Modifier.screenTitle()) },
-            subtitle = { Text(if (scans.isNullOrEmpty()) "" else pluralStringResource(R.plurals.scans_count, scans.size, scans.size)) }, scrollBehavior = scroll,
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = bg, scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer))
+        ScreenBar(stringResource(R.string.scans), if (scans.isNullOrEmpty()) "" else pluralStringResource(R.plurals.scans_count, scans.size, scans.size), scroll,
+            TopAppBarDefaults.topAppBarColors(containerColor = bg, scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer))
     }) { pad ->
         LazyVerticalGrid(GridCells.Adaptive(if (win.compact) 150.dp else 180.dp), Modifier.padding(pad).fillMaxSize(),
             contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, if (win.compact) PillClearance else 32.dp),

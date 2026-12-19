@@ -122,7 +122,7 @@ private val Sections = listOf(
 fun ToolsScreen(onTool: (String, Uri?) -> Unit, onScan: () -> Unit) {
     val ctx = LocalContext.current
     val scanEnabled = LocalScanEnabled.current
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scroll = screenBarScroll()
     var pendingId by remember { mutableStateOf<String?>(null) }
     val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val id = pendingId; pendingId = null
@@ -137,9 +137,8 @@ fun ToolsScreen(onTool: (String, Uri?) -> Unit, onScan: () -> Unit) {
         if (c.id == "organize" || c.id == "annotate" || c.id == "form" || c.id == "redact") { pendingId = c.id; pdfPicker.launch(arrayOf("application/pdf")) } else onTool(c.id, null)
     }
     Scaffold(Modifier.nestedScroll(scroll.nestedScrollConnection), topBar = {
-        LargeFlexibleTopAppBar(title = { Text(stringResource(R.string.tools), Modifier.screenTitle()) },
-            subtitle = { Text(stringResource(R.string.pdf_workshop_converters_and_the)) }, scrollBehavior = scroll,
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background, scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer))
+        ScreenBar(stringResource(R.string.tools), stringResource(R.string.pdf_workshop_converters_and_the), scroll,
+            TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background, scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer))
     }) { pad ->
         LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.padding(pad), contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, if (LocalWin.current.compact) PillClearance else 32.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

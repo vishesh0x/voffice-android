@@ -30,13 +30,12 @@ fun SettingsScreen() {
     val s by ctx.prefs.settings.collectAsState(Settings())
     val desktop = remember { Device.isDesktop(ctx) }
     val scanOn = !desktop || s.scanOnDesktop
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scroll = screenBarScroll()
     var licences by remember { mutableStateOf(false) }
     if (licences) LicencesDialog { licences = false }
     Scaffold(Modifier.nestedScroll(scroll.nestedScrollConnection), topBar = {
-        LargeFlexibleTopAppBar(title = { Text(stringResource(R.string.settings), Modifier.screenTitle()) },
-            subtitle = { Text(stringResource(R.string.appearance_reading_and_storage)) }, scrollBehavior = scroll,
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background, scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer))
+        ScreenBar(stringResource(R.string.settings), stringResource(R.string.appearance_reading_and_storage), scroll,
+            TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background, scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer))
     }) { pad ->
         Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 680.dp).verticalScroll(rememberScrollState()).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = if (LocalWin.current.compact) PillClearance else 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
