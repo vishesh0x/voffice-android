@@ -199,6 +199,20 @@ fun ScanScreen(vm: ScanViewModel, onBack: () -> Unit, onReview: () -> Unit) {
     val analysis = remember { ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build() }
     val exec = remember { Executors.newSingleThreadExecutor() }
     DisposableEffect(Unit) { onDispose { analysis.clearAnalyzer(); exec.shutdown() } }
+    // The window turns with the phone without being made again (the app handles rotation itself), so the camera is told each time the
+    // screen turns. Otherwise a page shot after turning the phone came out on its side, and edge detection read a turned frame.
+    val hostView = androidx.compose.ui.platform.LocalView.current
+    DisposableEffect(capture, analysis, hostView) {
+        val dm = ctx.getSystemService(android.hardware.display.DisplayManager::class.java)
+        fun sync() { hostView.display?.rotation?.let { r -> capture.targetRotation = r; analysis.targetRotation = r } }
+        val l = object : android.hardware.display.DisplayManager.DisplayListener {
+            override fun onDisplayAdded(id: Int) {}
+            override fun onDisplayRemoved(id: Int) {}
+            override fun onDisplayChanged(id: Int) { if (id == hostView.display?.displayId) sync() }
+        }
+        sync(); dm?.registerDisplayListener(l, android.os.Handler(android.os.Looper.getMainLooper()))
+        onDispose { dm?.unregisterDisplayListener(l) }
+    }
 
     fun shoot() {
         if (capturing) return
