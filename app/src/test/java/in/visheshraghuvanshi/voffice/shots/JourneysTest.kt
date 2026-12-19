@@ -146,4 +146,21 @@ class JourneysTest : ScreenTestBase() {
         assertTrue(report.lines().none { it.startsWith("+") })
         assertTrue(PdfConvert.report(PdfConvert.compare(pa, pa), "x", "x").contains("same"))
     }
+
+    /**
+     * A file from a slow cloud provider: deciding which viewer opens it reads the file, and that read must not run on the main
+     * thread (it could freeze the app). Every read here is recorded with the thread it came from.
+     */
+    @Test fun openingAFileReadsItOffTheMainThread() {
+        val uri = Uri.parse("content://slow.provider.example/files/notes.txt")
+        val onMain = java.util.concurrent.CopyOnWriteArrayList<Boolean>()
+        org.robolectric.Shadows.shadowOf(ctx.contentResolver).registerInputStreamSupplier(uri) {
+            onMain += android.os.Looper.myLooper() == android.os.Looper.getMainLooper()
+            "Hello from the slow provider".byteInputStream()
+        }
+        shot("journey-slow-provider") { AppNav(uri, {}) }
+        rule.onNode(hasSetTextAction() and hasText("Hello from the slow provider")).assertExists()
+        assertTrue("the file was read", onMain.isNotEmpty())
+        assertFalse("no read of the file on the main thread", onMain.any { it })
+    }
 }

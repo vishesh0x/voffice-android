@@ -74,7 +74,15 @@ fun AppNav(external: Uri?, onExternalConsumed: () -> Unit, note: String? = null,
         Kind.PDF -> "pdf?uri=${enc(uri)}"; Kind.DOC -> "word?uri=${enc(uri)}"
         Kind.SLIDES -> "deck?uri=${enc(uri)}"; Kind.SHEET -> "sheet?uri=${enc(uri)}"; Kind.IMAGE -> "image?uri=${enc(uri)}"
     }
-    fun openDoc(uri: Uri) = nav.navigate(routeFor(uri))
+    // Which viewer a file opens in is read from the file itself; a cloud provider can take seconds to answer, so that read
+    // runs on Dispatchers.IO, never on the main thread (it could freeze the app). A second tap while a file is being
+    // looked at does nothing, so one tap opens one screen.
+    suspend fun routeOf(uri: Uri) = withContext(Dispatchers.IO) { routeFor(uri) }
+    var opening by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    fun openDoc(uri: Uri) {
+        if (opening?.isActive == true) return
+        opening = scope.launch { nav.navigate(routeOf(uri)) }
+    }
     fun goTool(id: String, uri: Uri?) {
         nav.navigate(when (id) {
             "organize" -> "organize?uri=${enc(uri!!)}"; "annotate" -> "annotate?uri=${enc(uri!!)}"; "form" -> "form?uri=${enc(uri!!)}"; "redact" -> "redact?uri=${enc(uri!!)}"
@@ -84,13 +92,13 @@ fun AppNav(external: Uri?, onExternalConsumed: () -> Unit, note: String? = null,
     fun top(d: Dest) { nav.navigate(d.route) { popUpTo("home") { saveState = true }; launchSingleTop = true; restoreState = true } }
     fun newScan() = nav.navigate("camera")
     fun scanImage(u: Uri) { scope.launch { withContext(Dispatchers.IO) { runCatching { scan.importImage(ctx, u) } }; nav.navigate("scanedit") } }
-    fun opened(u: Uri) { nav.navigate(routeFor(u)) { popUpTo("home") } }
+    fun opened(u: Uri) { scope.launch { val r = routeOf(u); nav.navigate(r) { popUpTo("home") } } }
 
     // The file another app opened us for: closing it (back, or the X in its bar) returns to that app instead of to Home.
     var outsideEntry by rememberSaveable { mutableStateOf<String?>(null) }
     var firstExternal by remember { mutableStateOf(launchedForFile) }
     LaunchedEffect(external) { external?.let {
-        openDoc(it)
+        nav.navigate(routeOf(it))
         outsideEntry = if (firstExternal) nav.currentBackStackEntry?.id else null
         firstExternal = false
         onExternalConsumed()
@@ -237,7 +245,7 @@ fun AppNav(external: Uri?, onExternalConsumed: () -> Unit, note: String? = null,
                             scope.launch { ctx.prefs.addScan(u.toString()) }
                             // Back from the saved scan returns to the tab the scan started from.
                             val fromScans = runCatching { nav.getBackStackEntry("scans") }.isSuccess
-                            nav.navigate(routeFor(u)) { popUpTo(if (fromScans) "scans" else "home") }
+                            scope.launch { val r = routeOf(u); nav.navigate(r) { popUpTo(if (fromScans) "scans" else "home") } }
                         })
                 }
             }
@@ -262,7 +270,10 @@ fun AppNav(external: Uri?, onExternalConsumed: () -> Unit, note: String? = null,
 @Composable
 private fun DocHost(uri: Uri, close: () -> Unit, onTool: (String, Uri?) -> Unit, onScanImage: (Uri) -> Unit, nav: NavHostController) {
     val ctx = LocalContext.current
-    when (ctx.kindOf(uri)) {
+    // Read once for each file, off the main thread (it used to read the file again on every recomposition).
+    val kind by produceState<Kind?>(null, uri) { value = withContext(Dispatchers.IO) { ctx.kindOf(uri) } }
+    when (kind) {
+        null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator(Modifier.size(64.dp)) }
         Kind.PDF -> PdfViewerScreen(uri, close, { id, u -> onTool(id, u) }, closeIcon = true)
         Kind.DOC -> WordScreen(uri, close, { u -> nav.navigate("word?uri=${enc(u)}") }, closeIcon = true)
         Kind.SLIDES -> DeckScreen(uri, close, closeIcon = true)
