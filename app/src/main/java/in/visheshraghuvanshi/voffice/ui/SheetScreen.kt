@@ -1041,6 +1041,9 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                         }
                     }
                     val gridList = rememberLazyListState()
+                    // The grid runs left to right (column A at the left, as in the file), also when the phone is set to a right-to-left
+                    // language: it was drawn mirrored, with column A at the right.
+                    CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
                     Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().zoomGestures(zoom, deferred = true).scrollable(hState, androidx.compose.foundation.gestures.Orientation.Horizontal)) {
                     // While the fingers pinch, the grid as drawn is scaled (no cell is laid out again); the sheet is laid out at the
                     // new zoom once, when they lift. Laying out every cell, header and wrapped text at every pinch step lagged on slow phones.
@@ -1125,6 +1128,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                         }
                     }
                     ZoomBar(zoom, Modifier.align(Alignment.BottomEnd).padding(12.dp))
+                    }
                     }
                     // Status: column stats + sheet tabs
                     val nums = if (ancR >= 0) (r1..r2).flatMap { r -> (c1..c2).mapNotNull { c -> s.value(r, c) as? Double } } else (0 until s.rows).mapNotNull { r -> s.value(r, selC) as? Double }
