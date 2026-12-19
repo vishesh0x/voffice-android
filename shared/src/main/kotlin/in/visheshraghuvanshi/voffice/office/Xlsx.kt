@@ -185,6 +185,10 @@ class Sheet(var name: String) {
     val hiddenCols = androidx.compose.runtime.mutableStateListOf<Int>()
     /** Cell notes by cell key; an empty note is not stored. */
     val comments = mutableStateMapOf<Long, String>()
+    /** The values that the program that saved the file calculated for formulas, by cell key (as the Rust core's
+     *  FormulaValueRec). The engine shows one when it cannot calculate the formula (a link to another file, an unknown
+     *  function). Setting the cell drops it. */
+    val savedValues = HashMap<Long, documents.core.FormulaValueRec>()
     /** Row heights that differ from the default, in points. */
     val rowHeights = mutableStateMapOf<Int, Float>()
     /** Group/outline level per row / column (1..7; absent = not grouped). */
@@ -290,6 +294,7 @@ class Sheet(var name: String) {
     fun set(r: Int, c: Int, v: String) {
         val k = cellKey(r, c)
         if (v.isEmpty()) cells.remove(k) else cells[k] = v
+        savedValues.remove(k)
         calc.edited(k, v)
         changed()
     }
@@ -345,8 +350,10 @@ class Sheet(var name: String) {
         return f == 1
     }
 
-    /** A typed value: a number, TRUE / FALSE, or text. Same rule as value.rs parse_number and the literal branch of Sheet::eval_in. */
-    private fun literal(t: String): Any = parseNumber(t) ?: when (t.lowercase()) { "true" -> true; "false" -> false; else -> t }
+    /** A typed value: a number, TRUE / FALSE, or text. Same rule as value.rs parse_number and the literal branch of Sheet::eval_in:
+     *  a leading apostrophe marks text that would otherwise read as a number, TRUE / FALSE or a formula ("'00123" is the text 00123). */
+    private fun literal(t: String): Any =
+        if (t.startsWith("'")) t.substring(1) else parseNumber(t) ?: when (t.lowercase()) { "true" -> true; "false" -> false; else -> t }
 
     fun display(r: Int, c: Int): String = fmt(value(r, c))
 

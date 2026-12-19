@@ -79,6 +79,7 @@ internal object SheetCalc {
         documents.core.SheetEngine().use { one ->
             one.load(sh.cells.map { (k, v) -> CellEntry((k shr 20).toUInt(), (k and 0xFFFFF).toUInt(), v) })
             one.setName(sh.name)
+            if (sh.savedValues.isNotEmpty()) one.setSavedValues(sh.savedValues.values.toList())
             e.putSheet(i.toUInt(), one)
         }
     }

@@ -74,7 +74,8 @@ class BreakPassTest {
             val b = r.getOrNull()?.sheets?.get(0)
             if (b == null) { bad += "$ext: ${r.exceptionOrNull()}"; continue }
             nasty.forEachIndexed { i, t -> if (b.raw(i, 0) != t) bad += "$ext row $i: '${b.raw(i, 0)}'" }
-            for (i in 0..3) if (b.raw(i, 1) != s.raw(i, 1)) bad += "$ext B${i + 1}: '${s.raw(i, 1)}' -> '${b.raw(i, 1)}'"
+            // What the cell shows must survive. A leading apostrophe only marks text (as in Excel), so it is not kept itself.
+            for (i in 0..3) if (b.display(i, 1) != s.display(i, 1)) bad += "$ext B${i + 1}: '${s.display(i, 1)}' -> '${b.display(i, 1)}'"
         }
         assertTrue(bad.joinToString("\n"), bad.isEmpty())
     }

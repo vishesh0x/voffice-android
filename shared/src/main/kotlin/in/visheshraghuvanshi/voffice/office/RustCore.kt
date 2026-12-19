@@ -66,6 +66,7 @@ object RustCore {
             e.setSparklines(sheet.sparklines.map { sp -> SparklineRec(sp.r.toUInt(), sp.c.toUInt(), sp.kind.toUByte(), sp.r1.toUInt(), sp.c1.toUInt(), sp.r2.toUInt(), sp.c2.toUInt(), sp.color.toUInt(), sp.markers) })
             e.setPictures(sheet.pictures.map { p -> documents.core.SheetPicRec(p.row.toUInt(), p.col.toUInt(), p.dx, p.dy, p.cx, p.cy, p.bytes, p.ext) })
             e.setNames(names.map { (n, f) -> NameRec(n, f) })
+            e.setSavedValues(sheet.savedValues.values.toList())
         } catch (t: Throwable) { e.close(); throw t }
         return e
     }
@@ -76,13 +77,14 @@ object RustCore {
     /** Replaces everything in [s] but its name with the contents of [e] (after an edit done in Rust). Does not close [e]. */
     fun copyInto(e: SheetEngine, s: Sheet) {
         s.cells.clear(); s.fmts.clear(); s.charts.clear(); s.colWidths.clear(); s.cond.clear(); s.validations.clear(); s.merges.clear()
-        s.comments.clear(); s.hiddenRows.clear(); s.hiddenCols.clear()
+        s.comments.clear(); s.hiddenRows.clear(); s.hiddenCols.clear(); s.savedValues.clear()
         s.rowHeights.clear(); s.rowOutline.clear(); s.colOutline.clear(); s.sparklines.clear(); s.pictures.clear()
         fill(e, s)
     }
 
     private fun fill(e: SheetEngine, s: Sheet) {
         for (c in e.entries()) s.cells[cellKey(c.row.toInt(), c.col.toInt())] = c.raw
+        for (v in e.savedValues()) s.savedValues[cellKey(v.row, v.col)] = v
         s.calc.all()
         for (f in e.formats()) s.setFmt(f.row.toInt(), f.col.toInt(), f.format.kotlin())
         for (c in e.charts()) s.charts += c.kotlin()
