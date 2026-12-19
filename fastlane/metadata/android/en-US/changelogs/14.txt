@@ -1,0 +1,7 @@
+Voffice 2.4
+• Damaged, cut-short and unusual files open with what can be read, as a copy, and do not stop the app
+• Clear messages for files with a password and for file types that Voffice cannot open
+• Old Word 6/95 and Excel 5/95 files, and text files in old code pages, read correctly
+• EPUB books and more picture types (GIF, BMP, AVIF) open
+• Text, CSV and Markdown files save back as they came
+• PDF: damaged files are repaired for the viewer

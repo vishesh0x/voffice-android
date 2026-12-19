@@ -1,4 +1,4 @@
-# Google Play listing: Voffice 2.3.0
+# Google Play listing: Voffice 2.4.0
 
 The listing text and images live in `fastlane/metadata/android/en-US/`, so `fastlane supply` can upload them. Upload the bundle
 from `./gradlew bundleRelease`. Google Play is the only store for Voffice.
@@ -10,7 +10,7 @@ from `./gradlew bundleRelease`. Google Play is the only store for Voffice.
 | Full description (4000) | `full_description.txt` (about 3,400 characters) |
 | App icon 512×512 | `images/icon.png` (from the adaptive launcher icon) |
 | Feature graphic 1024×500 | `images/featureGraphic.png` |
-| What's new (500) | `changelogs/<versionCode>.txt` (13.txt for 2.3.0) |
+| What's new (500) | `changelogs/<versionCode>.txt` (14.txt for 2.4.0) |
 | Phone screenshots, 8 × 1080×1920 | `images/phoneScreenshots/` |
 | 7-inch tablet, 7 × 1920×1200 | `images/sevenInchScreenshots/` |
 | 10-inch tablet, 7 × 2560×1600 | `images/tenInchScreenshots/` |

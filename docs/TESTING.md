@@ -5,10 +5,10 @@ files the app writes are opened by other software (LibreOffice, pikepdf, pypdf).
 
 ```
 ./gradlew :shared:test -PhostOnly=true     # shared module tests on a plain JVM (no Android/NDK): models/glue, every corpus format
-./gradlew testDebugUnitTest            # 278 Android tests under Robolectric (features, screens, journeys, rendering)
+./gradlew testDebugUnitTest            # 303 Android tests under Robolectric (features, screens, journeys, rendering)
 ./gradlew testDebugUnitTest -Pshots    # also writes screenshots of every screen to app/build/outputs/roborazzi
 ./gradlew lintDebug                        # Android lint, 0 errors expected
-cd ../voffice-core/rust && cargo test --workspace   # 125 Rust tests (in voffice-core)
+cd ../voffice-core/rust && cargo test --workspace   # the Rust tests (in voffice-core)
 python3 app/src/test/resources/check_pdfs.py   # every PDF the tests wrote, opened by pikepdf + pypdf (after the JVM tests)
 bash app/src/test/resources/check_interop.sh   # every document / sheet / deck the tests saved, opened by LibreOffice
 ```
@@ -31,6 +31,7 @@ bash app/src/test/resources/check_interop.sh   # every document / sheet / deck t
 | 2.1 / 2.2 features | `features/Release22FeaturesTest`, `shared: Release22BreakTest` | file tags (blank, long, emoji, remove), signature pad and the 8-signature store, ID card copies of every card shape stay on the A4 page, every licence has its text, PDF highlight / strike-out round trip and refused bad input (page out of range, unknown kind, NaN boxes), widget and tile declared and the widget builds; business-card fields, scan names, book split, smart batch, reading view and text selection with worst-case input |
 
 | 2.3 features | `shots/PageCounterTest`, `PageBarTest`, `PdfPanTest`, `LargeFilesTest`, `SmallFixesTest`, `ZoomShotsTest`, `BackMotionTest`, `LiveSamplesTest`, `ui/ZoomStateTest`, `core/AppLanguageTest`, `shared: XlsFormatsTest`, `LargeFilesTest`, `PptReadTest`, `PptxTableStyleTest`, `DetectDamagedTest`, `rust/core/tests/pdf.rs` | the PDF page count follows the page in scroll, single-page and book view; the page bar gets small, hides and comes back; zoom limits and double tap; a zoomed page pans at the top of the first page and the end of the last, and a push past its edge turns it; large .txt files open with little memory, keep long lines exactly and stay quick to type in, PDF page bitmaps stay under the pixel limit, large photos in documents are decoded smaller, find stops at 10,000 matches and sheet undo keeps fewer steps for large sheets; exports, tools and PDF tools report failures in plain words and keep the work, a slow pinch zooms, a zoomed photo stays on screen, a slide object resize is kept and unsaved PDF tool work asks before Back; Back from a tab and from a document shows no shrinking screen; real sample files from the web open; the app language follows Settings; .xls number formats and error cells, old .ppt text, .pptx table styles, the damaged-file message; marks on turned PDF pages and page numbers |
+| 2.4 robustness | `shared: WordRobustTest`, `SheetFilesFromOtherProgramsTest`, `SlideZipTest`, `OtherFilesTest`, `DetectDamagedTest`, `ExifTurnTest`, `oracle/RtfParityTest`, `oracle/DocxParityTest`, `features/PdfFeaturesTest`, `shots/JourneysTest`; in voffice-core `word_robust.rs`, `sheet_robustness.rs`, `slides_robust.rs`, `pdf_robust.rs`, `other_files.rs` | damaged, cut-short, password-protected, very large and unusual files of every kind open with what can be read or give a plain message, and never stop the app; old code pages, Word 6/95, Excel 5/95, EPUB books, more picture types; text, CSV and Markdown save back the same; a damaged PDF is repaired for the viewer; a picture turns by its EXIF data; a file opens off the main thread |
 ## Not covered here (needs a device or emulator)
 
 - Android's `PdfRenderer` and `PdfDocument` (PDF viewer, thumbnails, PDF to images, compress with flatten, the PDF file of

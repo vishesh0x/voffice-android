@@ -5,7 +5,7 @@ No account, no cloud, no ads and **no internet permission**.
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-* Version 2.3.0 (versionCode 13)
+* Version 2.4.0 (versionCode 14)
 * Download: Google Play (the only store)
 * Package: `in.visheshraghuvanshi.voffice` · min SDK 29 · target SDK 37 · compile SDK 37.2
 * Built with Kotlin, Jetpack Compose (Material 3 Expressive) and a Rust core
@@ -36,14 +36,25 @@ The store screenshots are made from the screen tests; see `tools/store-media/REA
 | Kind | Open | Save |
 |---|---|---|
 | PDF | `.pdf` | `.pdf` |
-| Documents | `.docx` `.doc`¹ `.odt` `.fodt` `.rtf` `.txt` `.md` | `.docx` `.odt` `.rtf` `.html` `.txt` `.md` `.pdf` |
+| Documents | `.docx` `.doc`¹ `.odt` `.fodt` `.rtf` `.txt` `.md` `.markdown` `.epub`² | `.docx` `.odt` `.rtf` `.html` `.txt` `.md` `.pdf` |
 | Slides | `.pptx` `.ppt` `.pps` `.pot` `.odp` `.fodp` | `.pptx` `.odp` `.pdf` |
-| Sheets | `.xlsx` `.xls`¹ `.ods` `.fods` `.csv` | `.xlsx` `.ods` `.csv` `.pdf` |
-| Images | `.jpg` `.jpeg` `.png` `.webp` `.heic` | via PDF / scan |
+| Sheets | `.xlsx` `.xls`¹ `.ods` `.fods` `.csv` `.tsv` | `.xlsx` `.ods` `.csv` `.pdf` |
+| Images | `.jpg` `.jpeg` `.png` `.webp` `.heic` `.heif` `.gif` `.bmp` `.avif` | via PDF / scan |
 
 ¹ Legacy binary files open with their text, values, basic formulas (`.xls`) and bold/italic/underline (`.doc`); saving writes a modern copy.
 `.ppt` files are imported in full (shapes, pictures, text styling, notes, transitions) and saved as `.pptx`. Flat OpenDocument files
 (`.fodt`, `.fodp`, `.fods`) are saved as packaged copies.
+² EPUB books open as documents and are saved as a copy in another format. Books with DRM give a message.
+
+Text and CSV files keep their encoding (UTF-8, UTF-16 or an old code page such as Windows-1251 or Shift_JIS) and line ends when
+you save. Files are found by their content, not only by their name: a picture or other binary file with a wrong name is not
+opened as text.
+
+### Damaged and unusual files
+Version 2.4 was tested with damaged, cut-short, very large and unusual files of every kind (Word, sheets, slides, PDF, text,
+web, EPUB and pictures). A damaged file opens with what can be read, as a copy, so the original is not saved over. A
+password-protected file, or a file type that Voffice cannot open, gives a plain message and an "Open in another app" button.
+See `docs/RELEASE_NOTES_2.4.0.md` and, in voffice-core, `docs/ROBUSTNESS.md`.
 
 ## Builds
 There is one build, for Google Play. Text recognition is Google ML Kit Text Recognition v2 with the bundled models (Latin, Devanagari,
