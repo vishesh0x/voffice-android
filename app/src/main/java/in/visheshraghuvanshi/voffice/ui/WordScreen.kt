@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -377,22 +379,25 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                     action = uri?.let { u -> { ExTextButton(onClick = { quietly { ctx.openElsewhere(u) } }) { Text(stringResource(R.string.open_in_another_app)) } } })
                 m == null -> LoadingIndicator(Modifier.align(Alignment.Center).size(64.dp))
                 else -> {
-                    if (win.expanded) Surface(Modifier.align(Alignment.CenterStart).width(248.dp).fillMaxHeight().padding(12.dp), shape = MaterialTheme.shapes.largeIncreased, color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    if (win.sidePanels) Surface(Modifier.align(Alignment.CenterStart).width(248.dp).fillMaxHeight().padding(12.dp), shape = MaterialTheme.shapes.largeIncreased, color = MaterialTheme.colorScheme.surfaceContainerLow,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) { OutlineList(m) { idx -> scope.launch { listState.animateScrollToItem(itemOf(idx)) } } }
-                    // The document as it looks: white pages with its own margins, fonts, sizes, colours and spacing, and a gap where a new page
-                    // starts. Narrow windows keep the text readable (at least ~14.5 sp for body text) and reflow it; wide ones show the real page.
-                    // Pinch, Ctrl + wheel or Ctrl +/- zoom: the text grows or shrinks and reflows within the window (wider than the window
-                    // never, so there is no sideways scrolling while typing).
-                    BoxWithConstraints(Modifier.fillMaxSize().padding(start = if (win.expanded) 260.dp else 0.dp).zoomGestures(zoom), contentAlignment = Alignment.TopCenter) {
+                    // The document as it looks on a computer (Word, LibreOffice): white pages at the document's own page size, margins,
+                    // fonts, sizes, colours and spacing, all to one scale, with a gap where a new page starts. The page opens with its whole
+                    // width in the window (never larger than about its printed size on wide windows), so the lines break where they break
+                    // on paper. Pinch, Ctrl + wheel or Ctrl +/- zoom from there; zoomed in past the window, the page scrolls sideways.
+                    BoxWithConstraints(Modifier.fillMaxSize().padding(start = if (win.sidePanels) 260.dp else 0.dp).clipToBounds().zoomGestures(zoom, deferred = true), contentAlignment = Alignment.TopCenter) {
                         val page = m.looks.page
                         val gutter = if (win.compact) 10.dp else 24.dp
-                        val fit = ((maxWidth - gutter * 2) / page.wPt.dp).coerceAtMost(1.6f) * zoom.value   // dp per point for the real page width
-                        val scale = maxOf(fit, 14.5f * zoom.value / m.looks.body.sizePt.coerceAtLeast(6f))    // text never smaller than readable
-                        val paperW = minOf(maxWidth - gutter * 2, (page.wPt * scale).dp)
-                        val render = DocRender(m.looks, scale, (page.left * fit).dp.coerceIn(16.dp, 96.dp), (page.right * fit).dp.coerceIn(16.dp, 96.dp),
-                            (page.top * fit).dp.coerceIn(16.dp, 96.dp), (page.bottom * fit).dp.coerceIn(16.dp, 96.dp), mode = readingMode)
+                        val fit = ((maxWidth - gutter * 2) / page.wPt.dp).coerceAtMost(1.6f)   // dp per point for the real page width
+                        val scale = fit * zoom.value
+                        val paperW = (page.wPt * scale).dp
+                        val render = DocRender(m.looks, scale, (page.left * scale).dp.coerceAtLeast(0.dp), (page.right * scale).dp.coerceAtLeast(0.dp),
+                            (page.top * scale).dp.coerceAtLeast(0.dp), (page.bottom * scale).dp.coerceAtLeast(0.dp), mode = readingMode)
+                        val hScroll = androidx.compose.foundation.rememberScrollState()
+                        // A pinch scales the pages as drawn (around the top middle, where the page stays) and lays them out once at the end.
+                        Box(Modifier.fillMaxSize().liveZoom(zoom, androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)).horizontalScroll(hScroll), contentAlignment = Alignment.TopCenter) {
                         CompositionLocalProvider(LocalDocRender provides render, LocalSpeller provides speller.takeIf { spellOn && it.available }, LocalSpellRound provides spellRound) {
-                        LazyColumn(state = listState, modifier = Modifier.width(paperW), contentPadding = PaddingValues(top = gutter, bottom = if (showFormat) 460.dp else 140.dp)) {
+                        LazyColumn(state = listState, modifier = Modifier.padding(horizontal = gutter).width(paperW), contentPadding = PaddingValues(top = gutter, bottom = if (showFormat) 460.dp else 140.dp)) {
                             // Header, as on every printed page (tap to edit)
                             if (m.trackedChanges > 0 && !changesSeen) item(key = "changes") {
                                 Surface(Modifier.fillMaxWidth().padding(bottom = 8.dp), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.secondaryContainer) {
@@ -457,14 +462,15 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                             if (m.footer.isNotBlank() || m.footerArt.pic != null || m.footerArt.rule.isNotEmpty()) item(key = "footer") { HeaderFooterStrip(m.footer, m.footerArt, header = false) { showHF = true } }
                         }
                         }
-                        if (gridOn) DocGridlines(scale, Modifier.width(paperW).fillMaxHeight())
-                        if (rulerOn) DocRuler(page.wPt, page.left, page.right, scale, Modifier.width(paperW).align(Alignment.TopCenter))
+                        if (gridOn) DocGridlines(scale, Modifier.padding(horizontal = gutter).width(paperW).fillMaxHeight())
+                        if (rulerOn) DocRuler(page.wPt, page.left, page.right, scale, Modifier.padding(horizontal = gutter).width(paperW).align(Alignment.TopCenter))
                         // The watermark, faint and diagonal over the page as it prints (it takes no touches).
                         if (m.watermark.isNotBlank()) {
                             // Only over the paper: down to the document's end when that is on screen.
                             val paperEnd by remember { derivedStateOf { listState.layoutInfo.let { li -> li.visibleItemsInfo.lastOrNull()?.takeIf { it.index == li.totalItemsCount - 1 }?.let { it.offset + it.size } } } }
                             val density = androidx.compose.ui.platform.LocalDensity.current
-                            WatermarkOverlay(m.watermark, Modifier.width(paperW).then(paperEnd?.let { e -> Modifier.height(with(density) { e.toDp() }) } ?: Modifier.fillMaxHeight()))
+                            WatermarkOverlay(m.watermark, Modifier.padding(horizontal = gutter).width(paperW).then(paperEnd?.let { e -> Modifier.height(with(density) { e.toDp() }) } ?: Modifier.fillMaxHeight()))
+                        }
                         }
                         ZoomBar(zoom, Modifier.align(Alignment.TopCenter).padding(top = 8.dp))
                     }
