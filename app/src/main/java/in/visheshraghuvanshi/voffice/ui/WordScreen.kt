@@ -304,7 +304,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                     words.takeIf { model != null && it >= 0 }?.let { Text(pluralStringResource(R.plurals.words, it, it), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 } },
                 actions = {
-                    if (!win.expanded) ExIconButton(onClick = { showOutline = true }, enabled = model != null) { Icon(Icons.Rounded.FormatListNumbered, stringResource(R.string.outline)) }
+                    if (!win.sidePanels) ExIconButton(onClick = { showOutline = true }, enabled = model != null) { Icon(Icons.Rounded.FormatListNumbered, stringResource(R.string.outline)) }
                     if (!win.compact || history?.canUndo == true) ExIconButton(onClick = { undoStep() }, enabled = history?.canUndo == true) { Icon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.undo)) }
                     if (!win.compact || history?.canRedo == true) ExIconButton(onClick = { redoStep() }, enabled = history?.canRedo == true) { Icon(Icons.AutoMirrored.Rounded.Redo, stringResource(R.string.redo)) }
                     ExIconButton(onClick = { showFind = true }) { Icon(Icons.Rounded.FindReplace, stringResource(R.string.find_and_replace)) }

@@ -22,6 +22,8 @@ data class WinInfo(val size: WSize, val widthDp: Int, val heightDp: Int, val tab
     val large get() = widthDp >= 1200
     /** Landscape phones: too short for a large collapsing app bar. */
     val shortH get() = heightDp < 480
+    /** Room for a panel beside the content (an outline, a side list): wide, and tall enough that the panel is worth its width. */
+    val sidePanels get() = expanded && !shortH
 }
 
 val LocalWin = staticCompositionLocalOf { WinInfo(WSize.Compact, 360, 800, false, false) }
