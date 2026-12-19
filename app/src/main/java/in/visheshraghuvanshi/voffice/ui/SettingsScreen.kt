@@ -264,7 +264,7 @@ private fun CrashLogCard() {
                         putExtra(android.content.Intent.EXTRA_SUBJECT, f.name)
                         putExtra(android.content.Intent.EXTRA_TEXT, text.take(100_000))
                     }
-                    runCatching { ctx.startActivity(android.content.Intent.createChooser(send, ctx.getString(R.string.crash_log_share))) }
+                    quietly { ctx.startActivity(android.content.Intent.createChooser(send, ctx.getString(R.string.crash_log_share))) }
                 }) { Text(stringResource(R.string.crash_log_share)) }
             },
             dismissButton = { ExTextButton(onClick = { open = null }) { Text(stringResource(R.string.close)) } },

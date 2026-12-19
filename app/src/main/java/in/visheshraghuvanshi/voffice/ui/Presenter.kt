@@ -325,7 +325,7 @@ private fun inkFile(ctx: Context, key: String) =
 
 private fun loadInk(ctx: Context, key: String?, st: ShowState) {
     if (key == null) return
-    runCatching {
+    quietly {
         val f = inkFile(ctx, key)
         if (!f.isFile) return
         val root = org.json.JSONObject(f.readText())
@@ -346,7 +346,7 @@ private fun loadInk(ctx: Context, key: String?, st: ShowState) {
 }
 
 private fun saveInk(ctx: Context, key: String, ink: Map<Int, List<InkStroke>>) {
-    runCatching {
+    quietly {
         val root = org.json.JSONObject()
         for ((page, strokes) in ink) {
             if (strokes.isEmpty()) continue
@@ -411,12 +411,12 @@ private fun SlideMedia(media: SMedia, playing: Boolean, interactive: Boolean, on
     var videoView by remember(media) { mutableStateOf<android.widget.VideoView?>(null) }
     val audio = remember(media) { if (media.isVideo) null else android.media.MediaPlayer() }
     DisposableEffect(media) {
-        onDispose { runCatching { audio?.release() } }
+        onDispose { quietly { audio?.release() } }
     }
     LaunchedEffect(file, audio) {
         val f = file ?: return@LaunchedEffect
         val player = audio ?: return@LaunchedEffect
-        runCatching {
+        quietly {
             player.reset()
             player.setDataSource(f.path)
             player.setOnPreparedListener { durationMs = it.duration; if (playingNow) it.start() }
@@ -426,7 +426,7 @@ private fun SlideMedia(media: SMedia, playing: Boolean, interactive: Boolean, on
     }
     LaunchedEffect(playing, audio) {
         val player = audio ?: return@LaunchedEffect
-        runCatching { if (playing) player.start() else if (player.isPlaying) player.pause() }
+        quietly { if (playing) player.start() else if (player.isPlaying) player.pause() }
     }
     // Keep the progress bar honest while it plays.
     LaunchedEffect(playing) {
@@ -449,8 +449,8 @@ private fun SlideMedia(media: SMedia, playing: Boolean, interactive: Boolean, on
                     }
                 },
                 update = { v ->
-                    if (playing && !v.isPlaying) runCatching { v.start() }
-                    else if (!playing && v.isPlaying) runCatching { v.pause() }
+                    if (playing && !v.isPlaying) quietly { v.start() }
+                    else if (!playing && v.isPlaying) quietly { v.pause() }
                 },
                 modifier = Modifier.fillMaxSize(),
             )
@@ -476,7 +476,7 @@ private fun SlideMedia(media: SMedia, playing: Boolean, interactive: Boolean, on
                 onValueChange = { v ->
                     val at = (v * durationMs).toInt()
                     positionMs = at
-                    runCatching { videoView?.seekTo(at); audio?.seekTo(at) }
+                    quietly { videoView?.seekTo(at); audio?.seekTo(at) }
                 },
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 8.dp),
             )
@@ -718,7 +718,7 @@ private fun MorphStage(a: SlideM, b: SlideM, d: Deck, p: Float) {
             Unit(SlideM(g, s.bg, layer = true), g.firstNotNullOfOrNull { it.name }.orEmpty(), g.joinToString("\n") { sh -> sh.lines.joinToString("\n") { it.words } }.trim(), boxOf(g)) }
         val ua = units(a); val ub = units(b)
         val pairs = ArrayList<Pair<Int, Int>>()
-        runCatching {
+        quietly {
             // First by name, then the rest by equal text.
             slideMorphPairs(ua.map { SlideNamedRect(it.name, it.box) }, ub.map { SlideNamedRect(it.name, it.box) }).forEach { pairs += it.from.toInt() to it.to.toInt() }
             val ra = ua.indices.filter { i -> pairs.none { it.first == i } }; val rb = ub.indices.filter { j -> pairs.none { it.second == j } }

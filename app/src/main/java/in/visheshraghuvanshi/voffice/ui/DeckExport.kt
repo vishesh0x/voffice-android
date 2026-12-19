@@ -1,5 +1,6 @@
 package `in`.visheshraghuvanshi.voffice.ui
 
+import `in`.visheshraghuvanshi.voffice.core.quietly
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -268,9 +269,9 @@ object DeckExport {
             drain(true)
             if (muxing) muxer.stop()
         } finally {
-            runCatching { codec.stop() }; codec.release()
-            runCatching { muxer?.release() }
-            runCatching { fd?.close() }
+            quietly { codec.stop() }; codec.release()
+            quietly { muxer?.release() }
+            quietly { fd?.close() }
         }
     }
 }

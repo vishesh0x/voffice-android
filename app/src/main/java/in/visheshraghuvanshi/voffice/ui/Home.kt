@@ -144,7 +144,7 @@ fun HomeScreen(
     }
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
-            runCatching { ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            quietly { ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             folderStack = emptyList(); source = 2
             scope.launch { ctx.prefs.setBrowseFolder(uri.toString()) }
         }
@@ -163,7 +163,7 @@ fun HomeScreen(
     val movePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         val target = moveTarget; moveTarget = null
         if (uri != null && target != null) {
-            runCatching { ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+            quietly { ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
             scope.launch {
                 val (result, entry) = withContext(Dispatchers.IO) { runCatching { ctx.moveToFolder(target, uri) }.getOrDefault(MoveResult.FAILED to null) }
                 when (result) {

@@ -1,5 +1,6 @@
 package `in`.visheshraghuvanshi.voffice.office
 
+import `in`.visheshraghuvanshi.voffice.core.quietly
 import android.graphics.*
 import android.graphics.pdf.PdfDocument
 import android.text.Layout
@@ -99,7 +100,7 @@ private fun drawOutline(c: Canvas, sh: SShape, l: Float, t: Float, w: Float, h: 
     }
     if (fill != null && base != null) fill.color = base
     val e = o.ends
-    if (line != null && e != null && (sh.head > 0 || sh.tail > 0)) runCatching {
+    if (line != null && e != null && (sh.head > 0 || sh.tail > 0)) quietly {
         val headP = Paint(line).apply { style = Paint.Style.FILL }
         for ((kind, at) in listOf(sh.head to 0, sh.tail to 4)) if (kind > 0) {
             val a = documents.core.slideArrowHead(kind.toUByte(), e[at + 2], e[at + 3], e[at], e[at + 1], line.strokeWidth)

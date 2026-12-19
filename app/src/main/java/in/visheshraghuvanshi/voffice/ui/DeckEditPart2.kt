@@ -1,5 +1,6 @@
 package `in`.visheshraghuvanshi.voffice.ui
 
+import `in`.visheshraghuvanshi.voffice.core.quietly
 import androidx.compose.foundation.background
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.border
@@ -311,7 +312,7 @@ fun ObjectOverlay(objs: List<SObject>, selected: Int?, onSelect: (Int?) -> Unit,
         val editing = objs.firstOrNull { it.id == editingId }
         if (editing != null && editLines.isNotEmpty()) {
             val focus = remember(editing.id) { FocusRequester() }
-            LaunchedEffect(editing.id) { runCatching { focus.requestFocus() } }
+            LaunchedEffect(editing.id) { quietly { focus.requestFocus() } }
             val first = editLines.first()
             val boxW = maxOf(editing.w * wPx, with(density) { 260.dp.toPx() }).coerceAtMost(wPx)
             val left = (editing.x * wPx).coerceIn(0f, (wPx - boxW).coerceAtLeast(0f))
