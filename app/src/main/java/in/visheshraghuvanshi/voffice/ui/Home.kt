@@ -356,10 +356,12 @@ fun HomeScreen(
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            // Weighted, so Sort and the auto-save chip are measured first: the choice used to take the whole row, and the
+                            // Sort chip was squeezed to no width (it could not be seen or tapped, and its label stood up as a tall empty gap).
                             ConnectedChoice(listOf(stringResource(R.string.recent), stringResource(R.string.on_this_device), stringResource(R.string.folder)), source, {
                                 source = it
                                 if (it == 2 && folderTree == null) folderPicker.launch(null)
-                            })
+                            }, Modifier.weight(1f))
                             var sortMenu by remember { mutableStateOf(false) }
                             Box {
                                 FilterChip(selected = settings.fileSort != FileSort.DATE_DESC, onClick = { sortMenu = true },
