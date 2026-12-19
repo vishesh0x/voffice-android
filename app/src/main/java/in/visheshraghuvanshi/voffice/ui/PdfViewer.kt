@@ -424,7 +424,9 @@ fun PdfViewerScreen(uri: Uri, onBack: () -> Unit, onTool: (String, Uri) -> Unit,
                 },
                 actions = {
                     if (!searching) ExIconButton(onClick = { searching = true }, enabled = ready != null) { Icon(Icons.Rounded.Search, stringResource(R.string.search_in_document)) }
-                    if (win.compact || win.tabletop) ExIconButton(onClick = { showPanel = true }, enabled = ready != null) { Icon(Icons.AutoMirrored.Rounded.ViewSidebar, stringResource(R.string.pages_and_bookmarks)) }
+                    // The pages and bookmarks panel opens from here wherever it is not shown beside the pages (a medium window, such as a
+                    // foldable or a small phone held sideways, had neither the panel nor this button).
+                    if (!win.sidePanels || win.tabletop) ExIconButton(onClick = { showPanel = true }, enabled = ready != null) { Icon(Icons.AutoMirrored.Rounded.ViewSidebar, stringResource(R.string.pages_and_bookmarks)) }
                     Box {
                         ExIconButton(onClick = { showModes = true }) { Icon(Icons.Rounded.Contrast, stringResource(R.string.page_appearance)) }
                         DropdownMenu(showModes, { showModes = false }) {
@@ -542,7 +544,7 @@ fun PdfViewerScreen(uri: Uri, onBack: () -> Unit, onTool: (String, Uri) -> Unit,
                             HorizontalDivider()
                             Box(Modifier.weight(1f)) { SidePanel(s.src, current, ::go, ::applyEdit, editRev) }
                         }
-                    } else if (win.expanded) {
+                    } else if (win.sidePanels) {
                         Row(Modifier.fillMaxSize()) {
                             Surface(Modifier.width(280.dp).fillMaxHeight(), color = MaterialTheme.colorScheme.surface) { SidePanel(s.src, current, ::go, ::applyEdit, editRev) }
                             VerticalDivider()
