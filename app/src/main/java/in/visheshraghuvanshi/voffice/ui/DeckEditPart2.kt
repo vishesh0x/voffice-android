@@ -187,6 +187,8 @@ fun ObjectOverlay(objs: List<SObject>, selected: Int?, onSelect: (Int?) -> Unit,
     var editingId by remember { mutableStateOf<Int?>(null) }
     var editLines by remember { mutableStateOf<List<SLine>>(emptyList()) }
     var draft by remember { mutableStateOf("") }
+    // Counts the times the editor opened: each opening gives the text field a new state with the draft and the cursor at the start.
+    var editOpens by remember { mutableIntStateOf(0) }
     // The marquee rectangle being dragged on empty slide, in pixels.
     var marquee by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     val shapes = slide?.shapes ?: SlideCanvasBridge.shapes
@@ -200,7 +202,7 @@ fun ObjectOverlay(objs: List<SObject>, selected: Int?, onSelect: (Int?) -> Unit,
         if (setText == null) return
         val lines = shapeOf(o)?.lines?.filter { it.ref != null }.orEmpty()
         if (lines.isEmpty()) return
-        editingId = o.id; editLines = lines; draft = lines.joinToString("\n") { it.words }; onSelect(o.id)
+        editingId = o.id; editLines = lines; draft = lines.joinToString("\n") { it.words }; editOpens++; onSelect(o.id)
     }
     fun commitEditor() {
         val lines = editLines; val put = setText
@@ -320,7 +322,9 @@ fun ObjectOverlay(objs: List<SObject>, selected: Int?, onSelect: (Int?) -> Unit,
                 .width(with(density) { boxW.toDp() }), shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 6.dp) {
                 Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    BasicTextField(draft, { draft = it }, Modifier.fillMaxWidth().heightIn(min = 48.dp).focusRequester(focus),
+                    val field = remember(editOpens) { androidx.compose.foundation.text.input.TextFieldState(draft, androidx.compose.ui.text.TextRange.Zero) }
+                    LaunchedEffect(field) { snapshotFlow { field.text.toString() }.collect { draft = it } }
+                    BasicTextField(field, Modifier.fillMaxWidth().heightIn(min = 48.dp).focusRequester(focus),
                         textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp),
                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary))
                     if (formatLine != null) LineFormatRow(first) { f -> formatLine(first, f) }
