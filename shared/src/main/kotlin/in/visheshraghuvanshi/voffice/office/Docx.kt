@@ -284,7 +284,7 @@ class TextBoxBlock(text: String = "", shape: Int = 0, fill: Int = 0) {
     /** Fill colour ARGB, 0 = none. */
     var fill by mutableStateOf(fill)
     fun copy() = TextBoxBlock(text, shape, fill)
-    override fun equals(o: Any?) = o is TextBoxBlock && text == o.text && shape == o.shape && fill == o.fill
+    override fun equals(other: Any?) = other is TextBoxBlock && text == other.text && shape == other.shape && fill == other.fill
     override fun hashCode() = text.hashCode() * 31 + shape * 7 + fill
 }
 
