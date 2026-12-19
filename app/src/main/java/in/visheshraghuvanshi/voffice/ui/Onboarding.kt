@@ -95,7 +95,9 @@ fun OnboardingScreen(onDone: () -> Unit) {
                         }
                     }
                 }
-                if (win.compact) Column(Modifier.fillMaxSize().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                // Side by side only when the window is wider than tall: a foldable or tablet held upright keeps the picture above the
+                // text, so the picture has room and is not cut at its sides.
+                if (win.compact || win.widthDp <= win.heightDp) Column(Modifier.fillMaxSize().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
                     stage(Modifier.fillMaxWidth().weight(1f).heightIn(min = 200.dp)); text(Modifier.padding(horizontal = 4.dp))
                 } else Row(Modifier.fillMaxSize().padding(vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(40.dp), verticalAlignment = Alignment.CenterVertically) {
                     stage(Modifier.weight(1f).fillMaxHeight()); text(Modifier.weight(1f))
