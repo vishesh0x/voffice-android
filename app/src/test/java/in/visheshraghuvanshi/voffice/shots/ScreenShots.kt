@@ -96,6 +96,15 @@ open class ScreenShots : ScreenTestBase() {
             }
         }
         shot("home-worst") { `in`.visheshraghuvanshi.voffice.ui.AppNav(null, {}) }
+        // The app's settings store lives for the whole test run: take the worst-case files out of Recents again, or later tests (search
+        // inside files) found them too when this ran before them in the same run (the sideways, foldable and right-to-left copies).
+        kotlinx.coroutines.runBlocking {
+            for (n in listOf("Quarterly_financial_report_FINAL_v12_reviewed_by_legal_and_approved_2026-11-30_copy(3).docx", "बिक्री रिपोर्ट नवंबर २०२६ — सभी क्षेत्र.xlsx",
+                    "🚀🚀 Launch 🎉.pptx", "a.pdf", "تقرير المبيعات الشهري.md")) {
+                val f = java.io.File(ctx.filesDir, n); val u = android.net.Uri.fromFile(f).toString()
+                ctx.prefs.removeRecent(u); f.delete()
+            }
+        }
     }
     @Test fun tools() = shot("tools") { `in`.visheshraghuvanshi.voffice.ui.ToolsScreen({ _, _ -> }, {}) }
     @Test fun scansEmpty() = shot("scans-empty") { `in`.visheshraghuvanshi.voffice.ui.ScansScreen({}, {}, {}, source = { emptyList() }) }
