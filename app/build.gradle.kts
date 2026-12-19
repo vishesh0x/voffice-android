@@ -103,7 +103,7 @@ android {
     sourceSets {
         // The corpus of real files lives once, in shared/src/test/resources/corpus; the app tests open
         // it from the classpath, and the shared tests open the same files through corpus.dir.
-        getByName("test") { resources.srcDir(project(":shared").projectDir.resolve("src/test/resources")) }
+        getByName("test") { resources.directories.add(project(":shared").projectDir.resolve("src/test/resources").path) }
     }
 
     androidResources { generateLocaleConfig = true } // lets Android 13+ show per-app language choices
