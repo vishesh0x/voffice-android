@@ -307,7 +307,7 @@ class SlideRound2CodecTest {
         assertTrue(read.slides[0].shapes.any { it.fill == 0xFF4F7CAC.toInt() })
         assertTrue(read.slides[0].shapes.any { it.image?.bytes?.contentEquals(png) == true && it.altText == "A dot" })
         assertTrue(read.slides[0].shapes.any { it.table == listOf(listOf("A", "B"), listOf("1", "2")) })
-        assertTrue(read.slides[0].shapes.any { it.chart?.title == "Sales" && it.chart?.series == listOf("Sales" to listOf(3.0, 5.0)) })
+        assertTrue(read.slides[0].shapes.any { it.chart?.let { c -> c.title == "Sales" && c.series == listOf("Sales" to listOf(3.0, 5.0)) } == true })
         assertTrue(read.slides[0].shapes.any { it.media?.bytes?.contentEquals(mp4) == true })
         val connObj = back.objects(0).first { it.connector != null }
         assertNotNull(connObj.connector?.startId); assertNotNull(connObj.connector?.endId)
