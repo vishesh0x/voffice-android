@@ -556,7 +556,7 @@ fun PdfViewerScreen(uri: Uri, onBack: () -> Unit, onTool: (String, Uri) -> Unit,
                         TextSelectionBar(selection, onMark = mark, Modifier.padding(bottom = 16.dp))
                     }
                     PdfPageBar(bar, selection.sel == null && !win.tabletop, Modifier.align(Alignment.BottomCenter),
-                        label = if (hits.isNotEmpty()) stringResource(R.string.match_n_of_m, hitIdx + 1, hits.size, hits[hitIdx] + 1) else if (mode == ReadMode.TwoUp && current + 1 < count) "${current + 1}–${current + 2} / $count" else "${current + 1} / $count",
+                        label = if (hits.isNotEmpty()) stringResource(R.string.match_n_of_m, hitIdx + 1, hits.size, hits[hitIdx] + 1) else if (mode == ReadMode.TwoUp && current + 1 < count) "\u2066${current + 1}–${current + 2} / $count\u2069" else pageOf(current + 1, count),
                         searching = hits.isNotEmpty(), canPrev = hits.isNotEmpty() || current > 0, canNext = hits.isNotEmpty() || current < count - 1,
                         onPrev = { if (hits.isNotEmpty()) { hitIdx = (hitIdx - 1 + hits.size) % hits.size; go(hits[hitIdx]) } else go((current - 1).coerceAtLeast(0)) },
                         onNext = { if (hits.isNotEmpty()) { hitIdx = (hitIdx + 1) % hits.size; go(hits[hitIdx]) } else go((current + 1).coerceAtMost(count - 1)) },
