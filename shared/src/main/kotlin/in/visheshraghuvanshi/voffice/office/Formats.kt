@@ -109,8 +109,8 @@ object Formats {
     }
 
     /**
-     * Text from another program as a string: UTF-8 (with or without BOM), UTF-16 when it starts with a byte-order mark (Excel's
-     * "Unicode text"), and otherwise Windows-1252 when the bytes are not valid UTF-8 (Excel's CSV on Windows, old Notepad files).
+     * Text from another program as a string: UTF-8 (with or without BOM), UTF-16 (with or without a byte-order mark), and otherwise
+     * the legacy code page that Firefox's detector finds (Windows-1252, Windows-1251, Shift_JIS, GBK, Big5, EUC-KR ...).
      */
     fun decodeText(b: ByteArray): String = documents.core.decodeText(b)
 
@@ -127,7 +127,8 @@ object Formats {
             1 -> RustDoc.readOdt(i.readBoundedOrThrow(), rejectChanges)
             2 -> RustDoc.readRtf(i.readBoundedOrThrow())
             3 -> legacy { Legacy.readDoc(i.readBoundedOrThrow()) }
-            4 -> RustDoc.fromHtml(decodeText(i.readBoundedOrThrow()))
+            // HTML in the charset its <meta> names (windows-1251, Shift_JIS ...), else as other text.
+            4 -> RustDoc.fromHtml(documents.core.decodeHtml(i.readBoundedOrThrow()))
             5 -> Docx.readText(i, true)
             else -> Docx.readText(i, false)
         }

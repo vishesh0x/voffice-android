@@ -20,6 +20,8 @@ Rust	askama	0.12.1	MIT OR Apache-2.0	crate-askama.txt
 Rust	askama_derive	0.12.5	MIT/Apache-2.0	crate-askama_derive.txt
 Rust	askama_escape	0.10.3	MIT OR Apache-2.0	crate-askama_escape.txt
 Rust	askama_parser	0.2.1	MIT OR Apache-2.0	crate-askama_parser.txt
+Rust	base16ct	1.0.0	Apache-2.0 OR MIT	crate-base16ct.txt
+Rust	base64ct	1.8.3	Apache-2.0 OR MIT	crate-base64ct.txt
 Rust	basic-toml	0.1.10	MIT OR Apache-2.0	crate-basic-toml.txt
 Rust	bincode	1.3.3	MIT	crate-bincode.txt
 Rust	bitflags	2.13.2	MIT OR Apache-2.0	crate-bitflags.txt
@@ -33,29 +35,40 @@ Rust	cargo-platform	0.1.9	MIT OR Apache-2.0	crate-cargo-platform.txt
 Rust	cargo_metadata	0.15.4	MIT	crate-cargo_metadata.txt
 Rust	cbc	0.2.1	MIT OR Apache-2.0	crate-cbc.txt
 Rust	cfg-if	1.0.5	MIT OR Apache-2.0	crate-cfg-if.txt
+Rust	chardetng	1.0.0	Apache-2.0 OR MIT	crate-chardetng.txt
 Rust	cipher	0.5.2	MIT OR Apache-2.0	crate-cipher.txt
 Rust	clap	4.6.10	MIT OR Apache-2.0	crate-clap.txt
 Rust	clap_builder	4.6.10	MIT OR Apache-2.0	crate-clap_builder.txt
 Rust	clap_derive	4.6.9	MIT OR Apache-2.0	crate-clap_derive.txt
 Rust	clap_lex	1.1.2	MIT OR Apache-2.0	crate-clap_lex.txt
+Rust	cmov	0.5.4	Apache-2.0 OR MIT	crate-cmov.txt
 Rust	colorchoice	1.0.6	MIT OR Apache-2.0	crate-colorchoice.txt
 Rust	const-oid	0.10.3	Apache-2.0 OR MIT	crate-const-oid.txt
 Rust	constant_time_eq	0.6.2	CC0-1.0 OR MIT-0 OR Apache-2.0	crate-constant_time_eq.txt
 Rust	cpubits	0.1.1	MIT OR Apache-2.0	crate-cpubits.txt
 Rust	cpufeatures	0.3.2	MIT OR Apache-2.0	crate-cpufeatures.txt
 Rust	crc32fast	1.5.6	MIT OR Apache-2.0	crate-crc32fast.txt
+Rust	crypto-bigint	0.7.12	Apache-2.0 OR MIT	crate-crypto-bigint.txt
 Rust	crypto-common	0.2.2	MIT OR Apache-2.0	crate-crypto-common.txt
+Rust	crypto-primes	0.7.2	Apache-2.0 OR MIT	crate-crypto-primes.txt
+Rust	ctutils	0.4.9	Apache-2.0 OR MIT	crate-ctutils.txt
+Rust	der	0.8.3	Apache-2.0 OR MIT	crate-der.txt
 Rust	digest	0.11.3	MIT OR Apache-2.0	crate-digest.txt
 Rust	ecb	0.2.1	MIT OR Apache-2.0	crate-ecb.txt
+Rust	ecdsa	0.17.1	Apache-2.0 OR MIT	crate-ecdsa.txt
+Rust	elliptic-curve	0.14.3	Apache-2.0 OR MIT	crate-elliptic-curve.txt
 Rust	encoding_rs	0.8.44	(Apache-2.0 OR MIT) AND BSD-3-Clause	crate-encoding_rs.txt
 Rust	equivalent	1.0.3	Apache-2.0 OR MIT	crate-equivalent.txt
+Rust	ff	0.14.0	MIT/Apache-2.0	crate-ff.txt
 Rust	flate2	1.1.11	MIT OR Apache-2.0	crate-flate2.txt
 Rust	fs-err	2.11.0	MIT/Apache-2.0	crate-fs-err.txt
 Rust	getrandom	0.4.4	MIT OR Apache-2.0	crate-getrandom.txt
 Rust	glob	0.3.4	MIT OR Apache-2.0	crate-glob.txt
 Rust	goblin	0.8.2	MIT	crate-goblin.txt
+Rust	group	0.14.0	MIT/Apache-2.0	crate-group.txt
 Rust	hashbrown	0.17.2	MIT OR Apache-2.0	crate-hashbrown.txt
 Rust	heck	0.5.0	MIT OR Apache-2.0	crate-heck.txt
+Rust	hmac	0.13.0	MIT OR Apache-2.0	crate-hmac.txt
 Rust	hybrid-array	0.4.16	MIT OR Apache-2.0	crate-hybrid-array.txt
 Rust	indexmap	2.14.2	Apache-2.0 OR MIT	crate-indexmap.txt
 Rust	inout	0.2.6	MIT OR Apache-2.0	crate-inout.txt
@@ -71,38 +84,54 @@ Rust	mime_guess	2.0.5	MIT	crate-mime_guess.txt
 Rust	minimal-lexical	0.2.1	MIT/Apache-2.0	crate-minimal-lexical.txt
 Rust	miniz_oxide	0.9.1	MIT OR Zlib OR Apache-2.0	crate-miniz_oxide.txt
 Rust	multiversion_no_op	1.0.0	Apache-2.0 OR MIT	crate-multiversion_no_op.txt
-Rust	nom	7.1.3	MIT	crate-nom.txt
 Rust	nom	8.0.0	MIT	crate-nom.txt
+Rust	nom	7.1.3	MIT	crate-nom.txt
+Rust	num-traits	0.2.19	MIT OR Apache-2.0	crate-num-traits.txt
 Rust	once_cell	1.21.4	MIT OR Apache-2.0	crate-once_cell.txt
+Rust	p256	0.14.0	Apache-2.0 OR MIT	crate-p256.txt
 Rust	paste	1.0.15	MIT OR Apache-2.0	crate-paste.txt
+Rust	pem-rfc7468	1.0.0	Apache-2.0 OR MIT	crate-pem-rfc7468.txt
+Rust	pkcs1	0.8.0	Apache-2.0 OR MIT	crate-pkcs1.txt
+Rust	pkcs8	0.11.0	Apache-2.0 OR MIT	crate-pkcs8.txt
 Rust	plain	0.2.3	MIT/Apache-2.0	crate-plain.txt
+Rust	primefield	0.14.0	Apache-2.0 OR MIT	crate-primefield.txt
+Rust	primeorder	0.14.0	Apache-2.0 OR MIT	crate-primeorder.txt
 Rust	proc-macro2	1.0.107	MIT OR Apache-2.0	crate-proc-macro2.txt
 Rust	quick-xml	0.42.0	MIT	crate-quick-xml.txt
 Rust	quote	1.0.47	MIT OR Apache-2.0	crate-quote.txt
+Rust	rand_core	0.10.1	MIT OR Apache-2.0	crate-rand_core.txt
 Rust	rangemap	1.9.0	MIT/Apache-2.0	crate-rangemap.txt
+Rust	rfc6979	0.6.0	Apache-2.0 OR MIT	crate-rfc6979.txt
+Rust	rsa	0.10.0	MIT OR Apache-2.0	crate-rsa.txt
 Rust	scopeguard	1.2.0	MIT OR Apache-2.0	crate-scopeguard.txt
 Rust	scroll	0.12.0	MIT	crate-scroll.txt
 Rust	scroll_derive	0.12.1	MIT	crate-scroll_derive.txt
+Rust	sec1	0.8.1	Apache-2.0 OR MIT	crate-sec1.txt
 Rust	semver	1.0.28	MIT OR Apache-2.0	crate-semver.txt
 Rust	serde	1.0.230	MIT OR Apache-2.0	crate-serde.txt
 Rust	serde_core	1.0.230	MIT OR Apache-2.0	crate-serde_core.txt
 Rust	serde_derive	1.0.230	MIT OR Apache-2.0	crate-serde_derive.txt
 Rust	serde_json	1.0.157	MIT OR Apache-2.0	crate-serde_json.txt
+Rust	serdect	0.4.3	Apache-2.0 OR MIT	crate-serdect.txt
+Rust	sha1	0.11.0	MIT OR Apache-2.0	crate-sha1.txt
 Rust	sha2	0.11.3	MIT OR Apache-2.0	crate-sha2.txt
+Rust	signature	3.0.0	Apache-2.0 OR MIT	crate-signature.txt
 Rust	simd-adler32	0.3.10	MIT	crate-simd-adler32.txt
 Rust	simdutf8	0.1.5	MIT OR Apache-2.0	crate-simdutf8.txt
 Rust	siphasher	0.3.11	MIT/Apache-2.0	crate-siphasher.txt
 Rust	smawk	0.3.3	MIT	crate-smawk.txt
+Rust	spki	0.8.1	Apache-2.0 OR MIT	crate-spki.txt
 Rust	static_assertions	1.1.0	MIT OR Apache-2.0	crate-static_assertions.txt
 Rust	stringprep	0.1.5	MIT/Apache-2.0	crate-stringprep.txt
 Rust	strsim	0.11.1	MIT	crate-strsim.txt
-Rust	syn	3.0.10	MIT OR Apache-2.0	crate-syn.txt
+Rust	subtle	2.6.1	BSD-3-Clause	crate-subtle.txt
 Rust	syn	2.0.119	MIT OR Apache-2.0	crate-syn.txt
+Rust	syn	3.0.10	MIT OR Apache-2.0	crate-syn.txt
 Rust	textwrap	0.16.4	MIT	crate-textwrap.txt
-Rust	thiserror	1.0.69	MIT OR Apache-2.0	crate-thiserror.txt
 Rust	thiserror	2.0.21	MIT OR Apache-2.0	crate-thiserror.txt
-Rust	thiserror-impl	2.0.21	MIT OR Apache-2.0	crate-thiserror-impl.txt
+Rust	thiserror	1.0.69	MIT OR Apache-2.0	crate-thiserror.txt
 Rust	thiserror-impl	1.0.69	MIT OR Apache-2.0	crate-thiserror-impl.txt
+Rust	thiserror-impl	2.0.21	MIT OR Apache-2.0	crate-thiserror-impl.txt
 Rust	tinyvec	1.13.3	Zlib OR Apache-2.0 OR MIT	crate-tinyvec.txt
 Rust	toml	0.5.11	MIT/Apache-2.0	crate-toml.txt
 Rust	typed-path	0.13.0	MIT OR Apache-2.0	crate-typed-path.txt
@@ -124,6 +153,7 @@ Rust	uniffi_udl	0.28.3	MPL-2.0	mpl-2.0.txt
 Rust	utf8parse	0.2.2	Apache-2.0 OR MIT	crate-utf8parse.txt
 Rust	weedle2	5.0.0	MIT	crate-weedle2.txt
 Rust	weezl	0.2.1	MIT OR Apache-2.0	crate-weezl.txt
+Rust	wnaf	0.14.1	Apache-2.0 OR MIT	crate-wnaf.txt
 Rust	zeroize	1.9.2	Apache-2.0 OR MIT	crate-zeroize.txt
 Rust	zeroize_derive	1.5.0	Apache-2.0 OR MIT	crate-zeroize_derive.txt
 Rust	zip	9.9.0	MIT	crate-zip.txt

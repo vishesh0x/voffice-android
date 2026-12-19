@@ -85,4 +85,16 @@ class OtherFilesTest {
         assertTrue(out, out.contains("3. three\n4. four"))
         assertTrue(out, out.contains("| :--- | ---: |"))
     }
+
+    // T6, H6: text and HTML in old code pages open with the right letters, and text is saved back in its code page.
+    @Test fun legacyCodePagesOpenAndSave() {
+        val ru = "Привет, мир! Это русский текст.\r\nВторая строка.\r\n".toByteArray(charset("windows-1251"))
+        val m = Formats.readDoc(ru.inputStream(), Formats.detect("old.txt") { ru.inputStream() })
+        assertEquals("Привет, мир! Это русский текст.", m.paras[0].text)
+        val out = java.io.ByteArrayOutputStream().also { Formats.writeDoc(m, "old.txt", it) }.toByteArray()
+        assertTrue(out.contentEquals(ru))
+        val jp = "<html><head><meta charset=\"Shift_JIS\"></head><body><p>こんにちは、世界</p></body></html>".toByteArray(charset("Shift_JIS"))
+        val h = Formats.readDoc(jp.inputStream(), "html")
+        assertTrue(h.paras.any { it.text == "こんにちは、世界" })
+    }
 }
