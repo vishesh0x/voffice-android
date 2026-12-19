@@ -349,6 +349,7 @@
     <string name="cant_fill_form">Can’t fill this form</string>
     <string name="no_fillable_fields">No fillable fields</string>
     <string name="no_form_fields_hint">This PDF has no form fields. Use Draw &amp; sign to write on it instead.</string>
+    <string name="xfa_form_hint">This is an XFA form, and Voffice can’t fill it. Open it in the program it was made for, or use Draw &amp; sign to write on it.</string>
     <string name="other_fields">Other fields</string>
     <string name="choose_ellipsis">Choose…</string>
     <string name="toggle_flash">Toggle flash</string>

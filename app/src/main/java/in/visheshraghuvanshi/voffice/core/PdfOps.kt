@@ -211,6 +211,9 @@ object PdfOps {
 
     fun formFields(ctx: Context, uri: Uri, pw: String? = null): List<FormField> = withCopy(ctx, uri, pw) { rust.formFields(it) }
 
+    /** True when the form has an XFA part (Adobe LiveCycle forms). */
+    fun hasXfa(ctx: Context, uri: Uri, pw: String? = null): Boolean = withCopy(ctx, uri, pw) { rust.hasXfa(it) }
+
     /** Sets the values and draws their appearances; fields that could not be filled are returned in `skipped`. Text the standard
      *  PDF font has no letters for (Hindi, Arabic, Chinese...) is drawn here and used as a picture, so it shows and survives flattening. */
     fun fillForm(ctx: Context, uri: Uri, values: Map<String, String>, flatten: Boolean, out: File, pw: String? = null): FillResult =

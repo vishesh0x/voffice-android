@@ -352,6 +352,7 @@
     <string name="cant_fill_form">Não é possível preencher este formulário</string>
     <string name="no_fillable_fields">Nenhum campo preenchível</string>
     <string name="no_form_fields_hint">Este PDF não tem campos de formulário. Use Desenhar e assinar para escrever nele.</string>
+    <string name="xfa_form_hint">Este é um formulário XFA, e o Voffice não consegue preenchê-lo. Abra no programa para o qual ele foi feito ou use Desenhar e assinar para escrever nele.</string>
     <string name="other_fields">Outros campos</string>
     <string name="choose_ellipsis">Escolher…</string>
     <string name="toggle_flash">Ligar ou desligar o flash</string>

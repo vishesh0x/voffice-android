@@ -112,6 +112,8 @@ object RustPdf : PdfBackend {
 
     override fun protectionUnsupported(input: String): Boolean = documents.core.pdfProtectionUnsupported(input)
 
+    override fun hasXfa(input: String): Boolean = documents.core.pdfHasXfa(input)
+
     override fun outline(input: String): List<OutlineItem> = pdfOutline(input).map { OutlineItem(it.title, it.page.coerceAtLeast(0), it.level.toInt()) }
 
     override fun search(input: String, query: String): Map<Int, List<NRect>> {

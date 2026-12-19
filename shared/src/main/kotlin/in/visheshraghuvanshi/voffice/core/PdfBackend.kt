@@ -42,6 +42,8 @@ interface PdfBackend {
     fun repair(input: String, output: String)
     /** True when no password can open the file here (certificate encryption, another program's security handler). */
     fun protectionUnsupported(input: String): Boolean
+    /** True when the form has an XFA part (Adobe LiveCycle); with no normal fields, Voffice cannot fill it. */
+    fun hasXfa(input: String): Boolean
     /** Bookmarks in reading order; [OutlineItem.page] is zero-based. */
     fun outline(input: String): List<OutlineItem>
     /** Pages (zero-based) that contain [query] (case-insensitive) with the boxes of the matches, in the page as displayed. */

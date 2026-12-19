@@ -338,6 +338,7 @@
     <string name="cant_fill_form">Tidak dapat mengisi formulir ini</string>
     <string name="no_fillable_fields">Tidak ada kolom yang bisa diisi</string>
     <string name="no_form_fields_hint">PDF ini tidak punya kolom formulir. Gunakan Gambar dan tanda tangan untuk menulis di atasnya.</string>
+    <string name="xfa_form_hint">Ini adalah formulir XFA, dan Voffice tidak dapat mengisinya. Buka di program tempat formulir ini dibuat, atau gunakan Gambar dan tanda tangan untuk menulis di atasnya.</string>
     <string name="other_fields">Kolom lain</string>
     <string name="choose_ellipsis">Pilih…</string>
     <string name="toggle_flash">Nyalakan atau matikan lampu kilat</string>

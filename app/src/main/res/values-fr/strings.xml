@@ -352,6 +352,7 @@
     <string name="cant_fill_form">Impossible de remplir ce formulaire</string>
     <string name="no_fillable_fields">Aucun champ à remplir</string>
     <string name="no_form_fields_hint">Ce PDF n\'a pas de champs de formulaire. Utilisez Dessiner et signer pour écrire dessus.</string>
+    <string name="xfa_form_hint">Il s’agit d’un formulaire XFA, que Voffice ne peut pas remplir. Ouvrez-le dans le programme pour lequel il a été créé, ou utilisez Dessiner et signer pour écrire dessus.</string>
     <string name="other_fields">Autres champs</string>
     <string name="choose_ellipsis">Choisir…</string>
     <string name="toggle_flash">Activer ou désactiver le flash</string>

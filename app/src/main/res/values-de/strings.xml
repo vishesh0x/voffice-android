@@ -345,6 +345,7 @@
     <string name="cant_fill_form">Dieses Formular kann nicht ausgefüllt werden</string>
     <string name="no_fillable_fields">Keine ausfüllbaren Felder</string>
     <string name="no_form_fields_hint">Dieses PDF hat keine Formularfelder. Verwenden Sie „Zeichnen und unterschreiben“, um darauf zu schreiben.</string>
+    <string name="xfa_form_hint">Dies ist ein XFA-Formular, das Voffice nicht ausfüllen kann. Öffnen Sie es in dem Programm, für das es erstellt wurde, oder verwenden Sie „Zeichnen und unterschreiben“, um darauf zu schreiben.</string>
     <string name="other_fields">Weitere Felder</string>
     <string name="choose_ellipsis">Auswählen…</string>
     <string name="toggle_flash">Blitz ein- oder ausschalten</string>

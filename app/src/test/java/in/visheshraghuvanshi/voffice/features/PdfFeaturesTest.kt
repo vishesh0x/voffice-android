@@ -593,9 +593,9 @@ class PdfFeaturesTest {
     // ---------------------------------------------------------------- damaged and odd files
 
     /** A one-page PDF with a correct xref table; [pages] is the page tree, [extraTrailer] goes into the trailer. */
-    private fun rawPdf(name: String, pages: String = "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", page: String = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>", more: List<String> = emptyList(), extraTrailer: String = ""): File {
+    private fun rawPdf(name: String, catalog: String = "<< /Type /Catalog /Pages 2 0 R >>", pages: String = "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", page: String = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>", more: List<String> = emptyList(), extraTrailer: String = ""): File {
         val text = "BT /F1 24 Tf 72 700 Td (Hello) Tj ET"
-        val objs = listOf("<< /Type /Catalog /Pages 2 0 R >>", pages, page, "<< /Length ${text.length} >>\nstream\n$text\nendstream") + more
+        val objs = listOf(catalog, pages, page, "<< /Length ${text.length} >>\nstream\n$text\nendstream") + more
         val sb = StringBuilder("%PDF-1.7\n"); val offs = mutableListOf<Int>()
         objs.forEachIndexed { i, o -> offs += sb.length; sb.append("${i + 1} 0 obj\n$o\nendobj\n") }
         val x = sb.length
@@ -622,6 +622,16 @@ class PdfFeaturesTest {
         try { PdfSource.open(ctx, uri(f), "anything").close(); fail("opened") } catch (e: UnsupportedProtection) { /* expected */ }
         assertEquals(ctx.getString(R.string.pdf_protection_unsupported), ctx.failureText(UnsupportedProtection(), "x"))
         assertFalse(RustPdf.protectionUnsupported(rawPdf("plain").path))
+    }
+
+    @Test fun anXfaFormIsNamed() {
+        // A dynamic XFA form has no normal fields: the form screen says that Voffice cannot fill it.
+        val xdp = "<xdp:xdp xmlns:xdp=\"http://ns.adobe.com/xdp/\"><template/></xdp:xdp>"
+        val withForm = rawPdf("xfa", catalog = "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [] /XFA 5 0 R >> >>",
+            more = listOf("<< /Length ${xdp.length} >>\nstream\n$xdp\nendstream"))
+        assertTrue(PdfOps.formFields(ctx, uri(withForm)).isEmpty())
+        assertTrue(PdfOps.hasXfa(ctx, uri(withForm)))
+        assertFalse(PdfOps.hasXfa(ctx, uri(rawPdf("no-xfa"))))
     }
 
     @Test fun aDamagedPageTreeIsRepairedForTheViewer() {

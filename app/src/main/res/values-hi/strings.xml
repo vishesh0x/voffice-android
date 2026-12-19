@@ -346,6 +346,7 @@
     <string name="cant_fill_form">यह फ़ॉर्म नहीं भरा जा सकता</string>
     <string name="no_fillable_fields">भरने योग्य कोई फ़ील्ड नहीं</string>
     <string name="no_form_fields_hint">इस PDF में कोई फ़ॉर्म फ़ील्ड नहीं है। इसके बजाय इस पर लिखने के लिए “बनाएँ और हस्ताक्षर करें” का उपयोग करें।</string>
+    <string name="xfa_form_hint">यह एक XFA फ़ॉर्म है, और Voffice इसे नहीं भर सकता। इसे उसी प्रोग्राम में खोलें जिसके लिए यह बनाया गया था, या इस पर लिखने के लिए बनाएँ और हस्ताक्षर करें का उपयोग करें।</string>
     <string name="other_fields">अन्य फ़ील्ड</string>
     <string name="choose_ellipsis">चुनें…</string>
     <string name="toggle_flash">फ़्लैश चालू/बंद करें</string>

@@ -27,6 +27,8 @@ fun FormScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var fields by remember { mutableStateOf<List<FormField>?>(null) }
+    // An XFA form (Adobe LiveCycle) with no normal fields: say that Voffice cannot fill it, not that it has no fields.
+    var xfaOnly by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val values = remember { mutableStateMapOf<String, String>() }
     var flatten by remember { mutableStateOf(false) }
@@ -36,7 +38,9 @@ fun FormScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
     LaunchedEffect(uri) {
         try {
             val f = withContext(Dispatchers.IO) { PdfOps.formFields(ctx, uri) }
-            f.forEach { values[it.name] = it.value }; fields = f
+            f.forEach { values[it.name] = it.value }
+            if (f.isEmpty()) xfaOnly = withContext(Dispatchers.IO) { runCatching { PdfOps.hasXfa(ctx, uri) }.getOrDefault(false) }
+            fields = f
         } catch (e: Throwable) { error = if (e.message?.contains("password", true) == true) ctx.getString(R.string.pdf_protected_unlock_first) else ctx.openFailure(uri, e, ctx.getString(R.string.cant_read_pdf_msg)) }
     }
     val original = remember(fields) { fields.orEmpty().associate { it.name to it.value } }
@@ -65,6 +69,7 @@ fun FormScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
         when {
             error != null -> EmptyState(Icons.Rounded.ErrorOutline, stringResource(R.string.cant_fill_form), error!!, Modifier.padding(pad).fillMaxSize())
             list == null -> Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator(Modifier.size(64.dp)) }
+            list.isEmpty() && xfaOnly -> EmptyState(Icons.Rounded.EditNote, stringResource(R.string.no_fillable_fields), stringResource(R.string.xfa_form_hint), Modifier.padding(pad).fillMaxSize())
             list.isEmpty() -> EmptyState(Icons.Rounded.EditNote, stringResource(R.string.no_fillable_fields), stringResource(R.string.no_form_fields_hint), Modifier.padding(pad).fillMaxSize())
             else -> LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
