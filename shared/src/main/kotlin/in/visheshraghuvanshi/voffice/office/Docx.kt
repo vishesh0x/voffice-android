@@ -253,6 +253,7 @@ class TableData(rows: List<List<String>>, borders: Boolean = true, widths: List<
         HashMap(spans), HashMap(shading), HashMap(textDir), cellPad, borderStyle, repeatHeader, lines)
     companion object {
         fun blank(rows: Int, cols: Int) = TableData(List(rows) { List(cols) { "" } })
+        /** A cell key: row in the high 16 bits (read back with ushr, so rows up to 65,535 work; Word allows 32,767). */
         fun richKey(r: Int, c: Int) = (r shl 16) or (c and 0xFFFF)
         /** A cell's text made from its paragraphs (pictures in cells are not kept). */
         fun richText(ps: List<Para>) =

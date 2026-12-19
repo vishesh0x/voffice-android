@@ -115,10 +115,10 @@ object RustDoc {
         val paras = m.paras.map { p ->
             val t = p.table?.let { t ->
                 NTable(t.cells.map { it.toList() }, t.borders, t.widths.toList(),
-                    t.rich.entries.sortedBy { it.key }.map { (k, ps) -> DocRichCell((k shr 16).toUInt(), (k and 0xFFFF).toUInt(), ps.map { it.cell() }) },
-                    t.spans.entries.sortedBy { it.key }.map { (k, v) -> DocCellSpan((k shr 16).toUInt(), (k and 0xFFFF).toUInt(), v.first.toUInt(), v.second.toUInt()) },
-                    t.shading.entries.sortedBy { it.key }.map { (k, v) -> DocCellValue((k shr 16).toUInt(), (k and 0xFFFF).toUInt(), v) },
-                    t.textDir.entries.sortedBy { it.key }.map { (k, v) -> DocCellValue((k shr 16).toUInt(), (k and 0xFFFF).toUInt(), v) },
+                    t.rich.entries.sortedBy { it.key }.map { (k, ps) -> DocRichCell((k ushr 16).toUInt(), (k and 0xFFFF).toUInt(), ps.map { it.cell() }) },
+                    t.spans.entries.sortedBy { it.key }.map { (k, v) -> DocCellSpan((k ushr 16).toUInt(), (k and 0xFFFF).toUInt(), v.first.toUInt(), v.second.toUInt()) },
+                    t.shading.entries.sortedBy { it.key }.map { (k, v) -> DocCellValue((k ushr 16).toUInt(), (k and 0xFFFF).toUInt(), v) },
+                    t.textDir.entries.sortedBy { it.key }.map { (k, v) -> DocCellValue((k ushr 16).toUInt(), (k and 0xFFFF).toUInt(), v) },
                     t.cellPad, t.borderStyle, t.repeatHeader, t.lines.map { DocEdge(it.width, it.color) })
             }
             NPara(p.style.ordinal.toUByte(), p.styleId, p.runs.map { it.native() }, p.align, p.image?.native(), t, p.before, p.after, p.line, p.indent, p.firstLine, p.pageBreak, p.level, p.joined, false, p.dropCap, p.sectionBreak, p.textBox?.let { DocTextBox(it.text, it.shape, it.fill) }, p.mark?.native())
