@@ -970,7 +970,7 @@ private fun AudienceOnDevice(d: Deck, page: Int, step: Int, st: ShowState, next:
             }
             InkBar(st, page, Color.White)
         }
-        Text(pageOf(page + 1, d.slides.size), Modifier.align(Alignment.BottomCenter).padding(12.dp), color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall)
+        Text(pageOf(page + 1, d.slides.size), Modifier.align(Alignment.BottomCenter).padding(12.dp), color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall.counterDirection())
     }
 }
 
@@ -1021,7 +1021,7 @@ private fun PresenterView(d: Deck, page: Int, step: Int, st: ShowState, next: ()
                         }
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             FilledTonalIconButton(onClick = prev, enabled = page > 0 || step > 0) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.previous_slide)) }
-                            Text(pageOf(page + 1, d.slides.size), style = MaterialTheme.typography.titleMedium)
+                            Text(pageOf(page + 1, d.slides.size), style = MaterialTheme.typography.titleMedium.counterDirection())
                             FilledTonalIconButton(onClick = next, enabled = page < d.slides.lastIndex || step < clicks) { Icon(Icons.AutoMirrored.Rounded.ArrowForward, stringResource(R.string.next_slide)) }
                             if (clicks > 0) Text(stringResource(R.string.build_progress, step.coerceAtMost(clicks), clicks), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.weight(1f))
@@ -1080,7 +1080,7 @@ fun NotesPageDialog(d: Deck, start: Int, onDismiss: () -> Unit) {
                     ExIconButton(onClick = { page-- }, enabled = page > 0) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.previous_slide))
                     }
-                    Text(pageOf(page + 1, d.slides.size), style = MaterialTheme.typography.titleMedium)
+                    Text(pageOf(page + 1, d.slides.size), style = MaterialTheme.typography.titleMedium.counterDirection())
                     ExIconButton(onClick = { page++ }, enabled = page < d.slides.lastIndex) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowForward, stringResource(R.string.next_slide))
                     }

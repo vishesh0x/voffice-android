@@ -606,7 +606,7 @@ internal fun FxPreview(deck: Deck, current: Int) {
             Text(if (playing) stringResource(R.string.close) else "Preview")
         }
         if (phase == 2 && slide.clicks > 0) Text(pageOf(step.coerceAtLeast(1), slide.clicks),
-            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            style = MaterialTheme.typography.labelMedium.counterDirection(), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     if (phase != 0) Box(Modifier.fillMaxWidth().aspectRatio(deck.wPt / deck.hPt).clip(MaterialTheme.shapes.small)) {
         val e = t * t * (3f - 2f * t)

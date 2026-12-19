@@ -406,7 +406,7 @@ internal fun PdfPageBar(state: PageBarState, allowed: Boolean, modifier: Modifie
             },
             content = {
                 // Small: the count only, and a tap opens the bar again. Full: a tap on the count asks for a page.
-                ExTextButton(onClick = { val was = full; state.use(); if (was) onCount() }) { Text(label, style = MaterialTheme.typography.labelLarge) }
+                ExTextButton(onClick = { val was = full; state.use(); if (was) onCount() }) { Text(label, style = MaterialTheme.typography.labelLarge.counterDirection()) }
                 if (full) modeButton?.invoke()
             },
         )

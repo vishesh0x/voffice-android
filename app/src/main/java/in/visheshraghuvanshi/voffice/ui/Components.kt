@@ -173,8 +173,11 @@ fun connectedShapes(i: Int, n: Int): ToggleButtonShapes {
     return ToggleButtonShapes(shape = sh, pressedShape = sh, checkedShape = sh)
 }
 
-/** "3 / 12" that keeps its order in right-to-left languages too (Arabic, Hebrew showed "12 / 3"). */
-fun pageOf(n: Int, of: Int): String = "\u2066$n / $of\u2069"
+/** "3 / 12": for a [androidx.compose.ui.text.TextStyle] with [counterDirection], so it keeps its order in right-to-left languages too. */
+fun pageOf(n: Int, of: Int): String = "$n / $of"
+
+/** Numbers like "3 / 12" read left to right also in Arabic or Hebrew (they showed "12 / 3"); words in the line keep their own direction. */
+fun androidx.compose.ui.text.TextStyle.counterDirection() = copy(textDirection = androidx.compose.ui.text.style.TextDirection.ContentOrLtr)
 
 /** A screen's title: marked as a heading, so TalkBack users can jump to it. */
 fun Modifier.screenTitle(): Modifier = this.semantics { heading() }
