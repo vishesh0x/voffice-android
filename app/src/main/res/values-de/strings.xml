@@ -183,6 +183,7 @@
     <string name="saved_to_folder">Gespeichert in Documents/%1$s</string>
     <string name="pdf_exported">PDF exportiert</string>
     <string name="read_only_choose_copy">Schreibgeschützter Ort: Wählen Sie, wo eine Kopie gespeichert werden soll</string>
+    <string name="opened_damaged">Diese Datei ist beschädigt. Voffice zeigt die Teile, die es lesen konnte. Speichern legt eine neue Kopie an, die Originaldatei bleibt unverändert.</string>
     <string name="saved_xlsx_only">Gespeichert. Zellformatierung und Diagramme bleiben nur in .xlsx-Dateien erhalten.</string>
     <string name="read_only_use_copy">Dieser Ort ist schreibgeschützt: Verwenden Sie „Kopie speichern“</string>
     <string name="csv_exported">CSV exportiert</string>

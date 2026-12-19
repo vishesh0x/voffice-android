@@ -183,6 +183,7 @@
     <string name="saved_to_folder">Tersimpan di Documents/%1$s</string>
     <string name="pdf_exported">PDF diekspor</string>
     <string name="read_only_choose_copy">Lokasi hanya-baca: pilih tempat menyimpan salinan</string>
+    <string name="opened_damaged">File ini rusak. Voffice menampilkan bagian yang dapat dibaca. Simpan membuat salinan baru, jadi file asli tetap seperti semula.</string>
     <string name="saved_xlsx_only">Tersimpan. Format sel dan diagram hanya dipertahankan di file .xlsx.</string>
     <string name="read_only_use_copy">Lokasi ini hanya-baca: gunakan Simpan salinan</string>
     <string name="csv_exported">CSV diekspor</string>

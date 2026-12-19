@@ -122,10 +122,11 @@ object Formats {
     fun readDoc(input: InputStream, format: String, rejectChanges: Boolean = false, keepChanges: Boolean = false): DocModel = input.use { i ->
         if (format == "unsupported") throw UnsupportedFormatException()
         when (documents.core.readDocKind(format)) {
-            0 -> Docx.read(i, rejectChanges, keepChanges)
-            1 -> Odf.readOdt(i, rejectChanges)
-            2 -> RustDoc.readRtf(i.readBytes())
-            3 -> legacy { Legacy.readDoc(i.readBytes()) }
+            // Each file is read with the same cap as the others: readBytes() had no limit, so a very large file filled the memory.
+            0 -> RustDoc.readDocx(i.readBoundedOrThrow(), rejectChanges, keepChanges)
+            1 -> RustDoc.readOdt(i.readBoundedOrThrow(), rejectChanges)
+            2 -> RustDoc.readRtf(i.readBoundedOrThrow())
+            3 -> legacy { Legacy.readDoc(i.readBoundedOrThrow()) }
             4 -> RustDoc.fromHtml(decodeText(i.readBoundedOrThrow()))
             5 -> Docx.readText(i, true)
             else -> Docx.readText(i, false)

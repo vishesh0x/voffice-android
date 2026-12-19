@@ -186,6 +186,7 @@
     <string name="saved_to_folder">Saved to Documents/%1$s</string>
     <string name="pdf_exported">PDF exported</string>
     <string name="read_only_choose_copy">Read-only location — choose where to save a copy</string>
+    <string name="opened_damaged">This file is damaged. Voffice shows the parts that it could read. Save makes a new copy, so the original file stays as it is.</string>
     <string name="saved_xlsx_only">Saved. Cell formatting and charts are only kept in .xlsx files.</string>
     <string name="read_only_use_copy">This location is read-only — use Save a copy</string>
     <string name="csv_exported">CSV exported</string>

@@ -183,6 +183,7 @@
     <string name="saved_to_folder">Enregistré dans Documents/%1$s</string>
     <string name="pdf_exported">PDF exporté</string>
     <string name="read_only_choose_copy">Emplacement en lecture seule : choisissez où enregistrer une copie</string>
+    <string name="opened_damaged">Ce fichier est endommagé. Voffice affiche les parties qu’il a pu lire. Enregistrer crée une nouvelle copie ; le fichier d’origine ne change pas.</string>
     <string name="saved_xlsx_only">Enregistré. La mise en forme des cellules et les graphiques ne sont conservés que dans les fichiers .xlsx.</string>
     <string name="read_only_use_copy">Cet emplacement est en lecture seule : utilisez Enregistrer une copie</string>
     <string name="csv_exported">CSV exporté</string>

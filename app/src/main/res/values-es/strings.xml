@@ -183,6 +183,7 @@
     <string name="saved_to_folder">Guardado en Documents/%1$s</string>
     <string name="pdf_exported">PDF exportado</string>
     <string name="read_only_choose_copy">Ubicación de solo lectura: elige dónde guardar una copia</string>
+    <string name="opened_damaged">Este archivo está dañado. Voffice muestra las partes que pudo leer. Guardar crea una copia nueva y el archivo original no cambia.</string>
     <string name="saved_xlsx_only">Guardado. El formato de celdas y los gráficos solo se conservan en archivos .xlsx.</string>
     <string name="read_only_use_copy">Esta ubicación es de solo lectura: usa Guardar una copia</string>
     <string name="csv_exported">CSV exportado</string>

@@ -183,6 +183,7 @@
     <string name="saved_to_folder">Documents/%1$s में सहेजा गया</string>
     <string name="pdf_exported">PDF निर्यात हो गई</string>
     <string name="read_only_choose_copy">केवल-पढ़ने योग्य स्थान — प्रति सहेजने की जगह चुनें</string>
+    <string name="opened_damaged">यह फ़ाइल खराब है। Voffice वे हिस्से दिखाता है जिन्हें वह पढ़ सका। सहेजने पर नई प्रति बनती है, मूल फ़ाइल वैसी ही रहती है।</string>
     <string name="saved_xlsx_only">सहेजा गया। सेल फ़ॉर्मेटिंग और चार्ट केवल .xlsx फ़ाइलों में रखे जाते हैं।</string>
     <string name="read_only_use_copy">यह स्थान केवल-पढ़ने योग्य है — प्रति सहेजें चुनें</string>
     <string name="csv_exported">CSV निर्यात हो गई</string>

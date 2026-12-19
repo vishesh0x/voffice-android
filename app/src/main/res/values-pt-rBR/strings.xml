@@ -183,6 +183,7 @@
     <string name="saved_to_folder">Salvo em Documents/%1$s</string>
     <string name="pdf_exported">PDF exportado</string>
     <string name="read_only_choose_copy">Local somente leitura: escolha onde salvar uma cópia</string>
+    <string name="opened_damaged">Este arquivo está danificado. O Voffice mostra as partes que conseguiu ler. Salvar cria uma nova cópia, e o arquivo original não muda.</string>
     <string name="saved_xlsx_only">Salvo. A formatação de células e os gráficos só são mantidos em arquivos .xlsx.</string>
     <string name="read_only_use_copy">Este local é somente leitura: use Salvar uma cópia</string>
     <string name="csv_exported">CSV exportado</string>

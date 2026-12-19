@@ -173,6 +173,11 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
             // for a modern name instead of overwriting the original with something else.
             ctx.recordOpened(uri)
             if (Formats.opensAsCopy(nm, format)) { docUri = null; sourceName = nm; suggested = nm.substringBeforeLast('.') }
+            // A damaged file shows what could be read. It opens as a copy, so that Save never writes that part over the whole file.
+            if (model?.damaged == true) {
+                docUri = null; sourceName = nm; suggested = nm.substringBeforeLast('.')
+                scope.launch { snack.showSnackbar(ctx.getString(R.string.opened_damaged), withDismissAction = true, duration = androidx.compose.material3.SnackbarDuration.Long) }
+            }
             draft = withContext(Dispatchers.IO) { Drafts.find(ctx, draftKey) }
         } catch (e: Throwable) { error = ctx.openFailure(uri, e, ctx.getString(R.string.cant_open_document_msg)) }
     }
