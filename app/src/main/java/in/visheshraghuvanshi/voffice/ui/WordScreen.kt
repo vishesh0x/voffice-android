@@ -1,5 +1,6 @@
 package `in`.visheshraghuvanshi.voffice.ui
 
+import androidx.compose.foundation.verticalScroll
 import `in`.visheshraghuvanshi.voffice.core.Drafts
 import `in`.visheshraghuvanshi.voffice.ui.theme.asName
 import androidx.compose.material.icons.automirrored.rounded.Comment
@@ -661,7 +662,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
     if (showTable) {
         var rows by remember { mutableFloatStateOf(3f) }; var cols by remember { mutableFloatStateOf(3f) }
         AlertDialog(onDismissRequest = { showTable = false }, title = { Text(stringResource(R.string.insert_table)) },
-            text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.rows_n, rows.toInt()), style = MaterialTheme.typography.labelLarge); ExSlider(rows, { rows = it }, valueRange = 1f..12f, steps = 10)
                 Text(stringResource(R.string.columns_n, cols.toInt()), style = MaterialTheme.typography.labelLarge); ExSlider(cols, { cols = it }, valueRange = 1f..6f, steps = 4)
             } },
@@ -675,7 +676,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
         var name by remember { mutableStateOf(suggested ?: model?.paras?.firstOrNull()?.text?.take(40)?.trim().orEmpty().ifBlank { ctx.getString(R.string.name_untitled) }) }
         var ext by remember { mutableIntStateOf(0) }
         AlertDialog(onDismissRequest = { showName = false }, title = { Text(stringResource(R.string.save_document)) },
-            text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(stringResource(R.string.file_name)) })
                 ConnectedChoice(listOf(".docx", ".odt", ".rtf", ".md", ".txt"), ext, { ext = it })
             } },
@@ -696,7 +697,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
         var first by remember { mutableStateOf(mm.firstPage) }; var fh by remember { mutableStateOf(mm.firstHeader) }; var ff by remember { mutableStateOf(mm.firstFooter) }
         AlertDialog(onDismissRequest = { showHF = false },
             title = { Text(if (sec == 0) stringResource(R.string.header_footer) else stringResource(R.string.section_n_header_footer, sec + 1)) },
-            text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(R.string.header_footer_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedTextField(h, { h = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.header_label)) })
                 OutlinedTextField(f, { f = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.footer_label)) })

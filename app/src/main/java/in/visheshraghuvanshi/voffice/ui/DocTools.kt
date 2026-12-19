@@ -321,7 +321,7 @@ fun WatermarkOverlay(text: String, modifier: Modifier = Modifier) {
 fun WatermarkDialog(current: String, onDone: (String) -> Unit, onDismiss: () -> Unit) {
     var t by remember { mutableStateOf(current) }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.watermark)) },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(R.string.wm_draft, R.string.wm_confidential, R.string.wm_sample, R.string.wm_do_not_copy, R.string.wm_urgent).forEach { id ->
                     val v = stringResource(id); FilterChip(selected = t == v, onClick = { t = v }, label = { Text(v) })
@@ -428,7 +428,7 @@ fun CaptionDialog(onInsert: (kind: String, text: String) -> Unit, onDismiss: () 
     var kind by remember { mutableIntStateOf(0) }
     var text by remember { mutableStateOf("") }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.insert_caption)) },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             ConnectedChoice(listOf(stringResource(R.string.caption_kind_figure), stringResource(R.string.caption_kind_table),
                 stringResource(R.string.caption_kind_equation)), kind, { kind = it })
             OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.caption_text)) })
@@ -495,7 +495,7 @@ fun TextBoxDialog(onInsert: (shape: Int, text: String, fill: Int) -> Unit, onDis
     var fill by remember { mutableIntStateOf(0) }
     val fills = listOf(0, 0xFFDDEBF7.toInt(), 0xFFFFF2CC.toInt(), 0xFFE2EFDA.toInt(), 0xFFFCE4EC.toInt(), 0xFFE4DFEC.toInt())
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.insert_text_box)) },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             ConnectedChoice(listOf(stringResource(R.string.shape_rectangle), stringResource(R.string.shape_rounded),
                 stringResource(R.string.shape_oval), stringResource(R.string.shape_line)), shape, { shape = it })
             if (shape != 3) OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.text_box_text)) })

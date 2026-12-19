@@ -1,5 +1,6 @@
 package `in`.visheshraghuvanshi.voffice.ui
 
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.scrollable
 import `in`.visheshraghuvanshi.voffice.ui.theme.asName
 import kotlin.math.roundToInt
@@ -1213,7 +1214,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
             showGoTo = false; quietly { fr.requestFocus() }
         }
         AlertDialog(onDismissRequest = { showGoTo = false }, title = { Text(stringResource(R.string.go_to_page_2)) },
-            text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(q, { q = it; bad = false }, singleLine = true, isError = bad, label = { Text("A1 · A1:C9 · " + sh.name + "!A1") },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { go() }))
                 val named = wb?.names?.keys?.sorted().orEmpty()
@@ -1282,7 +1283,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
             }
         }
         AlertDialog(onDismissRequest = { showPivot = false }, title = { Text(stringResource(R.string.sheet_pivot)) },
-            text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 fieldPick(R.string.sheet_pivot_rows, rowF, false) { rowF = it }
                 fieldPick(R.string.sheet_pivot_cols, colF, true) { colF = it }
                 fieldPick(R.string.sheet_pivot_values, valF, false) { valF = it }
@@ -1340,7 +1341,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
         val cols = remember { mutableStateListOf(colName(selC), "", "") }
         val dirs = remember { mutableStateListOf(true, true, true) }
         AlertDialog(onDismissRequest = { showMultiSort = false }, title = { Text(stringResource(R.string.sort_by) + " " + stringResource(R.string.columns).lowercase()) },
-            text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 for (k in 0..2) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(cols[k], { cols[k] = it.uppercase().filter { ch -> ch in 'A'..'Z' }.take(3) }, Modifier.weight(1f), singleLine = true,
                         label = { Text(stringResource(R.string.column) + " " + (k + 1)) })
@@ -1363,7 +1364,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
             value = withContext(Dispatchers.Default) { findCells(sh, q, FIND_LIMIT) }
         }
         AlertDialog(onDismissRequest = { showFind = false }, title = { Text(stringResource(R.string.find_replace)) },
-            text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(q, { q = it }, singleLine = true, label = { Text(stringResource(R.string.find)) },
                     supportingText = { if (q.isNotEmpty() && hits.isEmpty()) Text(stringResource(R.string.no_matches)) else if (hits.size >= FIND_LIMIT) Text(stringResource(R.string.matches_many, FIND_LIMIT - 1)) else if (hits.isNotEmpty()) Text(pluralStringResource(R.plurals.matches, hits.size, hits.size)) })
                 OutlinedTextField(rep, { rep = it }, singleLine = true, label = { Text(stringResource(R.string.replace_with)) })
@@ -1390,7 +1391,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
     if (showName) {
         var name by remember { mutableStateOf(suggested ?: ctx.getString(R.string.name_spreadsheet)) }; var ext by remember { mutableIntStateOf(0) }
         AlertDialog(onDismissRequest = { showName = false }, title = { Text(stringResource(R.string.save_spreadsheet)) },
-            text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(stringResource(R.string.file_name)) }); ConnectedChoice(listOf(".xlsx", ".ods", ".csv"), ext, { ext = it }) } },
+            text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) { OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(stringResource(R.string.file_name)) }); ConnectedChoice(listOf(".xlsx", ".ods", ".csv"), ext, { ext = it }) } },
             confirmButton = { ExTextButton(enabled = name.isNotBlank(), onClick = {
                 val fname = name.trim().replace('/', '-') + listOf(".xlsx", ".ods", ".csv")[ext]; showName = false
                 scope.launch { docUri = withContext(Dispatchers.IO) { ctx.saveToLibrary(fname) { Formats.writeSheet(wb!!, fname, it) } }; dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(R.string.saved_to_folder, APP_FOLDER)) }

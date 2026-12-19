@@ -261,7 +261,7 @@ fun LinkDialog(p: Para, onDone: () -> Unit, onDismiss: () -> Unit) {
     var url by remember { mutableStateOf(p.formatHere().link.orEmpty()) }
     var label by remember { mutableStateOf("") }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.link)) },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (!hasSel) OutlinedTextField(label, { label = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(R.string.link_text)) })
             OutlinedTextField(url, { url = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(R.string.link_address)) },
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri))
@@ -355,7 +355,7 @@ fun countWords(m: DocModel): Counts {
 fun WordCountDialog(m: DocModel, onDismiss: () -> Unit) {
     val c = remember(m) { countWords(m) }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.word_count)) },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(R.string.words_label to c.words, R.string.characters to c.chars, R.string.characters_no_spaces to c.charsNoSpaces, R.string.paragraphs to c.paras).forEach { (l, v) ->
                 Row(Modifier.fillMaxWidth()) {
                     Text(stringResource(l), Modifier.weight(1f)); Text("%,d".format(v), style = MaterialTheme.typography.titleMedium, fontFamily = FontFamily.Default)

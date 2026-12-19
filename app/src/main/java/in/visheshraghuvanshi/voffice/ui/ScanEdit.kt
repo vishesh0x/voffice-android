@@ -189,7 +189,7 @@ fun ScanEditScreen(vm: ScanViewModel, onAddMore: () -> Unit, onBack: () -> Unit,
             }
         }
         AlertDialog(onDismissRequest = { if (!saving) showSave = false }, title = { Text(stringResource(R.string.save_scan)) },
-            text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it }, singleLine = true, suffix = { Text("." + format.extension) }, label = { Text(stringResource(R.string.file_name)) })
                 suggested?.let { t ->
                     val full = t + " " + SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())

@@ -569,7 +569,7 @@ private fun FindReplaceDialog(d: DeckDoc, onDismiss: () -> Unit, onReplace: (Str
     var find by remember { mutableStateOf("") }; var rep by remember { mutableStateOf("") }
     val n = remember(find, d.version) { d.countMatches(find) }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.find_replace)) },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(find, { find = it }, singleLine = true, label = { Text(stringResource(R.string.find)) }, supportingText = { if (find.isNotEmpty()) Text(pluralStringResource(R.plurals.matches, n, n)) })
             OutlinedTextField(rep, { rep = it }, singleLine = true, label = { Text(stringResource(R.string.replace_with)) })
         } },
