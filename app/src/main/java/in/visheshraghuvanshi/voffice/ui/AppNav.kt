@@ -1,5 +1,6 @@
 package `in`.visheshraghuvanshi.voffice.ui
 
+import androidx.compose.foundation.verticalScroll
 import androidx.annotation.StringRes
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -297,7 +298,8 @@ private fun CreateSheet(onDismiss: () -> Unit, onOpen: () -> Unit, onScan: () ->
         add(Row_(R.string.images_to_pdf, R.string.images_to_pdf_sub, Icons.Rounded.PhotoLibrary, k.image.color, k.image.color, onImages))
     }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = c.background) {
-        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Scrolls when the window is short (a phone held sideways), so the last choices are not cut off.
+        Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.create_new), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp).semantics { heading() })
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 news.forEach { n ->

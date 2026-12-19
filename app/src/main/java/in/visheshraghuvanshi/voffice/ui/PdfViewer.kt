@@ -1,5 +1,6 @@
 package `in`.visheshraghuvanshi.voffice.ui
 
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.animation.togetherWith
 
 import `in`.visheshraghuvanshi.voffice.core.copyToCache
@@ -575,7 +576,7 @@ fun PdfViewerScreen(uri: Uri, onBack: () -> Unit, onTool: (String, Uri) -> Unit,
         Box(Modifier.height(minOf(520, (LocalWin.current.heightDp * 0.7f).toInt()).dp)) { SidePanel(ready.src, current, { showPanel = false; go(it) }, ::applyEdit, editRev) }
     }
     if (showTools) ModalBottomSheet(onDismissRequest = { showTools = false }) {
-        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 32.dp)) {
+        Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp)) {
             Text(stringResource(R.string.tools_for_this_pdf), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 12.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PdfToolList.forEach { (id, label, icon) ->

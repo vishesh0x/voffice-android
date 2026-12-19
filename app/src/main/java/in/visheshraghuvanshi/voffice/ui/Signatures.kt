@@ -1,5 +1,6 @@
 package `in`.visheshraghuvanshi.voffice.ui
 
+import androidx.compose.foundation.verticalScroll
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -98,7 +99,7 @@ fun SignatureSheet(ink: Int, onPick: (Bitmap) -> Unit, onImport: () -> Unit, onD
     var drawing by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<File?>(null) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(stringResource(R.string.signatures), style = MaterialTheme.typography.titleLarge, modifier = Modifier.screenTitle())
             if (saved.isEmpty()) Text(stringResource(R.string.signatures_empty), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             else LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

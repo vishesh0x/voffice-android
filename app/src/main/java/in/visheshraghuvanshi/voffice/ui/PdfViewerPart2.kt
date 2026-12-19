@@ -1,5 +1,6 @@
 package `in`.visheshraghuvanshi.voffice.ui
 
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.animation.togetherWith
 
 import `in`.visheshraghuvanshi.voffice.core.copyToCache
@@ -418,7 +419,7 @@ internal fun PdfPageBar(state: PageBarState, allowed: Boolean, modifier: Modifie
 internal fun LinkSheet(address: String, onDone: () -> Unit) {
     val ctx = LocalContext.current
     ModalBottomSheet(onDismissRequest = onDone) {
-        Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.link_open_title), style = MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.link_open_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
