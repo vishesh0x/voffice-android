@@ -502,7 +502,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                 else -> {
                     // Formula bar, with the Name Box on its left: tapping the reference opens go-to (a cell, a range,
                     // Sheet!A1, or a named range). The bar itself can be hidden from the overflow menu.
-                    if (showFormulaBar) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val formulaBar: @Composable (Modifier) -> Unit = { m -> Row(m.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primaryContainer,
                             modifier = Modifier.clickable(onClickLabel = stringResource(R.string.go_to_page_2)) { showGoTo = true }) {
                             Text(refName(selR, selC) + if (s.sheetProtected) " 🔒" else "", Modifier.padding(horizontal = 12.dp, vertical = 10.dp), style = MaterialTheme.typography.labelLarge.copy(fontFamily = Mono))
@@ -515,20 +515,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                             ListPickButton(s.choices(v)) { pick -> if (!blockedEdit(selR, selC)) { push(); s.set(selR, selC, pick); edit = pick; editing = false; dirty = true } }
                         }
                         ExIconButton(onClick = { if (selR > 0 && !blockedEdit(selR, selC)) { push(); s.set(selR, selC, "=SUM(${refName(0, selC)}:${refName(selR - 1, selC)})"); dirty = true; edit = s.raw(selR, selC) } }) { Icon(Icons.Rounded.Functions, stringResource(R.string.sum_the_column_above)) }
-                    }
-                    if (editing) FormulaHelp(edit, editSel) { text, sel -> edit = text; editSel = sel; quietly { fbr.requestFocus() } }
-                    if (editing && edit.isNotEmpty() && !edit.startsWith("=")) {
-                        val suggestions = remember(edit, selC, s) {
-                            val seen = LinkedHashSet<String>()
-                            for (r in 0 until s.rows) { if (r == selR) continue; val v = s.raw(r, selC)
-                                if (v.length > edit.length && v.startsWith(edit, ignoreCase = true) && !v.startsWith("=")) seen += v
-                                if (seen.size >= 6) break }
-                            seen.toList()
-                        }
-                        if (suggestions.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            suggestions.forEach { v -> SuggestionChip(onClick = { edit = v; editSel = TextRange(v.length) }, label = { Text(v, maxLines = 1) }) }
-                        }
-                    }
+                    } }
                     // Format bar: applies to the selected cell, its whole column, or its whole row
                     val cf = s.fmtOf(selR, selC)
                     val fmtTargets = when {
@@ -558,7 +545,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                         }
                         dirty = true
                     }
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val formatBar: @Composable (Modifier) -> Unit = { m -> Row(m.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                         FilterChip(selected = fmtScope != 0, onClick = { fmtScope = (fmtScope + 1) % 3 }, label = { Text(listOf(stringResource(R.string.cell), stringResource(R.string.column), stringResource(R.string.row))[fmtScope]) })
                         ExIconToggle(checked = cf.bold, onCheckedChange = { applyFmt { c -> c.copy(bold = !cf.bold) } }) { Icon(Icons.Rounded.FormatBold, stringResource(R.string.bold)) }
                         ExIconToggle(checked = cf.italic, onCheckedChange = { applyFmt { c -> c.copy(italic = !cf.italic) } }) { Icon(Icons.Rounded.FormatItalic, stringResource(R.string.italic)) }
@@ -660,7 +647,26 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                         FilterChip(selected = cf.unlocked, onClick = { applyFmt(allowProtected = true) { c -> c.copy(unlocked = !cf.unlocked) } },
                             leadingIcon = { Icon(if (cf.unlocked) Icons.Rounded.LockOpen else Icons.Rounded.Lock, null, Modifier.size(18.dp)) },
                             label = { Text(stringResource(if (cf.unlocked) R.string.sheet_unlock_cell else R.string.sheet_lock_cell)) })
+                    } }
+                    // A short window (a phone held sideways) puts the formula bar and the format bar in one row, so the grid keeps its height
+                    // (two rows of bars, the sheet tabs and the app bar left about three rows of cells).
+                    val oneRow = win.shortH && showFormulaBar
+                    if (oneRow) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { formulaBar(Modifier.weight(0.45f)); formatBar(Modifier.weight(0.55f)) }
+                    else if (showFormulaBar) formulaBar(Modifier.fillMaxWidth())
+                    if (editing) FormulaHelp(edit, editSel) { text, sel -> edit = text; editSel = sel; quietly { fbr.requestFocus() } }
+                    if (editing && edit.isNotEmpty() && !edit.startsWith("=")) {
+                        val suggestions = remember(edit, selC, s) {
+                            val seen = LinkedHashSet<String>()
+                            for (r in 0 until s.rows) { if (r == selR) continue; val v = s.raw(r, selC)
+                                if (v.length > edit.length && v.startsWith(edit, ignoreCase = true) && !v.startsWith("=")) seen += v
+                                if (seen.size >= 6) break }
+                            seen.toList()
+                        }
+                        if (suggestions.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            suggestions.forEach { v -> SuggestionChip(onClick = { edit = v; editSel = TextRange(v.length) }, label = { Text(v, maxLines = 1) }) }
+                        }
                     }
+                    if (!oneRow) formatBar(Modifier.fillMaxWidth())
                     // Grid. Row numbers always stay in view; frozen rows / columns too. All scrollable rows share one horizontal scroll.
                     // Zoom (pinch, Ctrl + wheel, Ctrl +/-) scales cells, headers and text together.
                     val zf = zoom.value
