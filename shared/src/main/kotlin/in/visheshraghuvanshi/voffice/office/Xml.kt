@@ -79,23 +79,43 @@ fun readZip(input0: InputStream, maxEntry: Int = 64_000_000, maxTotal: Long = 25
         if (FlatOdf.kind(all) != null) return FlatOdf.toPackage(all)
         throw java.io.IOException("Not a document package")
     }
+    // The whole file is kept, so that the core can read it again when Java's zip reader fails on it.
+    val all = input.readBounded(maxTotal.coerceAtMost(Int.MAX_VALUE.toLong() - 8).toInt()) ?: throw java.io.IOException("The file is too large to open")
     val m = LinkedHashMap<String, ByteArray>()
     var total = 0L
-    ZipInputStream(input).use { z ->
-        var e = z.nextEntry
-        while (e != null) {
-            if (!e.isDirectory) {
-                if (m.size >= maxEntries) throw java.io.IOException("Too many files inside the package")
-                val bytes = z.readBounded(maxEntry) ?: throw java.io.IOException("“${e.name}” inside the package is too large to open")
-                total += bytes.size
-                if (total > maxTotal) throw java.io.IOException("The package is too large to open")
-                m[e.name] = bytes
+    try {
+        ZipInputStream(all.inputStream()).use { z ->
+            var e = z.nextEntry
+            while (e != null) {
+                if (!e.isDirectory) {
+                    if (m.size >= maxEntries) throw ZipLimit("Too many files inside the package")
+                    val bytes = z.readBounded(maxEntry) ?: throw ZipLimit("“${e.name}” inside the package is too large to open")
+                    total += bytes.size
+                    if (total > maxTotal) throw ZipLimit("The package is too large to open")
+                    m[e.name] = bytes
+                }
+                e = z.nextEntry
             }
-            e = z.nextEntry
         }
+    } catch (e: ZipLimit) {
+        throw e
+    } catch (e: java.io.IOException) {
+        // A truncated file, one with no list of parts at the end, or stored parts with data descriptors: the core
+        // reads the parts from their own headers. A password-protected file gets a message that says so.
+        return coreEntries(all)
     }
-    return m
+    return m.ifEmpty { coreEntries(all) }
 }
+
+/** The core's reading of a package (with its salvage), its error as the [java.io.IOException] that [readZip] throws. */
+private fun coreEntries(all: ByteArray): Map<String, ByteArray> = try {
+    documents.core.deckPackageEntries(all).associateTo(LinkedHashMap()) { it.name to it.bytes }
+} catch (e: documents.core.CoreException) {
+    throw java.io.IOException(e.message, e)
+}
+
+/** A size limit of [readZip]: reported as it is, never retried by the core. */
+private class ZipLimit(message: String) : java.io.IOException(message)
 
 /**
  * Reads up to [n] bytes (fewer only at the end of the stream). InputStream.readNBytes would do this but exists on Android only from
