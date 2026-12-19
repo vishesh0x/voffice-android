@@ -38,6 +38,10 @@ interface PdfBackend {
     fun redact(input: String, pages: Map<Int, ByteArray>, output: String)
     fun protect(input: String, password: String, output: String)
     fun unlock(input: String, password: String, output: String)
+    /** Writes a clean copy of a damaged file (page tree made again, every page with a usable size), for the viewer. */
+    fun repair(input: String, output: String)
+    /** True when no password can open the file here (certificate encryption, another program's security handler). */
+    fun protectionUnsupported(input: String): Boolean
     /** Bookmarks in reading order; [OutlineItem.page] is zero-based. */
     fun outline(input: String): List<OutlineItem>
     /** Pages (zero-based) that contain [query] (case-insensitive) with the boxes of the matches, in the page as displayed. */
