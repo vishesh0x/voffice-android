@@ -110,7 +110,7 @@ object ImageProc {
             ScanFilter.WHITEBOARD -> Detector.whiteboard(b)?.let { return it }
             ScanFilter.AUTO, ScanFilter.LIGHTEN, ScanFilter.GRAY ->
                 Detector.edit(b, ScanSpec(tone = f.tone))?.let { return it }
-            else -> {}
+            // ORIGINAL returned above, so every filter has its branch: a new filter must get one here.
         }
         return matrixFilter(b, f)
     }
