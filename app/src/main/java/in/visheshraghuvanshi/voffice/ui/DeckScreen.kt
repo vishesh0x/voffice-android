@@ -397,7 +397,9 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                             val dd = doc
                             if (editing && !outlineMode && dd != null && dd.supportsObjects) {
                                 // Objects added here can be moved and resized right on the slide.
-                                Box(Modifier.fillMaxWidth().widthIn(max = 1000.dp).aspectRatio(d.wPt / d.hPt)) {
+                                // The slide fits inside the stage both ways: as wide as it can be, but never taller than the stage (a phone held
+                                // sideways is wide and short, and a full-width slide ran off the bottom).
+                                Box(Modifier.widthIn(max = 1000.dp).aspectRatio(d.wPt / d.hPt)) {
                                     SlideCanvas(sl, d, Modifier.fillMaxSize())
                                     val objs = remember(dd, dd.version, current) { dd.objects(current) }
                                     ObjectOverlay(objs, selectedObj, { selectedObj = it }, { o, x, y, w, h -> edit(false) { it.updateObject(current, o.id, x, y, w, h, null) } }, Modifier.matchParentSize(),
@@ -415,8 +417,8 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                                 var menuAt by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
                                 Box(Modifier.fillMaxSize().pinchZoom(slideZoom, null, w, constraints.maxHeight.toFloat())
                                     .pointerInput(slideZoom) { detectTapGestures(onDoubleTap = { slideZoom.toggle(it) }) }, contentAlignment = Alignment.Center) {
-                                    Box(Modifier.fillMaxWidth().widthIn(max = 1000.dp).onContextPress { menuAt = it }) {
-                                        SlideCanvas(sl, d, Modifier.fillMaxWidth().zoomed(slideZoom))
+                                    Box(Modifier.widthIn(max = 1000.dp).aspectRatio(d.wPt / d.hPt).onContextPress { menuAt = it }) {
+                                        SlideCanvas(sl, d, Modifier.fillMaxSize().zoomed(slideZoom))
                                         MenuAt(menuAt, { menuAt = null }) { slideMenu(current) { menuAt = null } }
                                     }
                                 }
