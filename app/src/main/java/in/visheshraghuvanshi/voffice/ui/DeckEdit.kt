@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ViewQuilt
 import androidx.compose.material.icons.automirrored.rounded.FormatAlignLeft
 import androidx.compose.material.icons.automirrored.rounded.FormatAlignRight
 import androidx.compose.material.icons.automirrored.rounded.FormatIndentDecrease
@@ -246,7 +247,7 @@ fun SlideEditPanel(d: DeckDoc, deck: Deck, current: Int, modifier: Modifier, edi
         if (d.supportsLayoutChange) {
             var layouts by remember { mutableStateOf(false) }
             Box {
-                ExTonalButton(onClick = { layouts = true }) { Icon(Icons.Rounded.ViewQuilt, null); Spacer(Modifier.width(6.dp)); Text("Change layout") }
+                ExTonalButton(onClick = { layouts = true }) { Icon(Icons.AutoMirrored.Rounded.ViewQuilt, null); Spacer(Modifier.width(6.dp)); Text("Change layout") }
                 DropdownMenu(layouts, { layouts = false }) {
                     SlideLayouts.ALL.forEach { l ->
                         DropdownMenuItem(text = { Text(layoutName(l)) }, leadingIcon = { LayoutGlyph(l) }, onClick = {

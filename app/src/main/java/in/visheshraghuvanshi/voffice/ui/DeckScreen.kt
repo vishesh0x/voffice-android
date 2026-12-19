@@ -504,7 +504,7 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     if ((editing && !outlineMode && doc != null) || outlineMode) {
-                                        ExIconButton(onClick = { if (outlineMode) { outline.add(i - 1, outline.removeAt(i)); dirty = true } else edit(false) { it.move(i, i - 1) }; current = i - 1 }, enabled = i > 0) { Icon(Icons.Rounded.ArrowBack, stringResource(R.string.move_up)) }
+                                        ExIconButton(onClick = { if (outlineMode) { outline.add(i - 1, outline.removeAt(i)); dirty = true } else edit(false) { it.move(i, i - 1) }; current = i - 1 }, enabled = i > 0) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.move_up)) }
                                     }
                                     Text("${i + 1}", style = MaterialTheme.typography.labelMedium)
                                     if ((editing && !outlineMode && doc != null) || outlineMode) {

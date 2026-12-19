@@ -4,6 +4,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.CallSplit
+import androidx.compose.material.icons.automirrored.rounded.RotateRight
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -92,7 +94,7 @@ fun ImageBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                 Icon(Icons.Rounded.PhotoSizeSelectLarge, null, Modifier.padding(end = 8.dp))
                 ExSlider(im.frac, { im.frac = it; onChanged() }, Modifier.weight(1f), valueRange = 0.15f..1f)
                 ExIconButton(onClick = { im.rotation = (im.rotation + 90) % 360; onChanged() }) {
-                    Icon(Icons.Rounded.RotateRight, stringResource(R.string.rotate_picture)) }
+                    Icon(Icons.AutoMirrored.Rounded.RotateRight, stringResource(R.string.rotate_picture)) }
                 ExIconButton(onClick = onDelete) { Icon(Icons.Rounded.Delete, stringResource(R.string.remove_picture)) }
             }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -299,7 +301,7 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                     leadingIcon = { Icon(Icons.Rounded.Merge, null, Modifier.size(18.dp)) })
                 AssistChip(onClick = { t.splitCell(cell.first, cell.second); bump() },
                     enabled = t.spanAt(cell.first, cell.second) != 1 to 1, label = { Text(stringResource(R.string.split_cell)) },
-                    leadingIcon = { Icon(Icons.Rounded.CallSplit, null, Modifier.size(18.dp)) })
+                    leadingIcon = { Icon(Icons.AutoMirrored.Rounded.CallSplit, null, Modifier.size(18.dp)) })
                 FilterChip(selected = t.repeatHeader, onClick = { t.repeatHeader = !t.repeatHeader; bump() },
                     label = { Text(stringResource(R.string.repeat_header_row)) })
                 val dir = t.textDir[TableData.richKey(cell.first, cell.second)] ?: 0

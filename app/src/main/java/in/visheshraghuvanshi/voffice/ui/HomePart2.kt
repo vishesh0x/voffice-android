@@ -133,7 +133,7 @@ internal fun DocRow(
                     onSharePdf?.let { DropdownMenuItem(text = { Text(stringResource(R.string.share_as_pdf)) }, leadingIcon = { Icon(Icons.Rounded.PictureAsPdf, null) }, onClick = { menu = false; it() }) }
                     onDuplicate?.let { DropdownMenuItem(text = { Text(stringResource(R.string.duplicate)) }, leadingIcon = { Icon(Icons.Rounded.ContentCopy, null) }, onClick = { menu = false; it() }) }
                     onExtract?.let { DropdownMenuItem(text = { Text(stringResource(R.string.extract_zip)) }, leadingIcon = { Icon(Icons.Rounded.Archive, null) }, onClick = { menu = false; it() }) }
-                    onMove?.let { DropdownMenuItem(text = { Text(stringResource(R.string.move_to_folder)) }, leadingIcon = { Icon(Icons.Rounded.DriveFileMove, null) }, onClick = { menu = false; it() }) }
+                    onMove?.let { DropdownMenuItem(text = { Text(stringResource(R.string.move_to_folder)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.DriveFileMove, null) }, onClick = { menu = false; it() }) }
                     onRename?.takeIf { renamable }?.let { DropdownMenuItem(text = { Text(stringResource(R.string.rename)) }, leadingIcon = { Icon(Icons.Rounded.DriveFileRenameOutline, null) }, onClick = { menu = false; it() }) }
                     DropdownMenuItem(text = { Text(removeLabel) }, leadingIcon = { Icon(Icons.Rounded.Delete, null) }, onClick = { menu = false; onRemove() })
                 }
