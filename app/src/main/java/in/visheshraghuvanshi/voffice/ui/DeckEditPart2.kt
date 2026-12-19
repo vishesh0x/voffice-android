@@ -605,7 +605,7 @@ internal fun FxPreview(deck: Deck, current: Int) {
             Icon(if (playing) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, null); Spacer(Modifier.width(6.dp))
             Text(if (playing) stringResource(R.string.close) else "Preview")
         }
-        if (phase == 2 && slide.clicks > 0) Text("${step.coerceAtLeast(1)} / ${slide.clicks}",
+        if (phase == 2 && slide.clicks > 0) Text(pageOf(step.coerceAtLeast(1), slide.clicks),
             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     if (phase != 0) Box(Modifier.fillMaxWidth().aspectRatio(deck.wPt / deck.hPt).clip(MaterialTheme.shapes.small)) {

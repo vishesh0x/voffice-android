@@ -173,6 +173,9 @@ fun connectedShapes(i: Int, n: Int): ToggleButtonShapes {
     return ToggleButtonShapes(shape = sh, pressedShape = sh, checkedShape = sh)
 }
 
+/** "3 / 12" that keeps its order in right-to-left languages too (Arabic, Hebrew showed "12 / 3"). */
+fun pageOf(n: Int, of: Int): String = "\u2066$n / $of\u2069"
+
 /** A screen's title: marked as a heading, so TalkBack users can jump to it. */
 fun Modifier.screenTitle(): Modifier = this.semantics { heading() }
 

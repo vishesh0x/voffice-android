@@ -442,7 +442,7 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                                         SlideCanvas(s, d, Modifier.fillMaxWidth().shadow(3.dp, MaterialTheme.shapes.small).clip(MaterialTheme.shapes.small), border = false)
                                         MenuAt(menuAt, { menuAt = null }) { slideMenu(i) { menuAt = null } }
                                     }
-                                    Text("${i + 1} / ${d.slides.size}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(pageOf(i + 1, d.slides.size), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                         }
