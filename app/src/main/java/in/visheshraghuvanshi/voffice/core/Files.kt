@@ -298,6 +298,7 @@ fun Context.failureText(e: Throwable, fallback: String): String {
         e is SecurityException -> getString(R.string.file_access_lost)
         e is OutOfMemoryError -> getString(R.string.file_too_big_for_device)
         e is `in`.visheshraghuvanshi.voffice.office.Formats.UnsupportedFormatException -> getString(R.string.file_type_unsupported)
+        e is UnsupportedProtection -> getString(R.string.pdf_protection_unsupported)
         // The size limits get the translated message; other exception texts are English, so another language gets [fallback].
         msg != null && (msg.contains("too large", ignoreCase = true) || msg.startsWith("Too many files")) && e is java.io.IOException -> getString(R.string.file_too_big_for_device)
         resources.configuration.locales[0].language != "en" -> fallback

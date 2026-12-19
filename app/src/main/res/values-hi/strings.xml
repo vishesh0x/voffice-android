@@ -340,6 +340,8 @@
     <string name="delete_x">%1$s हटाएँ</string>
     <string name="pdf_protected_unlock_first">यह PDF सुरक्षित है। पहले इसे टूल्स से अनलॉक करें।</string>
     <string name="cant_read_pdf_msg">यह PDF पढ़ी नहीं जा सकती।</string>
+    <string name="pdf_protection_unsupported">यह PDF ऐसी सुरक्षा का उपयोग करता है जिसे Voffice नहीं खोल सकता। इसे उसी ऐप में खोलें जिसके लिए यह बनाया गया था।</string>
+    <string name="pdf_repaired_copy">यह फ़ाइल खराब थी। Voffice इसकी ठीक की गई कॉपी दिखा रहा है।</string>
     <string name="cant_fill_form">यह फ़ॉर्म नहीं भरा जा सकता</string>
     <string name="no_fillable_fields">भरने योग्य कोई फ़ील्ड नहीं</string>
     <string name="no_form_fields_hint">इस PDF में कोई फ़ॉर्म फ़ील्ड नहीं है। इसके बजाय इस पर लिखने के लिए “बनाएँ और हस्ताक्षर करें” का उपयोग करें।</string>

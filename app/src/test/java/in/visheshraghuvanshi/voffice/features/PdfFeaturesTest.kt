@@ -19,6 +19,9 @@ import `in`.visheshraghuvanshi.voffice.core.PdfOps
 import `in`.visheshraghuvanshi.voffice.core.PdfSource
 import `in`.visheshraghuvanshi.voffice.core.Pt
 import `in`.visheshraghuvanshi.voffice.core.RustPdf
+import `in`.visheshraghuvanshi.voffice.core.UnsupportedProtection
+import `in`.visheshraghuvanshi.voffice.core.failureText
+import `in`.visheshraghuvanshi.voffice.R
 import `in`.visheshraghuvanshi.voffice.core.Stamp
 import `in`.visheshraghuvanshi.voffice.core.Stroke
 import `in`.visheshraghuvanshi.voffice.core.WrongPassword
@@ -584,6 +587,53 @@ class PdfFeaturesTest {
             val p = page.sane()
             `in`.visheshraghuvanshi.voffice.office.Docx.layoutPages(m, begin = { _ -> n++; Canvas(Bitmap.createBitmap(p.wPt.toInt(), p.hPt.toInt(), Bitmap.Config.ARGB_8888)) }, end = {})
             assertTrue("$page laid out on $n pages", n in 1..2000)
+        }
+    }
+
+    // ---------------------------------------------------------------- damaged and odd files
+
+    /** A one-page PDF with a correct xref table; [pages] is the page tree, [extraTrailer] goes into the trailer. */
+    private fun rawPdf(name: String, pages: String = "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", page: String = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>", more: List<String> = emptyList(), extraTrailer: String = ""): File {
+        val text = "BT /F1 24 Tf 72 700 Td (Hello) Tj ET"
+        val objs = listOf("<< /Type /Catalog /Pages 2 0 R >>", pages, page, "<< /Length ${text.length} >>\nstream\n$text\nendstream") + more
+        val sb = StringBuilder("%PDF-1.7\n"); val offs = mutableListOf<Int>()
+        objs.forEachIndexed { i, o -> offs += sb.length; sb.append("${i + 1} 0 obj\n$o\nendobj\n") }
+        val x = sb.length
+        sb.append("xref\n0 ${objs.size + 1}\n0000000000 65535 f \n"); offs.forEach { sb.append(String.format("%010d 00000 n \n", it)) }
+        sb.append("trailer\n<< /Size ${objs.size + 1} /Root 1 0 R $extraTrailer>>\nstartxref\n$x\n%%EOF\n")
+        return File(outDir, "$name.pdf").apply { writeBytes(sb.toString().toByteArray(Charsets.ISO_8859_1)) }
+    }
+
+    @Test fun pageRatiosAreAlwaysUsable() {
+        // A page 0 points high, or a crop box outside the page (PDFium gives 0 x 0), gave an infinite or NaN ratio, and
+        // Compose's aspectRatio stops the app on it.
+        assertEquals(0.707f, PdfSource.safeRatio(0, 0))
+        assertEquals(0.707f, PdfSource.safeRatio(612, 0))
+        assertEquals(0.707f, PdfSource.safeRatio(-5, 10))
+        assertEquals(50f, PdfSource.safeRatio(3_000_000, 1))
+        assertEquals(612f / 792f, PdfSource.safeRatio(612, 792))
+    }
+
+    @Test fun protectionThatNoPasswordOpensIsNamed() {
+        // Certificate encryption: the viewer asked for a password that could never work.
+        val f = rawPdf("pubsec", more = listOf("<< /Filter /Adobe.PubSec /SubFilter /adbe.pkcs7.s5 /V 4 /Recipients [<3082>] >>"),
+            extraTrailer = "/Encrypt 5 0 R /ID [<0123456789ABCDEF0123456789ABCDEF> <0123456789ABCDEF0123456789ABCDEF>] ")
+        assertTrue(RustPdf.protectionUnsupported(f.path))
+        try { PdfSource.open(ctx, uri(f), "anything").close(); fail("opened") } catch (e: UnsupportedProtection) { /* expected */ }
+        assertEquals(ctx.getString(R.string.pdf_protection_unsupported), ctx.failureText(UnsupportedProtection(), "x"))
+        assertFalse(RustPdf.protectionUnsupported(rawPdf("plain").path))
+    }
+
+    @Test fun aDamagedPageTreeIsRepairedForTheViewer() {
+        // The page tree lists itself: PDFium cannot load the page, and the core counted 3 pages for 1.
+        val f = rawPdf("kids-loop", pages = "<< /Type /Pages /Kids [3 0 R 2 0 R] /Count 2 >>")
+        val fixed = File(outDir, "kids-loop-repaired.pdf")
+        RustPdf.repair(f.path, fixed.path)
+        assertEquals(1, pages(fixed))
+        PdfSource.open(ctx, uri(f)).use { s ->
+            assertEquals(1, s.pageCount)
+            assertTrue(s.pageOpens(0))
+            assertTrue(s.ratio(0) > 0f)
         }
     }
 }

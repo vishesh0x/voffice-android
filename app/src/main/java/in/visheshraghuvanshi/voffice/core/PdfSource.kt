@@ -12,14 +12,18 @@ import java.io.File
 
 class PasswordRequired : Exception("password required")
 class WrongPassword : Exception("wrong password")
+/** Protection that no password opens here: certificate encryption or another program's security handler (a DRM plug-in). */
+class UnsupportedProtection : Exception("This PDF uses a kind of protection that Voffice cannot open")
 
 
 /** Page renderer on top of android.graphics.pdf.PdfRenderer (fully on-device). */
 class PdfSource private constructor(
     private val pfd: ParcelFileDescriptor,
     private val renderer: PdfRenderer,
-    /** The URI the pages were read from (the original, or a decrypted cache copy). */
+    /** The URI the pages were read from (the original, or a decrypted or repaired cache copy). */
     val effectiveUri: Uri,
+    /** True when Android's renderer refused the file and the pages come from a copy that the core repaired. */
+    val repaired: Boolean = false,
 ) : Closeable {
     val pageCount: Int = renderer.pageCount
     private val lock = Any()
@@ -31,15 +35,22 @@ class PdfSource private constructor(
     private var closed = false
     private fun checkOpen() { if (closed) throw kotlinx.coroutines.CancellationException("PDF closed") }
 
+    /** Width / height of page [i]: always a finite number above 0 (see [safeRatio]). */
     fun ratio(i: Int): Float = synchronized(lock) {
         checkOpen()
-        renderer.openPage(i).use { it.width.toFloat() / it.height }
+        renderer.openPage(i).use { safeRatio(it.width, it.height) }
     }
 
-    /** The size of page [i] as shown, in points (1/72 inch). */
+    /** The size of page [i] as shown, in points (1/72 inch); at least 1 x 1, so no caller divides by 0. */
     fun pagePoints(i: Int): Pair<Float, Float> = synchronized(lock) {
         checkOpen()
-        renderer.openPage(i).use { it.width.toFloat() to it.height.toFloat() }
+        renderer.openPage(i).use { it.width.coerceAtLeast(1).toFloat() to it.height.coerceAtLeast(1).toFloat() }
+    }
+
+    /** True when page [i] opens in the renderer (PDFium cannot load the pages of some damaged files). */
+    fun pageOpens(i: Int): Boolean = synchronized(lock) {
+        checkOpen()
+        runCatching { renderer.openPage(i).close() }.isSuccess
     }
 
     fun render(i: Int, widthPx: Int): Bitmap {
@@ -47,7 +58,11 @@ class PdfSource private constructor(
         cache.get(key)?.let { return it }
         val bmp = synchronized(lock) {
             checkOpen()
-            renderer.openPage(i).use { p ->
+            // A page that PDFium cannot load (a damaged page in a file whose other pages are fine) shows as a blank page.
+            val page = try { renderer.openPage(i) } catch (e: IllegalStateException) {
+                return Bitmap.createBitmap(widthPx.coerceAtLeast(1), (widthPx * 1.414f).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
+            }
+            page.use { p ->
                 val (w, h) = fit(widthPx, p.width, p.height, maxPixels)
                 val b = try { Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888) } catch (e: OutOfMemoryError) {
                     // Low memory: let go of the kept pages and draw this one at half size, which is blurred but does not crash.
@@ -99,6 +114,15 @@ class PdfSource private constructor(
 
     companion object {
         /** About one twelfth of the heap per page (4 bytes a pixel), between 1 and 8 million pixels. */
+        /**
+         * Width / height of a page [w] x [h] points, as a finite number between 1/50 and 50. A page 0 points high, or a
+         * crop box outside the page (PDFium then gives 0 x 0), would give an infinite or NaN ratio, and Compose's
+         * aspectRatio stops the app on it. A broken size gets the A4 ratio.
+         */
+        fun safeRatio(w: Int, h: Int): Float {
+            val r = w.toFloat() / h
+            return if (r.isFinite() && r > 0f) r.coerceIn(0.02f, 50f) else 0.707f
+        }
         fun maxPixelsFor(heapBytes: Long): Int = (heapBytes / 48).coerceIn(1_000_000L, 8_000_000L).toInt()
         /**
          * The bitmap size for a page [pageW] x [pageH] drawn [widthPx] wide, made smaller when it would have more than [maxPixels]
@@ -113,19 +137,46 @@ class PdfSource private constructor(
         fun open(ctx: Context, uri: Uri, password: String? = null): PdfSource {
             var target = uri
             if (password != null) target = Uri.fromFile(decrypt(ctx, uri, password))
-            return try {
+            val src = try {
                 build(ctx, target)
             } catch (e: SecurityException) {
+                if (protectionUnsupported(ctx, target)) throw UnsupportedProtection()
                 throw PasswordRequired()
             } catch (e: java.io.IOException) {
                 // some providers hand out non-seekable descriptors: work on a cache copy
-                build(ctx, Uri.fromFile(ctx.copyToCache(uri)))
+                val copy = ctx.copyToCache(target)
+                try { build(ctx, Uri.fromFile(copy)) } catch (e2: java.io.IOException) {
+                    // PDFium refuses the file itself (for example, cut short or with a broken trailer)
+                    try { return repairedCopy(ctx, copy) } catch (e3: Exception) { throw e2 } finally { copy.delete() }
+                }
             }
+            // PDFium opens some damaged files but cannot load their pages (a loop or junk in the page tree).
+            if (src.pageCount > 0 && src.pageOpens(0) && src.pageOpens(src.pageCount - 1)) return src
+            src.close()
+            val copy = ctx.copyToCache(target)
+            return try { repairedCopy(ctx, copy) } catch (e: Exception) { throw java.io.IOException("cannot load the pages", e) } finally { copy.delete() }
         }
 
-        private fun build(ctx: Context, uri: Uri): PdfSource {
+        /** Opens the core's repaired copy of the damaged file [damaged] (see voffice-core pdf_repair). */
+        private fun repairedCopy(ctx: Context, damaged: File): PdfSource {
+            val out = File(ctx.cacheDir, "rep_${System.nanoTime()}.pdf")
+            try {
+                RustPdf.repair(damaged.path, out.path)
+                val src = build(ctx, Uri.fromFile(out), repaired = true)
+                if (src.pageCount > 0 && src.pageOpens(0)) return src
+                src.close()
+                throw java.io.IOException("cannot load the pages")
+            } catch (e: Exception) { out.delete(); throw e }
+        }
+
+        private fun protectionUnsupported(ctx: Context, uri: Uri): Boolean = try {
+            val tmp = ctx.copyToCache(uri)
+            try { RustPdf.protectionUnsupported(tmp.path) } finally { tmp.delete() }
+        } catch (_: Throwable) { false }
+
+        private fun build(ctx: Context, uri: Uri, repaired: Boolean = false): PdfSource {
             val pfd = ctx.contentResolver.openFileDescriptor(uri, "r") ?: throw java.io.IOException("cannot open")
-            return try { PdfSource(pfd, PdfRenderer(pfd), uri) } catch (e: Exception) { pfd.close(); throw e }
+            return try { PdfSource(pfd, PdfRenderer(pfd), uri, repaired) } catch (e: Exception) { pfd.close(); throw e }
         }
 
         private fun decrypt(ctx: Context, uri: Uri, pw: String): File {
@@ -135,7 +186,11 @@ class PdfSource private constructor(
                 RustPdf.unlock(tmp.path, pw, out.path)
             } catch (e: Exception) {
                 out.delete()
-                throw if (e.message?.contains("Incorrect password", ignoreCase = true) == true) WrongPassword() else e
+                throw when {
+                    e.message?.contains("Incorrect password", ignoreCase = true) == true -> WrongPassword()
+                    e.message?.contains("protection that Voffice cannot open", ignoreCase = true) == true -> UnsupportedProtection()
+                    else -> e
+                }
             } finally { tmp.delete() }
             return out
         }

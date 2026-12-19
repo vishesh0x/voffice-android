@@ -274,6 +274,8 @@ fun PdfViewerScreen(uri: Uri, onBack: () -> Unit, onTool: (String, Uri) -> Unit,
             catch (e: Throwable) { VState.Fail(ctx.openFailure(shown, e, ctx.getString(R.string.file_cant_be_opened))) }
         }
         if (state is VState.Ready) ctx.recordOpened(shown)
+        // The renderer refused this damaged file; the pages come from a copy that the core repaired. Say so once.
+        if ((state as? VState.Ready)?.src?.repaired == true && editRev == 0) android.widget.Toast.makeText(ctx, ctx.getString(R.string.pdf_repaired_copy), android.widget.Toast.LENGTH_LONG).show()
     }
     val current0 = state   // capture: onDispose must close the source that was *replaced*, not the new one
     DisposableEffect(current0) { onDispose { (current0 as? VState.Ready)?.src?.close() } }

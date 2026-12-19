@@ -343,6 +343,8 @@
     <string name="delete_x">Delete %1$s</string>
     <string name="pdf_protected_unlock_first">This PDF is protected. Unlock it first from Tools.</string>
     <string name="cant_read_pdf_msg">Can’t read this PDF.</string>
+    <string name="pdf_protection_unsupported">This PDF uses a kind of protection that Voffice can’t open. Open it in the app it was made for.</string>
+    <string name="pdf_repaired_copy">This file was damaged. Voffice shows a repaired copy.</string>
     <string name="cant_fill_form">Can’t fill this form</string>
     <string name="no_fillable_fields">No fillable fields</string>
     <string name="no_form_fields_hint">This PDF has no form fields. Use Draw &amp; sign to write on it instead.</string>

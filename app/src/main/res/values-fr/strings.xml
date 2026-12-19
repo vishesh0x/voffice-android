@@ -346,6 +346,8 @@
     <string name="delete_x">Supprimer %1$s</string>
     <string name="pdf_protected_unlock_first">Ce PDF est protégé. Déverrouillez-le d\'abord dans Outils.</string>
     <string name="cant_read_pdf_msg">Impossible de lire ce PDF.</string>
+    <string name="pdf_protection_unsupported">Ce PDF utilise une protection que Voffice ne peut pas ouvrir. Ouvrez-le dans l’app pour laquelle il a été créé.</string>
+    <string name="pdf_repaired_copy">Ce fichier était endommagé. Voffice affiche une copie réparée.</string>
     <string name="cant_fill_form">Impossible de remplir ce formulaire</string>
     <string name="no_fillable_fields">Aucun champ à remplir</string>
     <string name="no_form_fields_hint">Ce PDF n\'a pas de champs de formulaire. Utilisez Dessiner et signer pour écrire dessus.</string>
