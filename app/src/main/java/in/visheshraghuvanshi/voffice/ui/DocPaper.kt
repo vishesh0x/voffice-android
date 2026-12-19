@@ -73,6 +73,8 @@ fun docTextStyle(look: Look, p: Para?, r: DocRender): TextStyle {
         lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
         textAlign = when (p?.align ?: look.align) { 1 -> TextAlign.Center; 2 -> TextAlign.End; 3 -> TextAlign.Justify; else -> TextAlign.Start },
         textIndent = if (p != null && p.firstLine > 0f) TextIndent(firstLine = (p.firstLine * r.scale).sp) else null,
+        // Each paragraph reads in the direction of its own text (Arabic or Hebrew right to left), whatever the phone's language.
+        textDirection = androidx.compose.ui.text.style.TextDirection.Content,
     )
 }
 
