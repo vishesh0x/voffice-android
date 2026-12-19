@@ -13,6 +13,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -78,12 +79,38 @@ fun NavShell(current: Dest?, onNavigate: (Dest) -> Unit, onAdd: () -> Unit, cont
                 exit = shrinkVertically(Motion.exit(), shrinkTowards = Alignment.Top) + fadeOut(Motion.exit())) { PillNav(last, onNavigate, onAdd) }
         }
     } else {
-        val state = rememberWideNavigationRailState(initialValue = if (win.large) WideNavigationRailValue.Expanded else WideNavigationRailValue.Collapsed)
+        // A short window (a phone held sideways is about 360-412 dp tall) has no room for the menu key, the create button and four
+        // items: Settings fell off the bottom. There the rail stays narrow, the create button moves in with the items, and they scroll.
+        val short = win.heightDp < 560
+        val state = rememberWideNavigationRailState(initialValue = if (win.large && !short) WideNavigationRailValue.Expanded else WideNavigationRailValue.Collapsed)
+        LaunchedEffect(short) { if (short) state.collapse() }
         val scope = rememberCoroutineScope()
+        val fab: @Composable () -> Unit = {
+            FloatingActionButton(onClick = onAdd, shape = `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.fab, containerColor = MaterialTheme.colorScheme.tertiary, contentColor = MaterialTheme.colorScheme.onTertiary) { Icon(Icons.Rounded.Add, stringResource(R.string.create_or_open)) }
+        }
+        val items: @Composable () -> Unit = {
+            Dest.entries.filter { it != Dest.Scan || scanOn }.forEach {
+                // Material's indicator is always a pill; the theme's box is drawn behind the selected item instead.
+                val on = it == last
+                WideNavigationRailItem(railExpanded = state.targetValue == WideNavigationRailValue.Expanded,
+                    icon = { Icon(it.icon, null) }, label = { Text(stringResource(it.label)) },
+                    selected = on, onClick = { onNavigate(it) },
+                    colors = WideNavigationRailItemDefaults.colors().copy(selectedIndicatorColor = Color.Transparent),
+                    modifier = Modifier.padding(horizontal = 8.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.button)
+                        .background(if (on) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent))
+            }
+        }
+        // The rail takes the start-side system bar and cutout insets itself, so the page beside it does not pad for them again.
+        val railInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Start)
         Row(Modifier.fillMaxSize()) {
             // The rail's width change re-lays out the page beside it every frame, so it uses short fixed tweens (no spring tail).
             AnimatedVisibility(visible, enter = expandHorizontally(Motion.enter()) + fadeIn(Motion.enter()), exit = shrinkHorizontally(Motion.exit()) + fadeOut(Motion.exit())) {
-            WideNavigationRail(
+            if (short) WideNavigationRail(state = state, contentPadding = PaddingValues(top = 8.dp)) {
+                Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(bottom = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    fab(); Spacer(Modifier.height(12.dp)); items()
+                }
+            } else WideNavigationRail(
                 state = state,
                 header = {
                     Column(Modifier.padding(start = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -91,23 +118,12 @@ fun NavShell(current: Dest?, onNavigate: (Dest) -> Unit, onAdd: () -> Unit, cont
                             Icon(if (state.targetValue == WideNavigationRailValue.Expanded) Icons.AutoMirrored.Rounded.MenuOpen else Icons.Rounded.Menu,
                                 stringResource(if (state.targetValue == WideNavigationRailValue.Expanded) R.string.collapse_navigation else R.string.expand_navigation))
                         }
-                        FloatingActionButton(onClick = onAdd, shape = `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.fab, containerColor = MaterialTheme.colorScheme.tertiary, contentColor = MaterialTheme.colorScheme.onTertiary) { Icon(Icons.Rounded.Add, stringResource(R.string.create_or_open)) }
+                        fab()
                     }
                 },
-            ) {
-                Dest.entries.filter { it != Dest.Scan || scanOn }.forEach {
-                    // Material's indicator is always a pill; the theme's box is drawn behind the selected item instead.
-                    val on = it == last
-                    WideNavigationRailItem(railExpanded = state.targetValue == WideNavigationRailValue.Expanded,
-                        icon = { Icon(it.icon, null) }, label = { Text(stringResource(it.label)) },
-                        selected = on, onClick = { onNavigate(it) },
-                        colors = WideNavigationRailItemDefaults.colors().copy(selectedIndicatorColor = Color.Transparent),
-                        modifier = Modifier.padding(horizontal = 8.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.button)
-                            .background(if (on) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent))
-                }
+            ) { items() }
             }
-            }
-            Box(Modifier.weight(1f).fillMaxHeight()) { content() }
+            Box(Modifier.weight(1f).fillMaxHeight().then(if (visible) Modifier.consumeWindowInsets(railInsets) else Modifier)) { content() }
         }
     }
 }
