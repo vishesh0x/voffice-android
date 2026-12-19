@@ -373,6 +373,6 @@ internal fun SlideSizeDialog(wPt: Float, hPt: Float, onDismiss: () -> Unit, appl
                 }
             }
         },
-        confirmButton = { ExTextButton(onClick = { if (ok) apply(newW!!, newH!!, fit) }, enabled = ok) { Text(stringResource(R.string.apply)) } },
+        confirmButton = { ExTextButton(onClick = { if (ok) apply(newW, newH, fit) }, enabled = ok) { Text(stringResource(R.string.apply)) } },
         dismissButton = { ExTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
 }

@@ -174,7 +174,7 @@ fun HeaderFooterStrip(text: String, art: `in`.visheshraghuvanshi.voffice.office.
                     if (t.isEmpty() && !withPic) continue
                     androidx.compose.foundation.layout.Row(Modifier.align(aligns[k]), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         if (withPic) {
-                            val h = picW!! / pic!!.aspect.coerceIn(0.1f, 20f)
+                            val h = picW / pic.aspect.coerceIn(0.1f, 20f)
                             if (bmp != null) androidx.compose.foundation.Image(bmp, null, Modifier.width(picW).height(h), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
                             else Spacer(Modifier.width(picW).height(h))
                             if (t.isNotEmpty()) Spacer(Modifier.width(6.dp))

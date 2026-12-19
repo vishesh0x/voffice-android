@@ -488,7 +488,7 @@ private fun execute(ctx: android.content.Context, tool: Tool, inputs: List<Picke
                 val picture = if (opts.signVisible && opts.signPicture)
                     SavedSignatures.list(ctx).firstOrNull()?.let { SavedSignatures.load(it) }?.let { PdfOps.signaturePicture(it) }
                 else null
-                listOf(PdfOps.sign(ctx, first!!, identity, SignOptions(page = page, rect = rect,
+                listOf(PdfOps.sign(ctx, first, identity, SignOptions(page = page, rect = rect,
                     reason = opts.signReason.trim(), location = opts.signLocation.trim(),
                     contact = stored.email, picture = picture), out("(signed)")))
             } finally { identity.keyDer.fill(0) }

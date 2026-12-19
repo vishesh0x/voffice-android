@@ -212,7 +212,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
     }
     /** A locked cell on a protected sheet refuses edits; unlocked cells on it stay editable. True = refused. */
     fun blockedEdit(r: Int, c: Int): Boolean {
-        if (sheet?.sheetProtected != true || sheet?.isLocked(r, c) != true) return false
+        if (sheet?.sheetProtected != true || !sheet.isLocked(r, c)) return false
         toast(ctx.getString(R.string.sheet_cell_locked)); editing = false; return true
     }
     fun blockedRect(ra: Int, ca: Int, rb: Int, cb: Int): Boolean {
@@ -745,7 +745,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                         val shownText = if (numV != null) s.shown(ar, ac) else fmt(v)
                         // The cell's own fill stays visible under the selection tint, and its text is drawn in a colour that reads on
                         // what is actually behind it (a file's black text on the dark theme's grid, dark ink on a selected light fill).
-                        val base = scaleBg ?: if (topHit && topRule!!.fill != 0) Color(topRule.fill)
+                        val base = scaleBg ?: if (topHit && topRule.fill != 0) Color(topRule.fill)
                             else if (cf.fill != 0) Color(cf.fill) else if (header && r == 0) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surface
                         val inPreview = fillPreview?.let { (pr, pc) -> r in r1..pr && c in c1..pc && !(r in r1..r2 && c in c1..c2) } == true
                         val tint = if (sel) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
@@ -855,11 +855,11 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                                 color = when {
                                     v is SheetErr -> MaterialTheme.colorScheme.error
                                     cf.num == 15 && numV != null && numV < 0 -> Color(0xFFC00000)
-                                    topHit && topRule!!.color != 0 -> Color(topRule.color)
+                                    topHit && topRule.color != 0 -> Color(topRule.color)
                                     else -> ink
                                 },
                                 style = MaterialTheme.typography.bodyMedium.let { it.copy(fontSize = it.fontSize * zf * shrinkF * cf.sizeScale) }.copy(
-                                    fontWeight = if (cf.bold || topHit && topRule!!.bold) androidx.compose.ui.text.font.FontWeight.Bold
+                                    fontWeight = if (cf.bold || topHit && topRule.bold) androidx.compose.ui.text.font.FontWeight.Bold
                                         else if (header && r == 0) androidx.compose.ui.text.font.FontWeight.SemiBold else null,
                                     fontStyle = if (cf.italic) androidx.compose.ui.text.font.FontStyle.Italic else null,
                                     textDecoration = if (cf.underline) androidx.compose.ui.text.style.TextDecoration.Underline else null))

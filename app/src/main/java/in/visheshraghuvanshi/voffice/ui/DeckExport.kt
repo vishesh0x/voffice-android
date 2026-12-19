@@ -212,13 +212,13 @@ object DeckExport {
                     val idx = codec.dequeueOutputBuffer(info, if (end) 10_000 else 0)
                     when {
                         idx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
-                            track = muxer!!.addTrack(codec.outputFormat); muxer!!.start(); muxing = true
+                            track = muxer.addTrack(codec.outputFormat); muxer.start(); muxing = true
                         }
                         idx >= 0 -> {
                             val buf = codec.getOutputBuffer(idx)
                             if (buf != null && info.size > 0 && muxing && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
                                 buf.position(info.offset); buf.limit(info.offset + info.size)
-                                muxer!!.writeSampleData(track, buf, info)
+                                muxer.writeSampleData(track, buf, info)
                             }
                             val done = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
                             codec.releaseOutputBuffer(idx, false)

@@ -488,7 +488,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                                     Icon(Icons.Rounded.ArrowDropDown, null) }
                                 DropdownMenu(styleMenu, { styleMenu = false }) {
                                     PStyle.menuOrder.forEach { s -> DropdownMenuItem(text = { Text(s.localLabel()) },
-                                        trailingIcon = { if (cur?.style == s && cur?.styleId == null) Icon(Icons.Rounded.Check, null) },
+                                        trailingIcon = { if (cur?.style == s && cur.styleId == null) Icon(Icons.Rounded.Check, null) },
                                         onClick = { styleMenu = false; cur?.style = s; cur?.styleId = null; changed() }) }
                                     val mm = model
                                     if (mm != null) {
