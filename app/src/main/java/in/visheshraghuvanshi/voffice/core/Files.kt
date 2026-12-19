@@ -20,7 +20,7 @@ import `in`.visheshraghuvanshi.voffice.prefs
 /** The document families Documents understands. */
 enum class Kind(@StringRes val label: Int, val exts: Set<String>) {
     PDF(R.string.kind_pdf, setOf("pdf")),
-    DOC(R.string.kind_document, setOf("docx", "doc", "odt", "rtf", "txt", "md", "docm", "dotx", "dotm", "dot", "ott", "fodt", "markdown", "text")),
+    DOC(R.string.kind_document, setOf("docx", "doc", "odt", "rtf", "txt", "md", "docm", "dotx", "dotm", "dot", "ott", "fodt", "markdown", "text", "epub")),
     SLIDES(R.string.slides, setOf("pptx", "ppt", "odp", "pptm", "ppsx", "ppsm", "potx", "potm", "pps", "pot", "otp", "fodp")),
     SHEET(R.string.kind_sheet, setOf("xlsx", "xls", "ods", "csv", "xlsm", "xltx", "xltm", "xlt", "ots", "fods", "tsv")),
     IMAGE(R.string.kind_image, setOf("jpg", "jpeg", "png", "webp", "heic", "heif", "gif", "bmp", "avif"));
@@ -43,7 +43,7 @@ enum class Kind(@StringRes val label: Int, val exts: Set<String>) {
             "application/vnd.openxmlformats-officedocument.spreadsheetml.template", "application/x-rtf", "application/mspowerpoint",
             "application/x-mspowerpoint", "application/excel", "application/x-excel", "application/x-msexcel", "application/zip",
             "image/jpeg", "image/png", "image/webp", "image/heic", "image/heif",
-            "application/octet-stream",
+            "application/epub+zip", "application/octet-stream",
         )
     }
 }
@@ -71,7 +71,7 @@ fun mimeFor(name: String): String = when (name.substringAfterLast('.', "").lower
     "xls" -> "application/vnd.ms-excel"; "ods" -> "application/vnd.oasis.opendocument.spreadsheet"
     "jpg", "jpeg" -> "image/jpeg"; "png" -> "image/png"; "webp" -> "image/webp"; "heic" -> "image/heic"; "heif" -> "image/heif"
     "gif" -> "image/gif"; "bmp" -> "image/bmp"; "avif" -> "image/avif"
-    "csv" -> "text/csv"; "md" -> "text/markdown"; "txt" -> "text/plain"
+    "csv" -> "text/csv"; "md" -> "text/markdown"; "txt" -> "text/plain"; "epub" -> "application/epub+zip"
     else -> "application/octet-stream"
 }
 
@@ -164,7 +164,7 @@ fun Context.kindOf(uri: Uri): Kind {
     return when {
         t.contains("pdf") -> Kind.PDF
         t.startsWith("image/") -> Kind.IMAGE
-        t.contains("wordprocessing") || t.contains("msword") || t.contains("opendocument.text") || t.contains("rtf") || t.startsWith("text/plain") || t.contains("markdown") -> Kind.DOC
+        t.contains("wordprocessing") || t.contains("msword") || t.contains("opendocument.text") || t.contains("rtf") || t.startsWith("text/plain") || t.contains("markdown") || t.contains("epub") -> Kind.DOC
         t.contains("presentation") || t.contains("powerpoint") -> Kind.SLIDES
         t.contains("spreadsheet") || t.contains("excel") || t.contains("csv") -> Kind.SHEET
         else -> Kind.PDF

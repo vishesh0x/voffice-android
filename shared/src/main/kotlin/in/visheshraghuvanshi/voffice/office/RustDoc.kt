@@ -136,6 +136,8 @@ object RustDoc {
     private inline fun <T> io(f: () -> T): T = try { f() } catch (e: CoreException) { throw IOException(e.message, e) } catch (e: documents.core.InternalException) { throw IOException("Internal fault in the core: ${e.message}", e) }
 
     fun readRtf(bytes: ByteArray): DocModel = io { model(documents.core.readRtf(bytes), trimEnd = true) }
+    /** An EPUB book: its chapters in reading order, with their pictures (a book with DRM gives an error that says so). */
+    fun readEpub(bytes: ByteArray): DocModel = io { model(documents.core.docFromEpub(bytes)) }
     fun readDocx(bytes: ByteArray, rejectChanges: Boolean = false, keepChanges: Boolean = false): DocModel =
         io { model(documents.core.readDocx(bytes, rejectChanges, keepChanges)) }
     fun writeDocx(m: DocModel): ByteArray = documents.core.writeDocx(data(m))

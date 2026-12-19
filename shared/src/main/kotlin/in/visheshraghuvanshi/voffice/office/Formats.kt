@@ -130,6 +130,7 @@ object Formats {
             // HTML in the charset its <meta> names (windows-1251, Shift_JIS ...), else as other text.
             4 -> RustDoc.fromHtml(documents.core.decodeHtml(i.readBoundedOrThrow()))
             5 -> Docx.readText(i, true)
+            7 -> RustDoc.readEpub(i.readBoundedOrThrow())
             else -> Docx.readText(i, false)
         }
     }

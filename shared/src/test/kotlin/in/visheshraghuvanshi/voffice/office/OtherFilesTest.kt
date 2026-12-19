@@ -28,12 +28,14 @@ class OtherFilesTest {
     // C1, C2: an EPUB, a plain zip and binary data with no known name are "unsupported", and reading one says so clearly.
     @Test fun filesVofficeCannotOpenSaySo() {
         val epub = zip("mimetype" to "application/epub+zip", "META-INF/container.xml" to "<container/>")
-        assertEquals("unsupported", detect("book.epub", epub))
+        assertEquals("epub", detect("book.epub", epub))
         assertEquals("unsupported", detect("files.zip", zip("a.txt" to "hello")))
         assertEquals("docx", detect("report.docx", zip("[Content_Types].xml" to "wordprocessingml")))
-        val e = assertThrows(Formats.UnsupportedFormatException::class.java) { Formats.readDoc(epub.inputStream(), "unsupported") }
+        val apk = zip("AndroidManifest.xml" to "x", "classes.dex" to "x")
+        assertEquals("unsupported", detect("app.apk", apk))
+        val e = assertThrows(Formats.UnsupportedFormatException::class.java) { Formats.readDoc(apk.inputStream(), "unsupported") }
         assertTrue(e is java.io.IOException)
-        assertThrows(Formats.UnsupportedFormatException::class.java) { Formats.readSheet(epub.inputStream(), "unsupported") }
+        assertThrows(Formats.UnsupportedFormatException::class.java) { Formats.readSheet(apk.inputStream(), "unsupported") }
     }
 
     // T3, T9: BOM-less UTF-16 and old Mac line ends open as real lines of text in the editor model.
@@ -96,5 +98,22 @@ class OtherFilesTest {
         val jp = "<html><head><meta charset=\"Shift_JIS\"></head><body><p>こんにちは、世界</p></body></html>".toByteArray(charset("Shift_JIS"))
         val h = Formats.readDoc(jp.inputStream(), "html")
         assertTrue(h.paras.any { it.text == "こんにちは、世界" })
+    }
+
+    // C2: an EPUB book opens as a document, chapter by chapter; a book with DRM says so.
+    @Test fun epubBooksOpen() {
+        val opf = "<package xmlns=\"http://www.idpf.org/2007/opf\" version=\"3.0\"><metadata/><manifest>" +
+            "<item id=\"a\" href=\"a.xhtml\" media-type=\"application/xhtml+xml\"/><item id=\"b\" href=\"b.xhtml\" media-type=\"application/xhtml+xml\"/>" +
+            "</manifest><spine><itemref idref=\"b\"/><itemref idref=\"a\"/></spine></package>"
+        val book = zip("mimetype" to "application/epub+zip",
+            "META-INF/container.xml" to "<container><rootfiles><rootfile full-path=\"p.opf\"/></rootfiles></container>",
+            "p.opf" to opf, "a.xhtml" to "<html><body><p>Second</p></body></html>", "b.xhtml" to "<html><body><h1>First</h1></body></html>")
+        assertEquals("epub", detect("story.epub", book))
+        val m = Formats.readDoc(book.inputStream(), "epub")
+        assertEquals(listOf("First", "Second"), m.paras.map { it.text }.filter { it.isNotBlank() })
+        assertTrue(Formats.opensAsCopy("story.epub", "epub"))
+        val drm = zip("mimetype" to "application/epub+zip", "META-INF/rights.xml" to "<rights/>", "META-INF/encryption.xml" to "<encryption/>", "p.opf" to opf)
+        val e = assertThrows(java.io.IOException::class.java) { Formats.readDoc(drm.inputStream(), "epub") }
+        assertTrue(e.message!!, e.message!!.contains("DRM"))
     }
 }
