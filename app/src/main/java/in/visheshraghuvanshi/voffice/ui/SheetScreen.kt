@@ -333,11 +333,17 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
         }
         editing = false; if (moveDown) { selR += 1; while (!s.rowVisible(selR)) selR += 1 }
     }
+    // A save over the file that would drop content (pivot tables, macros ...) asks first; after "Save anyway" it does not ask again.
+    var lossWarning by remember { mutableStateOf<List<documents.core.SaveLoss>?>(null) }
+    var lossAccepted by remember(uri) { mutableStateOf(false) }
+    var lossAfter by remember { mutableStateOf<() -> Unit>({}) }
     fun save(after: () -> Unit = {}) {
         val w = wb ?: return; val t = docUri
         if (t == null) { showName = true; return }
         scope.launch {
-            val ok = withContext(Dispatchers.IO) { ctx.writeBack(t) { os -> Formats.writeSheet(w, ctx.queryMeta(t).name, os) } }
+            val r = withContext(Dispatchers.IO) { ctx.writeBackChecked(t, allowLoss = lossAccepted) { os -> Formats.writeSheet(w, ctx.queryMeta(t).name, os) } }
+            if (r is WriteBack.WouldLose) { lossAfter = after; lossWarning = r.losses; return@launch }
+            val ok = r == WriteBack.Saved
             val ext = ctx.queryMeta(t).name.substringAfterLast('.', "").lowercase()
             val extras = w.sheets.any { it.charts.isNotEmpty() || it.fmts.isNotEmpty() }
             if (ok) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm); dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(if (extras && ext != "xlsx") R.string.saved_xlsx_only else R.string.saved)); after() } else toast(ctx.getString(R.string.read_only_use_copy))
@@ -1396,6 +1402,12 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                 val fname = name.trim().replace('/', '-') + listOf(".xlsx", ".ods", ".csv")[ext]; showName = false
                 scope.launch { docUri = withContext(Dispatchers.IO) { ctx.saveToLibrary(fname) { Formats.writeSheet(wb!!, fname, it) } }; dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(R.string.saved_to_folder, APP_FOLDER)) }
             }) { Text(stringResource(R.string.save)) } }, dismissButton = { ExTextButton(onClick = { showName = false }) { Text(stringResource(R.string.cancel)) } })
+    }
+    lossWarning?.let { l ->
+        SaveLossDialog(l,
+            onSaveCopy = { lossWarning = null; xlsxOut.launch(title.substringBeforeLast('.') + ".xlsx") },
+            onSaveAnyway = { lossWarning = null; lossAccepted = true; save(lossAfter) },
+            onDismiss = { lossWarning = null })
     }
     if (showDiscard) AlertDialog(onDismissRequest = { showDiscard = false }, title = { Text(stringResource(R.string.unsaved_changes)) }, text = { Text(stringResource(R.string.save_before_leaving)) },
         confirmButton = { ExTextButton(onClick = { showDiscard = false; save { onBack() } }) { Text(stringResource(R.string.save)) } },

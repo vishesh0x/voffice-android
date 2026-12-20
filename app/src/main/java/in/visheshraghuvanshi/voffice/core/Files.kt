@@ -223,20 +223,68 @@ fun Context.copyToCache(uri: Uri, name: String = "tmp_${System.nanoTime()}"): Fi
  * The new content is serialised to a scratch file first, so a failure while encoding (or an exception in [write]) never leaves the
  * original truncated: the original is only opened for writing once the complete new file exists.
  */
-fun Context.writeBack(uri: Uri, write: (java.io.OutputStream) -> Unit): Boolean {
+fun Context.writeBack(uri: Uri, write: (java.io.OutputStream) -> Unit): Boolean = writeBackChecked(uri, allowLoss = true, write) == WriteBack.Saved
+
+/** The result of [writeBackChecked]. */
+sealed interface WriteBack {
+    data object Saved : WriteBack
+    data object Failed : WriteBack
+    /** Nothing was written: the save would drop these kinds of content that the file has now. */
+    class WouldLose(val losses: List<documents.core.SaveLoss>) : WriteBack
+}
+
+/** The formats whose writers make a new package from the model, so a save over the file can drop content. */
+private val CHECKED_SAVE = setOf("docx", "docm", "dotx", "dotm", "xlsx", "xlsm", "xltx", "xltm", "odt", "ott", "ods", "ots")
+
+/**
+ * [writeBack], with the check of a save over a package (rust/core/src/save_loss.rs): the parts of the file that can go back
+ * unchanged (custom XML, custom properties, print setup, macros of OpenDocument files ...) are put back into what [write]
+ * made, and when the save still drops content (pivot tables, Excel Tables, macros of Office files ...) and [allowLoss] is
+ * false, nothing is written and the losses come back, so the editor can ask first.
+ */
+fun Context.writeBackChecked(uri: Uri, allowLoss: Boolean, write: (java.io.OutputStream) -> Unit): WriteBack {
     val tmp = File(cacheDir, "wb_${System.nanoTime()}")
     return try {
         tmp.outputStream().buffered().use(write)
+        val losses = checkSave(uri, tmp)
+        if (!allowLoss && losses.isNotEmpty()) return WriteBack.WouldLose(losses)
         if (uri.scheme == "file") {
             val dst = File(uri.path!!)
             if (!tmp.renameTo(dst)) tmp.inputStream().use { i -> dst.outputStream().use { o -> i.copyTo(o) } }
-            true
+            WriteBack.Saved
         } else {
-            val os = contentResolver.openOutputStream(uri, "wt") ?: return false
+            val os = contentResolver.openOutputStream(uri, "wt") ?: return WriteBack.Failed
             os.use { o -> tmp.inputStream().use { it.copyTo(o) } }
-            true
+            WriteBack.Saved
         }
-    } catch (_: Exception) { false } finally { tmp.delete() }
+    } catch (_: Exception) { WriteBack.Failed } finally { tmp.delete() }
+}
+
+/**
+ * Compares the file at [uri] (as it is now) with the new bytes in [tmp]: puts back into [tmp] what can go back, and returns
+ * what the save still drops. A file that cannot be read (a new file, or one too large to hold twice) is not checked.
+ */
+private fun Context.checkSave(uri: Uri, tmp: File): List<documents.core.SaveLoss> {
+    val name = runCatching { queryMeta(uri).name }.getOrDefault("")
+    if (name.substringAfterLast('.', "").lowercase() !in CHECKED_SAVE) return emptyList()
+    val original = runCatching {
+        if (uri.scheme == "file") File(uri.path!!).takeIf { it.isFile && it.length() < 100_000_000 }?.readBytes()
+        else contentResolver.openInputStream(uri)?.use { i ->
+            val out = java.io.ByteArrayOutputStream()
+            val buf = ByteArray(64 * 1024)
+            var total = 0L
+            while (true) {
+                val n = i.read(buf); if (n < 0) break
+                total += n; if (total > 100_000_000) return@use null
+                out.write(buf, 0, n)
+            }
+            out.toByteArray()
+        }
+    }.getOrNull() ?: return emptyList()
+    if (original.isEmpty()) return emptyList()
+    val check = documents.core.saveCheck(name, original, tmp.readBytes())
+    if (check.kept.isNotEmpty()) tmp.writeBytes(check.bytes)
+    return check.losses
 }
 
 fun niceSize(b: Long): String = when {

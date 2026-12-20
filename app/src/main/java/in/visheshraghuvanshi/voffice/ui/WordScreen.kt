@@ -248,13 +248,19 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
         }
     }
 
+    // A save over the file that would drop content (pivot tables, macros ...) asks first; after "Save anyway" it does not ask again.
+    var lossWarning by remember { mutableStateOf<List<documents.core.SaveLoss>?>(null) }
+    var lossAccepted by remember(uri) { mutableStateOf(false) }
+    var lossAfter by remember { mutableStateOf<() -> Unit>({}) }
     fun save(after: () -> Unit = {}) {
         val m = model ?: return
         val t = docUri
         if (t == null) { showName = true; return }
         quietly { refreshToc(m) }   // the contents follow the headings and pages as they are now
         scope.launch {
-            val ok = withContext(Dispatchers.IO) { ctx.writeBack(t) { writeDoc(m, ctx.queryMeta(t).name, it) } }
+            val r = withContext(Dispatchers.IO) { ctx.writeBackChecked(t, allowLoss = lossAccepted) { writeDoc(m, ctx.queryMeta(t).name, it) } }
+            if (r is WriteBack.WouldLose) { lossAfter = after; lossWarning = r.losses; return@launch }
+            val ok = r == WriteBack.Saved
             val ext = ctx.queryMeta(t).name.substringAfterLast('.', "").lowercase()
             val note = when {
                 ext != "docx" && ext != "md" && m.paras.any { it.image != null } -> ctx.getString(R.string.saved_pictures_docx_only)
@@ -716,6 +722,12 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                 else { mm.syncSections(); if (sec - 1 in mm.sections.indices) mm.sections[sec - 1] = SectionProps(DocNotes.trimLines(h), DocNotes.trimLines(f)) }
                 changed(); showHF = false }) { Text(stringResource(R.string.ok)) } },
             dismissButton = { ExTextButton(onClick = { showHF = false }) { Text(stringResource(R.string.cancel)) } })
+    }
+    lossWarning?.let { l ->
+        SaveLossDialog(l,
+            onSaveCopy = { lossWarning = null; export.launch(title.substringBeforeLast('.') + ".docx") },
+            onSaveAnyway = { lossWarning = null; lossAccepted = true; save(lossAfter) },
+            onDismiss = { lossWarning = null })
     }
     if (showDiscard) AlertDialog(onDismissRequest = { showDiscard = false }, title = { Text(stringResource(R.string.unsaved_changes)) }, text = { Text(stringResource(R.string.save_before_leaving)) },
         confirmButton = { ExTextButton(onClick = { showDiscard = false; save { onBack() } }) { Text(stringResource(R.string.save)) } },
