@@ -1490,4 +1490,5 @@
     <string name="loss_database_ranges">डेटाबेस रेंज</string>
     <string name="loss_sections">सेक्शन</string>
     <string name="loss_indexes">इंडेक्स और ग्रंथसूची</string>
+    <string name="sig_weak_sha1">यह हस्ताक्षर SHA-1 का उपयोग करता है, जो अब सुरक्षित नहीं है। केवल इस पर भरोसा न करें।</string>
 </resources>

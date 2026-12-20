@@ -1463,4 +1463,5 @@
     <string name="loss_database_ranges">Rentang database</string>
     <string name="loss_sections">Bagian</string>
     <string name="loss_indexes">Indeks dan daftar pustaka</string>
+    <string name="sig_weak_sha1">Tanda tangan ini memakai SHA-1, yang tidak lagi aman. Jangan hanya memercayainya.</string>
 </resources>

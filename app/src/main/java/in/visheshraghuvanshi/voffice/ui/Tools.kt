@@ -461,6 +461,8 @@ private fun execute(ctx: android.content.Context, tool: Tool, inputs: List<Picke
                     else -> ctx.getString(R.string.sig_intact)
                 }
                 if (r.selfSigned) lines += ctx.getString(R.string.sig_self_signed)
+                // SHA-1 is broken for collisions: someone can make a second document with the same digest.
+                if (r.digestAlgorithm.equals("SHA-1", ignoreCase = true)) lines += ctx.getString(R.string.sig_weak_sha1)
                 r.cert?.let { c ->
                     if (c.issuerCn.isNotBlank()) lines += ctx.getString(R.string.sig_issuer, c.issuerCn)
                     if (c.notAfter.isNotBlank()) lines += ctx.getString(R.string.cert_valid_until, c.notAfter.substringBefore(' '))

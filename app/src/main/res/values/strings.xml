@@ -1583,4 +1583,5 @@
     <string name="loss_database_ranges">Database ranges</string>
     <string name="loss_sections">Sections</string>
     <string name="loss_indexes">Indexes and bibliographies</string>
+    <string name="sig_weak_sha1">This signature uses SHA-1, which is no longer safe. Do not trust it alone.</string>
 </resources>

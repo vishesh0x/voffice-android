@@ -1497,4 +1497,5 @@
     <string name="loss_database_ranges">Rangos de base de datos</string>
     <string name="loss_sections">Secciones</string>
     <string name="loss_indexes">Índices y bibliografías</string>
+    <string name="sig_weak_sha1">Esta firma usa SHA-1, que ya no es seguro. No confíes solo en ella.</string>
 </resources>

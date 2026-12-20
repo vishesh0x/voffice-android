@@ -1480,4 +1480,5 @@
     <string name="loss_database_ranges">Datenbankbereiche</string>
     <string name="loss_sections">Abschnitte</string>
     <string name="loss_indexes">Verzeichnisse und Literaturverzeichnisse</string>
+    <string name="sig_weak_sha1">Diese Signatur verwendet SHA-1, das nicht mehr sicher ist. Vertrauen Sie ihr nicht allein.</string>
 </resources>
