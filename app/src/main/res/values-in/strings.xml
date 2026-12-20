@@ -1431,4 +1431,8 @@
     <string name="filter_font_colour">Teks</string>
     <string name="filter_no_colour">Tanpa warna</string>
     <string name="filter_clear_colour">Warna apa pun</string>
+    <string name="file_password_protected">File ini dilindungi kata sandi, dan Voffice tidak dapat membukanya.</string>
+    <string name="file_damaged">File ini rusak, dan Voffice tidak dapat membacanya.</string>
+    <string name="file_feature_unsupported">File ini memakai fitur yang belum didukung Voffice.</string>
+    <string name="file_wrong_type">File ini bukan jenis yang ditunjukkan namanya. Anda dapat membukanya di aplikasi lain.</string>
 </resources>

@@ -1458,4 +1458,8 @@
     <string name="filter_font_colour">टेक्स्ट</string>
     <string name="filter_no_colour">कोई रंग नहीं</string>
     <string name="filter_clear_colour">कोई भी रंग</string>
+    <string name="file_password_protected">यह फ़ाइल पासवर्ड से सुरक्षित है, और Voffice इसे नहीं खोल सकता।</string>
+    <string name="file_damaged">यह फ़ाइल खराब है, और Voffice इसे नहीं पढ़ सकता।</string>
+    <string name="file_feature_unsupported">यह फ़ाइल ऐसी सुविधा का उपयोग करती है जो Voffice में अभी नहीं है।</string>
+    <string name="file_wrong_type">यह फ़ाइल उस प्रकार की नहीं है जो इसके नाम से दिखता है। आप इसे किसी दूसरे ऐप में खोल सकते हैं।</string>
 </resources>

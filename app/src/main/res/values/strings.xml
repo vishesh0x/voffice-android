@@ -700,6 +700,10 @@
     <string name="file_type_unsupported">Voffice can’t open this type of file. You can open it in another app.</string>
     <string name="open_in_another_app">Open in another app</string>
     <string name="file_access_lost">Voffice can no longer read this file. Open it again from your file manager.</string>
+    <string name="file_password_protected">This file is protected with a password, and Voffice cannot open it.</string>
+    <string name="file_damaged">This file is damaged, and Voffice cannot read it.</string>
+    <string name="file_feature_unsupported">This file uses a feature that Voffice does not support yet.</string>
+    <string name="file_wrong_type">This file is not the type that its name shows. You can open it in another app.</string>
     <string name="file_too_big_for_device">This file is too large to open on this device.</string>
     <string name="restore_draft_title">Restore unsaved changes?</string>
     <string name="restore_draft_body">Voffice was closed before your changes from %1$s were saved. You can pick up where you left off.</string>

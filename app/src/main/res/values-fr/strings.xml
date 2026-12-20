@@ -1465,4 +1465,8 @@
     <string name="filter_font_colour">Texte</string>
     <string name="filter_no_colour">Aucune couleur</string>
     <string name="filter_clear_colour">Toute couleur</string>
+    <string name="file_password_protected">Ce fichier est protégé par un mot de passe et Voffice ne peut pas l’ouvrir.</string>
+    <string name="file_damaged">Ce fichier est endommagé et Voffice ne peut pas le lire.</string>
+    <string name="file_feature_unsupported">Ce fichier utilise une fonction que Voffice ne prend pas encore en charge.</string>
+    <string name="file_wrong_type">Ce fichier n’est pas du type indiqué par son nom. Vous pouvez l’ouvrir dans une autre application.</string>
 </resources>

@@ -1,5 +1,7 @@
 package `in`.visheshraghuvanshi.voffice.core
 
+import `in`.visheshraghuvanshi.voffice.office.CoreFailure
+import `in`.visheshraghuvanshi.voffice.office.coreFailure
 import `in`.visheshraghuvanshi.voffice.R
 import androidx.annotation.StringRes
 import android.content.ContentValues
@@ -293,6 +295,16 @@ suspend fun Context.openFailure(uri: android.net.Uri, e: Throwable, fallback: St
  */
 fun Context.failureText(e: Throwable, fallback: String): String {
     val msg = e.message
+    // The core tells what kind of failure it was; that kind has a message in every language of the app.
+    val kindText = when (e.coreFailure()) {
+        CoreFailure.PASSWORD_REQUIRED -> getString(R.string.file_password_protected)
+        CoreFailure.WRONG_PASSWORD -> getString(R.string.wrong_password_try_again)
+        CoreFailure.CORRUPT -> getString(R.string.file_damaged)
+        CoreFailure.UNSUPPORTED -> getString(R.string.file_feature_unsupported)
+        CoreFailure.TOO_LARGE -> getString(R.string.file_too_big_for_device)
+        CoreFailure.WRONG_FORMAT -> getString(R.string.file_wrong_type)
+        CoreFailure.OTHER, null -> null
+    }
     return when {
         e is java.io.FileNotFoundException -> getString(R.string.file_moved_or_deleted)
         e is SecurityException -> getString(R.string.file_access_lost)
@@ -300,9 +312,11 @@ fun Context.failureText(e: Throwable, fallback: String): String {
         e is `in`.visheshraghuvanshi.voffice.office.Formats.UnsupportedFormatException -> getString(R.string.file_type_unsupported)
         e is UnsupportedProtection -> getString(R.string.pdf_protection_unsupported)
         // The size limits get the translated message; other exception texts are English, so another language gets [fallback].
-        msg != null && (msg.contains("too large", ignoreCase = true) || msg.startsWith("Too many files")) && e is java.io.IOException -> getString(R.string.file_too_big_for_device)
-        resources.configuration.locales[0].language != "en" -> fallback
-        msg.isNullOrBlank() || msg.length > 200 || Regex("""Exception|Error:|ENOENT|EACCES|/storage/|content://|\bat [a-z]+\.""").containsMatchIn(msg) -> fallback
+        e.coreFailure() == CoreFailure.TOO_LARGE ||
+            msg != null && (msg.contains("too large", ignoreCase = true) || msg.startsWith("Too many files")) && e is java.io.IOException -> getString(R.string.file_too_big_for_device)
+        // In English the core's own sentence says more (which file type, which part); other languages get the kind.
+        resources.configuration.locales[0].language != "en" -> kindText ?: fallback
+        msg.isNullOrBlank() || msg.length > 200 || Regex("""Exception|Error:|ENOENT|EACCES|/storage/|content://|\bat [a-z]+\.""").containsMatchIn(msg) -> kindText ?: fallback
         else -> msg
     }
 }
