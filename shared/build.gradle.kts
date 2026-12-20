@@ -61,6 +61,8 @@ dependencies {
     compileOnly(libs.xmlpull)
 
     testImplementation(libs.junit)
+    // ModelSyncTest builds every FFI record with all its fields set, by reflection.
+    testImplementation(kotlin("reflect"))
     testImplementation(libs.jna)
     testImplementation(libs.kxml2)
 }

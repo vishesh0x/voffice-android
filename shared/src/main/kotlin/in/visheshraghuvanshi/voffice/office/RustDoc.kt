@@ -36,7 +36,12 @@ object RustDoc {
     private fun Run.native() = NRun(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps)
     private fun NLook.kotlin() = Look(font, sizePt, color, bold, italic, before, after, line, align, ruleBelow, contextual)
     private fun Look.native() = NLook(font, sizePt, color, bold, italic, before, after, line, align, ruleBelow, contextual)
-    private fun DocHfArt.kotlin() = HfArt(pic?.let { im -> ImageBlock.from(im.bytes, im.frac) }, slot, rule, font, color, size)
+    private fun DocHfArt.kotlin() = HfArt(pic?.block(), slot, rule, font, color, size)
+
+    /** The picture as the model holds it, with its crop, turn and wrap; null when the platform cannot read it. */
+    private fun NImage.block(): ImageBlock? = ImageBlock.from(bytes, frac)?.also {
+        it.cropL = cropL; it.cropT = cropT; it.cropR = cropR; it.cropB = cropB; it.rotation = rotation; it.wrap = wrap
+    }
     private fun HfArt.native() = DocHfArt(pic?.native(), slot, rule, font, color, size)
     private fun ImageBlock.native() = NImage(bytes, ext, wPx, hPx, frac, cropL, cropT, cropR, cropB, rotation, wrap)
     private fun style(i: UByte) = styles.getOrElse(i.toInt()) { PStyle.BODY }
@@ -49,8 +54,8 @@ object RustDoc {
         p.pageBreak = pageBreak; p.level = level; p.joined = joined; p.dropCap = dropCap; p.sectionBreak = sectionBreak
         if (textBox != null) p.textBox = TextBoxBlock(textBox.text, textBox.shape, textBox.fill)
         // A mark the platform cannot decode is left out; the text stays.
-        if (mark != null) p.mark = ImageBlock.from(mark.bytes, mark.frac)
-        if (im != null) p.image = ImageBlock.from(im.bytes, im.frac)?.also { it.cropL = im.cropL; it.cropT = im.cropT; it.cropR = im.cropR; it.cropB = im.cropB; it.rotation = im.rotation; it.wrap = im.wrap } ?: return null
+        if (mark != null) p.mark = mark.block()
+        if (im != null) p.image = im.block() ?: return null
         if (table != null) p.table = TableData(table.rows, table.borders, table.widths.ifEmpty { null }).also { t ->
             for (sp in table.spans) t.spans[TableData.richKey(sp.row.toInt(), sp.col.toInt())] = sp.rowSpan.toInt() to sp.colSpan.toInt()
             for (v in table.shading) t.shading[TableData.richKey(v.row.toInt(), v.col.toInt())] = v.value
