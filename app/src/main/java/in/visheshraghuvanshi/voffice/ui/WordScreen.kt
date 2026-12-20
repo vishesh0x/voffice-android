@@ -160,7 +160,10 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
     var sourceName by remember { mutableStateOf<String?>(null) }
     val title = remember(docUri, sourceName) { docUri?.let { ctx.queryMeta(it).name } ?: sourceName ?: ctx.getString(R.string.name_untitled) + ".docx" }
 
-    LaunchedEffect(uri) {
+    // A password-protected .docx: the password the user typed (null until then), and whether the dialog asks (false) or asks again (true).
+    var password by remember { mutableStateOf<String?>(null) }
+    var askPassword by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(uri, password) {
         if (uri == null) {
             model = if (template != null && template != "blank") Templates.doc(template) else DocModel(listOf(Para(PStyle.TITLE, ""), Para()))
             if (template != null && template != "blank") { suggested = templateName(ctx, Kind.DOC, template); sourceName = "$suggested.docx" }
@@ -171,7 +174,10 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
             // The name is read off the main thread too: a cloud provider can take a while to answer.
             val nm = withContext(Dispatchers.IO) { ctx.queryMeta(uri).name }
             val format = withContext(Dispatchers.IO) { Formats.detect(ctx, uri, nm) }
-            model = withContext(Dispatchers.IO) { Formats.readDoc(ctx, uri, nm, format, keepChanges = true) }
+            model = withContext(Dispatchers.IO) {
+                password?.let { p -> OfficePassword.open(ctx, uri, p).inputStream().use { Formats.readDoc(it, format, keepChanges = true) } }
+                    ?: Formats.readDoc(ctx, uri, nm, format, keepChanges = true)
+            }
             // Legacy .doc, .docm / .dotx and files whose content is not what the name says are opened as a copy: the first Save asks
             // for a modern name instead of overwriting the original with something else.
             ctx.recordOpened(uri)
@@ -182,7 +188,10 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                 scope.launch { snack.showSnackbar(ctx.getString(R.string.opened_damaged), withDismissAction = true, duration = androidx.compose.material3.SnackbarDuration.Long) }
             }
             draft = withContext(Dispatchers.IO) { Drafts.find(ctx, draftKey) }
-        } catch (e: Throwable) { error = ctx.openFailure(uri, e, ctx.getString(R.string.cant_open_document_msg)) }
+        } catch (e: Throwable) {
+            if (withContext(Dispatchers.IO) { OfficePassword.shouldAsk(ctx, uri, e, password) }) askPassword = password != null
+            else error = ctx.openFailure(uri, e, ctx.getString(R.string.cant_open_document_msg))
+        }
     }
 
     fun toast(s: String) { scope.launch { snack.showSnackbar(s) } }
@@ -728,6 +737,9 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
             onSaveCopy = { lossWarning = null; export.launch(title.substringBeforeLast('.') + ".docx") },
             onSaveAnyway = { lossWarning = null; lossAccepted = true; save(lossAfter) },
             onDismiss = { lossWarning = null })
+    }
+    askPassword?.let { wrong ->
+        PasswordDialog(wrong, onCancel = { askPassword = null; onBack() }, title = stringResource(R.string.this_file_is_protected)) { askPassword = null; password = it }
     }
     if (showDiscard) AlertDialog(onDismissRequest = { showDiscard = false }, title = { Text(stringResource(R.string.unsaved_changes)) }, text = { Text(stringResource(R.string.save_before_leaving)) },
         confirmButton = { ExTextButton(onClick = { showDiscard = false; save { onBack() } }) { Text(stringResource(R.string.save)) } },

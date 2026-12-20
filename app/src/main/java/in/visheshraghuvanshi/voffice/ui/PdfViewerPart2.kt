@@ -88,10 +88,10 @@ import `in`.visheshraghuvanshi.voffice.R
 import androidx.compose.ui.res.pluralStringResource
 
 @Composable
-internal fun PasswordDialog(wrong: Boolean, onCancel: () -> Unit, onSubmit: (String) -> Unit) {
+internal fun PasswordDialog(wrong: Boolean, onCancel: () -> Unit, title: String = stringResource(R.string.this_pdf_is_protected), onSubmit: (String) -> Unit) {
     val field = androidx.compose.foundation.text.input.rememberTextFieldState()
     val pw = field.text.toString()
-    AlertDialog(onDismissRequest = onCancel, icon = { Icon(Icons.Rounded.Lock, null) }, title = { Text(stringResource(R.string.this_pdf_is_protected)) },
+    AlertDialog(onDismissRequest = onCancel, icon = { Icon(Icons.Rounded.Lock, null) }, title = { Text(title) },
         text = { OutlinedSecureTextField(field, label = { Text(stringResource(R.string.password)) }, isError = wrong,
             supportingText = if (wrong) ({ Text(stringResource(R.string.wrong_password_try_again)) }) else null,
             textObfuscationMode = androidx.compose.foundation.text.input.TextObfuscationMode.Hidden,

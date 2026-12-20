@@ -144,6 +144,7 @@
     <string name="this_app_has_no_internet">इस ऐप के पास इंटरनेट की अनुमति नहीं है। आपके दस्तावेज़, स्कैन और पहचाना गया टेक्स्ट कभी आपके डिवाइस से बाहर नहीं जाते।</string>
     <string name="this_document_has_no_bookmarks">इस दस्तावेज़ में कोई बुकमार्क नहीं है।</string>
     <string name="this_pdf_is_protected">यह PDF सुरक्षित है</string>
+    <string name="this_file_is_protected">यह फ़ाइल सुरक्षित है</string>
     <string name="this_slide_has_no_editable">इस स्लाइड में संपादन योग्य टेक्स्ट नहीं है।</string>
     <string name="title">शीर्षक</string>
     <string name="title_optional">शीर्षक (वैकल्पिक)</string>

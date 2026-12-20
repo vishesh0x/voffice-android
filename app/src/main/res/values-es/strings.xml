@@ -143,6 +143,7 @@
     <string name="this_app_has_no_internet">Esta app no tiene permiso de internet. Los documentos, los escaneos y el texto reconocido nunca salen de tu dispositivo.</string>
     <string name="this_document_has_no_bookmarks">Este documento no tiene marcadores.</string>
     <string name="this_pdf_is_protected">Este PDF está protegido</string>
+    <string name="this_file_is_protected">Este archivo está protegido</string>
     <string name="this_slide_has_no_editable">Esta diapositiva no tiene texto editable.</string>
     <string name="title">Título</string>
     <string name="title_optional">Título (opcional)</string>

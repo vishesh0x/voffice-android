@@ -143,6 +143,7 @@
     <string name="this_app_has_no_internet">Aplikasi ini tidak punya izin internet. Dokumen, hasil pindai, dan teks yang dikenali tidak pernah keluar dari perangkat Anda.</string>
     <string name="this_document_has_no_bookmarks">Dokumen ini tidak punya penanda.</string>
     <string name="this_pdf_is_protected">PDF ini dilindungi</string>
+    <string name="this_file_is_protected">File ini dilindungi</string>
     <string name="this_slide_has_no_editable">Slide ini tidak punya teks yang bisa diedit.</string>
     <string name="title">Judul</string>
     <string name="title_optional">Judul (opsional)</string>

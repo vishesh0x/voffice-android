@@ -146,6 +146,7 @@
     <string name="this_app_has_no_internet">This app has no internet permission. Documents, scans and recognised text never leave your device.</string>
     <string name="this_document_has_no_bookmarks">This document has no bookmarks.</string>
     <string name="this_pdf_is_protected">This PDF is protected</string>
+    <string name="this_file_is_protected">This file is protected</string>
     <string name="this_slide_has_no_editable">This slide has no editable text.</string>
     <string name="title">Title</string>
     <string name="title_optional">Title (optional)</string>

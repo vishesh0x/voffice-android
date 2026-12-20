@@ -143,6 +143,7 @@
     <string name="this_app_has_no_internet">Diese App hat keine Internetberechtigung. Dokumente, Scans und erkannter Text verlassen nie Ihr Gerät.</string>
     <string name="this_document_has_no_bookmarks">Dieses Dokument hat keine Lesezeichen.</string>
     <string name="this_pdf_is_protected">Dieses PDF ist geschützt</string>
+    <string name="this_file_is_protected">Diese Datei ist geschützt</string>
     <string name="this_slide_has_no_editable">Diese Folie hat keinen bearbeitbaren Text.</string>
     <string name="title">Titel</string>
     <string name="title_optional">Titel (optional)</string>

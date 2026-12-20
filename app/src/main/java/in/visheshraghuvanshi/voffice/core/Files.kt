@@ -248,6 +248,8 @@ fun Context.writeBackChecked(uri: Uri, allowLoss: Boolean, write: (java.io.Outpu
         tmp.outputStream().buffered().use(write)
         val losses = checkSave(uri, tmp)
         if (!allowLoss && losses.isNotEmpty()) return WriteBack.WouldLose(losses)
+        // A file that opened with its password is saved with the same password.
+        if (OfficePassword.of(uri) != null) tmp.writeBytes(OfficePassword.protect(uri, tmp.readBytes()))
         if (uri.scheme == "file") {
             val dst = File(uri.path!!)
             if (!tmp.renameTo(dst)) tmp.inputStream().use { i -> dst.outputStream().use { o -> i.copyTo(o) } }
@@ -282,7 +284,7 @@ private fun Context.checkSave(uri: Uri, tmp: File): List<documents.core.SaveLoss
         }
     }.getOrNull() ?: return emptyList()
     if (original.isEmpty()) return emptyList()
-    val check = documents.core.saveCheck(name, original, tmp.readBytes())
+    val check = documents.core.saveCheck(name, OfficePassword.unprotect(uri, original), tmp.readBytes())
     if (check.kept.isNotEmpty()) tmp.writeBytes(check.bytes)
     return check.losses
 }

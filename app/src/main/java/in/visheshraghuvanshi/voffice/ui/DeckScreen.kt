@@ -178,7 +178,10 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
     val title = remember(docUri, sourceName) { docUri?.let { ctx.queryMeta(it).name } ?: sourceName ?: ctx.getString(R.string.name_untitled) + ".pptx" }
     fun toast(s: String) { scope.launch { snack.showSnackbar(s) } }
 
-    LaunchedEffect(uri) {
+    // A password-protected .pptx: the password the user typed (null until then), and whether the dialog asks (false) or asks again (true).
+    var password by remember { mutableStateOf<String?>(null) }
+    var askPassword by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(uri, password) {
         if (uri == null) {
             if (template != null && template != "blank") { val (o, t) = Templates.deck(template); outline.addAll(o.map { BSlide(it.title, it.body, it.notes) }); themeIdx = t; sourceName = templateName(ctx, Kind.SLIDES, template) + ".pptx" }
             else {
@@ -201,11 +204,17 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                 "odp" -> { doc = withContext(Dispatchers.IO) { ctx.contentResolver.openInputStream(uri)!!.use { OdpDoc(readZip(it)) } }; ctx.recordOpened(uri)
                     // Templates and flat files (.otp, .fodp) open as a copy: Save writes a new .odp instead of changing their format.
                     if (Formats.opensAsCopy(nm, "odp")) { docUri = null; sourceName = nm.substringBeforeLast('.') + ".odp" } }
-                else -> { doc = withContext(Dispatchers.IO) { ctx.contentResolver.openInputStream(uri)!!.use { PptxDoc(readZip(it)) } }; ctx.recordOpened(uri)
+                else -> { doc = withContext(Dispatchers.IO) {
+                        password?.let { p -> OfficePassword.open(ctx, uri, p).inputStream().use { PptxDoc(readZip(it)) } }
+                            ?: ctx.contentResolver.openInputStream(uri)!!.use { PptxDoc(readZip(it)) }
+                    }; ctx.recordOpened(uri)
                     if (Formats.opensAsCopy(nm, "pptx")) { docUri = null; sourceName = nm.substringBeforeLast('.') + ".pptx" } }
             }
         }
-        catch (e: Throwable) { error = ctx.openFailure(uri, e, ctx.getString(R.string.cant_open_presentation_msg)) }
+        catch (e: Throwable) {
+            if (withContext(Dispatchers.IO) { OfficePassword.shouldAsk(ctx, uri, e, password) }) { askPassword = password != null; return@LaunchedEffect }
+            error = ctx.openFailure(uri, e, ctx.getString(R.string.cant_open_presentation_msg))
+        }
         if (error == null) draft = withContext(Dispatchers.IO) { Drafts.find(ctx, draftKey) }
         // A slide show file (.ppsx, .pps) starts presenting, as in PowerPoint; Back returns to the editor.
         if (error == null && draft == null && ctx.queryMeta(uri).name.substringAfterLast('.', "").lowercase() in setOf("ppsx", "ppsm", "pps")) presenting = true
@@ -534,6 +543,9 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                 val fname = name.trim().replace('/', '-') + ".pptx"; showName = false
                 scope.launch { docUri = withContext(Dispatchers.IO) { ctx.saveToLibrary(fname) { val pd = doc; if (pd != null && !outlineMode) pd.write(it) else Pptx.write(deck!!, it) } }; dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(R.string.saved_to_folder, APP_FOLDER)) }
             }) { Text(stringResource(R.string.save)) } }, dismissButton = { ExTextButton(onClick = { showName = false }) { Text(stringResource(R.string.cancel)) } })
+    }
+    askPassword?.let { wrong ->
+        PasswordDialog(wrong, onCancel = { askPassword = null; onBack() }, title = stringResource(R.string.this_file_is_protected)) { askPassword = null; password = it }
     }
     if (showDiscard) AlertDialog(onDismissRequest = { showDiscard = false }, title = { Text(stringResource(R.string.unsaved_changes)) }, text = { Text(stringResource(R.string.save_before_leaving)) },
         confirmButton = { ExTextButton(onClick = { showDiscard = false; save { onBack() } }) { Text(stringResource(R.string.save)) } },

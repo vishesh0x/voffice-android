@@ -169,7 +169,10 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
     val fr = remember { FocusRequester() }
     fun toast(s: String) { scope.launch { snack.showSnackbar(s) } }
 
-    LaunchedEffect(uri) {
+    // A password-protected .xlsx: the password the user typed (null until then), and whether the dialog asks (false) or asks again (true).
+    var password by remember { mutableStateOf<String?>(null) }
+    var askPassword by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(uri, password) {
         if (uri == null) {
             wb = Templates.sheet(template ?: "blank")
             if (template != null && template != "blank") { suggested = templateName(ctx, Kind.SHEET, template); sourceName = "$suggested.xlsx" }
@@ -179,11 +182,16 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
         try {
             val nm = ctx.queryMeta(uri).name
             val format = withContext(Dispatchers.IO) { Formats.detect(ctx, uri, nm) }
-            wb = withContext(Dispatchers.IO) { Formats.readSheet(ctx, uri, nm, format) }
+            wb = withContext(Dispatchers.IO) {
+                password?.let { p -> OfficePassword.open(ctx, uri, p).inputStream().use { Formats.readSheet(it, format) } } ?: Formats.readSheet(ctx, uri, nm, format)
+            }
             ctx.recordOpened(uri)
             if (Formats.opensAsCopy(nm, format)) { docUri = null; sourceName = nm; suggested = nm.substringBeforeLast('.') }
             draft = withContext(Dispatchers.IO) { Drafts.find(ctx, draftKey) }
-        } catch (e: Throwable) { error = ctx.openFailure(uri, e, ctx.getString(R.string.cant_open_spreadsheet_msg)) }
+        } catch (e: Throwable) {
+            if (withContext(Dispatchers.IO) { OfficePassword.shouldAsk(ctx, uri, e, password) }) askPassword = password != null
+            else error = ctx.openFailure(uri, e, ctx.getString(R.string.cant_open_spreadsheet_msg))
+        }
     }
     DraftOnStop(draftKey, dirty, wb?.let { b -> { os -> Formats.writeSheet(b, "draft.xlsx", os) } },
         autoUri = docUri, autoWrite = wb?.let { b -> { os -> Formats.writeSheet(b, docUri?.let { ctx.queryMeta(it).name } ?: "draft.xlsx", os) } },
@@ -1408,6 +1416,9 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
             onSaveCopy = { lossWarning = null; xlsxOut.launch(title.substringBeforeLast('.') + ".xlsx") },
             onSaveAnyway = { lossWarning = null; lossAccepted = true; save(lossAfter) },
             onDismiss = { lossWarning = null })
+    }
+    askPassword?.let { wrong ->
+        PasswordDialog(wrong, onCancel = { askPassword = null; onBack() }, title = stringResource(R.string.this_file_is_protected)) { askPassword = null; password = it }
     }
     if (showDiscard) AlertDialog(onDismissRequest = { showDiscard = false }, title = { Text(stringResource(R.string.unsaved_changes)) }, text = { Text(stringResource(R.string.save_before_leaving)) },
         confirmButton = { ExTextButton(onClick = { showDiscard = false; save { onBack() } }) { Text(stringResource(R.string.save)) } },
