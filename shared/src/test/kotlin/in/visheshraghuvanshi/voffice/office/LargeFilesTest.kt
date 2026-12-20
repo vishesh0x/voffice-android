@@ -98,8 +98,8 @@ class LargeFilesTest {
         assertEquals(3, stack.size)
         assertTrue(stack.sumOf { it.second.size } <= SheetSnap.UNDO_ENTRIES)
         val small = ArrayList<Pair<Int, SheetSnap>>()
-        repeat(50) { small += 0 to SheetSnap(mapOf(1L to "a"), emptyMap()); SheetSnap.trim(small) }
-        assertEquals(40, small.size)
+        repeat(130) { small += 0 to SheetSnap(mapOf(1L to "a"), emptyMap()); SheetSnap.trim(small) }
+        assertEquals(100, small.size)                                  // 100 steps, as in Excel
         val huge = arrayListOf(0 to SheetSnap((0L until 2_000_000L).associateWith { "x" }, emptyMap())); SheetSnap.trim(huge)
         assertEquals(1, huge.size)                                     // the newest step stays, even when it is larger than the limit
     }

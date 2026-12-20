@@ -1573,4 +1573,8 @@
     <string name="pdfa_not_compliant">Nicht PDF/A-konform.</string>
     <string name="pdfa_fonts">Eingebettete Schriften: %1$d von %2$d</string>
     <string name="pdfa_unembedded">Nicht eingebettet: %1$s</string>
+    <string name="list_start_title">Nummer dieses Eintrags</string>
+    <string name="list_start_hint">Die nächsten Einträge zählen von dieser Nummer weiter. Geben Sie 1 ein, um die Liste neu zu beginnen.</string>
+    <string name="list_start_number">Nummer</string>
+    <string name="list_start_auto">Automatisch</string>
 </resources>

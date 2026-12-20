@@ -1585,4 +1585,8 @@
     <string name="loss_sections">Sections</string>
     <string name="loss_indexes">Indexes and bibliographies</string>
     <string name="sig_weak_sha1">This signature uses SHA-1, which is no longer safe. Do not trust it alone.</string>
+    <string name="list_start_title">Number of this item</string>
+    <string name="list_start_hint">The next items count on from this number. Type 1 to start the list again.</string>
+    <string name="list_start_number">Number</string>
+    <string name="list_start_auto">Automatic</string>
 </resources>

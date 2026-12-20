@@ -90,7 +90,7 @@ class SheetSnap(val cells: Map<Long, String>, val fmts: Map<Long, CellFmt>, val 
     val size: Int get() = cells.size + fmts.size + comments.size + rowHeights.size + rowOutline.size + colOutline.size + sparklines.size
 
     companion object {
-        /** Undo keeps at most 40 steps and at most this many entries in all (about 100 MB), so a large sheet keeps fewer steps. */
+        /** Undo keeps at most 100 steps (core UNDO_STEPS) and at most this many entries in all (about 100 MB), so a large sheet keeps fewer steps. */
         const val UNDO_ENTRIES = 1_500_000
         /** Drops the oldest steps of [stack] beyond those limits, but always keeps the newest step. */
         fun <T> trim(stack: MutableList<Pair<T, SheetSnap>>) {

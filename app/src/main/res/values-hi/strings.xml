@@ -1583,4 +1583,8 @@
     <string name="pdfa_not_compliant">PDF/A के अनुरूप नहीं।</string>
     <string name="pdfa_fonts">एम्बेड किए गए फ़ॉन्ट: %2$d में से %1$d</string>
     <string name="pdfa_unembedded">एम्बेड नहीं: %1$s</string>
+    <string name="list_start_title">इस आइटम की संख्या</string>
+    <string name="list_start_hint">अगले आइटम इसी संख्या से आगे गिने जाते हैं। सूची फिर से शुरू करने के लिए 1 लिखें।</string>
+    <string name="list_start_number">संख्या</string>
+    <string name="list_start_auto">स्वचालित</string>
 </resources>

@@ -1590,4 +1590,8 @@
     <string name="pdfa_not_compliant">Não compatível com PDF/A.</string>
     <string name="pdfa_fonts">Fontes incorporadas: %1$d de %2$d</string>
     <string name="pdfa_unembedded">Não incorporadas: %1$s</string>
+    <string name="list_start_title">Número deste item</string>
+    <string name="list_start_hint">Os próximos itens continuam a contagem a partir deste número. Digite 1 para começar a lista de novo.</string>
+    <string name="list_start_number">Número</string>
+    <string name="list_start_auto">Automático</string>
 </resources>

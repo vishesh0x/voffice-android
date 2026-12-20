@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.rounded.FormatIndentIncrease
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Numbers
 import androidx.compose.material.icons.rounded.FormatClear
 import androidx.compose.material.icons.rounded.FormatAlignCenter
 import androidx.compose.material.icons.rounded.FormatAlignJustify
@@ -183,6 +184,12 @@ fun FormatPanel(p: Para, look: Look, onChange: () -> Unit, onLink: () -> Unit, m
                         Icon(when (p.align) { 1 -> Icons.Rounded.FormatAlignCenter; 2 -> Icons.AutoMirrored.Rounded.FormatAlignRight; 3 -> Icons.Rounded.FormatAlignJustify; else -> Icons.AutoMirrored.Rounded.FormatAlignLeft }, stringResource(R.string.alignment)) }
                     ExIconToggle(p.style == PStyle.BULLET, { p.style = if (p.style == PStyle.BULLET) PStyle.BODY else PStyle.BULLET; onChange() }) { Icon(Icons.AutoMirrored.Rounded.FormatListBulleted, stringResource(R.string.bulleted_list)) }
                     ExIconToggle(p.style == PStyle.NUMBER, { p.style = if (p.style == PStyle.NUMBER) PStyle.BODY else PStyle.NUMBER; onChange() }) { Icon(Icons.Rounded.FormatListNumbered, stringResource(R.string.style_numbered_list)) }
+                    // The number of a numbered item: start a list again at 1, at another number, or go on from the list before.
+                    if (p.style == PStyle.NUMBER) {
+                        var askStart by remember { mutableStateOf(false) }
+                        ExIconButton(onClick = { askStart = true }) { Icon(Icons.Rounded.Numbers, stringResource(R.string.list_start_title)) }
+                        if (askStart) ListStartDialog(p.start, onDismiss = { askStart = false }) { n -> askStart = false; p.start = n; onChange() }
+                    }
                     Divider()
                 }
                 // In a list, indent changes the list level (1. → a. → i.); elsewhere the paragraph's left indent.
@@ -415,4 +422,25 @@ fun fillTocPages(m: DocModel, titleAt: Int, tableAt: Int = titleAt + 1) {
             if (r < tb.rowCount && i >= 0) tb.cells[r][1] = pages[i].toString()
         }
     }
+}
+
+/**
+ * Where a numbered item starts: [start] is its own number, or 0 when it counts on from the item before. "Automatic" counts
+ * on again; a number starts the list there (1 starts it again, 3 goes on after a list of two), and the next items count on.
+ */
+@Composable
+internal fun ListStartDialog(start: Int, onDismiss: () -> Unit, onSet: (Int) -> Unit) {
+    var text by remember { mutableStateOf(if (start > 0) start.toString() else "1") }
+    val n = text.trim().toIntOrNull()?.takeIf { it in 1..9999 }
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.list_start_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.list_start_hint), style = MaterialTheme.typography.bodyMedium)
+                OutlinedTextField(text, { text = it.filter(Char::isDigit).take(4) }, singleLine = true, isError = n == null,
+                    label = { Text(stringResource(R.string.list_start_number)) },
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number))
+            }
+        },
+        confirmButton = { ExTextButton(onClick = { n?.let(onSet) }, enabled = n != null) { Text(stringResource(R.string.ok)) } },
+        dismissButton = { ExTextButton(onClick = { onSet(0) }) { Text(stringResource(R.string.list_start_auto)) } })
 }

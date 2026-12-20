@@ -1590,4 +1590,8 @@
     <string name="pdfa_not_compliant">Non conforme PDF/A.</string>
     <string name="pdfa_fonts">Polices incorporées : %1$d sur %2$d</string>
     <string name="pdfa_unembedded">Non incorporées : %1$s</string>
+    <string name="list_start_title">Numéro de cet élément</string>
+    <string name="list_start_hint">Les éléments suivants continuent à partir de ce numéro. Tapez 1 pour recommencer la liste.</string>
+    <string name="list_start_number">Numéro</string>
+    <string name="list_start_auto">Automatique</string>
 </resources>

@@ -48,10 +48,10 @@ object RustDoc {
 
     /** A paragraph, or null when it is a picture the platform cannot read. */
     private fun para(s: UByte, id: String?, rs: List<NRun>, align: Int, im: NImage?, table: NTable?, before: Float?, after: Float?, line: Float?,
-                     indent: Float, first: Float, pageBreak: Boolean, level: Int, joined: Boolean, dropCap: Boolean = false, sectionBreak: Boolean = false, textBox: DocTextBox? = null, mark: NImage? = null): Para? {
+                     indent: Float, first: Float, pageBreak: Boolean, level: Int, joined: Boolean, dropCap: Boolean = false, sectionBreak: Boolean = false, textBox: DocTextBox? = null, mark: NImage? = null, start: Int = 0): Para? {
         val p = Para(style(s), rs.map { it.kotlin() })
         p.styleId = id; p.align = align; p.before = before; p.after = after; p.line = line; p.indent = indent; p.firstLine = first
-        p.pageBreak = pageBreak; p.level = level; p.joined = joined; p.dropCap = dropCap; p.sectionBreak = sectionBreak
+        p.pageBreak = pageBreak; p.level = level; p.joined = joined; p.dropCap = dropCap; p.sectionBreak = sectionBreak; p.start = start
         if (textBox != null) p.textBox = TextBoxBlock(textBox.text, textBox.shape, textBox.fill)
         // A mark the platform cannot decode is left out; the text stays.
         if (mark != null) p.mark = mark.block()
@@ -77,7 +77,7 @@ object RustDoc {
         val n = d.paras.size
         val got = arrayOfNulls<Para>(n)
         for ((k, p) in d.paras.withIndex()) if (!p.standIn)
-            got[k] = para(p.style, p.styleId, p.runs, p.align, p.image, p.table, p.before, p.after, p.line, p.indent, p.firstLine, p.pageBreak, p.level, p.joined, p.dropCap, p.sectionBreak, p.textBox, p.mark)
+            got[k] = para(p.style, p.styleId, p.runs, p.align, p.image, p.table, p.before, p.after, p.line, p.indent, p.firstLine, p.pageBreak, p.level, p.joined, p.dropCap, p.sectionBreak, p.textBox, p.mark, p.start)
         // Which stand-ins stay, which page breaks they take over and what the end trim drops is
         // decided in the Rust core (core_more.rs); making the paragraphs stays here, because a
         // picture the platform cannot read is only known here.
@@ -126,7 +126,7 @@ object RustDoc {
                     t.textDir.entries.sortedBy { it.key }.map { (k, v) -> DocCellValue((k ushr 16).toUInt(), (k and 0xFFFF).toUInt(), v) },
                     t.cellPad, t.borderStyle, t.repeatHeader, t.lines.map { DocEdge(it.width, it.color) })
             }
-            NPara(p.style.ordinal.toUByte(), p.styleId, p.runs.map { it.native() }, p.align, p.image?.native(), t, p.before, p.after, p.line, p.indent, p.firstLine, p.pageBreak, p.level, p.joined, false, p.dropCap, p.sectionBreak, p.textBox?.let { DocTextBox(it.text, it.shape, it.fill) }, p.mark?.native())
+            NPara(p.style.ordinal.toUByte(), p.styleId, p.runs.map { it.native() }, p.align, p.image?.native(), t, p.before, p.after, p.line, p.indent, p.firstLine, p.pageBreak, p.level, p.joined, false, p.dropCap, p.sectionBreak, p.textBox?.let { DocTextBox(it.text, it.shape, it.fill) }, p.mark?.native(), p.start)
         }
         val lk = m.looks; val pg = lk.page
         return DocData(paras, lk.byStyle.map { (s, l) -> DocStyleLook(s.ordinal.toUByte(), l.native()) }, lk.byId.map { (id, l) -> DocIdLook(id, l.native()) },

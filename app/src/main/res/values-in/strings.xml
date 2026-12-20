@@ -1556,4 +1556,8 @@
     <string name="pdfa_not_compliant">Tidak sesuai PDF/A.</string>
     <string name="pdfa_fonts">Font tersemat: %1$d dari %2$d</string>
     <string name="pdfa_unembedded">Tidak tersemat: %1$s</string>
+    <string name="list_start_title">Nomor item ini</string>
+    <string name="list_start_hint">Item berikutnya melanjutkan hitungan dari nomor ini. Ketik 1 untuk memulai daftar lagi.</string>
+    <string name="list_start_number">Nomor</string>
+    <string name="list_start_auto">Otomatis</string>
 </resources>
