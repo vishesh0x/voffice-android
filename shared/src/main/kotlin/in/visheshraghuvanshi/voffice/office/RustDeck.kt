@@ -39,8 +39,10 @@ internal object RustDeck {
         italic, align, level, bulletChar, underline, prefix, font, spacing,
     )
 
+    // The Kotlin model does not hold space before and after a paragraph yet: -1 is "not given", as for a new line.
     private fun SLine.native() = DeckLine(
         text, sizePt, bold, bullet, color, refId(), italic, align, level, bulletChar, underline, prefix, font, spacing,
+        spaceBefore = -1f, spaceAfter = -1f,
     )
 
     fun SLine.refId(): Long? = ref?.attr("data-ref")?.toLongOrNull()
@@ -70,6 +72,8 @@ internal object RustDeck {
         table?.let { DeckTable(it, tableFill ?: emptyList()) }, chart?.native(), rotation, look,
         key, build, effect, flipH, flipV, adj, head, tail, lineW, name, link, media?.native(),
         altText, crop?.native(), connector?.native(),
+        // Not in the Kotlin model yet: the core's defaults for a new shape (opaque, fit not known, default insets, wrap).
+        opacity = 1f, textFit = -1, insets = emptyList(), wrap = true,
     )
 
     fun DeckObject.kotlin() = SObject(
