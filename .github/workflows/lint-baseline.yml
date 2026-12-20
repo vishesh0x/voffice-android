@@ -1,0 +1,34 @@
+name: Lint baseline
+# Run by hand: writes app/lint-baseline.xml (the lint issues of today) and uploads it. Commit that file; the CI lint
+# step then fails only on new issues.
+on:
+  workflow_dispatch:
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: voffice-core/rust
+      - name: Install cargo-ndk and the NDK
+        run: |
+          cargo install cargo-ndk --locked
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;30.0.16248370"
+      - uses: gradle/actions/setup-gradle@v6
+      - run: |
+          chmod +x gradlew voffice-core/rust/build-android.sh
+          rm -f app/lint-baseline.xml
+          ./gradlew :app:updateLintBaseline -Pabis=arm64-v8a
+      - uses: actions/upload-artifact@v6
+        with:
+          name: lint-baseline
+          path: app/lint-baseline.xml

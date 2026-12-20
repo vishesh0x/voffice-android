@@ -141,6 +141,13 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
+    // Android lint is a CI gate: a new error fails the build. The issues that were there when the gate came are listed in
+    // lint-baseline.xml (made by the "Lint baseline" workflow, or ./gradlew :app:updateLintBaseline) and fixed over time.
+    lint {
+        baseline = file("lint-baseline.xml")
+        abortOnError = true
+        checkDependencies = false
+    }
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
         jniLibs.useLegacyPackaging = true // compress native libs inside the APK (smaller download; installs a little larger)
