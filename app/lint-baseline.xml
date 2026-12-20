@@ -1,0 +1,2082 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<issues format="6" by="lint 9.5.3" type="baseline" client="gradle" dependencies="false" name="AGP (9.5.3)" variant="all" version="9.5.3">
+
+    <issue
+        id="CheckResult"
+        message="The result of `onFirst` is not used"
+        errorLine1="        rule.onAllNodesWithText(&quot;Restored cell&quot;).onFirst()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/test/java/in/visheshraghuvanshi/voffice/shots/EditorBehaviourTest.kt"
+            line="108"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="InlinedApi"
+        message="Field requires API level 30 (current min is 29): `android.provider.MediaStore#QUERY_ARG_MATCH_TRASHED`"
+        errorLine1="private fun trashArgs(match: Int) = android.os.Bundle().apply { putInt(android.provider.MediaStore.QUERY_ARG_MATCH_TRASHED, match) }"
+        errorLine2="                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/core/Files.kt"
+            line="399"
+            column="72"/>
+    </issue>
+
+    <issue
+        id="UnusedAttribute"
+        message="Attribute `enableOnBackInvokedCallback` is only used in API level 33 and higher (current min is 29)"
+        errorLine1="        android:enableOnBackInvokedCallback=&quot;true&quot;"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/AndroidManifest.xml"
+            line="24"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UnusedAttribute"
+        message="Attribute `targetCellWidth` is only used in API level 31 and higher (current min is 29)"
+        errorLine1="    android:targetCellWidth=&quot;3&quot;"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/xml/widget_quick_info.xml"
+            line="7"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="UnusedAttribute"
+        message="Attribute `targetCellHeight` is only used in API level 31 and higher (current min is 29)"
+        errorLine1="    android:targetCellHeight=&quot;1&quot;"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/xml/widget_quick_info.xml"
+            line="8"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="UnusedAttribute"
+        message="Attribute `previewLayout` is only used in API level 31 and higher (current min is 29)"
+        errorLine1="    android:previewLayout=&quot;@layout/widget_quick&quot;"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/xml/widget_quick_info.xml"
+            line="13"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.core:core than 1.19.1 is available: 1.20.0"
+        errorLine1="androidxCore = &quot;1.19.1&quot;"
+        errorLine2="               ~~~~~~~~">
+        <location
+            file="$HOME/work/voffice-android/voffice-android/gradle/libs.versions.toml"
+            line="9"
+            column="16"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.activity:activity-compose than 1.13.0 is available: 1.13.1"
+        errorLine1="activityCompose = &quot;1.13.0&quot;"
+        errorLine2="                  ~~~~~~~~">
+        <location
+            file="$HOME/work/voffice-android/voffice-android/gradle/libs.versions.toml"
+            line="11"
+            column="19"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.test.ext:junit than 1.2.1 is available: 1.3.0"
+        errorLine1="androidxTestExtJunit = &quot;1.2.1&quot;"
+        errorLine2="                       ~~~~~~~">
+        <location
+            file="$HOME/work/voffice-android/voffice-android/gradle/libs.versions.toml"
+            line="26"
+            column="24"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.test:runner than 1.6.2 is available: 1.7.0"
+        errorLine1="androidxTestRunner = &quot;1.6.2&quot;"
+        errorLine2="                     ~~~~~~~">
+        <location
+            file="$HOME/work/voffice-android/voffice-android/gradle/libs.versions.toml"
+            line="27"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="NewerVersionAvailable"
+        message="A newer version of io.github.takahirom.roborazzi:roborazzi than 1.81.0 is available: 1.82.0"
+        errorLine1="roborazzi = &quot;1.81.0&quot;"
+        errorLine2="            ~~~~~~~~">
+        <location
+            file="$HOME/work/voffice-android/voffice-android/gradle/libs.versions.toml"
+            line="25"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="NewerVersionAvailable"
+        message="A newer version of io.github.takahirom.roborazzi:roborazzi-compose than 1.81.0 is available: 1.82.0"
+        errorLine1="roborazzi = &quot;1.81.0&quot;"
+        errorLine2="            ~~~~~~~~">
+        <location
+            file="$HOME/work/voffice-android/voffice-android/gradle/libs.versions.toml"
+            line="25"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="LocalContextResourcesRead"
+        message="Reading Resources using LocalContext.current.resources is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="                one == null -> ctx.resources.getQuantityString(R.plurals.files_removed, gone.size, gone.size)"
+        errorLine2="                               ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Home.kt"
+            line="197"
+            column="32"/>
+    </issue>
+
+    <issue
+        id="LocalContextResourcesRead"
+        message="Reading Resources using LocalContext.current.resources is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="        val res = ctx.resources"
+        errorLine2="                  ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Redact.kt"
+            line="145"
+            column="19"/>
+    </issue>
+
+    <issue
+        id="LocalContextResourcesRead"
+        message="Reading Resources using LocalContext.current.resources is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="                                    if (n >= 0) { dirty = true; toast(ctx.resources.getQuantityString(R.plurals.files_removed, n, n)) } else toast(ctx.getString(R.string.unmerge_cells)) })"
+        errorLine2="                                                                      ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/SheetScreen.kt"
+            line="464"
+            column="71"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be the first optional parameter"
+        errorLine1="fun VMark(size: Dp = 28.dp, modifier: Modifier = Modifier) {"
+        errorLine2="                            ~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Components.kt"
+            line="89"
+            column="29"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be the first optional parameter"
+        errorLine1="fun BrandMark(size: Dp = 40.dp, modifier: Modifier = Modifier) {"
+        errorLine2="                                ~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Components.kt"
+            line="105"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be named modifier"
+        errorLine1="private fun AudienceOnDevice(d: Deck, page: Int, step: Int, st: ShowState, next: () -> Unit, prev: () -> Unit, onExit: () -> Unit, onPresenter: () -> Unit, keys: Modifier,"
+        errorLine2="                                                                                                                                                            ~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Presenter.kt"
+            line="1009"
+            column="157"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be named modifier"
+        errorLine1="private fun PresenterView(d: Deck, page: Int, step: Int, st: ShowState, next: () -> Unit, prev: () -> Unit, onExit: () -> Unit, keys: Modifier, screen: String?, onAudience: (() -> Unit)?,"
+        errorLine2="                                                                                                                                ~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Presenter.kt"
+            line="1069"
+            column="129"/>
+    </issue>
+
+    <issue
+        id="RememberReturnType"
+        message="`remember` calls must not return `Unit`"
+        errorLine1="    remember(model) { model?.let { `in`.visheshraghuvanshi.voffice.office.DocFonts.use(it.fonts) } }"
+        errorLine2="    ~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/WordScreen.kt"
+            line="192"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="MissingQuantity"
+        message="For locale &quot;es&quot; (Spanish) the following quantity should also be defined: `many`"
+        errorLine1="    &lt;plurals name=&quot;objects_selected&quot;>"
+        errorLine2="    ^">
+        <location
+            file="src/main/res/values-es/strings.xml"
+            line="1047"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="MissingQuantity"
+        message="For locale &quot;fr&quot; (French) the following quantity should also be defined: `many` (e.g. &quot;1000000 de jours&quot;)"
+        errorLine1="    &lt;plurals name=&quot;objects_selected&quot;>"
+        errorLine2="    ^">
+        <location
+            file="src/main/res/values-fr/strings.xml"
+            line="1047"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="MissingQuantity"
+        message="For locale &quot;pt&quot; (Portuguese) the following quantity should also be defined: `many`"
+        errorLine1="    &lt;plurals name=&quot;objects_selected&quot;>"
+        errorLine2="    ^">
+        <location
+            file="src/main/res/values-pt-rBR/strings.xml"
+            line="1047"
+            column="5"/>
+    </issue>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;matches&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;matches_many&quot;>More than %1$d matches&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="270"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;thumbnail&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;page_n_thumbnail&quot;>Page %1$d thumbnail&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="306"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;selected&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;n_selected&quot;>%1$d selected&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="370"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;rows&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;rows_shown&quot;>%1$d of %2$d rows shown&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="595"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;rows&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;table_rows_cols&quot;>%1$d rows · %2$d columns&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="801"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;per&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;pdf_handouts&quot;>Handouts: %1$d per page&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="844"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;possible&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;grammar_found&quot;>%1$d possible problem(s)&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="880"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;records&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;merge_records&quot;>%1$d records&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="908"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;records&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;merge_saved&quot;>Merged %1$d records&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="916"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;added&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;scan_page_added&quot;>Page %1$d added&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="1022"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;pages&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;filter_all_pages&quot;>Use on all %1$d pages&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="1027"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;files&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;extracted_n&quot;>Extracted %1$d files to Documents/%2$s&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="1262"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;cells&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;sheet_flash_done&quot;>Flash fill filled %1$d cells&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="1442"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="UnusedQuantity"
+        message="For language &quot;in&quot; (Indonesian) the following quantities are not relevant: `one`"
+        errorLine1="    &lt;plurals name=&quot;objects_selected&quot;>"
+        errorLine2="    ^">
+        <location
+            file="src/main/res/values-in/strings.xml"
+            line="1013"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ChromeOsAbiSupport"
+        message="Missing x86_64 ABI support for ChromeOS"
+        errorLine1="        if (!splitApks) ndk { abiFilters += abiList }"
+        errorLine2="                                            ~~~~~~~">
+        <location
+            file="build.gradle.kts"
+            line="86"
+            column="45"/>
+    </issue>
+
+    <issue
+        id="DataExtractionRules"
+        message="The attribute `android:allowBackup` is deprecated from Android 12 and higher and may be removed in future versions. Consider adding the attribute `android:dataExtractionRules` specifying an `@xml` resource which configures cloud backups and device transfers on Android 12 and higher."
+        errorLine1="        android:allowBackup=&quot;false&quot;"
+        errorLine2="                             ~~~~~">
+        <location
+            file="src/main/AndroidManifest.xml"
+            line="22"
+            column="30"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="This folder configuration (`v26`) is unnecessary; `minSdkVersion` is 29. Merge all the resources in this folder into `mipmap-anydpi`.">
+        <location
+            file="src/main/res/mipmap-anydpi-v26"/>
+    </issue>
+
+    <issue
+        id="UseCompoundDrawables"
+        message="This tag and its children can be replaced by one `&lt;TextView/>` and a compound drawable"
+        errorLine1="    &lt;LinearLayout android:id=&quot;@+id/widget_scan&quot; style=&quot;@style/WidgetButton&quot;>"
+        errorLine2="     ~~~~~~~~~~~~">
+        <location
+            file="src/main/res/layout/widget_quick.xml"
+            line="12"
+            column="6"/>
+    </issue>
+
+    <issue
+        id="UseCompoundDrawables"
+        message="This tag and its children can be replaced by one `&lt;TextView/>` and a compound drawable"
+        errorLine1="    &lt;LinearLayout android:id=&quot;@+id/widget_new&quot; style=&quot;@style/WidgetButton&quot;>"
+        errorLine2="     ~~~~~~~~~~~~">
+        <location
+            file="src/main/res/layout/widget_quick.xml"
+            line="17"
+            column="6"/>
+    </issue>
+
+    <issue
+        id="UseCompoundDrawables"
+        message="This tag and its children can be replaced by one `&lt;TextView/>` and a compound drawable"
+        errorLine1="    &lt;LinearLayout android:id=&quot;@+id/widget_open&quot; style=&quot;@style/WidgetButton&quot;>"
+        errorLine2="     ~~~~~~~~~~~~">
+        <location
+            file="src/main/res/layout/widget_quick.xml"
+            line="22"
+            column="6"/>
+    </issue>
+
+    <issue
+        id="AutoboxingStateCreation"
+        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
+        errorLine1="    var slide by mutableStateOf(-1)"
+        errorLine2="                 ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/DeckEditPart2.kt"
+            line="159"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="AutoboxingStateCreation"
+        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
+        errorLine1="    var round by remember { mutableStateOf(0) }"
+        errorLine2="                            ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Spelling.kt"
+            line="118"
+            column="29"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.done_placing_image` appears to be unused"
+        errorLine1="    &lt;string name=&quot;done_placing_image&quot;>Done placing image&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="52"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.pdf` appears to be unused"
+        errorLine1="    &lt;string name=&quot;pdf&quot; translatable=&quot;false&quot;>.pdf&lt;/string>"
+        errorLine2="            ~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="102"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.toggle_flash` appears to be unused"
+        errorLine1="    &lt;string name=&quot;toggle_flash&quot;>Toggle flash&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="355"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.remove_signature_image` appears to be unused"
+        errorLine1="    &lt;string name=&quot;remove_signature_image&quot;>Remove signature image&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="379"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.appear_on_click` appears to be unused"
+        errorLine1="    &lt;string name=&quot;appear_on_click&quot;>Appear on click&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="769"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.appear_on_click_hint` appears to be unused"
+        errorLine1="    &lt;string name=&quot;appear_on_click_hint&quot;>When presenting, each switched-on item comes in on its own click, in the order shown, with the effect picked for it.&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="770"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.browse_folder` appears to be unused"
+        errorLine1="    &lt;string name=&quot;browse_folder&quot;>Browse a folder&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="1268"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.folder_empty` appears to be unused"
+        errorLine1="    &lt;string name=&quot;folder_empty&quot;>No documents in this folder&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="1271"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.bates_prefix_hint` appears to be unused"
+        errorLine1="    &lt;string name=&quot;bates_prefix_hint&quot;>Prefix, e.g. ACME- (numbering starts at 1, six digits)&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="1285"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.go_to_bookmark` appears to be unused"
+        errorLine1="    &lt;string name=&quot;go_to_bookmark&quot;>Go to bookmark %1$s&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="1335"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.sheet_pivot_total` appears to be unused"
+        errorLine1="    &lt;string name=&quot;sheet_pivot_total&quot;>Total&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="1453"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.sheet_sparkline` appears to be unused"
+        errorLine1="    &lt;string name=&quot;sheet_sparkline&quot;>Sparklines&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="1456"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.filter_no_colour` appears to be unused"
+        errorLine1="    &lt;string name=&quot;filter_no_colour&quot;>No colour&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="1477"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.pick_date` appears to be unused"
+        errorLine1="    &lt;string name=&quot;pick_date&quot;>Pick a date&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="1482"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UseOfNonLambdaOffsetOverload"
+        message="State backed values should use the lambda overload of Modifier.offset"
+        errorLine1="            Box(Modifier.offset(x = x - (size - 16.dp) / 2, y = (32.dp - size) / 2).size(size).clip(c.switchThumb).background(thumb))"
+        errorLine2="                         ~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Components.kt"
+            line="326"
+            column="26"/>
+    </issue>
+
+    <issue
+        id="TypographyDashes"
+        message="Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;#8211;) ?"
+        errorLine1="    &lt;string name=&quot;pages_example&quot;>Halaman, mis. 1-3, 5, 8-10&lt;/string>"
+        errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values-in/strings.xml"
+            line="445"
+            column="34"/>
+    </issue>
+
+    <issue
+        id="TypographyDashes"
+        message="Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;#8211;) ?"
+        errorLine1="    &lt;string name=&quot;pages_example&quot;>Seiten, z. B. 1-3, 5, 8-10&lt;/string>"
+        errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values-de/strings.xml"
+            line="452"
+            column="34"/>
+    </issue>
+
+    <issue
+        id="TypographyDashes"
+        message="Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;#8211;) ?"
+        errorLine1="    &lt;string name=&quot;pages_range_error&quot;>Halaman harus berbentuk 1-3, 5 dan berada di antara 1 dan %1$d.&lt;/string>"
+        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values-in/strings.xml"
+            line="452"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="TypographyDashes"
+        message="Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;#8211;) ?"
+        errorLine1="    &lt;string name=&quot;pages_example&quot;>पेज, जैसे 1-3, 5, 8-10&lt;/string>"
+        errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values-hi/strings.xml"
+            line="453"
+            column="34"/>
+    </issue>
+
+    <issue
+        id="TypographyDashes"
+        message="Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;#8211;) ?"
+        errorLine1="    &lt;string name=&quot;pages_example&quot;>Pages, e.g. 1-3, 5, 8-10&lt;/string>"
+        errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="456"
+            column="34"/>
+    </issue>
+
+    <issue
+        id="TypographyDashes"
+        message="Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;#8211;) ?"
+        errorLine1="    &lt;string name=&quot;pages_range_error&quot;>Seiten müssen die Form 1-3, 5 haben und zwischen 1 und %1$d liegen.&lt;/string>"
+        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values-de/strings.xml"
+            line="459"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="TypographyDashes"
+        message="Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;#8211;) ?"
+        errorLine1="    &lt;string name=&quot;pages_example&quot;>Páginas, p. ej. 1-3, 5, 8-10&lt;/string>"
+        errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values-es/strings.xml"
+            line="459"
+            column="34"/>
+    </issue>
+
+    <issue
+        id="TypographyDashes"
+        message="Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;#8211;) ?"
+        errorLine1="    &lt;string name=&quot;pages_example&quot;>Pages, ex. 1-3, 5, 8-10&lt;/string>"
+        errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values-fr/strings.xml"
+            line="459"
+            column="34"/>
+    </issue>
+
+    <issue
+        id="TypographyDashes"
+        message="Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;#8211;) ?"
+        errorLine1="    &lt;string name=&quot;pages_example&quot;>Páginas, ex.: 1-3, 5, 8-10&lt;/string>"
+        errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values-pt-rBR/strings.xml"
+            line="459"
+            column="34"/>
+    </issue>
+
+    <issue
+        id="TypographyDashes"
+        message="Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;#8211;) ?"
+        errorLine1="    &lt;string name=&quot;pages_range_error&quot;>पेज 1-3, 5 जैसे होने चाहिए और 1–%1$d के भीतर हों।&lt;/string>"
+        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values-hi/strings.xml"
+            line="460"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="TypographyDashes"
+        message="Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;#8211;) ?"
+        errorLine1="    &lt;string name=&quot;pages_range_error&quot;>Pages must look like 1-3, 5 and be within 1–%1$d.&lt;/string>"
+        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="463"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="TypographyDashes"
+        message="Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;#8211;) ?"
+        errorLine1="    &lt;string name=&quot;pages_range_error&quot;>Las páginas deben tener la forma 1-3, 5 y estar entre 1 y %1$d.&lt;/string>"
+        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values-es/strings.xml"
+            line="466"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="TypographyDashes"
+        message="Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;#8211;) ?"
+        errorLine1="    &lt;string name=&quot;pages_range_error&quot;>Les pages doivent avoir la forme 1-3, 5 et être comprises entre 1 et %1$d.&lt;/string>"
+        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values-fr/strings.xml"
+            line="466"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="TypographyDashes"
+        message="Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;#8211;) ?"
+        errorLine1="    &lt;string name=&quot;pages_range_error&quot;>As páginas devem ter a forma 1-3, 5 e estar entre 1 e %1$d.&lt;/string>"
+        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values-pt-rBR/strings.xml"
+            line="466"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="TypographyDashes"
+        message="Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;#8211;) ?"
+        errorLine1="    &lt;string name=&quot;pdf_page_range_hint&quot;>All slides, or a range like 1-3, 5&lt;/string>"
+        errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="847"
+            column="40"/>
+    </issue>
+
+    <issue
+        id="TypographyDashes"
+        message="Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;#8211;) ?"
+        errorLine1="    &lt;string name=&quot;pdf_page_range_hint&quot;>Semua slide, atau rentang seperti 1-3, 5&lt;/string>"
+        errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values-in/strings.xml"
+            line="1346"
+            column="40"/>
+    </issue>
+
+    <issue
+        id="TypographyDashes"
+        message="Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;#8211;) ?"
+        errorLine1="    &lt;string name=&quot;pdf_page_range_hint&quot;>Alle Folien oder ein Bereich wie 1-3, 5&lt;/string>"
+        errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values-de/strings.xml"
+            line="1363"
+            column="40"/>
+    </issue>
+
+    <issue
+        id="TypographyDashes"
+        message="Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;#8211;) ?"
+        errorLine1="    &lt;string name=&quot;pdf_page_range_hint&quot;>सभी स्लाइड, या 1-3, 5 जैसी सीमा&lt;/string>"
+        errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values-hi/strings.xml"
+            line="1373"
+            column="40"/>
+    </issue>
+
+    <issue
+        id="TypographyDashes"
+        message="Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;#8211;) ?"
+        errorLine1="    &lt;string name=&quot;pdf_page_range_hint&quot;>Todas las diapositivas o un rango como 1-3, 5&lt;/string>"
+        errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values-es/strings.xml"
+            line="1380"
+            column="40"/>
+    </issue>
+
+    <issue
+        id="TypographyDashes"
+        message="Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;#8211;) ?"
+        errorLine1="    &lt;string name=&quot;pdf_page_range_hint&quot;>Toutes les diapositives ou une plage comme 1-3, 5&lt;/string>"
+        errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values-fr/strings.xml"
+            line="1380"
+            column="40"/>
+    </issue>
+
+    <issue
+        id="TypographyDashes"
+        message="Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;#8211;) ?"
+        errorLine1="    &lt;string name=&quot;pdf_page_range_hint&quot;>Todos os slides ou um intervalo como 1-3, 5&lt;/string>"
+        errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values-pt-rBR/strings.xml"
+            line="1380"
+            column="40"/>
+    </issue>
+
+    <issue
+        id="ReportShortcutUsage"
+        message="Calling this method indicates use of dynamic shortcuts, but there are no calls to methods that track shortcut usage, such as `pushDynamicShortcut` or `reportShortcutUsed`. Calling these methods is recommended, as they track shortcut usage and allow launchers to adjust which shortcuts appear based on activation history. Please see https://developer.android.com/develop/ui/views/launch/shortcuts/managing-shortcuts#track-usage"
+        errorLine1="        if (runCatching { sm.setDynamicShortcuts(list) }.getOrDefault(false)) last = key"
+        errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/core/AppShortcuts.kt"
+            line="48"
+            column="27"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `Canvas.withClip` instead?"
+        errorLine1="        nc.save()"
+        errorLine2="        ~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/AnnotLayer.kt"
+            line="207"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="    val bmp = Bitmap.createBitmap(w, layout.height.coerceAtLeast(1) + 8, Bitmap.Config.ARGB_8888)"
+        errorLine2="              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Annotate.kt"
+            line="84"
+            column="15"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="    val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); out.setPixels(px, 0, w, 0, 0, w, h)"
+        errorLine2="              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Annotate.kt"
+            line="578"
+            column="15"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="            activity.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putString(KEY, tag).commit()"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/core/AppLanguage.kt"
+            line="50"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                    Box(Modifier.fillMaxSize().documentBounds(a)) { PdfViewerScreen(Uri.parse(a), { close(b) }, ::goTool, closeIcon = isOutside(b)); KeepCopyBar(Uri.parse(a)) }"
+        errorLine2="                                                                                    ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/AppNav.kt"
+            line="207"
+            column="85"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                    Box(Modifier.fillMaxSize().documentBounds(a)) { PdfViewerScreen(Uri.parse(a), { close(b) }, ::goTool, closeIcon = isOutside(b)); KeepCopyBar(Uri.parse(a)) }"
+        errorLine2="                                                                                                                                                                 ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/AppNav.kt"
+            line="207"
+            column="162"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                    Box(Modifier.fillMaxSize().documentBounds(a)) { WordScreen(if (a == &quot;new&quot; || a.startsWith(&quot;template:&quot;)) null else Uri.parse(a), { close(b) }, ::opened, closeIcon = isOutside(b), template = a.removePrefix(&quot;template:&quot;).takeIf { a.startsWith(&quot;template:&quot;) }); KeepCopyBar(Uri.parse(a)) }"
+        errorLine2="                                                                                                                                      ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/AppNav.kt"
+            line="212"
+            column="135"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                    Box(Modifier.fillMaxSize().documentBounds(a)) { WordScreen(if (a == &quot;new&quot; || a.startsWith(&quot;template:&quot;)) null else Uri.parse(a), { close(b) }, ::opened, closeIcon = isOutside(b), template = a.removePrefix(&quot;template:&quot;).takeIf { a.startsWith(&quot;template:&quot;) }); KeepCopyBar(Uri.parse(a)) }"
+        errorLine2="                                                                                                                                                                                                                                                                                                ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/AppNav.kt"
+            line="212"
+            column="289"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                    Box(Modifier.fillMaxSize().documentBounds(a)) { DeckScreen(if (a == &quot;new&quot; || a.startsWith(&quot;template:&quot;)) null else Uri.parse(a), { close(b) }, closeIcon = isOutside(b), template = a.removePrefix(&quot;template:&quot;).takeIf { a.startsWith(&quot;template:&quot;) }); KeepCopyBar(Uri.parse(a)) }"
+        errorLine2="                                                                                                                                      ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/AppNav.kt"
+            line="217"
+            column="135"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                    Box(Modifier.fillMaxSize().documentBounds(a)) { DeckScreen(if (a == &quot;new&quot; || a.startsWith(&quot;template:&quot;)) null else Uri.parse(a), { close(b) }, closeIcon = isOutside(b), template = a.removePrefix(&quot;template:&quot;).takeIf { a.startsWith(&quot;template:&quot;) }); KeepCopyBar(Uri.parse(a)) }"
+        errorLine2="                                                                                                                                                                                                                                                                                      ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/AppNav.kt"
+            line="217"
+            column="279"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                    Box(Modifier.fillMaxSize().documentBounds(a)) { SheetScreen(if (a == &quot;new&quot; || a.startsWith(&quot;template:&quot;)) null else Uri.parse(a), { close(b) }, closeIcon = isOutside(b), template = a.removePrefix(&quot;template:&quot;).takeIf { a.startsWith(&quot;template:&quot;) }); KeepCopyBar(Uri.parse(a)) }"
+        errorLine2="                                                                                                                                       ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/AppNav.kt"
+            line="222"
+            column="136"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                    Box(Modifier.fillMaxSize().documentBounds(a)) { SheetScreen(if (a == &quot;new&quot; || a.startsWith(&quot;template:&quot;)) null else Uri.parse(a), { close(b) }, closeIcon = isOutside(b), template = a.removePrefix(&quot;template:&quot;).takeIf { a.startsWith(&quot;template:&quot;) }); KeepCopyBar(Uri.parse(a)) }"
+        errorLine2="                                                                                                                                                                                                                                                                                       ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/AppNav.kt"
+            line="222"
+            column="280"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                    val u = b.arguments!!.getString(&quot;uri&quot;)!!.ifEmpty { null }?.let { Uri.parse(it) }"
+        errorLine2="                                                                                     ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/AppNav.kt"
+            line="237"
+            column="86"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                        Intent(Intent.ACTION_VIEW, Uri.parse(e.uri)).setClass(ctx, MainActivity::class.java).putExtra(EXTRA_FROM_SHORTCUT, true), size))"
+        errorLine2="                                                   ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/core/AppShortcuts.kt"
+            line="43"
+            column="52"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="internal fun saveAuthor(ctx: Context, name: String) { ctx.getSharedPreferences(&quot;comments&quot;, Context.MODE_PRIVATE).edit().putString(AUTHOR_KEY, name).apply() }"
+        errorLine2="                                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Comments.kt"
+            line="34"
+            column="55"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="            val uri = Uri.parse(e.uri)"
+        errorLine2="                      ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/core/ContentIndex.kt"
+            line="23"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="        val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/DeckExport.kt"
+            line="42"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="        val b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/DeckScreen.kt"
+            line="102"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="    ctx.getSharedPreferences(THEME_PREFS, android.content.Context.MODE_PRIVATE).edit().putString(&quot;themes&quot;, text).apply()"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/DeckStyle.kt"
+            line="214"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="        Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { it.copyPixelsFromBuffer(ByteBuffer.wrap(px)) }"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/core/Detector.kt"
+            line="19"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `Bitmap.scale` instead?"
+        errorLine1="        val small = if (s &lt; 1f) Bitmap.createScaledBitmap(src, (src.width * s).toInt(), (src.height * s).toInt(), true) else src"
+        errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/core/Detector.kt"
+            line="35"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `Bitmap.scale` instead?"
+        errorLine1="        val small = if (s &lt; 1f) Bitmap.createScaledBitmap(src, (src.width * s).toInt().coerceAtLeast(1), (src.height * s).toInt().coerceAtLeast(1), true) else src"
+        errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/core/Detector.kt"
+            line="65"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="            val scratch = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)"
+        errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/office/DocRender.kt"
+            line="33"
+            column="27"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `Canvas.withRotation` instead?"
+        errorLine1="            c.save(); c.rotate(-Math.toDegrees(Math.atan2(pg.hPt.toDouble(), pg.wPt.toDouble())).toFloat(), pg.wPt / 2, pg.hPt / 2)"
+        errorLine2="            ~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/office/DocRender.kt"
+            line="82"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `Canvas.withTranslation` instead?"
+        errorLine1="                c.save(); c.translate(x, y - l.getLineTop(line)); c.clipRect(0f, l.getLineTop(line).toFloat(), l.width.toFloat(), l.getLineBottom(end - 1).toFloat()); l.draw(c); c.restore()"
+        errorLine2="                ~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/office/DocRender.kt"
+            line="125"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="    val scratch = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)"
+        errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/office/DocRender.kt"
+            line="256"
+            column="19"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="    val out = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)"
+        errorLine2="              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/DocTools.kt"
+            line="384"
+            column="15"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="    val spare = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/DocTools.kt"
+            line="386"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="        (contentResolver.openInputStream(Uri.parse(e.uri)) ?: throw java.io.FileNotFoundException(e.name)).use { it.copyTo(o) }"
+        errorLine2="                                         ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/core/FileOps.kt"
+            line="41"
+            column="42"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="            e.name to { contentResolver.openInputStream(Uri.parse(e.uri)) ?: throw java.io.FileNotFoundException(e.name) }"
+        errorLine2="                                                        ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/core/FileOps.kt"
+            line="55"
+            column="57"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="    val src = Uri.parse(e.uri)"
+        errorLine2="              ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/core/FileOps.kt"
+            line="77"
+            column="15"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="    val input = contentResolver.openInputStream(Uri.parse(e.uri)) ?: throw java.io.FileNotFoundException(e.name)"
+        errorLine2="                                                ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/core/FileOps.kt"
+            line="133"
+            column="49"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="    val uri = Uri.parse(e.uri)"
+        errorLine2="              ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/core/FileOps.kt"
+            line="161"
+            column="15"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="            ctx.folderEntries(Uri.parse(folderTree), folderStack.lastOrNull()?.second)"
+        errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Home.kt"
+            line="142"
+            column="31"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="            val trashed = withContext(Dispatchers.IO) { lib.filter { ctx.trashLibrary(Uri.parse(it.uri)) } }"
+        errorLine2="                                                                                      ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Home.kt"
+            line="190"
+            column="87"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                val back = withContext(Dispatchers.IO) { trashed.filter { ctx.untrashLibrary(Uri.parse(it.uri)) } }"
+        errorLine2="                                                                                             ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Home.kt"
+            line="202"
+            column="94"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                        onShare = { ctx.shareMany(chosen.map { Uri.parse(it.uri) }) },"
+        errorLine2="                                                               ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Home.kt"
+            line="294"
+            column="64"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                                val r = withContext(Dispatchers.IO) { runCatching { ctx.publish(PdfOps.merge(ctx, chosen.map { Uri.parse(it.uri) }, out)) }.onFailure { out.delete() } }"
+        errorLine2="                                                                                                                               ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Home.kt"
+            line="300"
+            column="128"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                    StarredStrip(pinned, onOpen = { DocOrigin.tap(&quot;starred&quot;, it.uri); open(Uri.parse(it.uri)) }, onUnstar = { scope.launch { ctx.prefs.toggleStar(it.uri) } })"
+        errorLine2="                                                                                           ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Home.kt"
+            line="349"
+            column="92"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                    JumpBackIn(hero, starred, onOpen = { DocOrigin.tap(&quot;hero&quot;, it.uri); open(Uri.parse(it.uri)) }, onStar = { scope.launch { ctx.prefs.toggleStar(it.uri) } },"
+        errorLine2="                                                                                             ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Home.kt"
+            line="353"
+            column="94"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                        onShare = { ctx.share(Uri.parse(it.uri)) }, onRemove = { remove(listOf(it)) })"
+        errorLine2="                                              ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Home.kt"
+            line="354"
+            column="47"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                        Surface(onClick = { folderDocumentId(Uri.parse(d.uri))?.let { folderStack = folderStack + (d.name to it) } },"
+        errorLine2="                                                             ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Home.kt"
+            line="408"
+            column="62"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                                } else { DocOrigin.tap(&quot;recent&quot;, e.uri); open(Uri.parse(e.uri)) }"
+        errorLine2="                                                                              ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Home.kt"
+            line="443"
+            column="79"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                            onShare = { ctx.share(Uri.parse(e.uri)) },"
+        errorLine2="                                                  ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Home.kt"
+            line="446"
+            column="51"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                    }) { key(sel) { pane(Uri.parse(sel)) { selected = null } } }"
+        errorLine2="                                         ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Home.kt"
+            line="501"
+            column="42"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                    withContext(Dispatchers.IO) { ts.forEach { ctx.deleteLibraryForever(Uri.parse(it.uri)) } }"
+        errorLine2="                                                                                        ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Home.kt"
+            line="521"
+            column="89"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                    val nu = withContext(Dispatchers.IO) { if (full == t.name) Uri.parse(t.uri) else ctx.renameDoc(Uri.parse(t.uri), full) }"
+        errorLine2="                                                                               ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Home.kt"
+            line="536"
+            column="80"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                    val nu = withContext(Dispatchers.IO) { if (full == t.name) Uri.parse(t.uri) else ctx.renameDoc(Uri.parse(t.uri), full) }"
+        errorLine2="                                                                                                                   ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Home.kt"
+            line="536"
+            column="116"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="    val renamable by produceState(false, e.uri, menu) { if (menu &amp;&amp; onRename != null) value = withContext(Dispatchers.IO) { ctx.canRename(Uri.parse(e.uri)) } }"
+        errorLine2="                                                                                                                                          ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/HomePart2.kt"
+            line="101"
+            column="139"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="            DocThumb(Uri.parse(e.uri), e.kind, 52.dp)"
+        errorLine2="                     ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/HomePart2.kt"
+            line="114"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                    DropdownMenuItem(text = { Text(stringResource(R.string.open_in_new_window)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null) }, onClick = { menu = false; ctx.openInNewWindow(Uri.parse(e.uri)) })"
+        errorLine2="                                                                                                                                                                                                                     ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/HomePart2.kt"
+            line="131"
+            column="214"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                val uri = remember(e.uri) { Uri.parse(e.uri) }"
+        errorLine2="                                            ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/HomePart2.kt"
+            line="257"
+            column="45"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="            val uri = Uri.parse(e.uri)"
+        errorLine2="                      ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/HomePart2.kt"
+            line="290"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `Bitmap.scale` instead?"
+        errorLine1="        return Bitmap.createScaledBitmap(b, (b.width * s).toInt().coerceAtLeast(1), (b.height * s).toInt().coerceAtLeast(1), true)"
+        errorLine2="               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/core/ImageProc.kt"
+            line="85"
+            column="16"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="        val out = Bitmap.createBitmap(ow, oh, Bitmap.Config.ARGB_8888)"
+        errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/core/ImageProc.kt"
+            line="98"
+            column="19"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="        val out = Bitmap.createBitmap(b.width, b.height, Bitmap.Config.ARGB_8888)"
+        errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/core/ImageProc.kt"
+            line="129"
+            column="19"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="        val sheet = Bitmap.createBitmap(1654, 2339, Bitmap.Config.ARGB_8888)"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/core/ImageProc.kt"
+            line="170"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="        val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Ocr.kt"
+            line="85"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="    fun onWhite(b: Bitmap): Bitmap = Bitmap.createBitmap(b.width, b.height, Bitmap.Config.ARGB_8888).also { out ->"
+        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/core/PdfOps.kt"
+            line="75"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `Bitmap.scale` instead?"
+        errorLine1="                    val scaled = Bitmap.createScaledBitmap(bmp, maxW, (bmp.height.toLong() * maxW / bmp.width).toInt().coerceAtLeast(1), true)"
+        errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/core/PdfOps.kt"
+            line="139"
+            column="34"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="        val bmp = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)"
+        errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/core/PdfOps.kt"
+            line="193"
+            column="19"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="        val bmp = Bitmap.createBitmap(pw, ph, Bitmap.Config.ARGB_8888)"
+        errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/core/PdfOps.kt"
+            line="249"
+            column="19"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="                return Bitmap.createBitmap(widthPx.coerceAtLeast(1), (widthPx * 1.414f).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }"
+        errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/core/PdfSource.kt"
+            line="63"
+            column="24"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="                val b = try { Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888) } catch (e: OutOfMemoryError) {"
+        errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/core/PdfSource.kt"
+            line="67"
+            column="31"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="                    cache.evictAll(); Bitmap.createBitmap((w / 2).coerceAtLeast(1), (h / 2).coerceAtLeast(1), Bitmap.Config.ARGB_8888)"
+        errorLine2="                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/core/PdfSource.kt"
+            line="69"
+            column="39"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="            val bmp = try { Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888) } catch (e: OutOfMemoryError) { return@use null }"
+        errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/core/PdfSource.kt"
+            line="93"
+            column="29"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                    try { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(address)).addCategory(android.content.Intent.CATEGORY_BROWSABLE)) }"
+        errorLine2="                                                                                                       ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/PdfViewerPart2.kt"
+            line="438"
+            column="104"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="        ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))"
+        errorLine2="                                                     ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Presenter.kt"
+            line="265"
+            column="54"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="                Gif(p, a, android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888))"
+        errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Presenter.kt"
+            line="665"
+            column="27"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="        return Bitmap.createBitmap(width, h, Bitmap.Config.ARGB_8888).also { Pptx.draw(Canvas(it), s, width.toFloat(), h.toFloat(), deck.wPt) }"
+        errorLine2="               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Previews.kt"
+            line="64"
+            column="16"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="        val bmp = Bitmap.createBitmap(width, h, Bitmap.Config.ARGB_8888)"
+        errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Previews.kt"
+            line="76"
+            column="19"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `Canvas.withTranslation` instead?"
+        errorLine1="            c.save(); c.translate(margin + if (bullet) 10f * k else 0f, y); lay.draw(c); c.restore()"
+        errorLine2="            ~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Previews.kt"
+            line="108"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="        val bmp = Bitmap.createBitmap(width, h, Bitmap.Config.ARGB_8888)"
+        errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Previews.kt"
+            line="118"
+            column="19"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="        if (!withContext(Dispatchers.IO) { ctx.trashLibrary(Uri.parse(e.uri)) }) { deleteTarget = e; return@launch }"
+        errorLine2="                                                            ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Scans.kt"
+            line="74"
+            column="61"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="            if (withContext(Dispatchers.IO) { ctx.untrashLibrary(Uri.parse(e.uri)) }) tick++ else snack.showSnackbar(ctx.getString(R.string.cant_restore_file, e.name))"
+        errorLine2="                                                                 ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Scans.kt"
+            line="78"
+            column="66"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                        ScanCard(e, onOpen = { DocOrigin.tap(&quot;scan&quot;, e.uri); onOpen(Uri.parse(e.uri)) }, onShare = { ctx.share(Uri.parse(e.uri)) }, onDelete = { remove(e) },"
+        errorLine2="                                                                                    ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Scans.kt"
+            line="104"
+            column="85"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                        ScanCard(e, onOpen = { DocOrigin.tap(&quot;scan&quot;, e.uri); onOpen(Uri.parse(e.uri)) }, onShare = { ctx.share(Uri.parse(e.uri)) }, onDelete = { remove(e) },"
+        errorLine2="                                                                                                                               ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Scans.kt"
+            line="104"
+            column="128"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                ctx.deleteLibraryForever(Uri.parse(t.uri))"
+        errorLine2="                                         ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Scans.kt"
+            line="115"
+            column="42"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="    val uri = remember(e.uri) { Uri.parse(e.uri) }"
+        errorLine2="                                ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Scans.kt"
+            line="154"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="    runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) }"
+        errorLine2="                                                                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/SettingsScreen.kt"
+            line="141"
+            column="96"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `Canvas.withClip` instead?"
+        errorLine1="                        cv.save(); cv.clipRect(x, y, x + wC, y + rh)"
+        errorLine2="                        ~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/office/SheetRender.kt"
+            line="190"
+            column="25"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="    val bmp = Bitmap.createBitmap(((r - l) * scale).toInt().coerceAtLeast(1), ((b - t) * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)"
+        errorLine2="              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Signatures.kt"
+            line="76"
+            column="15"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `Canvas.withTranslation` instead?"
+        errorLine1="    c.save(); c.translate(l, t)"
+        errorLine2="    ~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/office/SlideRender.kt"
+            line="23"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `Canvas.withTranslation` instead?"
+        errorLine1="    c.save(); c.translate(l, t)"
+        errorLine2="    ~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/office/SlideRender.kt"
+            line="91"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `Canvas.withSave` instead?"
+        errorLine1="            c.save()"
+        errorLine2="            ~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/office/SlideRender.kt"
+            line="165"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `Canvas.withSave` instead?"
+        errorLine1="    c.save()"
+        errorLine2="    ~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/office/SlideRender.kt"
+            line="201"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `Canvas.withTranslation` instead?"
+        errorLine1="            c.save(); c.translate(l + insetX + indent, y); lay.draw(c); c.restore()"
+        errorLine2="            ~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/office/SlideRender.kt"
+            line="272"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="    val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/office/SlideRender.kt"
+            line="390"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `Canvas.withTranslation` instead?"
+        errorLine1="        c.save(); c.translate(margin, dst.bottom + 30f)"
+        errorLine2="        ~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/office/SlideRender.kt"
+            line="455"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `Canvas.withTranslation` instead?"
+        errorLine1="    c.save(); c.translate(off[0] * k, off[1] * k)"
+        errorLine2="    ~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/office/SlideRender.kt"
+            line="515"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="            Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { Pptx.draw(Canvas(it), d.slides[0], w.toFloat(), h.toFloat(), d.wPt) }"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/TemplatesScreen.kt"
+            line="81"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="            val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.WHITE) }"
+        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/TemplatesScreen.kt"
+            line="87"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="            var first = true; val spare = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)"
+        errorLine2="                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/TemplatesScreen.kt"
+            line="88"
+            column="43"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="            val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.WHITE) }"
+        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/TemplatesScreen.kt"
+            line="94"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="            var first = true; val spare = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)"
+        errorLine2="                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/TemplatesScreen.kt"
+            line="95"
+            column="43"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                                DocThumb(Uri.parse(t.doc.uri), t.doc.kind, 44.dp)"
+        errorLine2="                                         ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Trash.kt"
+            line="71"
+            column="42"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                                        val ok = withContext(Dispatchers.IO) { ctx.untrashLibrary(Uri.parse(t.doc.uri)) }"
+        errorLine2="                                                                                                  ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Trash.kt"
+            line="79"
+            column="99"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                scope.launch { withContext(Dispatchers.IO) { ctx.deleteLibraryForever(Uri.parse(t.doc.uri)) }; changed() }"
+        errorLine2="                                                                                      ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Trash.kt"
+            line="98"
+            column="87"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                scope.launch { withContext(Dispatchers.IO) { all.forEach { ctx.deleteLibraryForever(Uri.parse(it.doc.uri)) } }; changed() }"
+        errorLine2="                                                                                                    ~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/in/visheshraghuvanshi/voffice/ui/Trash.kt"
+            line="109"
+            column="101"/>
+    </issue>
+
+</issues>

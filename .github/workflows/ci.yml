@@ -49,6 +49,15 @@ jobs:
         run: |
           chmod +x voffice-core/rust/build-host.sh
           ./gradlew :shared:test -PhostOnly=true -Pvoffice.strictCoreVersion=true
+      - name: Android lint (new issues fail; old ones are in app/lint-baseline.xml)
+        run: ./gradlew :app:lintDebug -Pabis=arm64-v8a -Pvoffice.strictCoreVersion=true
+      - name: Upload the lint report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: lint-report
+          path: app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore
       - name: Upload UI screenshots for visual inspection
         if: always()
         uses: actions/upload-artifact@v6
