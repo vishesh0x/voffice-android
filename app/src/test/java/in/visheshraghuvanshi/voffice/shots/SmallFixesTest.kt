@@ -64,7 +64,9 @@ class SmallFixesTest : ScreenTestBase() {
         val big = java.io.IOException("This file is too large to open")
         assertEquals(ctx.getString(R.string.file_too_big_for_device), ctx.openFailure(u, big, "fallback"))
         val damaged = runCatching { `in`.visheshraghuvanshi.voffice.office.Formats.readDoc(ByteArray(64).inputStream(), "docx") }.exceptionOrNull()!!
-        assertEquals("fallback", ctx.openFailure(u, damaged, "fallback"))
+        // The core says what kind of failure it is (64 zero bytes are not a .docx), and that kind has a German message.
+        assertEquals(ctx.getString(R.string.file_wrong_type), ctx.openFailure(u, damaged, "fallback"))
+        assertEquals("fallback", ctx.openFailure(u, IllegalStateException("internal detail"), "fallback"))
     }
 
     /** A new sheet is named in the app's language. */
