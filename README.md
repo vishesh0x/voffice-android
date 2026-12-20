@@ -25,7 +25,7 @@ The store screenshots are made from the screen tests; see `tools/store-media/REA
 | Area | Highlights |
 |---|---|
 | **Documents** | Fonts, colours, styles and multi-level lists; tables, pictures, links; headers, footers, footnotes, table of contents; columns, watermarks, different first page; comments and tracked changes; spell check, find and replace, format painter, read aloud; **mail merge** from CSV, Excel or ODS |
-| **Sheets** | Formula engine with about 80 functions and references across sheets; formatting, merged cells, freeze panes, sort and filter; conditional formatting and data validation; charts |
+| **Sheets** | Formula engine with 553 functions and references across sheets; formatting, merged cells, freeze panes, sort and filter; conditional formatting and data validation; charts |
 | **Slides** | Layouts, text boxes, pictures, shapes and tables; bullets, backgrounds, transitions and entrance effects; hide slides, slide numbers, find and replace; presenter view with pen, laser pointer and slide grid |
 | **PDF** | Viewer with search, thumbnails and passwords; scroll, single-page and book (two-page) layouts with pinch, double-tap and Ctrl + wheel zoom; a page bar that gets small or hides while you read; long press to select text, then copy it or mark it with a highlight, underline or strike-through; a reading view that reflows the text in a size you choose; add and edit bookmarks and comments; organise, merge, split, extract, insert, rotate and crop pages; draw and sign (signatures you draw or import are kept on the device for the next document), fill forms, redact, watermark, page numbers; compress, protect and unlock, edit properties; PDF to Word, Excel or images; compare two PDFs |
 | **Scanner** | Live edge detection with auto-capture (in a batch it waits for the next page, so a page is not taken twice), perspective crop, adaptive clean-paper filters and a whiteboard filter, a file name suggested from the page title, book mode (a photo of an open book becomes its two pages, cut through the spine), ID card copies (both sides on one A4 page at real size), business cards to the new-contact screen, searchable PDFs (on-device text recognition with the bundled ML Kit models for Latin, Devanagari, Chinese, Japanese and Korean) |
@@ -118,7 +118,7 @@ Everything you create is saved in `Documents/Voffice/` on shared storage, visibl
   report; pitch deck, project update, lesson, event (New document / spreadsheet / presentation opens the gallery).
 - Documents: headers and footers with page numbers ({PAGE}, {PAGES}), footnotes (Insert > Footnote), comments (read, add,
   delete; kept in .docx / .odt), tracked changes accepted or rejected all at once, undo / redo, print.
-- Spreadsheets: about 80 functions (lookups, conditional sums, text, dates, statistics), references to other sheets, a Date format,
+- Spreadsheets: 553 functions (lookups, conditional sums, text, dates, statistics), references to other sheets, a Date format,
   column widths (drag a column border), frozen rows / columns, filters, column / bar / line / area / pie / doughnut charts, copy and paste
   with other apps.
 - Presentations: speaker notes, presenter view (current and next slide, notes, timer), slides on a second display while presenting.

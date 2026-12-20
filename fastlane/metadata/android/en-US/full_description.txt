@@ -20,7 +20,7 @@ Nothing you open is uploaded, tracked or synced. Voffice opens Word, Excel and P
 
 <b>Spreadsheets</b>
 • Open and edit XLSX, XLS, ODS, FODS and CSV
-• A formula engine with about 80 functions and references between sheets
+• A formula engine with 553 functions and references between sheets
 • Number formats, merged cells, freeze panes, sort and filter
 • Conditional formatting, data validation and charts that save into Excel and LibreOffice files
 
