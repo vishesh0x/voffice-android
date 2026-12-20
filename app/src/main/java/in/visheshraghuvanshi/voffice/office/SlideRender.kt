@@ -152,7 +152,8 @@ private fun drawGeom(c: Canvas, geom: String, l: Float, t: Float, w: Float, h: F
         }
     }
 
-fun Pptx.draw(c: Canvas, s: SlideM, w: Float, h: Float, wPt: Float) {
+/** [frames]: pictures to draw in place of some of the slide's pictures (the frame on show of an animated GIF). */
+fun Pptx.draw(c: Canvas, s: SlideM, w: Float, h: Float, wPt: Float, frames: Map<Picture, android.graphics.Bitmap>? = null) {
         val bg = s.bg ?: Color.WHITE
         if (!s.layer) c.drawColor(bg)   // a layer is drawn over its slide: only the shapes, text coloured for the slide's background
         val dark = luminance(bg) < 0.4
@@ -170,7 +171,7 @@ fun Pptx.draw(c: Canvas, s: SlideM, w: Float, h: Float, wPt: Float) {
             if (img == null) { if (hasFill || hasLine) drawOutline(c, sh, l, t, bw, bh, if (hasFill) fillP else null, if (hasLine) lineP else null) }
             else {   // a picture sits between its shape's fill and its outline
                 if (hasFill) drawOutline(c, sh, l, t, bw, bh, fillP, null)
-                AndroidPictures.bitmap(img, maxOf(bw, bh).toInt())?.let {
+                (frames?.get(img) ?: AndroidPictures.bitmap(img, maxOf(bw, bh).toInt()))?.let {
                     c.save(); if (sh.flipH || sh.flipV) c.scale(if (sh.flipH) -1f else 1f, if (sh.flipV) -1f else 1f, l + bw / 2, t + bh / 2)
                     c.drawBitmap(it, null, RectF(l, t, l + bw, t + bh), Paint(Paint.FILTER_BITMAP_FLAG)); c.restore() }
                 if (hasLine) drawOutline(c, sh, l, t, bw, bh, null, lineP)

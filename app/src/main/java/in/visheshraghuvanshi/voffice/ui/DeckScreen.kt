@@ -67,7 +67,7 @@ import `in`.visheshraghuvanshi.voffice.office.draw
 import `in`.visheshraghuvanshi.voffice.office.exportPdf
 
 @Composable
-fun SlideCanvas(slide: SlideM, deck: Deck, modifier: Modifier = Modifier, border: Boolean = true) {
+fun SlideCanvas(slide: SlideM, deck: Deck, modifier: Modifier = Modifier, border: Boolean = true, sync: Boolean = false) {
     // A slide is rendered once, on a background thread, into a cached bitmap: scrolling and recomposition only show a picture.
     // (Drawing it in the draw phase ran the whole renderer, text layout and picture scaling, on the UI thread for every redraw.)
     val shape = RoundedCornerShape(8.dp)
@@ -77,7 +77,8 @@ fun SlideCanvas(slide: SlideM, deck: Deck, modifier: Modifier = Modifier, border
         if (wPx <= 0) return@BoxWithConstraints
         // produceState keeps its value when the keys change, so a slot that moves to another slide (presenter view, a pager page
         // reused) must replace the picture explicitly, not only when it is empty.
-        val bmp by produceState(SlideBitmaps.cached(slide, wPx), slide, wPx) {
+        // sync (the slide show): a slide that was not drawn ahead is drawn at once, never shown as its background alone for a moment.
+        val bmp by produceState(SlideBitmaps.cached(slide, wPx) ?: if (sync) runCatching { SlideBitmaps.render(slide, deck, wPx) }.getOrNull() else null, slide, wPx) {
             value = SlideBitmaps.cached(slide, wPx) ?: withContext(Dispatchers.Default) { SlideBitmaps.render(slide, deck, wPx) }
         }
         bmp?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) }
