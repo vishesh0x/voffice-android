@@ -36,13 +36,11 @@ internal object RustDeck {
 
     private fun DeckLine.kotlin() = SLine(
         text, sizePt, bold, bullet, color, refId?.let { Node("a:p", mapOf("data-ref" to it.toString())) },
-        italic, align, level, bulletChar, underline, prefix, font, spacing,
+        italic, align, level, bulletChar, underline, prefix, font, spacing, spaceBefore, spaceAfter,
     )
 
-    // The Kotlin model does not hold space before and after a paragraph yet: -1 is "not given", as for a new line.
     private fun SLine.native() = DeckLine(
-        text, sizePt, bold, bullet, color, refId(), italic, align, level, bulletChar, underline, prefix, font, spacing,
-        spaceBefore = -1f, spaceAfter = -1f,
+        text, sizePt, bold, bullet, color, refId(), italic, align, level, bulletChar, underline, prefix, font, spacing, spaceBefore, spaceAfter,
     )
 
     fun SLine.refId(): Long? = ref?.attr("data-ref")?.toLongOrNull()

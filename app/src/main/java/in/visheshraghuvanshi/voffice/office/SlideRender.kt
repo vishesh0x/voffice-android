@@ -247,7 +247,14 @@ private fun drawText(c: Canvas, sh: SShape, l: Float, t: Float, bw: Float, bh: F
                 val width = if (sh.wrap) inner else maxOf(inner, ln.text.split('\n').maxOf { kotlin.math.ceil(Layout.getDesiredWidth(it, tp)).toInt() } + 1)
                 val lay = StaticLayout.Builder.obtain(ln.text, 0, ln.text.length, tp, width).setAlignment(align).setLineSpacing(0f, 0.95f * ln.spacing).setIncludePad(false).build()
                 val shift = if (width <= inner) 0f else when (align) { Layout.Alignment.ALIGN_CENTER -> -(width - inner) / 2f; Layout.Alignment.ALIGN_OPPOSITE -> -(width - inner).toFloat(); else -> 0f }
-                Triple(lay, size * 0.3f, indent + shift)
+                // The gap after a paragraph: the file's space after it and before the next (a fixed gap when it does not say).
+                val next = sh.lines.getOrNull(sh.lines.indexOf(ln) + 1)
+                val gap = if (ln.spaceAfter < 0f && (next == null || next.spaceBefore < 0f)) size * 0.3f
+                    else (ln.spaceAfter.coerceAtLeast(0f) + (next?.spaceBefore ?: 0f).coerceAtLeast(0f)) * k * scale
+                // Line spacing also sets the height of a paragraph's last line (StaticLayout leaves it out).
+                val last = lay.lineCount - 1
+                val lastH = (lay.getLineBottom(last) - lay.getLineTop(last)).toFloat()
+                Triple(lay, gap + (0.95f * ln.spacing - 1f) * lastH, indent + shift)
             }
             total = layouts.sumOf { (it.first.height + it.second).toDouble() }.toFloat() - (layouts.lastOrNull()?.second ?: 0f)
             if (!shrink || total <= bh - insT - insB) break

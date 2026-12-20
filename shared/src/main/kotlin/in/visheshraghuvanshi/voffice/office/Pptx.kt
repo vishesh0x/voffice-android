@@ -14,7 +14,9 @@ class SLine(val text: String, val sizePt: Float, val bold: Boolean = false, val 
             /** A list number drawn before the text ("1. "): part of [text] for drawing, not of the words that editing changes. */
             val prefix: String = "",
             /** The font family named in the file (null: the theme's), and the line spacing as a multiple of single. */
-            val font: String? = null, val spacing: Float = 1f) {
+            val font: String? = null, val spacing: Float = 1f,
+            /** Space before and after the paragraph in points; -1: the file does not say. */
+            val spaceBefore: Float = -1f, val spaceAfter: Float = -1f) {
     /** The words themselves, without a list number. */
     val words: String get() = text.removePrefix(prefix)
     val numbered: Boolean get() = prefix.isNotEmpty()
