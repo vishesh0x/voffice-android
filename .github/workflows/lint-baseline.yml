@@ -32,3 +32,5 @@ jobs:
         with:
           name: lint-baseline
           path: app/lint-baseline.xml
+      # The same file in the log, line by line after "LB|", for tools that can read logs but not artifacts.
+      - run: sed 's/^/LB|/' app/lint-baseline.xml
