@@ -1217,35 +1217,22 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
     }
     filterCol?.let { c -> sheet?.let { sh -> FilterSheet(sh, c, { dirty = true }) { filterCol = null } } }
     if (showGoTo) sheet?.let { sh ->
-        var q by remember { mutableStateOf(refName(selR, selC)) }; var bad by remember { mutableStateOf(false) }
-        fun go() {
-            val target = resolveGoTo(q, wb?.names ?: emptyMap())
-            val idx = if (target?.sheet == null) si else wb?.sheets?.indexOfFirst { it.name.equals(target.sheet, ignoreCase = true) } ?: -1
-            if (target == null || idx < 0) { bad = true; return }
-            wb!!.sheets[idx].hidden = false   // going to a hidden sheet brings its tab back
-            si = idx; selR = target.r1; selC = target.c1
-            if (target.r1 != target.r2 || target.c1 != target.c2) { ancR = target.r2; ancC = target.c2 } else { ancR = -1; ancC = -1 }
-            showGoTo = false; quietly { fr.requestFocus() }
-        }
-        AlertDialog(onDismissRequest = { showGoTo = false }, title = { Text(stringResource(R.string.go_to_page_2)) },
-            text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(q, { q = it; bad = false }, singleLine = true, isError = bad, label = { Text("A1 · A1:C9 · " + sh.name + "!A1") },
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { go() }))
-                val named = wb?.names?.keys?.sorted().orEmpty()
-                if (named.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    named.forEach { n -> SuggestionChip(onClick = { q = n }, label = { Text(n, maxLines = 1) }) }
+        GoToDialog(sh.name, refName(selR, selC), wb?.names ?: emptyMap(), onDismiss = { showGoTo = false },
+            onGo = { q ->
+                val target = resolveGoTo(q, wb?.names ?: emptyMap())
+                val idx = if (target?.sheet == null) si else wb?.sheets?.indexOfFirst { it.name.equals(target.sheet, ignoreCase = true) } ?: -1
+                if (target == null || idx < 0) false else {
+                    wb!!.sheets[idx].hidden = false   // going to a hidden sheet brings its tab back
+                    si = idx; selR = target.r1; selC = target.c1
+                    if (target.r1 != target.r2 || target.c1 != target.c2) { ancR = target.r2; ancC = target.c2 } else { ancR = -1; ancC = -1 }
+                    showGoTo = false; quietly { fr.requestFocus() }
+                    true
                 }
-            } },
-            confirmButton = { Row {
-                // A plain word that is not a reference yet can name the current selection, for later go-to.
-                if (q.trim().matches(Regex("[A-Za-z_][A-Za-z0-9_]*")) && resolveGoTo(q, wb?.names ?: emptyMap()) == null)
-                    ExTextButton(onClick = {
-                        val range = if (ancR >= 0) refName(r1, c1) + ":" + refName(r2, c2) else refName(selR, selC)
-                        wb?.names?.put(q.trim(), sheetRefName(sh.name) + "!" + range); dirty = true; showGoTo = false
-                    }) { Text(stringResource(R.string.add)) }
-                ExTextButton(onClick = { go() }) { Text(stringResource(R.string.ok)) }
-            } },
-            dismissButton = { ExTextButton(onClick = { showGoTo = false }) { Text(stringResource(R.string.cancel)) } })
+            },
+            onName = { q ->
+                val range = if (ancR >= 0) refName(r1, c1) + ":" + refName(r2, c2) else refName(selR, selC)
+                wb?.names?.put(q.trim(), sheetRefName(sh.name) + "!" + range); dirty = true; showGoTo = false
+            })
     }
     commentCell?.let { (cr, cc) -> sheet?.let { sh ->
         var text by remember(cr, cc) { mutableStateOf(sh.commentAt(cr, cc)) }
@@ -1284,114 +1271,26 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
         // Fields from the selection's header row (or the used range's first row); result goes to a new sheet.
         val pr1 = if (ancR >= 0) r1 else 0; val pc1 = if (ancR >= 0) c1 else 0
         val pr2 = if (ancR >= 0) r2 else maxOf(0, sh.rows - 1); val pc2 = if (ancR >= 0) c2 else maxOf(0, sh.cols - 1)
-        val fields = (pc1..pc2).map { c -> sh.shown(pr1, c).ifBlank { colName(c) } }
-        var rowF by remember { mutableIntStateOf(0) }
-        var colF by remember { mutableIntStateOf(-1) }
-        var valF by remember { mutableIntStateOf((fields.size - 1).coerceAtLeast(0)) }
-        var agg by remember { mutableIntStateOf(0) }
-        @Composable fun fieldPick(label: Int, picked: Int, allowNone: Boolean, onPick: (Int) -> Unit) {
-            Text(stringResource(label), style = MaterialTheme.typography.labelLarge)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (allowNone) FilterChip(selected = picked < 0, onClick = { onPick(-1) }, label = { Text(stringResource(R.string.sheet_pivot_none)) })
-                fields.forEachIndexed { k, nm -> FilterChip(selected = picked == k, onClick = { onPick(k) }, label = { Text(nm, maxLines = 1) }) }
-            }
+        PivotDialog(sh, pr1, pc1, pr2, pc2, nameOk = { wb?.nameOk(it) == true }, onDismiss = { showPivot = false }) { out ->
+            val w = wb ?: return@PivotDialog
+            w.addSheet(out); si = w.sheets.lastIndex; selR = 0; selC = 0; ancR = -1; ancC = -1; dirty = true
         }
-        AlertDialog(onDismissRequest = { showPivot = false }, title = { Text(stringResource(R.string.sheet_pivot)) },
-            text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                fieldPick(R.string.sheet_pivot_rows, rowF, false) { rowF = it }
-                fieldPick(R.string.sheet_pivot_cols, colF, true) { colF = it }
-                fieldPick(R.string.sheet_pivot_values, valF, false) { valF = it }
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(R.string.sheet_pivot_sum, R.string.sheet_pivot_count, R.string.sheet_pivot_average, R.string.sheet_pivot_min, R.string.sheet_pivot_max)
-                        .forEachIndexed { k, res -> FilterChip(selected = agg == k, onClick = { agg = k }, label = { Text(stringResource(res)) }) }
-                }
-            } },
-            confirmButton = { ExTextButton(onClick = {
-                showPivot = false
-                val data = (pr1 + 1..pr2).map { r -> (pc1..pc2).map { c -> sh.shown(r, c) } }
-                val w = wb ?: return@ExTextButton
-                var nm = ctx.getString(R.string.sheet_pivot_sheet); var k = 2
-                while (!w.nameOk(nm)) nm = ctx.getString(R.string.sheet_pivot_sheet) + " " + k++
-                val out = Sheet(nm)
-                // Core pivot (agg: 0 sum, 1 count, 3 average, 4 min, 5 max) returns a ready-to-paste grid;
-                // the Kotlin pivotCompute is the fallback if the native library is unavailable.
-                val grid = runCatching {
-                    val rec = documents.core.pivot(fields, data, listOf(rowF.toUInt()),
-                        if (colF < 0) emptyList() else listOf(colF.toUInt()), valF.toUInt(),
-                        listOf(0, 1, 3, 4, 5)[agg].toUByte())
-                    listOf(rec.headers) + rec.rows
-                }.getOrNull() ?: run {
-                    val res = pivotCompute(data, rowF, colF, valF, agg)
-                    fun num(v: Double) = if (v.isNaN()) "" else fmt(v)
-                    val head = listOf(fields[rowF] + if (colF >= 0) " \\ " + fields[colF] else "") +
-                        (if (colF >= 0) res.colKeys else emptyList()) + ctx.getString(R.string.sheet_pivot_grand)
-                    val body = res.rowKeys.map { rk -> listOf(rk) + res.colKeys.map { ck -> num(res.cells[rk to ck] ?: Double.NaN) } + num(res.rowTotals[rk] ?: Double.NaN) }
-                    val foot = listOf(ctx.getString(R.string.sheet_pivot_grand)) + res.colKeys.map { ck -> num(res.colTotals[ck] ?: Double.NaN) } + num(res.grand)
-                    listOf(head) + body + listOf(foot)
-                }
-                grid.forEachIndexed { r, row -> row.forEachIndexed { c, v -> if (v.isNotEmpty()) out.set(r, c, v) } }
-                val width = grid.maxOfOrNull { it.size } ?: 0
-                for (c in 0 until width) { out.setFmt(0, c, CellFmt(bold = true)); out.setFmt(grid.lastIndex, c, CellFmt(bold = true)) }
-                w.addSheet(out); si = w.sheets.lastIndex; selR = 0; selC = 0; ancR = -1; ancC = -1; dirty = true
-            }) { Text(stringResource(R.string.apply)) } },
-            dismissButton = { ExTextButton(onClick = { showPivot = false }) { Text(stringResource(R.string.cancel)) } })
     }
     if (showTextCols) sheet?.let { sh ->
-        var delim by remember { mutableIntStateOf(0) }
-        val delims = listOf(',' to ",", ';' to ";", '\t' to "⇥", ' ' to "␣", '|' to "|")
-        AlertDialog(onDismissRequest = { showTextCols = false }, title = { Text(stringResource(R.string.split) + " → " + stringResource(R.string.columns).lowercase()) },
-            text = { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                delims.forEachIndexed { k, (_, label) -> FilterChip(selected = delim == k, onClick = { delim = k }, label = { Text(label) }) }
-            } },
-            confirmButton = { ExTextButton(onClick = {
-                showTextCols = false
-                if (!blocked()) { push(); val from = if (ancR >= 0) r1 else 0; val to = if (ancR >= 0) r2 else maxOf(0, sh.rows - 1)
-                    if (textToColumns(sh, from, c1, to, delims[delim].first) > 1) dirty = true }
-            }) { Text(stringResource(R.string.apply)) } },
-            dismissButton = { ExTextButton(onClick = { showTextCols = false }) { Text(stringResource(R.string.cancel)) } })
+        TextToColumnsDialog(onDismiss = { showTextCols = false }) { delim ->
+            if (!blocked()) { push(); val from = if (ancR >= 0) r1 else 0; val to = if (ancR >= 0) r2 else maxOf(0, sh.rows - 1)
+                if (textToColumns(sh, from, c1, to, delim) > 1) dirty = true }
+        }
     }
     if (showMultiSort) sheet?.let { sh ->
-        // Up to three keys: a column letter and a direction each; blank keys are skipped.
-        val cols = remember { mutableStateListOf(colName(selC), "", "") }
-        val dirs = remember { mutableStateListOf(true, true, true) }
-        AlertDialog(onDismissRequest = { showMultiSort = false }, title = { Text(stringResource(R.string.sort_by) + " " + stringResource(R.string.columns).lowercase()) },
-            text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                for (k in 0..2) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(cols[k], { cols[k] = it.uppercase().filter { ch -> ch in 'A'..'Z' }.take(3) }, Modifier.weight(1f), singleLine = true,
-                        label = { Text(stringResource(R.string.column) + " " + (k + 1)) })
-                    FilterChip(selected = dirs[k], onClick = { dirs[k] = !dirs[k] }, label = { Text(if (dirs[k]) "A → Z" else "Z → A") })
-                }
-            } },
-            confirmButton = { ExTextButton(onClick = {
-                showMultiSort = false
-                val keys = cols.mapIndexedNotNull { k, v -> if (v.isEmpty()) null else colIndex(v) to dirs[k] }
-                if (keys.isNotEmpty() && !blocked()) { push(); if (sortRowsBy(sh, keys, header)) dirty = true }
-            }) { Text(stringResource(R.string.apply)) } },
-            dismissButton = { ExTextButton(onClick = { showMultiSort = false }) { Text(stringResource(R.string.cancel)) } })
+        MultiSortDialog(selC, onDismiss = { showMultiSort = false }) { keys ->
+            if (keys.isNotEmpty() && !blocked()) { push(); if (sortRowsBy(sh, keys, header)) dirty = true }
+        }
     }
     if (showFind) sheet?.let { sh ->
-        var q by remember { mutableStateOf("") }; var rep by remember { mutableStateOf("") }
-        // Found off the main thread after a short pause in a large sheet (each cell's shown value can need a formula worked out).
-        val hits by produceState(emptyList<Pair<Int, Int>>(), q) {
-            if (q.isEmpty()) { value = emptyList(); return@produceState }
-            if (sh.cells.size > 20_000) kotlinx.coroutines.delay(250)
-            value = withContext(Dispatchers.Default) { findCells(sh, q, FIND_LIMIT) }
+        FindReplaceDialog(sh, selR, selC, onDismiss = { showFind = false }, onJump = { r, c -> selR = r; selC = c; ancR = -1; ancC = -1 }) { q, rep ->
+            if (!blocked()) { push(); val n = replaceCells(sh, q, rep); if (n > 0) dirty = true; showFind = false; toast(ctx.getString(R.string.replaced_n, n)) }
         }
-        AlertDialog(onDismissRequest = { showFind = false }, title = { Text(stringResource(R.string.find_replace)) },
-            text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(q, { q = it }, singleLine = true, label = { Text(stringResource(R.string.find)) },
-                    supportingText = { if (q.isNotEmpty() && hits.isEmpty()) Text(stringResource(R.string.no_matches)) else if (hits.size >= FIND_LIMIT) Text(stringResource(R.string.matches_many, FIND_LIMIT - 1)) else if (hits.isNotEmpty()) Text(pluralStringResource(R.plurals.matches, hits.size, hits.size)) })
-                OutlinedTextField(rep, { rep = it }, singleLine = true, label = { Text(stringResource(R.string.replace_with)) })
-            } },
-            confirmButton = { Row {
-                ExTextButton(enabled = hits.isNotEmpty(), onClick = {
-                    val next = hits.firstOrNull { (r, c) -> r > selR || (r == selR && c > selC) } ?: hits.first()
-                    selR = next.first; selC = next.second; ancR = -1; ancC = -1
-                }) { Text(stringResource(R.string.find_next)) }
-                ExTextButton(enabled = hits.isNotEmpty(), onClick = {
-                    if (blocked()) return@ExTextButton; push(); val n = replaceCells(sh, q, rep); if (n > 0) dirty = true; showFind = false; toast(ctx.getString(R.string.replaced_n, n))
-                }) { Text(stringResource(R.string.replace_all)) }
-            } }, dismissButton = { ExTextButton(onClick = { showFind = false }) { Text(stringResource(R.string.cancel)) } })
     }
     if (renaming >= 0) wb?.sheets?.getOrNull(renaming)?.let { sh ->
         var name by remember { mutableStateOf(sh.name) }
