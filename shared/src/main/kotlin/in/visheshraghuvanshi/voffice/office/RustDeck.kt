@@ -64,6 +64,7 @@ internal object RustDeck {
         s.key = key; s.build = build; s.effect = effect; s.flipH = flipH; s.flipV = flipV; s.adj = adj
         s.head = head; s.tail = tail; s.lineW = lineW; s.name = name; s.link = link; s.media = media?.kotlin()
         s.altText = altText; s.crop = crop?.kotlin(); s.connector = connector?.kotlin()
+        s.opacity = opacity; s.textFit = textFit; s.insets = insets; s.wrap = wrap
         return s
     }
 
@@ -71,9 +72,7 @@ internal object RustDeck {
         x, y, w, h, lines.map { it.native() }, fill, image?.native(), center, geom, anchor, line,
         table?.let { DeckTable(it, tableFill ?: emptyList()) }, chart?.native(), rotation, look,
         key, build, effect, flipH, flipV, adj, head, tail, lineW, name, link, media?.native(),
-        altText, crop?.native(), connector?.native(),
-        // Not in the Kotlin model yet: the core's defaults for a new shape (opaque, fit not known, default insets, wrap).
-        opacity = 1f, textFit = -1, insets = emptyList(), wrap = true,
+        altText, crop?.native(), connector?.native(), opacity, textFit, insets, wrap,
     )
 
     fun DeckObject.kotlin() = SObject(

@@ -171,9 +171,7 @@ fun Pptx.draw(c: Canvas, s: SlideM, w: Float, h: Float, wPt: Float, frames: Map<
             if (img == null) { if (hasFill || hasLine) drawOutline(c, sh, l, t, bw, bh, if (hasFill) fillP else null, if (hasLine) lineP else null) }
             else {   // a picture sits between its shape's fill and its outline
                 if (hasFill) drawOutline(c, sh, l, t, bw, bh, fillP, null)
-                (frames?.get(img) ?: AndroidPictures.bitmap(img, maxOf(bw, bh).toInt()))?.let {
-                    c.save(); if (sh.flipH || sh.flipV) c.scale(if (sh.flipH) -1f else 1f, if (sh.flipV) -1f else 1f, l + bw / 2, t + bh / 2)
-                    c.drawBitmap(it, null, RectF(l, t, l + bw, t + bh), Paint(Paint.FILTER_BITMAP_FLAG)); c.restore() }
+                if (sh.opacity > 0f) drawPicture(c, sh, img, l, t, bw, bh, frames)
                 if (hasLine) drawOutline(c, sh, l, t, bw, bh, null, lineP)
             }
             sh.table?.let { drawTable(c, it, l, t, bw, bh, k, sh.line ?: 0xFF333333.toInt(), dark, sh.tableFill) }
@@ -182,6 +180,34 @@ fun Pptx.draw(c: Canvas, s: SlideM, w: Float, h: Float, wPt: Float, frames: Map<
             c.restore()
         }
     }
+
+/**
+ * A picture in its box: cropped as the file says (a negative crop leaves a gap), cut to the shape's outline (a circle, a rounded
+ * box, the shape's own outline), mirrored, and as opaque as the file says.
+ */
+private fun drawPicture(c: Canvas, sh: SShape, img: Picture, l: Float, t: Float, bw: Float, bh: Float, frames: Map<Picture, Bitmap>?) {
+    val cr = sh.crop
+    // The part of the picture that fills the box, in fractions of the picture.
+    val fx0 = cr?.left ?: 0f; val fx1 = 1f - (cr?.right ?: 0f); val fy0 = cr?.top ?: 0f; val fy1 = 1f - (cr?.bottom ?: 0f)
+    if (fx1 - fx0 <= 0.001f || fy1 - fy0 <= 0.001f || bw <= 0f || bh <= 0f) return
+    val px = maxOf(bw / (fx1 - fx0), bh / (fy1 - fy0)).toInt()
+    val bmp = frames?.get(img) ?: AndroidPictures.bitmap(img, px) ?: return
+    val u0 = fx0.coerceAtLeast(0f); val u1 = fx1.coerceAtMost(1f); val v0 = fy0.coerceAtLeast(0f); val v1 = fy1.coerceAtMost(1f)
+    if (u1 <= u0 || v1 <= v0) return
+    val src = Rect((u0 * bmp.width).toInt(), (v0 * bmp.height).toInt(), (u1 * bmp.width).toInt().coerceAtLeast((u0 * bmp.width).toInt() + 1),
+        (v1 * bmp.height).toInt().coerceAtLeast((v0 * bmp.height).toInt() + 1))
+    val sx = bw / (fx1 - fx0); val sy = bh / (fy1 - fy0)
+    val dst = RectF(l + (u0 - fx0) * sx, t + (v0 - fy0) * sy, l + (u1 - fx0) * sx, t + (v1 - fy0) * sy)
+    c.save()
+    if (sh.flipH || sh.flipV) c.scale(if (sh.flipH) -1f else 1f, if (sh.flipV) -1f else 1f, l + bw / 2, t + bh / 2)
+    if (sh.geom != "rect") Outlines.get(sh.geom, bw, bh, sh.adj)?.let { o ->
+        val clip = Path(); o.parts.filter { it.fill }.forEach { clip.addPath(it.path) }
+        if (!clip.isEmpty && !o.open) { clip.offset(l, t); c.clipPath(clip) }
+    }
+    val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply { alpha = (sh.opacity.coerceIn(0f, 1f) * 255).toInt() }
+    c.drawBitmap(bmp, src, dst, paint)
+    c.restore()
+}
 
 /** The Android family closest to a font named in a file: serif and monospace faces map to those, the rest to sans. */
 private fun familyOf(font: String?): Typeface {
@@ -194,7 +220,14 @@ private fun familyOf(font: String?): Typeface {
 }
 
 private fun drawText(c: Canvas, sh: SShape, l: Float, t: Float, bw: Float, bh: Float, k: Float, dark: Boolean) {
-        val insetX = 7.2f * k; val insetY = 3.6f * k
+        // The file's insets (PowerPoint's defaults when it gives none).
+        val ins = sh.insets.takeIf { it.size == 4 }
+        val insL = (ins?.get(0) ?: 7.2f) * k; val insT = (ins?.get(1) ?: 3.6f) * k; val insR = (ins?.get(2) ?: 7.2f) * k; val insB = (ins?.get(3) ?: 3.6f) * k
+        val insetX = insL; val insetY = insT
+        val innerW = bw - insL - insR
+        // PowerPoint shrinks text only when the file asks for it ("shrink text on overflow"); text with no autofit, or in a box that
+        // grows, keeps its size and runs over the box. Files that do not say (-1) are shrunk to fit, as before.
+        val shrink = sh.textFit == -1 || sh.textFit == 1
         var scale = 1f
         var layouts: List<Triple<StaticLayout, Float, Float>> = emptyList()   // layout, gap after, x indent
         var total = 0f
@@ -209,16 +242,19 @@ private fun drawText(c: Canvas, sh: SShape, l: Float, t: Float, bw: Float, bh: F
                 }
                 val indent = ln.level * 27f * k * scale + if (ln.bullet) size * 1.1f else 0f
                 val align = when (if (ln.align >= 0) ln.align else if (sh.center) 1 else 0) { 1 -> Layout.Alignment.ALIGN_CENTER; 2 -> Layout.Alignment.ALIGN_OPPOSITE; else -> Layout.Alignment.ALIGN_NORMAL }
-                val width = (bw - 2 * insetX - indent).toInt().coerceAtLeast(8)
+                val inner = (innerW - indent).toInt().coerceAtLeast(8)
+                // wrap="none": each paragraph on one line, as wide as it needs; it stays placed by its alignment in the box.
+                val width = if (sh.wrap) inner else maxOf(inner, ln.text.split('\n').maxOf { kotlin.math.ceil(Layout.getDesiredWidth(it, tp)).toInt() } + 1)
                 val lay = StaticLayout.Builder.obtain(ln.text, 0, ln.text.length, tp, width).setAlignment(align).setLineSpacing(0f, 0.95f * ln.spacing).setIncludePad(false).build()
-                Triple(lay, size * 0.3f, indent)
+                val shift = if (width <= inner) 0f else when (align) { Layout.Alignment.ALIGN_CENTER -> -(width - inner) / 2f; Layout.Alignment.ALIGN_OPPOSITE -> -(width - inner).toFloat(); else -> 0f }
+                Triple(lay, size * 0.3f, indent + shift)
             }
             total = layouts.sumOf { (it.first.height + it.second).toDouble() }.toFloat() - (layouts.lastOrNull()?.second ?: 0f)
-            if (total <= bh - 2 * insetY) break
+            if (!shrink || total <= bh - insT - insB) break
             scale *= 0.9f
         }
         val anchor = if (sh.anchor >= 0) sh.anchor else if (sh.center) 1 else 0
-        var y = when (anchor) { 1 -> t + (bh - total) / 2f; 2 -> t + bh - insetY - total; else -> t + insetY }
+        var y = when (anchor) { 1 -> t + insT + (bh - insT - insB - total) / 2f; 2 -> t + bh - insB - total; else -> t + insT }
         for ((i, tr) in layouts.withIndex()) {
             val (lay, gap, indent) = tr; val ln = sh.lines[i]
             if (ln.bullet) {

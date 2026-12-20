@@ -82,6 +82,14 @@ class SShape(val x: Float, val y: Float, val w: Float, val h: Float, val lines: 
     var crop: SCrop? = null
     /** For a connector, the shapes its ends are attached to ([DeckDoc.connectorOf]); null for other shapes. */
     var connector: SConnector? = null
+    /** How opaque the shape is drawn, 0 to 1 (a picture's transparency). */
+    var opacity: Float = 1f
+    /** Text that does not fit: -1 not known (shrunk to fit), 0 runs over the box, 1 already shrunk by the file, 2 the box grows. */
+    var textFit: Int = -1
+    /** Space between the box and its text in points (left, top, right, bottom); empty: 7.2 and 3.6 pt. */
+    var insets: List<Float> = emptyList()
+    /** Text wraps at the box's width; false: one line per paragraph. */
+    var wrap: Boolean = true
 }
 
 /** Entrance effects for shapes that appear on click, written as PowerPoint's and Impress's own presets so both play them. */
