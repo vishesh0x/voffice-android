@@ -648,30 +648,40 @@ private fun ShapesLayer(slide: SlideM, d: Deck, modifier: Modifier) {
  */
 @Composable
 private fun GifLayer(part: SlidePlay.Part, d: Deck, modifier: Modifier) {
-    class Gif(val pic: Picture, val movie: android.graphics.Movie, val frame: android.graphics.Bitmap)
+    class Gif(val pic: Picture, val anim: android.graphics.drawable.AnimatedImageDrawable, val frame: android.graphics.Bitmap)
     val gifs by androidx.compose.runtime.produceState<List<Gif>>(emptyList(), part) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        val decoded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             part.gifs.distinct().mapNotNull { p -> runCatching {
-                @Suppress("DEPRECATION") val m = android.graphics.Movie.decodeByteArray(p.bytes, 0, p.bytes.size)
-                if (m == null || m.duration() <= 0 || m.width() <= 0 || m.height() <= 0) null
-                else Gif(p, m, android.graphics.Bitmap.createBitmap(m.width(), m.height(), android.graphics.Bitmap.Config.ARGB_8888))
+                // Decoded at most 960 px on its longer side: the frames are drawn again many times a second.
+                val src = android.graphics.ImageDecoder.createSource(java.nio.ByteBuffer.wrap(p.bytes))
+                val dr = android.graphics.ImageDecoder.decodeDrawable(src) { dec, info, _ ->
+                    dec.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE
+                    val big = maxOf(info.size.width, info.size.height)
+                    if (big > 960) dec.setTargetSize((info.size.width * 960L / big).toInt().coerceAtLeast(1), (info.size.height * 960L / big).toInt().coerceAtLeast(1))
+                }
+                val a = dr as? android.graphics.drawable.AnimatedImageDrawable ?: return@runCatching null
+                val w = a.intrinsicWidth.coerceAtLeast(1); val h = a.intrinsicHeight.coerceAtLeast(1)
+                a.setBounds(0, 0, w, h); a.repeatCount = android.graphics.drawable.AnimatedImageDrawable.REPEAT_INFINITE
+                Gif(p, a, android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888))
             }.getOrNull() }
         }
+        value = decoded
+        try { kotlinx.coroutines.awaitCancellation() } finally { decoded.forEach { quietly { it.anim.stop() } } }
     }
     val reduced = LocalReducedMotion.current
     val clock = remember(part) { mutableLongStateOf(0L) }
     LaunchedEffect(gifs, reduced) {
         if (gifs.isEmpty() || reduced) return@LaunchedEffect
+        gifs.forEach { quietly { it.anim.start() } }
         val start = withFrameMillis { it }
         // GIF frames last 20 ms or more: about 50 pictures a second is enough, and it halves the work on 120 Hz screens.
         while (true) { val now = withFrameMillis { it } - start; if (now - clock.longValue >= 20) clock.longValue = now }
     }
     androidx.compose.foundation.Canvas(modifier) {
-        val t = clock.longValue
+        clock.longValue   // read: a new frame of the GIFs draws the layer again
         val frames = HashMap<Picture, android.graphics.Bitmap>()
         for (g in gifs) quietly {
-            g.movie.setTime((t % g.movie.duration()).toInt())
-            g.frame.eraseColor(0); g.movie.draw(android.graphics.Canvas(g.frame), 0f, 0f)
+            g.frame.eraseColor(0); g.anim.draw(android.graphics.Canvas(g.frame))
             frames[g.pic] = g.frame
         }
         drawIntoCanvas { c -> Pptx.draw(c.nativeCanvas, part.slide, size.width, size.height, d.wPt, frames) }

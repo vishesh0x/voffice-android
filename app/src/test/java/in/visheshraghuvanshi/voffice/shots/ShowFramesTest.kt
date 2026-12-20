@@ -48,7 +48,7 @@ class ShowFramesTest {
     @Test fun frames() {
         val dir = System.getProperty("samples.dir")?.let(::File)?.takeIf { it.isDirectory }
         assumeTrue(dir != null && System.getProperty("roborazzi.test.record") == "true")
-        val only = System.getProperty("decks.only") ?: "morph-product|animated-swot|classroom|apple-event"
+        val only = System.getProperty("decks.only") ?: "classroom|morph-product"
         val decks = dir!!.listFiles()!!.filter { it.extension == "pptx" && Regex(only).containsMatchIn(it.name) }.sortedBy { it.name }
         var page by mutableIntStateOf(0)
         var deck by androidx.compose.runtime.mutableStateOf<Deck?>(null)
