@@ -101,9 +101,12 @@ android {
     dependenciesInfo { includeInApk = false; includeInBundle = true }
     testOptions { unitTests { isReturnDefaultValues = true; isIncludeAndroidResources = true } }
     sourceSets {
-        // The corpus of real files lives once, in shared/src/test/resources/corpus; the app tests open
-        // it from the classpath, and the shared tests open the same files through corpus.dir.
-        getByName("test") { resources.directories.add(project(":shared").projectDir.resolve("src/test/resources").path) }
+        // The corpus of real files lives once, in voffice-core (rust/core/tests/fixtures); the app tests open it from the
+        // classpath, and the shared tests open the same files through corpus.dir. :shared keeps a few files of its own.
+        getByName("test") {
+            resources.directories.add(project(":shared").projectDir.resolve("src/test/resources").path)
+            resources.directories.add((project.extensions.extraProperties.get("vofficeCoreDir") as File).resolve("rust/core/tests/fixtures").path)
+        }
     }
 
     androidResources { generateLocaleConfig = true } // lets Android 13+ show per-app language choices

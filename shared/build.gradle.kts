@@ -67,14 +67,20 @@ dependencies {
     testImplementation(libs.kxml2)
 }
 
+// The test files of voffice-core: on the test classpath (getResource("/corpus/...")) and as fixtures.dir. This module keeps
+// only the few files that the core does not have (src/test/resources).
+val coreFixtures = coreDir.resolve("rust/core/tests/fixtures")
+sourceSets["test"].resources.srcDir(coreFixtures)
+
 tasks.test {
     dependsOn(buildRustCore)
     // RUSTLIB=<folder> runs the tests against another build of the library (for example target/release, for EngineBenchmark).
     systemProperty("jna.library.path", (System.getenv("RUSTLIB") ?: rustDir.resolve("target/debug").absolutePath))
-    // The corpus of real files the format tests open: the single copy in this module's test resources, which the
-    // app tests also load (app adds this folder to its test resources). voffice.corpusDir can override it.
+    // The corpus of real files the format tests open: the single copy in voffice-core (rust/core/tests/fixtures), which
+    // the core's own tests use too, so the two cannot drift. voffice.corpusDir can override it.
     systemProperty("corpus.dir", ((findProperty("voffice.corpusDir") as String?)?.let { rootProject.file(it) }
-        ?: file("src/test/resources/corpus")).absolutePath)
+        ?: coreFixtures.resolve("corpus")).absolutePath)
+    systemProperty("fixtures.dir", coreFixtures.absolutePath)
     // Optional folder of real-world files (too large to keep in git): ./gradlew :shared:test -Psamples=/path/to/folder
     providers.gradleProperty("samples").orNull?.let { systemProperty("samples.dir", it); outputs.upToDateWhen { false } }
     // The cases both engines must agree on (SharedCasesTest, OracleParityTest), from the core submodule.

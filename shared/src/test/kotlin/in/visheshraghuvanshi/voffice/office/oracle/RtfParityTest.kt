@@ -20,7 +20,7 @@ private fun assertEquals(expected: Any?, actual: Any?, message: String) = org.ju
  * - A colour entry with a part left out (\\red0\\green128;) gave the old reader the colour -1 (white); the Rust reader takes
  *   the missing part as 0 ([colourPartsLeftOut]). */
 class RtfParityTest {
-    private val dir = File("src/test/resources/fixtures/docs/rtf")
+    private val dir = File(System.getProperty("fixtures.dir") ?: "src/test/resources", "fixtures/docs/rtf")
     private fun files() = dir.listFiles()!!.filter { it.extension == "rtf" }.sortedBy { it.name }
 
     /** Both readers give the same document, or both reject the file. */

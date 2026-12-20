@@ -9,7 +9,7 @@ import java.io.File
 /** Shapes that appear on click: set, saved, read back, kept by transitions, and read from LibreOffice's own files. */
 class SlideBuildTest {
     private val dir = File(System.getProperty("corpus.dir") ?: "src/test/resources/corpus")
-    private val fixtures = File("src/test/resources/fixtures")
+    private val fixtures = File(System.getProperty("fixtures.dir") ?: "src/test/resources", "fixtures")
     private fun load(f: File): DeckDoc { val b = f.readBytes(); return if (f.name.endsWith(".odp")) OdpDoc(readZip(b.inputStream())) else PptxDoc(readZip(b.inputStream())) }
     private fun reopen(d: DeckDoc, name: String): DeckDoc {
         val b = ByteArrayOutputStream().also { d.write(it) }.toByteArray()
