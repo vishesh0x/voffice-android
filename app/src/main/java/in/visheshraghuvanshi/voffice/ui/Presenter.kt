@@ -793,18 +793,23 @@ fun TransitionStage(d: Deck, page: Int, step: Int = Int.MAX_VALUE, replayKey: In
  */
 @Composable
 private fun MorphStage(a: SlideM, b: SlideM, d: Deck, p: () -> Float) {
-    class Unit(val slide: SlideM, val name: String, val text: String, val box: SlideRect)
+    class Unit(val slide: SlideM, val name: String, val text: String, val box: SlideRect, val pic: String, val look: String)
     class Morph(val baseA: SlideM, val baseB: SlideM, val ua: List<Unit>, val ub: List<Unit>, val pairs: List<Pair<Int, Int>>)
     val m = remember(a, b) {
         fun units(s: SlideM) = s.shapes.filter { it.key != null }.groupBy { it.key!! }.values.map { g ->
-            Unit(SlideM(g, s.bg, layer = true), g.firstNotNullOfOrNull { it.name }.orEmpty(), g.joinToString("\n") { sh -> sh.lines.joinToString("\n") { it.words } }.trim(), boxOf(g)) }
+            Unit(SlideM(g, s.bg, layer = true), g.firstNotNullOfOrNull { it.name }.orEmpty(), g.joinToString("\n") { sh -> sh.lines.joinToString("\n") { it.words } }.trim(), boxOf(g),
+                // The same picture (same bytes), and a shape of the same kind and colour with no text, match too, as in PowerPoint.
+                g.mapNotNull { it.image }.joinToString("|") { "${it.bytes.size}:${it.bytes.contentHashCode()}" },
+                if (g.size == 1 && g[0].image == null && g[0].lines.isEmpty() && g[0].table == null && g[0].chart == null) "${g[0].geom}:${g[0].fill}:${g[0].line}" else "") }
         val ua = units(a); val ub = units(b)
         val pairs = ArrayList<Pair<Int, Int>>()
         quietly {
-            // First by name, then the rest by equal text.
+            // First by name, then the rest by equal text, then by the same picture, then by the same kind of shape.
             slideMorphPairs(ua.map { SlideNamedRect(it.name, it.box) }, ub.map { SlideNamedRect(it.name, it.box) }).forEach { pairs += it.from.toInt() to it.to.toInt() }
-            val ra = ua.indices.filter { i -> pairs.none { it.first == i } }; val rb = ub.indices.filter { j -> pairs.none { it.second == j } }
-            slideMorphPairs(ra.map { SlideNamedRect(ua[it].text, ua[it].box) }, rb.map { SlideNamedRect(ub[it].text, ub[it].box) }).forEach { pairs += ra[it.from.toInt()] to rb[it.to.toInt()] }
+            for (by in listOf<(Unit) -> String>({ it.text }, { it.pic }, { it.look })) {
+                val ra = ua.indices.filter { i -> pairs.none { it.first == i } }; val rb = ub.indices.filter { j -> pairs.none { it.second == j } }
+                slideMorphPairs(ra.map { SlideNamedRect(by(ua[it]), ua[it].box) }, rb.map { SlideNamedRect(by(ub[it]), ub[it].box) }).forEach { pairs += ra[it.from.toInt()] to rb[it.to.toInt()] }
+            }
         }
         Morph(SlideM(a.shapes.filter { it.key == null }, a.bg), SlideM(b.shapes.filter { it.key == null }, b.bg), ua, ub, pairs)
     }
