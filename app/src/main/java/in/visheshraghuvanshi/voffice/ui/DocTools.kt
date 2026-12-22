@@ -168,7 +168,7 @@ fun DateTimeDialog(onPick: (String) -> Unit, onDismiss: () -> Unit) {
             DateFormat.getDateTimeInstance(DateFormat.LONG, DateFormat.SHORT, loc)).map { it.format(now) }.distinct()
     }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.date_and_time)) },
-        text = { Column { choices.forEach { c -> Surface(onClick = { onPick(c) }) { ListItem { Text(c) } } } } },
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) { choices.forEach { c -> Surface(onClick = { onPick(c) }) { ListItem { Text(c) } } } } },
         confirmButton = { ExTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
 }
 
@@ -227,7 +227,7 @@ object CreateTypedDocument : ActivityResultContract<Pair<String, String>, Uri?>(
 @Composable
 fun SaveAsDialog(onPick: (CopyFormat) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.save_a_copy_as)) },
-        text = { Column { CopyFormat.entries.forEach { f ->
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) { CopyFormat.entries.forEach { f ->
             Surface(onClick = { onPick(f) }) { ListItem(supportingContent = { Text(".${f.ext}") }) { Text(stringResource(f.label)) } }
         } } },
         confirmButton = { ExTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
