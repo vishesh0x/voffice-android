@@ -53,6 +53,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -589,9 +591,15 @@ fun PdfViewerScreen(uri: Uri, onBack: () -> Unit, onTool: (String, Uri) -> Unit,
     if (showTools) ModalBottomSheet(onDismissRequest = { showTools = false }) {
         Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp)) {
             Text(stringResource(R.string.tools_for_this_pdf), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 12.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                PdfToolList.forEach { (id, label, icon) ->
-                    AssistChip(onClick = { showTools = false; onTool(id, ready?.src?.effectiveUri ?: uri) }, label = { Text(stringResource(label)) }, leadingIcon = { Icon(icon, null, Modifier.size(18.dp)) })
+            // 18 chips in groups with titles, as on the Tools tab (they were one flat cloud).
+            listOf(R.string.section_edit_protect to listOf("annotate", "form", "redact", "PROTECT", "WATERMARK"),
+                R.string.section_organize to listOf("organize", "SPLIT", "EXTRACT", "DELETE", "ROTATE", "CROP", "NUMBERS"),
+                R.string.section_convert_export to listOf("TEXT", "TO_IMAGES", "TO_WORD", "TO_EXCEL", "COMPRESS", "PROPERTIES")).forEach { (title, ids) ->
+                Text(stringResource(title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp).semantics { heading() })
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PdfToolList.filter { it.first in ids }.forEach { (id, label, icon) ->
+                        AssistChip(onClick = { showTools = false; onTool(id, ready?.src?.effectiveUri ?: uri) }, label = { Text(stringResource(label)) }, leadingIcon = { Icon(icon, null, Modifier.size(18.dp)) })
+                    }
                 }
             }
         }
