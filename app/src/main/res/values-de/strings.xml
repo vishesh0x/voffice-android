@@ -1765,4 +1765,5 @@
     <string name="jump_to_part">Zu einem Teil des Bereichs springen</string>
     <string name="thesaurus_word">Nachzuschlagendes Wort</string>
     <string name="sheet_rotate_vertical">Vertikal (gestapelt)</string>
+    <string name="go_to_cell">Zu Zelle oder Bereich gehen</string>
 </resources>

@@ -1777,4 +1777,5 @@
     <string name="jump_to_part">Go to a part of the panel</string>
     <string name="thesaurus_word">Word to look up</string>
     <string name="sheet_rotate_vertical">Vertical (stacked)</string>
+    <string name="go_to_cell">Go to cell or range</string>
 </resources>

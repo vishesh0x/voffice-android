@@ -1744,4 +1744,5 @@
     <string name="jump_to_part">Buka bagian panel</string>
     <string name="thesaurus_word">Kata yang dicari</string>
     <string name="sheet_rotate_vertical">Vertikal (bertumpuk)</string>
+    <string name="go_to_cell">Buka sel atau rentang</string>
 </resources>

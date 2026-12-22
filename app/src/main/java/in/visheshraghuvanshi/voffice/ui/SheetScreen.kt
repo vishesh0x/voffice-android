@@ -350,7 +350,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                     // Sheet!A1, or a named range). The bar itself can be hidden from the overflow menu.
                     val formulaBar: @Composable (Modifier) -> Unit = { m -> Row(m.padding(horizontal = 12.dp, vertical = if (win.shortH) 2.dp else 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier.clickable(onClickLabel = stringResource(R.string.go_to_page_2)) { showGoTo = true }) {
+                            modifier = Modifier.clickable(onClickLabel = stringResource(R.string.go_to_cell), role = androidx.compose.ui.semantics.Role.Button) { showGoTo = true }) {
                             Text(refName(selR, selC) + if (s.sheetProtected) " 🔒" else "", Modifier.padding(horizontal = 12.dp, vertical = 10.dp), style = MaterialTheme.typography.labelLarge.copy(fontFamily = Mono))
                         }
                         OutlinedTextField(TextFieldValue(edit, editSel), { edit = it.text; editSel = it.selection; editing = true }, Modifier.weight(1f).focusRequester(fbr).onFocusChanged { if (it.isFocused) editing = true }, singleLine = true,

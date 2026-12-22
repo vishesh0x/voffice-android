@@ -1786,4 +1786,5 @@
     <string name="jump_to_part">Aller à une partie du panneau</string>
     <string name="thesaurus_word">Mot à chercher</string>
     <string name="sheet_rotate_vertical">Vertical (empilé)</string>
+    <string name="go_to_cell">Atteindre une cellule ou une plage</string>
 </resources>

@@ -1775,4 +1775,5 @@
     <string name="jump_to_part">पैनल के किसी भाग पर जाएँ</string>
     <string name="thesaurus_word">खोजने के लिए शब्द</string>
     <string name="sheet_rotate_vertical">खड़ा (एक के ऊपर एक)</string>
+    <string name="go_to_cell">सेल या श्रेणी पर जाएँ</string>
 </resources>

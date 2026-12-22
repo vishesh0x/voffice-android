@@ -49,7 +49,7 @@ internal fun GoToDialog(sheetName: String, initial: String, names: Map<String, S
                         onGo: (String) -> Boolean, onName: (String) -> Unit) {
     var q by remember { mutableStateOf(initial) }; var bad by remember { mutableStateOf(false) }
     fun go() { if (!onGo(q)) bad = true }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.go_to_page_2)) },
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.go_to_cell)) },
         text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(q, { q = it; bad = false }, singleLine = true, isError = bad, label = { Text("A1 · A1:C9 · $sheetName!A1") },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { go() }))
