@@ -372,7 +372,7 @@ class ScreenFlowsTest : ScreenTestBase() {
         val f = copyOf("report.docx")
         shot("flow-doc-mailmerge-menu") { WordScreen(Uri.fromFile(f), onBack = {}, onOpenSaved = {}) }
         rule.onNodeWithContentDescription(str(R.string.more_actions)).performClick(); settle()
-        rule.onNodeWithText(str(R.string.mail_merge)).performClick(); settle()
+        rule.onNodeWithText(str(R.string.mail_merge)).performScrollTo().performClick(); settle()
         rule.onNodeWithText(str(R.string.merge_choose_data)).assertExists()
     }
 
