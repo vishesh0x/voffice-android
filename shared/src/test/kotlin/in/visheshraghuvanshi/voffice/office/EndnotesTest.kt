@@ -1,0 +1,39 @@
+package `in`.visheshraghuvanshi.voffice.office
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.ByteArrayOutputStream
+
+/** Endnotes: their own marks (ⁱ, ⁱⁱ...) and list, apart from footnotes, through the model, .docx and .odt. */
+class EndnotesTest {
+    private fun sample() = DocModel(listOf(Para(PStyle.BODY, listOf(Run("Foot"), Run(Notes.sup(1)), Run(" end"), Run(Notes.endSup(1)), Run(" and"), Run(Notes.endSup(2)), Run(".")))))
+        .also { it.footnotes += "A footnote."; it.endnotes += listOf("First endnote.", "Second endnote.") }
+
+    @Test fun marks() {
+        assertEquals("ⁱ", Notes.endSup(1)); assertEquals("ⁱᵛ", Notes.endSup(4))
+        val m = sample()
+        assertEquals("ⁱⁱⁱ", m.addEndnote("Third"))
+        m.removeEndnote(1)
+        assertEquals("Foot¹ end and" + Notes.endSup(1) + ".", m.paras[0].text)
+        assertEquals(listOf("Second endnote.", "Third"), m.endnotes.toList())
+        assertEquals(listOf("A footnote."), m.footnotes.toList())
+    }
+
+    @Test fun roundTrips() {
+        for (ext in listOf("docx", "odt")) {
+            val bytes = ByteArrayOutputStream().also { Formats.writeDoc(sample(), "x.$ext", it) }.toByteArray()
+            if (ext == "docx") assertTrue(String(readZip(bytes.inputStream())["word/document.xml"]!!).contains("<w:endnoteReference w:id=\"2\"/>"))
+            val back = Formats.readDoc(bytes.inputStream(), ext)
+            assertEquals(ext, listOf("First endnote.", "Second endnote."), back.endnotes.toList())
+            assertEquals(ext, listOf("A footnote."), back.footnotes.toList())
+            assertEquals(ext, sample().paras[0].text, back.paras[0].text)
+        }
+    }
+
+    /** A copy with changes accepted (for printing) keeps the endnotes. */
+    @Test fun acceptedCopyKeepsEndnotes() {
+        val m = sample(); m.paras[0].runs = m.paras[0].runs + Run("x", rev = 1)
+        assertEquals(listOf("First endnote.", "Second endnote."), m.accepted().endnotes.toList())
+    }
+}

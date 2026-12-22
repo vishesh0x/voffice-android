@@ -513,6 +513,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                               }
                             }
                             if (m.footnotes.isNotEmpty()) item(key = "notes") { FootnotesBlock(m) { changed() } }
+                            if (m.endnotes.isNotEmpty()) item(key = "endnotes") { EndnotesBlock(m) { changed() } }
                             if (m.footer.isNotBlank() || m.footerArt.pic != null || m.footerArt.rule.isNotEmpty()) item(key = "footer") { HeaderFooterStrip(m.footer, m.footerArt, header = false) { showHF = true } }
                         }
                         }
@@ -606,6 +607,17 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                                         if (mm != null && p != null && !p.isBlock) {
                                             val at = maxOf(p.sel.start, p.sel.end).coerceIn(0, p.text.length)
                                             val mark = mm.addFootnote()
+                                            p.runs = Runs.edit(p.runs, p.text.substring(0, at) + mark + p.text.substring(at), null)
+                                            changed()
+                                        }
+                                    })
+                                    DropdownMenuItem(text = { Text(stringResource(R.string.endnote)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Notes, null) }, enabled = cur?.isBlock == false, onClick = {
+                                        insertMenu = false
+                                        val mm = model; val p = cur
+                                        if (mm != null && p != null && !p.isBlock) {
+                                            // The mark goes where the cursor is; the endnote's text is typed at the end of the document.
+                                            val at = maxOf(p.sel.start, p.sel.end).coerceIn(0, p.text.length)
+                                            val mark = mm.addEndnote()
                                             p.runs = Runs.edit(p.runs, p.text.substring(0, at) + mark + p.text.substring(at), null)
                                             changed()
                                         }

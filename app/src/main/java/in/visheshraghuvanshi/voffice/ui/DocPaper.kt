@@ -217,6 +217,30 @@ fun FootnotesBlock(m: `in`.visheshraghuvanshi.voffice.office.DocModel, onChange:
     }
 }
 
+/** The document's endnotes at its end, under their title: mark (i, ii, iii...), editable text, remove. */
+@Composable
+fun EndnotesBlock(m: `in`.visheshraghuvanshi.voffice.office.DocModel, onChange: () -> Unit) {
+    val r = LocalDocRender.current
+    val ink = r.ink
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().background(r.paper).padding(start = r.marginL, end = r.marginR, top = 8.dp, bottom = r.marginB),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
+        androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(`in`.visheshraghuvanshi.voffice.R.string.endnotes), color = ink, fontSize = 13.sp,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+        Spacer(Modifier.width(80.dp).height(1.dp).background(r.muted))
+        m.endnotes.forEachIndexed { k, t ->
+            androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Top) {
+                androidx.compose.material3.Text(`in`.visheshraghuvanshi.voffice.office.Notes.endSup(k + 1), color = ink, fontSize = 13.sp)
+                ModelTextField(t, { v -> if (k < m.endnotes.size) { m.endnotes[k] = v; onChange() } }, Modifier.weight(1f).padding(start = 4.dp),
+                    textStyle = androidx.compose.ui.text.TextStyle(color = ink, fontSize = (9f * r.scale).coerceAtLeast(13f).sp),
+                    placeholder = { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(`in`.visheshraghuvanshi.voffice.R.string.endnote_hint), color = r.muted, fontSize = 13.sp) })
+                androidx.compose.material3.IconButton(onClick = { m.removeEndnote(k + 1); onChange() }, modifier = Modifier.size(32.dp)) {
+                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Close, androidx.compose.ui.res.stringResource(`in`.visheshraghuvanshi.voffice.R.string.remove_endnote, k + 1), Modifier.size(16.dp), tint = ink)
+                }
+            }
+        }
+    }
+}
+
 /** A ruler across the top of the page: inch marks at the document's scale, margin zones shaded. Takes no touches. */
 @Composable
 fun DocRuler(pageWPt: Float, marginLPt: Float, marginRPt: Float, scale: Float, modifier: Modifier = Modifier) {

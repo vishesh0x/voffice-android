@@ -449,6 +449,10 @@ object Notes {
     /** Splits [text] into plain pieces and footnote marks of notes 1..[count] (other superscript digits stay text): (text, note) pairs. */
     fun split(text: String, count: Int): List<Pair<String, Int>> =
         documents.core.notesSplit(text, count).map { it.text to it.note }
+    /** The mark of endnote [n] (1-based): superscript Roman numerals (ⁱ, ⁱⁱ, ⁱⁱⁱ...), apart from the footnotes' digits. */
+    fun endSup(n: Int) = documents.core.endnoteSup(n)
+    /** Whether [c] can be part of an endnote mark (a quick test before the Rust core reads the marks). */
+    fun isEndMark(c: Char) = c in "ⁱᵛˣˡᶜᵈᵐ"
 }
 
 /** A comment on a paragraph: who wrote it and when (ISO 8601 text, may be ""), what it says, and the words it is about ([quote]). */
@@ -504,12 +508,15 @@ class DocModel(paras: List<Para> = listOf(Para()), looks: DocLooks = DocLooks.De
         val copy = DocModel(snapshot().map { s -> s.copy(runs = Runs.resolve(s.runs, true)).toPara() }, looks)
         copy.header = header; copy.footer = footer; copy.firstPage = firstPage; copy.firstHeader = firstHeader; copy.firstFooter = firstFooter
         copy.watermark = watermark; copy.headerArt = headerArt; copy.footerArt = footerArt; copy.fonts = fonts; copy.footnotes.addAll(footnotes); copy.sections.addAll(sections)
+        copy.endnotes.addAll(endnotes)
         for (b in bookmarks) copy.bookmarks += Bookmark(b.name, paras.indexOfFirst { it === b.para }.let { copy.paras.getOrNull(it) })
         for (c in comments) copy.comments += Comment(c.author, c.date, c.text, paras.indexOfFirst { it === c.para }.let { copy.paras.getOrNull(it) }, c.quote)
         return copy
     }
     /** Footnote texts; note k is marked in the text as [Notes.sup] (k). */
     val footnotes = mutableStateListOf<String>()
+    /** Endnote texts, shown at the end of the document; endnote k is marked in the text as [Notes.endSup] (k). */
+    val endnotes = mutableStateListOf<String>()
     /** Named places (bookmarks and caption anchors), each on a paragraph of [paras]. */
     val bookmarks = mutableStateListOf<Bookmark>()
     /** Header/footer of sections after the first (a section ends at a paragraph with [Para.sectionBreak]). */
@@ -579,6 +586,19 @@ class DocModel(paras: List<Para> = listOf(Para()), looks: DocLooks = DocLooks.De
             p.runs = Runs.norm(p.runs.map { r ->
                 r.copy(text = Notes.split(r.text, count).joinToString("") { (t, n) -> when { n == 0 -> t; n == k -> ""; n > k -> Notes.sup(n - 1); else -> t } })
             })
+        }
+    }
+    /** Adds an endnote and returns its mark, to be inserted where the cursor is. */
+    fun addEndnote(text: String = ""): String { endnotes += text; return Notes.endSup(endnotes.size) }
+
+    /** Removes endnote [k] (1-based) and its mark; later endnotes and their marks move down by one (Rust core). */
+    fun removeEndnote(k: Int) {
+        if (k !in 1..endnotes.size) return
+        val count = endnotes.size
+        endnotes.removeAt(k - 1)
+        for (p in paras) {
+            if (p.runs.none { r -> r.text.any { Notes.isEndMark(it) } }) continue
+            p.runs = Runs.norm(p.runs.map { r -> r.copy(text = documents.core.endnoteRemoveMark(r.text, count, k)) })
         }
     }
     val wordCount get() = documents.core.docWordCount(paras.flatMap { p -> listOf(p.text) + listOfNotNull(p.table?.plain()) })

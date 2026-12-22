@@ -92,7 +92,7 @@ fun Docx.layoutPages(doc: DocModel, begin: (Int) -> android.graphics.Canvas, end
         } }, end = end)
     }
 
-    /** The body of [layoutPages]: paragraphs, tables and pictures page by page, then the footnotes. */
+    /** The body of [layoutPages]: paragraphs, tables and pictures page by page, then the footnotes and the endnotes. */
 private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end: () -> Unit, onPara: ((Int, Int) -> Unit)? = null) {
         val pg = m.looks.page.sane()
         val top = pg.top; val bottomY = pg.hPt - pg.bottom
@@ -131,8 +131,11 @@ private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end
         val body = m.looks.byStyle[PStyle.BODY] ?: m.looks.body
         var num = 0
         // Footnotes are printed after the text, under a short rule, smaller.
-        val notes = if (m.footnotes.isEmpty()) emptyList() else listOf(Para(PStyle.BODY, listOf(Run("―――――", size = 9f)))) +
-            m.footnotes.mapIndexed { k, t -> Para(PStyle.BODY, listOf(Run("${Notes.sup(k + 1)} $t", size = 9f))).also { it.after = 2f } }
+        val notes = (if (m.footnotes.isEmpty()) emptyList() else listOf(Para(PStyle.BODY, listOf(Run("―――――", size = 9f)))) +
+            m.footnotes.mapIndexed { k, t -> Para(PStyle.BODY, listOf(Run("${Notes.sup(k + 1)} $t", size = 9f))).also { it.after = 2f } }) +
+            // Endnotes come after them, under their own rule, with their own marks (i, ii, iii...).
+            (if (m.endnotes.isEmpty()) emptyList() else listOf(Para(PStyle.BODY, listOf(Run("―――――", size = 9f)))) +
+                m.endnotes.mapIndexed { k, t -> Para(PStyle.BODY, listOf(Run("${Notes.endSup(k + 1)} $t", size = 9f))).also { it.after = 2f } })
         /** Appends [runs] to [sb] with their own formats (bold, size, colour, font, ...). */
         fun appendRuns(sb: android.text.SpannableStringBuilder, runs: List<Run>, bold: Boolean, italic: Boolean) {
             for (r in runs) {

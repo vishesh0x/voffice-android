@@ -551,6 +551,10 @@
     <string name="remove_footnote">Fußnote %1$d entfernen</string>
     <string name="header_footer_hint">Erscheint beim Drucken oder Exportieren auf jeder Seite</string>
     <string name="footnote_hint">Fußnotentext</string>
+    <string name="endnote">Endnote</string>
+    <string name="endnotes">Endnoten</string>
+    <string name="endnote_hint">Endnotentext</string>
+    <string name="remove_endnote">Endnote %1$d entfernen</string>
     <string name="freeze_top_row">Oberste Zeile fixieren</string>
     <string name="freeze_first_column">Erste Spalte fixieren</string>
     <string name="freeze_at_cell">Zeilen und Spalten vor %1$s fixieren</string>

@@ -559,6 +559,10 @@
     <string name="remove_footnote">Remove footnote %1$d</string>
     <string name="header_footer_hint">Shown on every page when printed or exported</string>
     <string name="footnote_hint">Footnote text</string>
+    <string name="endnote">Endnote</string>
+    <string name="endnotes">Endnotes</string>
+    <string name="endnote_hint">Endnote text</string>
+    <string name="remove_endnote">Remove endnote %1$d</string>
     <!-- Sheet layout -->
     <string name="freeze_top_row">Freeze top row</string>
     <string name="freeze_first_column">Freeze first column</string>

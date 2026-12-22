@@ -561,6 +561,10 @@
     <string name="remove_footnote">Remover nota de rodapé %1$d</string>
     <string name="header_footer_hint">Aparece em todas as páginas ao imprimir ou exportar</string>
     <string name="footnote_hint">Texto da nota de rodapé</string>
+    <string name="endnote">Nota de fim</string>
+    <string name="endnotes">Notas de fim</string>
+    <string name="endnote_hint">Texto da nota de fim</string>
+    <string name="remove_endnote">Remover nota de fim %1$d</string>
     <string name="freeze_top_row">Congelar linha superior</string>
     <string name="freeze_first_column">Congelar primeira coluna</string>
     <string name="freeze_at_cell">Congelar linhas e colunas antes de %1$s</string>

@@ -26,17 +26,50 @@ class DocxParityTest {
 
     private val modes = listOf(Triple(false, false, "accept"), Triple(true, false, "reject"), Triple(false, true, "keep"), Triple(true, true, "reject+keep"))
 
+    /**
+     * The old reader made endnotes footnotes, all numbered in the order they are referenced; the new one keeps endnotes apart
+     * (marks ⁱ, ⁱⁱ...). For the comparison the new model's notes are numbered the old way: each mark, footnote or endnote, takes
+     * the next number in reading order, and the notes are listed in that order.
+     */
+    private fun oldNotes(m: DocModel): Pair<(String) -> String, List<String>> {
+        if (m.endnotes.isEmpty()) return Pair({ t: String -> t }, m.footnotes.toList())
+        val all = ArrayList<String>()
+        val digits = "⁰¹²³⁴⁵⁶⁷⁸⁹"
+        val fix = { t: String ->
+            buildString {
+                var i = 0
+                while (i < t.length) {
+                    val c = t[i]
+                    val kind = if (c in digits) 1 else if (Notes.isEndMark(c)) 2 else 0
+                    if (kind == 0) { append(c); i++; continue }
+                    var j = i
+                    while (j < t.length && (if (kind == 1) t[j] in digits else Notes.isEndMark(t[j]))) j++
+                    val mark = t.substring(i, j)
+                    val n = if (kind == 1) Notes.number(mark) else documents.core.endnoteNumber(mark)
+                    val list = if (kind == 1) m.footnotes else m.endnotes
+                    if (n in 1..list.size) { all += list[n - 1]; append(Notes.sup(all.size)) } else append(mark)
+                    i = j
+                }
+            }
+        }
+        // Number the marks in reading order first, so the list is complete.
+        for (p in m.paras) { fix(p.text); p.table?.let { t -> for (row in t.cells) for (cell in row) fix(cell) } }
+        val notes = all.toList(); all.clear()
+        return Pair(fix, notes)
+    }
+
     /** The text of a document: each paragraph, picture, table cell, footnote and comment on its own line. */
     private fun text(m: DocModel): String = buildString {
+        val (fix, notes) = oldNotes(m)
         fun para(p: Para) {
-            append(p.text.trimEnd()).append('\n')
+            append(fix(p.text).trimEnd()).append('\n')
             if (p.image != null) append("[picture]\n")
             // Merged cells: the Rust reader keeps the covered cells empty in their place, the old one packed the row; so empty
             // cells are left out on both sides.
-            p.table?.let { t -> for (row in t.cells) append("| ").append(row.map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" | ")).append('\n') }
+            p.table?.let { t -> for (row in t.cells) append("| ").append(row.map { fix(it).trim() }.filter { it.isNotEmpty() }.joinToString(" | ")).append('\n') }
         }
         m.paras.forEach(::para)
-        m.footnotes.forEach { append("note ").append(it.trim()).append('\n') }
+        notes.forEach { append("note ").append(it.trim()).append('\n') }
         m.comments.forEach { append("comment ").append(it.text.trim()).append('\n') }
     }.lines().filter { it.isNotBlank() }.joinToString("\n").replace('\uFFFD', '?')
         .let { s -> buildString { for (ch in s) append(if (Character.isSurrogate(ch)) '?' else ch) } }

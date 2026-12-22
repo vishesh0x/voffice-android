@@ -541,6 +541,10 @@
     <string name="remove_footnote">Hapus catatan kaki %1$d</string>
     <string name="header_footer_hint">Muncul di setiap halaman saat dicetak atau diekspor</string>
     <string name="footnote_hint">Teks catatan kaki</string>
+    <string name="endnote">Catatan akhir</string>
+    <string name="endnotes">Catatan akhir</string>
+    <string name="endnote_hint">Teks catatan akhir</string>
+    <string name="remove_endnote">Hapus catatan akhir %1$d</string>
     <string name="freeze_top_row">Bekukan baris atas</string>
     <string name="freeze_first_column">Bekukan kolom pertama</string>
     <string name="freeze_at_cell">Bekukan baris dan kolom sebelum %1$s</string>
