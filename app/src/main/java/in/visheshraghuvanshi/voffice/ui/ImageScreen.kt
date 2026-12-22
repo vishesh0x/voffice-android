@@ -90,7 +90,8 @@ fun ImageScreen(uri: Uri, onBack: () -> Unit, onScan: (Uri) -> Unit, onToPdf: (U
     }
     text?.let { t ->
         AlertDialog(onDismissRequest = { text = null }, title = { Text(stringResource(R.string.recognised_text)) },
-            text = { Text(t, Modifier.verticalScroll(rememberScrollState()).heightIn(max = 360.dp)) },
+            // Selectable, so one line can be copied and not only all of it.
+            text = { androidx.compose.foundation.text.selection.SelectionContainer { Text(t, Modifier.verticalScroll(rememberScrollState()).heightIn(max = 360.dp)) } },
             confirmButton = { ExTextButton(onClick = { scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("image text", t))) }; text = null }) { Text(stringResource(R.string.copy)) } },
             dismissButton = { ExTextButton(onClick = { text = null }) { Text(stringResource(R.string.close)) } })
     }
