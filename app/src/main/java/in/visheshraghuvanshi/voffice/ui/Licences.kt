@@ -60,7 +60,7 @@ fun LicencesDialog(onDismiss: () -> Unit) {
                             Text(group, Modifier.padding(top = 16.dp, bottom = 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                         }
                         items(rows, key = { "${it.group}:${it.name}:${it.version}" }) { l ->
-                            Column(Modifier.fillMaxWidth().clickable(enabled = l.text.isNotEmpty()) { open = l }.padding(vertical = 10.dp)) {
+                            Column(Modifier.fillMaxWidth().clickable(enabled = l.text.isNotEmpty(), role = androidx.compose.ui.semantics.Role.Button, onClickLabel = stringResource(R.string.open)) { open = l }.padding(vertical = 10.dp)) {   // TalkBack says it opens
                                 Text(if (l.version.isEmpty()) l.name else "${l.name} ${l.version}", style = MaterialTheme.typography.bodyMedium)
                                 Text(l.licence, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }

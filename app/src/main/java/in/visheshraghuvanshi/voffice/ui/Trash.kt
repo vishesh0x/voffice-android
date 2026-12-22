@@ -53,7 +53,7 @@ fun TrashDialog(onDismiss: () -> Unit, onChanged: () -> Unit) {
         Scaffold(containerColor = MaterialTheme.colorScheme.background, snackbarHost = { SnackbarHost(snack) }, topBar = {
             TopAppBar(title = { Text(stringResource(R.string.trash), Modifier.screenTitle()) },
                 navigationIcon = { ExIconButton(onDismiss) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) } },
-                actions = { if (!entries.isNullOrEmpty()) ExTextButton({ emptyAll = true }) { Text(stringResource(R.string.empty_trash)) } },
+                actions = { if (!entries.isNullOrEmpty()) ExTextButton({ emptyAll = true }) { Text(stringResource(R.string.empty_trash), color = MaterialTheme.colorScheme.error) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background))
         }) { pad ->
             val list = entries
@@ -96,7 +96,7 @@ fun TrashDialog(onDismiss: () -> Unit, onChanged: () -> Unit) {
             confirmButton = { ExTextButton({
                 forever = null
                 scope.launch { withContext(Dispatchers.IO) { ctx.deleteLibraryForever(Uri.parse(t.doc.uri)) }; changed() }
-            }) { Text(stringResource(R.string.delete_forever)) } },
+            }) { Text(stringResource(R.string.delete_forever), color = MaterialTheme.colorScheme.error) } },
             dismissButton = { ExTextButton({ forever = null }) { Text(stringResource(R.string.cancel)) } })
     }
     if (emptyAll) {
@@ -107,7 +107,7 @@ fun TrashDialog(onDismiss: () -> Unit, onChanged: () -> Unit) {
                 emptyAll = false
                 val all = entries.orEmpty()
                 scope.launch { withContext(Dispatchers.IO) { all.forEach { ctx.deleteLibraryForever(Uri.parse(it.doc.uri)) } }; changed() }
-            }) { Text(stringResource(R.string.empty_trash)) } },
+            }) { Text(stringResource(R.string.empty_trash), color = MaterialTheme.colorScheme.error) } },
             dismissButton = { ExTextButton({ emptyAll = false }) { Text(stringResource(R.string.cancel)) } })
     }
 }

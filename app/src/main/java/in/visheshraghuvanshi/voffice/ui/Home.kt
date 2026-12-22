@@ -535,7 +535,7 @@ fun HomeScreen(
                     withContext(Dispatchers.IO) { ts.forEach { ctx.deleteLibraryForever(Uri.parse(it.uri)) } }
                     ts.forEach { ctx.prefs.removeRecent(it.uri) }; tick++
                 }
-            }) { Text(stringResource(R.string.delete)) } },
+            }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) } },
             dismissButton = { ExTextButton(onClick = { deleteTargets = emptyList() }) { Text(stringResource(R.string.cancel)) } })
     }
     if (trashOpen) TrashDialog(onDismiss = { trashOpen = false }, onChanged = { tick++ })

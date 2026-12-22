@@ -244,8 +244,10 @@ private fun CrashLogCard() {
                 ExTextButton(onClick = { open = f }) { Text(stringResource(R.string.open)) }
             }
         }
+        // Asks first: the logs went at once, with no way back.
+        val confirm = rememberConfirmDelete(R.string.cant_undo)
         if (logs.isNotEmpty()) ExOutlinedButton(onClick = {
-            scope.launch { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { CrashLog.clear(ctx) }; logs = emptyList() }
+            confirm.ask = R.string.crash_log_clear to { scope.launch { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { CrashLog.clear(ctx) }; logs = emptyList() } }
         }) { Icon(Icons.Rounded.DeleteOutline, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.crash_log_clear)) }
     } }
     open?.let { f ->
