@@ -15,6 +15,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.SideEffect
 import `in`.visheshraghuvanshi.voffice.office.Transitions
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -1077,9 +1080,10 @@ private fun AudienceOnDevice(d: Deck, page: Int, step: Int, st: ShowState, next:
         InkLayer(st, page, d.wPt / d.hPt, interactive = true, Modifier.fillMaxSize())
         st.blank?.let { c -> Box(Modifier.fillMaxSize().background(c).pointerInput(Unit) { detectTapGestures { st.blank = null } }) }
         // Exit sits alone at the top start, so it is never pushed off a narrow screen; the tools wrap to a second line on a phone.
-        ExIconButton(onClick = onExit, modifier = Modifier.align(Alignment.TopStart).padding(12.dp)) { Icon(Icons.Rounded.Close, stringResource(R.string.exit_presentation), tint = Color.White) }
+        // The show is drawn under the system bars, so the controls keep out of a camera cutout.
+        ExIconButton(onClick = onExit, modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.displayCutout).padding(12.dp)) { Icon(Icons.Rounded.Close, stringResource(R.string.exit_presentation), tint = Color.White) }
         androidx.compose.animation.AnimatedVisibility(toolsShown, Modifier.align(Alignment.TopEnd), enter = androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.fadeOut()) {
-        Column(Modifier.padding(start = 72.dp, top = 12.dp, end = 12.dp).pointerInput(Unit) { awaitPointerEventScope { while (true) { awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial); poke++ } } },
+        Column(Modifier.windowInsetsPadding(WindowInsets.displayCutout).padding(start = 72.dp, top = 12.dp, end = 12.dp).pointerInput(Unit) { awaitPointerEventScope { while (true) { awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial); poke++ } } },
             horizontalAlignment = Alignment.End) {
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.End) {
                 ShowTools(st, if (st.blank == Color.White) Color.Black else Color.White, onPreview, onSaveInkPdf, onSaveInkPng)
@@ -1089,7 +1093,7 @@ private fun AudienceOnDevice(d: Deck, page: Int, step: Int, st: ShowState, next:
         }
         }
         // A live region: TalkBack says the new slide number on each change (the show announced nothing).
-        Text(pageOf(page + 1, d.slides.size), Modifier.align(Alignment.BottomCenter).padding(12.dp).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }, color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall.counterDirection())
+        Text(pageOf(page + 1, d.slides.size), Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.displayCutout).padding(12.dp).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }, color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall.counterDirection())
     }
 }
 
