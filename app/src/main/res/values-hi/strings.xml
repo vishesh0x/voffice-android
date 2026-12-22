@@ -1760,4 +1760,5 @@
     <string name="paste_transposed">पंक्तियाँ और कॉलम बदलकर चिपकाएँ</string>
     <string name="fill_down">नीचे भरें</string>
     <string name="fill_right">दाएँ भरें</string>
+    <string name="chart_added">चार्ट जोड़ा गया। यह नीचे सूची में है और फ़ाइल में सहेजा गया है। ग्रिड चार्ट नहीं दिखाता। उन्हें देखने के लिए चार्ट फिर से खोलें।</string>
 </resources>

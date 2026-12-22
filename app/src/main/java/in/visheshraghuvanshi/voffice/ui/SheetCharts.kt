@@ -32,6 +32,9 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import kotlinx.coroutines.launch
 import `in`.visheshraghuvanshi.voffice.R
 import androidx.compose.ui.text.drawText
 
@@ -149,8 +152,11 @@ fun ChartsSheet(sheet: Sheet, onChanged: () -> Unit, onDismiss: () -> Unit) {
     var header by remember { mutableStateOf(sheet.value(0, 0) is String && sheet.raw(0, 0).isNotEmpty()) }
     var title by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
+    var added by remember { mutableStateOf(false) }   // the grid does not draw charts, so say where the new one is
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val scope = rememberCoroutineScope()
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 20.dp), contentPadding = PaddingValues(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        LazyColumn(state = listState, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp), contentPadding = PaddingValues(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item { Text(stringResource(R.string.charts), style = MaterialTheme.typography.titleLarge) }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -167,8 +173,10 @@ fun ChartsSheet(sheet: Sheet, onChanged: () -> Unit, onDismiss: () -> Unit) {
                         val r = parseRange(range)
                         if (r == null) error = ctx.getString(R.string.use_a_range)
                         else if (r[2] - r[0] < (if (header) 1 else 0)) error = ctx.getString(R.string.range_needs_data)
-                        else { sheet.charts.add(ChartSpec(type, r[0], r[1], r[2], r[3], header, title.trim())); onChanged(); title = "" }
+                        else { sheet.charts.add(ChartSpec(type, r[0], r[1], r[2], r[3], header, title.trim())); onChanged(); title = ""; added = true
+                            scope.launch { listState.animateScrollToItem(1 + sheet.charts.size) } }
                     }) { Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.add_chart)) }
+                    if (added) Text(stringResource(R.string.chart_added), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                 }
             }
             itemsIndexed(sheet.charts.toList()) { i, spec ->

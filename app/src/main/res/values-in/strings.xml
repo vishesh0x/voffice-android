@@ -1729,4 +1729,5 @@
     <string name="paste_transposed">Tempel dengan baris dan kolom ditukar</string>
     <string name="fill_down">Isi ke bawah</string>
     <string name="fill_right">Isi ke kanan</string>
+    <string name="chart_added">Bagan ditambahkan. Bagan ada di bawah dan disimpan dalam file. Kisi tidak menampilkan bagan. Buka Bagan lagi untuk melihatnya.</string>
 </resources>
