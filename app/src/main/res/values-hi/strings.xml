@@ -407,7 +407,7 @@
     <string name="save_as_images">तस्वीरों के रूप में सहेजें</string>
     <string name="cant_open_pdf">यह PDF नहीं खुल सकती</string>
     <string name="file_cant_be_opened">यह फ़ाइल नहीं खुल सकती।</string>
-    <string name="match_n_of_m">मिलान %1$d / %2$d · पे.%3$d</string>
+    <string name="match_n_of_m">पेज %3$d · मिलान वाले %2$d में से %1$d पेज</string>
     <string name="cant_open_image">यह तस्वीर नहीं खुल सकती</string>
     <string name="cant_open_image_msg">यह तस्वीर नहीं खुल सकती।</string>
     <string name="no_text_image">इस तस्वीर में कोई टेक्स्ट नहीं मिला।</string>

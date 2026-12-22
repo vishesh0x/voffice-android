@@ -406,7 +406,7 @@
     <string name="save_as_images">Als Bilder speichern</string>
     <string name="cant_open_pdf">Dieses PDF kann nicht geöffnet werden</string>
     <string name="file_cant_be_opened">Diese Datei kann nicht geöffnet werden.</string>
-    <string name="match_n_of_m">Treffer %1$d von %2$d · S.%3$d</string>
+    <string name="match_n_of_m">Seite %3$d · %1$d von %2$d Seiten mit Treffern</string>
     <string name="cant_open_image">Dieses Bild kann nicht geöffnet werden</string>
     <string name="cant_open_image_msg">Dieses Bild kann nicht geöffnet werden.</string>
     <string name="no_text_image">Kein Text in diesem Bild.</string>

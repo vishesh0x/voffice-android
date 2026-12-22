@@ -399,7 +399,7 @@
     <string name="save_as_images">Simpan sebagai gambar</string>
     <string name="cant_open_pdf">Tidak dapat membuka PDF ini</string>
     <string name="file_cant_be_opened">File ini tidak dapat dibuka.</string>
-    <string name="match_n_of_m">Hasil %1$d dari %2$d · hlm.%3$d</string>
+    <string name="match_n_of_m">Halaman %3$d · %1$d dari %2$d halaman dengan hasil</string>
     <string name="cant_open_image">Tidak dapat membuka gambar ini</string>
     <string name="cant_open_image_msg">Tidak dapat membuka gambar ini.</string>
     <string name="no_text_image">Tidak ada teks di gambar ini.</string>

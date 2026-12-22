@@ -413,7 +413,7 @@
     <string name="save_as_images">Guardar como imágenes</string>
     <string name="cant_open_pdf">No se puede abrir este PDF</string>
     <string name="file_cant_be_opened">No se puede abrir este archivo.</string>
-    <string name="match_n_of_m">Resultado %1$d de %2$d · p.%3$d</string>
+    <string name="match_n_of_m">Página %3$d · %1$d de %2$d páginas con resultados</string>
     <string name="cant_open_image">No se puede abrir esta imagen</string>
     <string name="cant_open_image_msg">No se puede abrir esta imagen.</string>
     <string name="no_text_image">No hay texto en esta imagen.</string>
