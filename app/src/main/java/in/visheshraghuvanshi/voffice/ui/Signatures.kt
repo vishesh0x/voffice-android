@@ -112,13 +112,13 @@ fun SignatureSheet(ink: Int, onPick: (Bitmap) -> Unit, onImport: () -> Unit, onD
                             .clickable(onClickLabel = stringResource(R.string.place_signature)) { onPick(b) }.padding(8.dp), contentAlignment = Alignment.Center) {
                             Image(b.asImageBitmap(), stringResource(R.string.signature_image), Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                         }
-                        ExIconButton(onClick = { removing = f }, modifier = Modifier.align(Alignment.TopEnd).size(36.dp)) {
+                        ExIconButton(onClick = { removing = f }, modifier = Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-8).dp)) {   // full touch size, set off the tile corner
                             Icon(Icons.Rounded.Delete, stringResource(R.string.remove_x, stringResource(R.string.signature_image)), Modifier.size(18.dp))
                         }
                     }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {   // wraps at large text
                 ExButton(onClick = { drawing = true }) { Icon(Icons.Rounded.Gesture, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.draw_signature)) }
                 ExOutlinedButton(onClick = onImport) { Icon(Icons.Rounded.AddPhotoAlternate, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.from_a_picture)) }
             }

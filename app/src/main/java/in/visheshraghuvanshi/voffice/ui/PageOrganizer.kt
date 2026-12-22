@@ -174,7 +174,7 @@ fun PageOrganizerScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
                                     val k = if (w <= 0f || h <= 0f) 1f else minOf(1f, w / (w * c + h * sn), h / (w * sn + h * c))
                                     scaleX = k; scaleY = k
                                 }, contentScale = ContentScale.Fit) }
-                                if (e.src < 0) Text(stringResource(R.string.blank), color = Color.Gray)
+                                if (e.src < 0) Text(stringResource(R.string.blank), color = Color(0xFF5F5F5F))   // 6:1 on white (grey was 3.5:1)
                                 // A filled badge: the bare primary tick was almost invisible on a white page in the dark theme.
                                 if (on) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(28.dp).background(MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.CircleShape)
                                     .border(2.dp, MaterialTheme.colorScheme.surface, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
