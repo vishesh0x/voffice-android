@@ -1749,4 +1749,9 @@
     <string name="making_video_body">वीडियो हर स्लाइड को उसके असली समय तक दिखाता है, इसलिए इसमें लगभग पूरे शो जितना समय लगता है।</string>
     <string name="video_stopped">वीडियो एक्सपोर्ट रोका गया</string>
     <string name="pages_side_by_side">पेज साथ-साथ</string>
+    <string name="look_up">अर्थ देखें</string>
+    <string name="look_up_word">“%1$s” का अर्थ देखें</string>
+    <string name="look_up_query">%1$s का अर्थ</string>
+    <string name="look_up_none">इस फ़ोन पर कोई ऐप शब्दों का अर्थ नहीं देख सकता।</string>
+    <string name="look_up_no_word">पहले कर्सर किसी शब्द पर रखें।</string>
 </resources>

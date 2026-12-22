@@ -1739,4 +1739,9 @@
     <string name="making_video_body">Ein Video zeigt jede Folie so lange wie in der Präsentation, daher dauert dies etwa so lange wie die Präsentation.</string>
     <string name="video_stopped">Videoexport abgebrochen</string>
     <string name="pages_side_by_side">Seiten nebeneinander</string>
+    <string name="look_up">Nachschlagen</string>
+    <string name="look_up_word">„%1$s“ nachschlagen</string>
+    <string name="look_up_query">%1$s Bedeutung</string>
+    <string name="look_up_none">Keine App auf diesem Telefon kann Wörter nachschlagen.</string>
+    <string name="look_up_no_word">Setzen Sie den Cursor zuerst auf ein Wort.</string>
 </resources>

@@ -1718,4 +1718,9 @@
     <string name="making_video_body">Video memutar setiap slide selama waktu aslinya, jadi ini memakan waktu sekitar selama presentasi.</string>
     <string name="video_stopped">Ekspor video dihentikan</string>
     <string name="pages_side_by_side">Halaman berdampingan</string>
+    <string name="look_up">Cari arti</string>
+    <string name="look_up_word">Cari “%1$s”</string>
+    <string name="look_up_query">arti %1$s</string>
+    <string name="look_up_none">Tidak ada aplikasi di ponsel ini yang dapat mencari kata.</string>
+    <string name="look_up_no_word">Letakkan kursor pada sebuah kata terlebih dahulu.</string>
 </resources>

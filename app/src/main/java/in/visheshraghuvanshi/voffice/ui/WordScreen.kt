@@ -435,6 +435,15 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                                 trailingIcon = { BoxSwitch(spellOn, null) }, onClick = { menu = false; spellOn = !spellOn })
                             DropdownMenuItem(text = { Text(stringResource(R.string.grammar)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.FactCheck, null) }, onClick = { menu = false; showGrammar = true })
                             DropdownMenuItem(text = { Text(stringResource(R.string.thesaurus)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.MenuBook, null) }, enabled = cur?.isBlock == false, onClick = { menu = false; showThesaurus = true })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.look_up)) }, leadingIcon = { Icon(Icons.Rounded.Translate, null) }, enabled = cur?.isBlock == false, onClick = {
+                                menu = false
+                                val p = cur
+                                if (p != null && !p.isBlock) {
+                                    val range = TextCase.wordAt(p.text, minOf(p.sel.start, p.sel.end).coerceIn(0, p.text.length))
+                                    val word = if (range.isEmpty()) "" else p.text.substring(range)
+                                    if (word.isBlank()) toast(ctx.getString(R.string.look_up_no_word)) else if (!ctx.lookUp(word)) toast(ctx.getString(R.string.look_up_none))
+                                }
+                            })
                             DropdownMenuItem(modifier = Modifier.toggleState(rulerOn), text = { Text(stringResource(R.string.ruler)) }, leadingIcon = { Icon(Icons.Rounded.Straighten, null) },
                                 trailingIcon = { if (rulerOn) Icon(Icons.Rounded.Check, stringResource(R.string.on)) }, onClick = { menu = false; rulerOn = !rulerOn })
                             DropdownMenuItem(modifier = Modifier.toggleState(gridOn), text = { Text(stringResource(R.string.gridlines)) }, leadingIcon = { Icon(Icons.Rounded.GridOn, null) },

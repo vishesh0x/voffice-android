@@ -15,6 +15,9 @@
     <!-- Read aloud binds to the device's text-to-speech engine (package visibility, Android 11+). -->
     <queries>
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+        <!-- Look up a word: the dictionary and translator apps that take a text action, and a web search for its meaning. -->
+        <intent><action android:name="android.intent.action.PROCESS_TEXT" /><data android:mimeType="text/plain" /></intent>
+        <intent><action android:name="android.intent.action.WEB_SEARCH" /></intent>
     </queries>
 
     <application

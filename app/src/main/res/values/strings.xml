@@ -1751,4 +1751,9 @@
     <string name="making_video_body">A video plays each slide for its real time, so this takes about as long as the show.</string>
     <string name="video_stopped">Video export stopped</string>
     <string name="pages_side_by_side">Pages side by side</string>
+    <string name="look_up">Look up</string>
+    <string name="look_up_word">Look up “%1$s”</string>
+    <string name="look_up_query">%1$s meaning</string>
+    <string name="look_up_none">No app on this phone can look up words.</string>
+    <string name="look_up_no_word">Put the cursor on a word first.</string>
 </resources>

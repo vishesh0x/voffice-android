@@ -1760,4 +1760,9 @@
     <string name="making_video_body">La vidéo montre chaque diapositive pendant sa durée réelle : cela prend à peu près le temps du diaporama.</string>
     <string name="video_stopped">Export vidéo arrêté</string>
     <string name="pages_side_by_side">Pages côte à côte</string>
+    <string name="look_up">Définition</string>
+    <string name="look_up_word">Chercher « %1$s »</string>
+    <string name="look_up_query">%1$s définition</string>
+    <string name="look_up_none">Aucune app de ce téléphone ne peut chercher des mots.</string>
+    <string name="look_up_no_word">Placez d’abord le curseur sur un mot.</string>
 </resources>
