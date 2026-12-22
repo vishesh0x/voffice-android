@@ -1691,4 +1691,5 @@
         <item quantity="one">%1$s, %2$d row</item>
         <item quantity="other">%1$s, %2$d rows</item>
     </plurals>
+    <string name="csv_keeps_values">CSV keeps only the values of the first sheet: no formats, formulas, charts or other sheets.</string>
 </resources>

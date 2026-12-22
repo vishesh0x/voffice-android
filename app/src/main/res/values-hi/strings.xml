@@ -1689,4 +1689,5 @@
         <item quantity="one">%1$s, %2$d पंक्ति</item>
         <item quantity="other">%1$s, %2$d पंक्तियाँ</item>
     </plurals>
+    <string name="csv_keeps_values">CSV केवल पहली शीट के मान रखता है: फ़ॉर्मेट, फ़ॉर्मूले, चार्ट या दूसरी शीटें नहीं।</string>
 </resources>

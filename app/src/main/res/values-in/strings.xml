@@ -1658,4 +1658,5 @@
     <plurals name="colour_rows">
         <item quantity="other">%1$s, %2$d baris</item>
     </plurals>
+    <string name="csv_keeps_values">CSV hanya menyimpan nilai lembar pertama: tanpa format, rumus, diagram, atau lembar lain.</string>
 </resources>

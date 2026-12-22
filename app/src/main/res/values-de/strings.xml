@@ -1679,4 +1679,5 @@
         <item quantity="one">%1$s, %2$d Zeile</item>
         <item quantity="other">%1$s, %2$d Zeilen</item>
     </plurals>
+    <string name="csv_keeps_values">CSV behält nur die Werte des ersten Blatts: keine Formate, Formeln, Diagramme oder weiteren Blätter.</string>
 </resources>

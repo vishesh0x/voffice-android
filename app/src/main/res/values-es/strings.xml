@@ -1700,4 +1700,5 @@
         <item quantity="many">%1$s, %2$d filas</item>
         <item quantity="other">%1$s, %2$d filas</item>
     </plurals>
+    <string name="csv_keeps_values">CSV solo guarda los valores de la primera hoja: sin formatos, fórmulas, gráficos ni otras hojas.</string>
 </resources>
