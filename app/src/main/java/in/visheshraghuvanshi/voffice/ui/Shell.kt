@@ -1,5 +1,6 @@
 package `in`.visheshraghuvanshi.voffice.ui
 
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -89,6 +90,7 @@ fun NavShell(current: Dest?, onNavigate: (Dest) -> Unit, onAdd: () -> Unit, cont
             FloatingActionButton(onClick = onAdd, shape = `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.fab, containerColor = MaterialTheme.colorScheme.tertiary, contentColor = MaterialTheme.colorScheme.onTertiary) { Icon(Icons.Rounded.Add, stringResource(R.string.create_or_open)) }
         }
         val items: @Composable () -> Unit = {
+            val railInk = MaterialTheme.colorScheme.onSurface
             Dest.entries.filter { it != Dest.Scan || scanOn }.forEach {
                 // Material's indicator is always a pill; the theme's box is drawn behind the selected item instead.
                 val on = it == last
@@ -96,8 +98,10 @@ fun NavShell(current: Dest?, onNavigate: (Dest) -> Unit, onAdd: () -> Unit, cont
                     icon = { Icon(it.icon, null) }, label = { Text(stringResource(it.label)) },
                     selected = on, onClick = { onNavigate(it) },
                     colors = WideNavigationRailItemDefaults.colors().copy(selectedIndicatorColor = Color.Transparent),
+                    // The box alone was 1.2:1 against the paper; a 3dp ink bar at the start edge marks the selected place, as the phone bar's top bar does.
                     modifier = Modifier.padding(horizontal = 8.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.button)
-                        .background(if (on) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent))
+                        .background(if (on) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+                        .then(if (on) Modifier.drawBehind { drawRect(railInk, size = androidx.compose.ui.geometry.Size(3.dp.toPx(), size.height)) } else Modifier))
             }
         }
         // The rail takes the start-side system bar and cutout insets itself, so the page beside it does not pad for them again.
