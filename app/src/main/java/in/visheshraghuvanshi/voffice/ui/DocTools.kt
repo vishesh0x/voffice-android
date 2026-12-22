@@ -341,12 +341,16 @@ const val FIND_LIMIT = 10_000
 /** Grammar and typing problems in the document (Rust core), each tappable to jump to its paragraph. */
 @Composable
 fun GrammarDialog(m: DocModel, onJump: (Int) -> Unit, onDismiss: () -> Unit) {
-    val found = remember(m) {
-        m.paras.flatMapIndexed { i, p -> if (p.isBlock) emptyList() else RustDoc.grammar(p.text).map { i to it } }
+    // Checked away from the main thread: a long document froze the screen (and could show "App not responding").
+    val texts = remember(m) { m.paras.mapIndexedNotNull { i, p -> if (p.isBlock) null else i to p.text } }
+    val result by androidx.compose.runtime.produceState<List<Pair<Int, RustDoc.GrammarIssue>>?>(null, texts) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { texts.flatMap { (i, t) -> RustDoc.grammar(t).map { i to it } } }
     }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.grammar)) },
         text = {
-            if (found.isEmpty()) Text(stringResource(R.string.grammar_ok))
+            val found = result
+            if (found == null) Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { androidx.compose.material3.CircularProgressIndicator(); Text(stringResource(R.string.checking_spelling)) }
+            else if (found.isEmpty()) Text(stringResource(R.string.grammar_ok))
             else Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.grammar_found, found.size), style = MaterialTheme.typography.bodySmall)
                 found.forEach { (i, issue) ->
