@@ -357,7 +357,7 @@ internal fun SlideSizeDialog(wPt: Float, hPt: Float, onDismiss: () -> Unit, appl
                 Text(stringResource(R.string.slide_size_current, ratio, wPt.roundToInt(), hPt.roundToInt()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 (presets.map { it.id } + "custom").forEach { id ->
                     val p = presets.firstOrNull { it.id == id }
-                    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).selectable(pick == id, role = Role.RadioButton) { pick = id }, verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(pick == id, role = Role.RadioButton) { pick = id }, verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(pick == id, null)
                         Text(sizeName(id), Modifier.weight(1f).padding(start = 8.dp))
                         if (p != null) Text(runCatching { documents.core.slideRatioLabel(p.wPt, p.hPt) }.getOrDefault(""), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -369,7 +369,7 @@ internal fun SlideSizeDialog(wPt: Float, hPt: Float, onDismiss: () -> Unit, appl
                 }
                 HorizontalDivider(Modifier.padding(vertical = 6.dp))
                 listOf(1 to R.string.fit_ensure, 2 to R.string.fit_maximize, 0 to R.string.fit_stretch).forEach { (f, label) ->
-                    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).selectable(fit == f, role = Role.RadioButton) { fit = f }, verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(fit == f, role = Role.RadioButton) { fit = f }, verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(fit == f, null); Text(stringResource(label), Modifier.padding(start = 8.dp))
                     }
                 }
