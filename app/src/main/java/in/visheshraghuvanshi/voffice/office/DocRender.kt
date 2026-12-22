@@ -195,6 +195,26 @@ private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end
             Laid(look, paint, layout, before, after, label, hang, mark, markW, p.indent + hang + markW + markGap, strikes,
                 List(layout.lineCount) { k -> (layout.getLineBottom(k) - layout.getLineTop(k)).toFloat() })
         }
+        /** Where a table's columns are, its cell text paint and its cell padding. */
+        class TableGeo(val cols: Int, val xs: FloatArray, val tp: TextPaint, val pad: Float)
+        fun tableGeo(tb: TableData): TableGeo {
+            val cols = tb.colCount.coerceAtLeast(1); val fr = tb.fractions()
+            val xs = FloatArray(cols + 1).also { x -> for (c in 0 until cols) x[c + 1] = x[c] + width * fr.getOrElse(c) { 1f / cols } }
+            val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = body.sizePt; color = if (body.color != 0) body.color else 0xFF000000.toInt(); typeface = face(body.font, false, false) }
+            return TableGeo(cols, xs, tp, tb.cellPad.coerceIn(0f, 30f))
+        }
+        /** The cells of row [r] laid out for their columns; double-struck stretches go into [strikes] (one list per column). */
+        fun rowLayouts(tb: TableData, g: TableGeo, r: Int, strikes: List<MutableList<Strike>>): List<StaticLayout> {
+            val row = tb.cells[r]; val tp = g.tp; val xs = g.xs; val pad = g.pad
+            return (0 until g.cols).map { c ->
+                val rich = tb.richAt(r, c)
+                val t: CharSequence = if (!rich.isNullOrEmpty()) android.text.SpannableStringBuilder().also { sb ->
+                    rich.forEachIndexed { k, cp -> if (k > 0) sb.append("\n"); if (cp.runs.isEmpty()) sb.append(" ") else appendRuns(sb, cp.runs, false, false, strikes[c], tp.textSize, tp.color) }
+                } else row.getOrElse(c) { "" }.ifEmpty { " " }
+                val al = when (rich?.firstOrNull()?.align) { 1 -> Layout.Alignment.ALIGN_CENTER; 2 -> Layout.Alignment.ALIGN_OPPOSITE; else -> Layout.Alignment.ALIGN_NORMAL }
+                StaticLayout.Builder.obtain(t, 0, t.length, tp, (xs[c + 1] - xs[c] - 2 * pad).toInt().coerceAtLeast(10)).setAlignment(al).build()
+            }
+        }
         for ((idx, p) in all.withIndex()) {
             if (p.pageBreak && idx > 0 && y > top) newPage()
             val im = p.image; val tb = p.table
@@ -210,22 +230,12 @@ private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end
                 continue
             }
             if (tb != null) {
-                val cols = tb.colCount.coerceAtLeast(1); val fr = tb.fractions()
-                val xs = FloatArray(cols + 1).also { x -> for (c in 0 until cols) x[c + 1] = x[c] + width * fr.getOrElse(c) { 1f / cols } }
-                val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = body.sizePt; color = if (body.color != 0) body.color else 0xFF000000.toInt(); typeface = face(body.font, false, false) }
+                val g = tableGeo(tb); val cols = g.cols; val xs = g.xs; val pad = g.pad
                 val border = Paint().apply { style = Paint.Style.STROKE; strokeWidth = 0.5f; color = 0xFF000000.toInt() }
                 // Each cell with its own fill, padding, formatted text and the file's own lines, as on screen.
-                val pad = tb.cellPad.coerceIn(0f, 30f)
-                tb.cells.forEachIndexed { r, row ->
+                tb.cells.forEachIndexed { r, _ ->
                     val cellStrikes = List(cols) { ArrayList<Strike>() }
-                    val layouts = (0 until cols).map { c ->
-                        val rich = tb.richAt(r, c)
-                        val t: CharSequence = if (!rich.isNullOrEmpty()) android.text.SpannableStringBuilder().also { sb ->
-                            rich.forEachIndexed { k, cp -> if (k > 0) sb.append("\n"); if (cp.runs.isEmpty()) sb.append(" ") else appendRuns(sb, cp.runs, false, false, cellStrikes[c], tp.textSize, tp.color) }
-                        } else row.getOrElse(c) { "" }.ifEmpty { " " }
-                        val al = when (rich?.firstOrNull()?.align) { 1 -> Layout.Alignment.ALIGN_CENTER; 2 -> Layout.Alignment.ALIGN_OPPOSITE; else -> Layout.Alignment.ALIGN_NORMAL }
-                        StaticLayout.Builder.obtain(t, 0, t.length, tp, (xs[c + 1] - xs[c] - 2 * pad).toInt().coerceAtLeast(10)).setAlignment(al).build()
-                    }
+                    val layouts = rowLayouts(tb, g, r, cellStrikes)
                     val rh = layouts.maxOf { it.height } + pad
                     ensure(rh)
                     layouts.forEachIndexed { c, l ->
@@ -256,7 +266,14 @@ private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end
                 var need = 0f; var j = idx
                 while (j < all.size && need <= frame) {
                     val q = all[j]
-                    if (q.isBlock) break
+                    if (q.isBlock) {
+                        // A table after a paragraph that keeps with next: its first row stays with the paragraph, as in Word.
+                        val t2 = q.table
+                        if (j > idx && t2 != null && t2.cells.isNotEmpty()) {
+                            val g = tableGeo(t2); need += rowLayouts(t2, g, 0, List(g.cols) { ArrayList() }).maxOf { it.height } + g.pad
+                        }
+                        break
+                    }
                     val b = built(j)
                     val (kn, kl, wc) = keepsOf(q, b.look)
                     if (j > idx && !kn) { need += b.before + documents.core.docKeptHeight(b.heights, kl, wc); break }
