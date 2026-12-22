@@ -315,8 +315,9 @@ private fun CreateSheet(onDismiss: () -> Unit, onOpen: () -> Unit, onScan: () ->
                                 Icon(n.icon, null, Modifier.size(18.dp).align(Alignment.Center), tint = n.tone.color)
                             }
                             Spacer(Modifier.height(14.dp))
-                            Text(stringResource(n.title), style = MaterialTheme.typography.titleSmallEmphasized, maxLines = 1,
-                                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = MaterialTheme.typography.titleSmall.fontSize))
+                            // The label face (proportional) and two lines: in Paper Mono on one line "Spreadsheet" showed as "Spreadshee".
+                            Text(stringResource(n.title), style = MaterialTheme.typography.labelLargeEmphasized, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = MaterialTheme.typography.labelLarge.fontSize))
                         }
                     }
                 }
