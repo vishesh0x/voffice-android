@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.graphicsLayer
 import `in`.visheshraghuvanshi.voffice.R
 import `in`.visheshraghuvanshi.voffice.office.DocModel
@@ -552,11 +553,13 @@ fun PageThumbs(m: DocModel, paper: androidx.compose.ui.graphics.Color, ink: andr
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(pages.size) { k ->
                 val start = pages[k]; val end = pages.getOrNull(k + 1) ?: m.paras.size
+                // TalkBack reads one name per thumbnail ("Page 3"), not its tiny lines of text.
+                val pageLabel = stringResource(R.string.page_n, k + 1)
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Surface(onClick = { onGo(start) }, color = paper, shape = MaterialTheme.shapes.extraSmall,
                         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.fillMaxWidth().aspectRatio(0.707f)) {
-                        Column(Modifier.padding(6.dp)) {
+                        modifier = Modifier.fillMaxWidth().aspectRatio(0.707f).semantics { contentDescription = pageLabel }) {
+                        Column(Modifier.padding(6.dp).clearAndSetSemantics { }) {
                             for (i in start until minOf(end, start + 14)) {
                                 val p = m.paras[i]
                                 val line = when {
@@ -568,8 +571,8 @@ fun PageThumbs(m: DocModel, paper: androidx.compose.ui.graphics.Color, ink: andr
                             }
                         }
                     }
-                    Text(stringResource(R.string.page_n, k + 1), style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(top = 4.dp))
+                    Text(pageLabel, style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(top = 4.dp).clearAndSetSemantics { })
                 }
             }
         }
