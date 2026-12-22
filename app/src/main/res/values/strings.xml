@@ -1750,4 +1750,5 @@
     <string name="making_video">Making the video</string>
     <string name="making_video_body">A video plays each slide for its real time, so this takes about as long as the show.</string>
     <string name="video_stopped">Video export stopped</string>
+    <string name="pages_side_by_side">Pages side by side</string>
 </resources>

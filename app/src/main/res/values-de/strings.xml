@@ -1738,4 +1738,5 @@
     <string name="making_video">Video wird erstellt</string>
     <string name="making_video_body">Ein Video zeigt jede Folie so lange wie in der Präsentation, daher dauert dies etwa so lange wie die Präsentation.</string>
     <string name="video_stopped">Videoexport abgebrochen</string>
+    <string name="pages_side_by_side">Seiten nebeneinander</string>
 </resources>

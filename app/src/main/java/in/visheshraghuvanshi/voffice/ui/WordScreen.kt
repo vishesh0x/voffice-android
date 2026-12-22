@@ -159,6 +159,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
     var showEquation by remember { mutableStateOf(false) }
     var showTextBox by remember { mutableStateOf(false) }
     var showThumbs by remember { mutableStateOf(false) }
+    var showSpread by remember { mutableStateOf(false) }
     var showCustomStyle by remember { mutableStateOf(false) }
     var readingMode by rememberSaveable { mutableIntStateOf(0) } // 0 paper, 1 sepia, 2 dark (view only)
     var rulerOn by rememberSaveable { mutableStateOf(false) }
@@ -396,6 +397,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                                 leadingIcon = { Icon(Icons.Rounded.DarkMode, null) },
                                 onClick = { menu = false; readingMode = (readingMode + 1) % 3 })
                             DropdownMenuItem(text = { Text(stringResource(R.string.page_thumbnails)) }, leadingIcon = { Icon(Icons.Rounded.GridView, null) }, onClick = { menu = false; showThumbs = true })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.pages_side_by_side)) }, leadingIcon = { Icon(Icons.Rounded.AutoStories, null) }, enabled = model != null, onClick = { menu = false; showSpread = true })
                             DropdownMenuItem(text = { Text(stringResource(R.string.bookmarks_list)) }, leadingIcon = { Icon(Icons.Rounded.Bookmark, null) }, onClick = { menu = false; showBookmarks = true })
                             DropdownMenuItem(text = { Text(stringResource(R.string.read_aloud)) }, leadingIcon = { Icon(Icons.Rounded.RecordVoiceOver, null) }, onClick = {
                                 menu = false
@@ -747,6 +749,10 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                 mm.createCustomStyle(name, look); mm.applyCustomStyle(p, name); changed()
             } },
         onDismiss = { showCustomStyle = false })
+    if (showSpread) model?.let { mm ->
+        PageSpread(mm, twoUp = !win.compact, onGo = { idx -> showSpread = false; focused = idx; scope.launch { listState.animateScrollToItem(itemOf(idx)) } },
+            onClose = { showSpread = false })
+    }
     if (showThumbs && model != null) ModalBottomSheet(onDismissRequest = { showThumbs = false }) {
         val mm = model!!
         val probe = DocRender(mm.looks, 1f, 24.dp, 24.dp, 24.dp, 24.dp, mode = readingMode)

@@ -1759,4 +1759,5 @@
     <string name="making_video">Criando o vídeo</string>
     <string name="making_video_body">O vídeo mostra cada slide pelo tempo real dele, então leva mais ou menos o tempo da apresentação.</string>
     <string name="video_stopped">Exportação de vídeo interrompida</string>
+    <string name="pages_side_by_side">Páginas lado a lado</string>
 </resources>

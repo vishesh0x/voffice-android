@@ -1759,4 +1759,5 @@
     <string name="making_video">Création de la vidéo</string>
     <string name="making_video_body">La vidéo montre chaque diapositive pendant sa durée réelle : cela prend à peu près le temps du diaporama.</string>
     <string name="video_stopped">Export vidéo arrêté</string>
+    <string name="pages_side_by_side">Pages côte à côte</string>
 </resources>

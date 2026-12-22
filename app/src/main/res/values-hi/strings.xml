@@ -1748,4 +1748,5 @@
     <string name="making_video">वीडियो बन रहा है</string>
     <string name="making_video_body">वीडियो हर स्लाइड को उसके असली समय तक दिखाता है, इसलिए इसमें लगभग पूरे शो जितना समय लगता है।</string>
     <string name="video_stopped">वीडियो एक्सपोर्ट रोका गया</string>
+    <string name="pages_side_by_side">पेज साथ-साथ</string>
 </resources>
