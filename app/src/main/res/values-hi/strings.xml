@@ -1694,4 +1694,11 @@
     <string name="level_middle">मध्यम</string>
     <string name="level_high">ज़्यादा</string>
     <string name="find_at_cell">%2$d में से %1$d · %3$s: %4$s</string>
+    <string name="delim_comma">कॉमा (,)</string>
+    <string name="delim_semicolon">सेमीकोलन (;)</string>
+    <string name="delim_tab">टैब</string>
+    <string name="delim_space">स्पेस</string>
+    <string name="delim_bar">बार (|)</string>
+    <string name="split_column_title">कॉलम %1$s को कॉलमों में बाँटें</string>
+    <string name="split_at">यहाँ बाँटें:</string>
 </resources>

@@ -961,7 +961,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
         }
     }
     if (showTextCols) sheet?.let { sh ->
-        TextToColumnsDialog(onDismiss = { showTextCols = false }) { delim ->
+        TextToColumnsDialog(colName(c1), onDismiss = { showTextCols = false }) { delim ->
             if (!blocked()) { push(); val from = if (ancR >= 0) r1 else 0; val to = if (ancR >= 0) r2 else maxOf(0, sh.rows - 1)
                 if (textToColumns(sh, from, c1, to, delim) > 1) dirty = true }
         }

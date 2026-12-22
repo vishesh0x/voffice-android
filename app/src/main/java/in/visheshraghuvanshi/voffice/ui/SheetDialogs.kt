@@ -4,6 +4,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -127,12 +128,16 @@ internal fun PivotDialog(sh: Sheet, pr1: Int, pc1: Int, pr2: Int, pc2: Int, name
 
 /** Splits the text of the selected column at a delimiter; [onSplit] gets the delimiter. */
 @Composable
-internal fun TextToColumnsDialog(onDismiss: () -> Unit, onSplit: (Char) -> Unit) {
+internal fun TextToColumnsDialog(column: String, onDismiss: () -> Unit, onSplit: (Char) -> Unit) {
     var delim by remember { mutableIntStateOf(0) }
-    val delims = listOf(',' to ",", ';' to ";", '\t' to "⇥", ' ' to "␣", '|' to "|")
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.split) + " → " + stringResource(R.string.columns).lowercase()) },
-        text = { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            delims.forEachIndexed { k, (_, label) -> FilterChip(selected = delim == k, onClick = { delim = k }, label = { Text(label) }) }
+    // Named choices (the chips showed only ",", ";", "⇥", "␣", "|"), and the title names the column that is split.
+    val delims = listOf(',' to R.string.delim_comma, ';' to R.string.delim_semicolon, '\t' to R.string.delim_tab, ' ' to R.string.delim_space, '|' to R.string.delim_bar)
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.split_column_title, column)) },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.split_at), style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                delims.forEachIndexed { k, (_, label) -> FilterChip(selected = delim == k, onClick = { delim = k }, label = { Text(stringResource(label)) }) }
+            }
         } },
         confirmButton = { ExTextButton(onClick = { onDismiss(); onSplit(delims[delim].first) }) { Text(stringResource(R.string.apply)) } },
         dismissButton = { ExTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })

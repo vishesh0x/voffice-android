@@ -1663,4 +1663,11 @@
     <string name="level_middle">Sedang</string>
     <string name="level_high">Tinggi</string>
     <string name="find_at_cell">%1$d dari %2$d · %3$s: %4$s</string>
+    <string name="delim_comma">Koma (,)</string>
+    <string name="delim_semicolon">Titik koma (;)</string>
+    <string name="delim_tab">Tab</string>
+    <string name="delim_space">Spasi</string>
+    <string name="delim_bar">Garis tegak (|)</string>
+    <string name="split_column_title">Pisahkan kolom %1$s menjadi beberapa kolom</string>
+    <string name="split_at">Pisahkan di:</string>
 </resources>

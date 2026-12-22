@@ -1705,4 +1705,11 @@
     <string name="level_middle">Moyen</string>
     <string name="level_high">Haut</string>
     <string name="find_at_cell">%1$d sur %2$d · %3$s : %4$s</string>
+    <string name="delim_comma">Virgule (,)</string>
+    <string name="delim_semicolon">Point-virgule (;)</string>
+    <string name="delim_tab">Tabulation</string>
+    <string name="delim_space">Espace</string>
+    <string name="delim_bar">Barre verticale (|)</string>
+    <string name="split_column_title">Scinder la colonne %1$s en colonnes</string>
+    <string name="split_at">Scinder à :</string>
 </resources>

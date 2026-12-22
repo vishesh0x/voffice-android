@@ -1705,4 +1705,11 @@
     <string name="level_middle">Medio</string>
     <string name="level_high">Alto</string>
     <string name="find_at_cell">%1$d de %2$d · %3$s: %4$s</string>
+    <string name="delim_comma">Coma (,)</string>
+    <string name="delim_semicolon">Punto y coma (;)</string>
+    <string name="delim_tab">Tabulación</string>
+    <string name="delim_space">Espacio</string>
+    <string name="delim_bar">Barra vertical (|)</string>
+    <string name="split_column_title">Dividir la columna %1$s en columnas</string>
+    <string name="split_at">Dividir en:</string>
 </resources>

@@ -1696,4 +1696,11 @@
     <string name="level_middle">Middle</string>
     <string name="level_high">High</string>
     <string name="find_at_cell">%1$d of %2$d · %3$s: %4$s</string>
+    <string name="delim_comma">Comma (,)</string>
+    <string name="delim_semicolon">Semicolon (;)</string>
+    <string name="delim_tab">Tab</string>
+    <string name="delim_space">Space</string>
+    <string name="delim_bar">Bar (|)</string>
+    <string name="split_column_title">Split column %1$s into columns</string>
+    <string name="split_at">Split at:</string>
 </resources>
