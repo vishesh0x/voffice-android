@@ -116,12 +116,12 @@ fun ChartCanvas(type: Int, data: ChartData, modifier: Modifier = Modifier) {
                     area.lineTo(left + (vals.size - 1) * gw + gw / 2, y(0.0)); area.close()
                     drawPath(area, color.copy(alpha = 0.55f))
                     val edge = Path(); vals.forEachIndexed { i, v -> val x = left + i * gw + gw / 2; if (i == 0) edge.moveTo(x, y(v)) else edge.lineTo(x, y(v)) }
-                    drawPath(edge, color, style = Stroke(2f))
+                    drawPath(edge, color, style = Stroke(2.dp.toPx()))
                 } else {
                     val path = Path()
                     vals.forEachIndexed { i, v -> val x = left + i * gw + gw / 2; if (i == 0) path.moveTo(x, y(v)) else path.lineTo(x, y(v)) }
-                    drawPath(path, color, style = Stroke(3f))
-                    vals.forEachIndexed { i, v -> drawCircle(color, 4f, Offset(left + i * gw + gw / 2, y(v))) }
+                    drawPath(path, color, style = Stroke(3.dp.toPx()))
+                    vals.forEachIndexed { i, v -> drawCircle(color, 3.dp.toPx(), Offset(left + i * gw + gw / 2, y(v))) }
                 }
             }
             if (n <= 12) data.categories.forEachIndexed { i, t ->
