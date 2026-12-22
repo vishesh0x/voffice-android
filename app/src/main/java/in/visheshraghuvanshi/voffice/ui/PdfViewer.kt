@@ -259,6 +259,9 @@ fun PdfViewerScreen(uri: Uri, onBack: () -> Unit, onTool: (String, Uri) -> Unit,
     val ctx = LocalContext.current
     val win = LocalWin.current
     val scope = rememberCoroutineScope()
+    // Messages are snackbars in the screen, not toasts over it.
+    val snack = remember { SnackbarHostState() }
+    fun say(m: String) { scope.launch { snack.showSnackbar(m) } }
     val settings by ctx.prefs.settings.collectAsState(Settings())
     // Bookmark and comment changes are saved to an edited copy in the library; the viewer then shows that copy ([shown]).
     var edited by remember(uri) { mutableStateOf<Uri?>(null) }
@@ -279,7 +282,7 @@ fun PdfViewerScreen(uri: Uri, onBack: () -> Unit, onTool: (String, Uri) -> Unit,
         }
         if (state is VState.Ready) ctx.recordOpened(shown)
         // The renderer refused this damaged file; the pages come from a copy that the core repaired. Say so once.
-        if ((state as? VState.Ready)?.src?.repaired == true && editRev == 0) android.widget.Toast.makeText(ctx, ctx.getString(R.string.pdf_repaired_copy), android.widget.Toast.LENGTH_LONG).show()
+        if ((state as? VState.Ready)?.src?.repaired == true && editRev == 0) say(ctx.getString(R.string.pdf_repaired_copy))
     }
     val current0 = state   // capture: onDispose must close the source that was *replaced*, not the new one
     DisposableEffect(current0) { onDispose { (current0 as? VState.Ready)?.src?.close() } }
@@ -287,7 +290,7 @@ fun PdfViewerScreen(uri: Uri, onBack: () -> Unit, onTool: (String, Uri) -> Unit,
 
     val saveCopy = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { dst ->
         if (dst != null) { val src = (state as? VState.Ready)?.src?.effectiveUri ?: uri
-            scope.exportFile(ctx, dst, ctx.getString(R.string.saved), { android.widget.Toast.makeText(ctx, it, android.widget.Toast.LENGTH_SHORT).show() }) { o -> ctx.contentResolver.openInputStream(src)!!.use { it.copyTo(o) } } }
+            scope.exportFile(ctx, dst, ctx.getString(R.string.saved), { say(it) }) { o -> ctx.contentResolver.openInputStream(src)!!.use { it.copyTo(o) } } }
     }
 
     var searching by remember { mutableStateOf(false) }
@@ -341,7 +344,7 @@ fun PdfViewerScreen(uri: Uri, onBack: () -> Unit, onTool: (String, Uri) -> Unit,
     fun applyEdit(op: PdfEdit) {
         val r = ready ?: return
         // One change at a time (each writes the whole file): a second tap during it is said, not lost without a word.
-        if (editing) { android.widget.Toast.makeText(ctx, R.string.wait_for_change, android.widget.Toast.LENGTH_SHORT).show(); return }
+        if (editing) { say(ctx.getString(R.string.wait_for_change)); return }
         editing = true
         scope.launch {
             val res = withContext(Dispatchers.IO) {
@@ -363,8 +366,8 @@ fun PdfViewerScreen(uri: Uri, onBack: () -> Unit, onTool: (String, Uri) -> Unit,
             res.onSuccess { u ->
                 val first = edited == null
                 keepPage = current; edited = u; editRev++
-                if (first) android.widget.Toast.makeText(ctx, ctx.getString(R.string.pdf_saved_edited, ctx.queryMeta(u).name), android.widget.Toast.LENGTH_SHORT).show()
-            }.onFailure { android.widget.Toast.makeText(ctx, ctx.getString(R.string.pdf_edit_failed, ctx.failureText(it, ctx.getString(R.string.something_went_wrong))), android.widget.Toast.LENGTH_LONG).show() }
+                if (first) say(ctx.getString(R.string.pdf_saved_edited, ctx.queryMeta(u).name))
+            }.onFailure { say(ctx.getString(R.string.pdf_edit_failed, ctx.failureText(it, ctx.getString(R.string.something_went_wrong)))) }
         }
     }
     val count = ready?.src?.pageCount ?: 0
@@ -384,13 +387,13 @@ fun PdfViewerScreen(uri: Uri, onBack: () -> Unit, onTool: (String, Uri) -> Unit,
     fun zoomBy(f: Float) { zoom.zoomTo(zoom.scale * f) }
     fun printPdf() {
         val src = (state as? VState.Ready)?.src ?: return
-        android.widget.Toast.makeText(ctx, R.string.print_preparing, android.widget.Toast.LENGTH_SHORT).show()
+        say(ctx.getString(R.string.print_preparing))
         scope.launch {
             val f = withContext(Dispatchers.IO) { runCatching { ctx.copyToCache(src.effectiveUri, "print_${System.nanoTime()}.pdf") }.getOrNull() }
-            if (f != null) Printing.pdf(ctx, f, meta.name) else android.widget.Toast.makeText(ctx, R.string.cant_print, android.widget.Toast.LENGTH_SHORT).show()
+            if (f != null) Printing.pdf(ctx, f, meta.name) else say(ctx.getString(R.string.cant_print))
         }
     }
-    Scaffold(
+    Scaffold(snackbarHost = { SnackbarHost(snack) },
         modifier = Modifier.onPreviewKeyEvent { e ->
             if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             when {
@@ -471,9 +474,9 @@ fun PdfViewerScreen(uri: Uri, onBack: () -> Unit, onTool: (String, Uri) -> Unit,
                                 val r = state as? VState.Ready
                                 if (r != null) scope.launch {
                                     val t = withContext(Dispatchers.IO) { runCatching { PdfOps.pageText(ctx, r.src.effectiveUri, current) }.getOrDefault("") }.trim()
-                                    if (t.isEmpty()) android.widget.Toast.makeText(ctx, R.string.no_text_on_page, android.widget.Toast.LENGTH_SHORT).show()
+                                    if (t.isEmpty()) say(ctx.getString(R.string.no_text_on_page))
                                     else { quietly { ctx.getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(android.content.ClipData.newPlainText(ctx.getString(R.string.page_n, current + 1), t)) }
-                                        if (android.os.Build.VERSION.SDK_INT < 33) android.widget.Toast.makeText(ctx, R.string.page_text_copied, android.widget.Toast.LENGTH_SHORT).show() }
+                                        if (android.os.Build.VERSION.SDK_INT < 33) say(ctx.getString(R.string.page_text_copied)) }
                                 }
                             })
                             HorizontalDivider(Modifier.padding(vertical = 4.dp))
@@ -501,7 +504,7 @@ fun PdfViewerScreen(uri: Uri, onBack: () -> Unit, onTool: (String, Uri) -> Unit,
                 is VState.Ready -> {
                     val selection = remember(s.src) {
                         TextSelection(scope, zoom, load = { p -> withContext(Dispatchers.IO) { runCatching { PdfOps.pageChars(ctx, s.src.effectiveUri, p) }.getOrNull() } },
-                            onNoText = { android.widget.Toast.makeText(ctx, R.string.no_text_here, android.widget.Toast.LENGTH_SHORT).show() })
+                            onNoText = { say(ctx.getString(R.string.no_text_here)) })
                     }
                     // Android's page renderer leaves annotations out, so highlights, underlines and strike-throughs are drawn over the pages.
                     val markups by produceState(emptyMap<Int, List<PdfMarkup>>(), s.src) {
