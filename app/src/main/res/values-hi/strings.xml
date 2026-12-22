@@ -245,8 +245,8 @@
         <item quantity="other">%1$d फ़ाइलें · पूरी तरह ऑफ़लाइन</item>
     </plurals>
     <plurals name="redact_status">
-        <item quantity="one">%1$d/%2$d · %3$d बॉक्स</item>
-        <item quantity="other">%1$d/%2$d · %3$d बॉक्स</item>
+        <item quantity="one">पेज %1$d / %2$d · %3$d बॉक्स</item>
+        <item quantity="other">पेज %1$d / %2$d · %3$d बॉक्स</item>
     </plurals>
     <plurals name="redact_confirm">
         <item quantity="one">%1$d पेज को सपाट तस्वीर में बदला जाएगा और चिह्नित हिस्से काले कर दिए जाएँगे। उसका टेक्स्ट चुना या खोजा नहीं जा सकेगा। मूल फ़ाइल नहीं बदलती।</item>

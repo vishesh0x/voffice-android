@@ -245,8 +245,8 @@
         <item quantity="other">%1$d Dateien · alles offline</item>
     </plurals>
     <plurals name="redact_status">
-        <item quantity="one">%1$d/%2$d · %3$d Rahmen</item>
-        <item quantity="other">%1$d/%2$d · %3$d Rahmen</item>
+        <item quantity="one">Seite %1$d von %2$d · %3$d Rahmen</item>
+        <item quantity="other">Seite %1$d von %2$d · %3$d Rahmen</item>
     </plurals>
     <plurals name="redact_confirm">
         <item quantity="one">%1$d Seite wird zu einem flachen Bild, die markierten Bereiche werden schwarz. Ihr Text lässt sich dann nicht mehr auswählen oder durchsuchen. Die Originaldatei ändert sich nicht.</item>

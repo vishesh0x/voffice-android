@@ -246,9 +246,9 @@
         <item quantity="other">%1$d archivos · todo sin conexión</item>
     </plurals>
     <plurals name="redact_status">
-        <item quantity="one">%1$d/%2$d · %3$d cuadro</item>
-        <item quantity="many">%1$d/%2$d · %3$d cuadros</item>
-        <item quantity="other">%1$d/%2$d · %3$d cuadros</item>
+        <item quantity="one">Página %1$d de %2$d · %3$d cuadro</item>
+        <item quantity="many">Página %1$d de %2$d · %3$d cuadros</item>
+        <item quantity="other">Página %1$d de %2$d · %3$d cuadros</item>
     </plurals>
     <plurals name="redact_confirm">
         <item quantity="one">%1$d página se convertirá en una imagen plana con las zonas marcadas en negro. Su texto ya no se podrá seleccionar ni buscar. El archivo original no cambia.</item>

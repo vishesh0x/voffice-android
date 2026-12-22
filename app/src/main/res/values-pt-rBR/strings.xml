@@ -246,9 +246,9 @@
         <item quantity="other">%1$d arquivos · tudo off-line</item>
     </plurals>
     <plurals name="redact_status">
-        <item quantity="one">%1$d/%2$d · %3$d caixa</item>
-        <item quantity="many">%1$d/%2$d · %3$d caixas</item>
-        <item quantity="other">%1$d/%2$d · %3$d caixas</item>
+        <item quantity="one">Página %1$d de %2$d · %3$d caixa</item>
+        <item quantity="many">Página %1$d de %2$d · %3$d caixas</item>
+        <item quantity="other">Página %1$d de %2$d · %3$d caixas</item>
     </plurals>
     <plurals name="redact_confirm">
         <item quantity="one">%1$d página vai virar uma imagem plana com as áreas marcadas em preto. O texto dela não poderá mais ser selecionado nem pesquisado. O arquivo original não muda.</item>

@@ -246,9 +246,9 @@
         <item quantity="other">%1$d fichiers · tout hors ligne</item>
     </plurals>
     <plurals name="redact_status">
-        <item quantity="one">%1$d/%2$d · %3$d cadre</item>
-        <item quantity="many">%1$d/%2$d · %3$d cadres</item>
-        <item quantity="other">%1$d/%2$d · %3$d cadres</item>
+        <item quantity="one">Page %1$d sur %2$d · %3$d cadre</item>
+        <item quantity="many">Page %1$d sur %2$d · %3$d cadres</item>
+        <item quantity="other">Page %1$d sur %2$d · %3$d cadres</item>
     </plurals>
     <plurals name="redact_confirm">
         <item quantity="one">%1$d page deviendra une image plate avec les zones marquées en noir. Son texte ne pourra plus être sélectionné ni recherché. Le fichier d\'origine ne change pas.</item>
