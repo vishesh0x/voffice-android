@@ -26,7 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -166,7 +166,14 @@ fun PageOrganizerScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.semantics { this.selected = on }.clickable(onClickLabel = stringResource(R.string.select_page, idx + 1)) { selected = if (on) selected - idx else selected + idx }) {
                             Box(Modifier.fillMaxWidth().aspectRatio(0.75f).clip(RoundedCornerShape(10.dp)).background(Color.White)
                                 .border(if (on) 3.dp else 1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
-                                bmp?.let { Image(it.asImageBitmap(), stringResource(R.string.page_n, idx + 1), Modifier.fillMaxSize().rotate(angle.value), contentScale = ContentScale.Fit) }
+                                bmp?.let { Image(it.asImageBitmap(), stringResource(R.string.page_n, idx + 1), Modifier.fillMaxSize().graphicsLayer {
+                                    // Turned and made smaller so the whole turned page fits the tile (a quarter turn cut off its top and bottom).
+                                    val a = angle.value; rotationZ = a
+                                    val r = Math.toRadians(a.toDouble()); val c = kotlin.math.abs(kotlin.math.cos(r)).toFloat(); val sn = kotlin.math.abs(kotlin.math.sin(r)).toFloat()
+                                    val w = size.width; val h = size.height
+                                    val k = if (w <= 0f || h <= 0f) 1f else minOf(1f, w / (w * c + h * sn), h / (w * sn + h * c))
+                                    scaleX = k; scaleY = k
+                                }, contentScale = ContentScale.Fit) }
                                 if (e.src < 0) Text(stringResource(R.string.blank), color = Color.Gray)
                                 // A filled badge: the bare primary tick was almost invisible on a white page in the dark theme.
                                 if (on) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(28.dp).background(MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.CircleShape)
