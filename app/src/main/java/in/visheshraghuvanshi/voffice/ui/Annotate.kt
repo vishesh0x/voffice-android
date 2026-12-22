@@ -360,7 +360,8 @@ fun AnnotateScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
             })
     }, bottomBar = {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (style) StylePanel(ink, { ink = it }, curW, if (hl) 4f..30f else 0.5f..12f, { if (hl) hlW = it else penW = it }, curA, { if (hl) hlA = it else penA = it }, wide = win.shortH)
+            // On a phone held sideways a colour tap also closes the panel, so the page is back at once (little height is left with it open).
+            if (style) StylePanel(ink, { ink = it; if (win.shortH) style = false }, curW, if (hl) 4f..30f else 0.5f..12f, { if (hl) hlW = it else penW = it }, curA, { if (hl) hlA = it else penA = it }, wide = win.shortH)
             HorizontalFloatingToolbar(expanded = true, shape = `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.toolbar,
                 leadingContent = { ExIconButton(onClick = { page = (page - 1).coerceAtLeast(0) }, enabled = page > 0) { Icon(Icons.AutoMirrored.Rounded.NavigateBefore, stringResource(R.string.previous_page)) } },
                 trailingContent = { ExIconButton(onClick = { page = (page + 1).coerceAtMost(total - 1) }, enabled = page < total - 1) { Icon(Icons.AutoMirrored.Rounded.NavigateNext, stringResource(R.string.next_page)) } },
