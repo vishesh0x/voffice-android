@@ -559,7 +559,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                             }
                             if (icon != null) {
                                 val glyph = when (iconRule!!.op) { 1 -> "●"; 2 -> "⚑"; else -> listOf("▼", "●", "▲")[icon] }
-                                val gCol = listOf(Color(0xFFC00000), Color(0xFFBF8F00), Color(0xFF2E7D32))[icon]
+                                val gCol = readable(listOf(Color(0xFFC00000), Color(0xFFBF8F00), Color(0xFF2E7D32))[icon], behind)
                                 Text(glyph, Modifier.align(Alignment.CenterStart).padding(start = 3.dp), color = gCol,
                                     style = MaterialTheme.typography.labelMedium.let { it.copy(fontSize = it.fontSize * zf) })
                             }
@@ -576,7 +576,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                                 textAlign = when (alignIdx) { 1 -> TextAlign.Center; 2 -> TextAlign.End; else -> TextAlign.Start },
                                 color = when {
                                     v is SheetErr -> MaterialTheme.colorScheme.error
-                                    cf.num == 15 && numV != null && numV < 0 -> Color(0xFFC00000)
+                                    cf.num == 15 && numV != null && numV < 0 -> readable(Color(0xFFC00000), behind)
                                     topHit && topRule.color != 0 -> Color(topRule.color)
                                     else -> ink
                                 },
@@ -1017,6 +1017,10 @@ internal fun cellInk(argb: Int, behind: Color, plainGrid: Boolean, theme: Color)
     val own = Color(argb)
     return if (contrast(own, behind) >= 2.2f) own else auto
 }
+
+/** [c] where it reads on [behind] (3:1), else a lighter tone of it for a dark cell: Excel's dark red was 2.7:1 on the dark grid. */
+internal fun readable(c: Color, behind: Color): Color =
+    if (contrast(c, behind) >= 3f) c else androidx.compose.ui.graphics.lerp(c, Color.White, 0.45f)
 
 /** Dp per character of column width (Excel's default 8.43 characters is about the default 104 dp column). */
 private const val CHAR_DP = 12.3f
