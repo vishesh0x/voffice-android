@@ -420,7 +420,7 @@ fun AnnotateScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
             }
             val s = src
             when {
-                error != null -> EmptyState(Icons.Rounded.ErrorOutline, stringResource(R.string.cant_annotate), error!!)
+                error != null -> EmptyState(Icons.Rounded.ErrorOutline, stringResource(R.string.cant_annotate), error!!, action = { ExButton(onClick = onBack) { Text(stringResource(R.string.back)) } })
                 s == null -> LoadingIndicator(Modifier.size(64.dp))
                 else -> key(page) {
                     val ratio by produceState(0.707f, s, page) { value = withContext(Dispatchers.IO) { runCatching { s.ratio(page) }.getOrDefault(0.707f) } }

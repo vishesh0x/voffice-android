@@ -148,7 +148,7 @@ fun PageOrganizerScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
         Box(Modifier.padding(pad).fillMaxSize()) {
             val s = src
             when {
-                error != null -> EmptyState(Icons.Rounded.ErrorOutline, stringResource(R.string.cant_organize), error!!, Modifier.align(Alignment.Center))
+                error != null -> EmptyState(Icons.Rounded.ErrorOutline, stringResource(R.string.cant_organize), error!!, Modifier.align(Alignment.Center), action = { ExButton(onClick = onBack) { Text(stringResource(R.string.back)) } })
                 s == null -> LoadingIndicator(Modifier.align(Alignment.Center).size(64.dp))
                 else -> LazyVerticalGrid(GridCells.Adaptive(if (win.compact) 104.dp else 140.dp), contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     itemsIndexed(pages.toList()) { idx, e ->

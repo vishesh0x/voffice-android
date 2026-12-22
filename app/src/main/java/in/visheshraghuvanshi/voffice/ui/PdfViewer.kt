@@ -489,7 +489,7 @@ fun PdfViewerScreen(uri: Uri, onBack: () -> Unit, onTool: (String, Uri) -> Unit,
             if (editing) LinearWavyProgressIndicator(Modifier.fillMaxWidth().align(Alignment.TopCenter).zIndex(1f))
             when (val s = state) {
                 is VState.Loading -> LoadingIndicator(Modifier.align(Alignment.Center).size(64.dp))
-                is VState.Fail -> EmptyState(Icons.Rounded.ErrorOutline, stringResource(R.string.cant_open_pdf), s.msg, Modifier.align(Alignment.Center))
+                is VState.Fail -> EmptyState(Icons.Rounded.ErrorOutline, stringResource(R.string.cant_open_pdf), s.msg, Modifier.align(Alignment.Center), action = { ExButton(onClick = onBack) { Text(stringResource(R.string.back)) } })
                 is VState.Need -> PasswordDialog(s.wrong, onBack) { password = it }
                 is VState.Ready -> {
                     val selection = remember(s.src) {

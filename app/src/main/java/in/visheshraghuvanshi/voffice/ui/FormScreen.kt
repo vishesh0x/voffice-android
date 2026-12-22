@@ -68,7 +68,7 @@ fun FormScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
     }) { pad ->
         val list = fields
         when {
-            error != null -> EmptyState(Icons.Rounded.ErrorOutline, stringResource(R.string.cant_fill_form), error!!, Modifier.padding(pad).fillMaxSize())
+            error != null -> EmptyState(Icons.Rounded.ErrorOutline, stringResource(R.string.cant_fill_form), error!!, Modifier.padding(pad).fillMaxSize(), action = { ExButton(onClick = onBack) { Text(stringResource(R.string.back)) } })
             list == null -> Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator(Modifier.size(64.dp)) }
             list.isEmpty() && xfaOnly -> EmptyState(Icons.Rounded.EditNote, stringResource(R.string.no_fillable_fields), stringResource(R.string.xfa_form_hint), Modifier.padding(pad).fillMaxSize())
             list.isEmpty() -> EmptyState(Icons.Rounded.EditNote, stringResource(R.string.no_fillable_fields), stringResource(R.string.no_form_fields_hint), Modifier.padding(pad).fillMaxSize())
