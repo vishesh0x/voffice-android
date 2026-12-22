@@ -163,6 +163,8 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
     var readingMode by rememberSaveable { mutableIntStateOf(0) } // 0 paper, 1 sepia, 2 dark (view only)
     var rulerOn by rememberSaveable { mutableStateOf(false) }
     var gridOn by rememberSaveable { mutableStateOf(false) }
+    // Web layout: no page frame; the text fills the window width, as a pageless file (Markdown, text) always does.
+    var webLayout by rememberSaveable { mutableStateOf(false) }
     // Spelling as you type, with the device's spell checker; red wavy lines under words it does not know.
     val speller = remember { Speller(ctx) }
     DisposableEffect(speller) { onDispose { speller.close() } }
@@ -435,6 +437,8 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                                 trailingIcon = { if (rulerOn) Icon(Icons.Rounded.Check, stringResource(R.string.on)) }, onClick = { menu = false; rulerOn = !rulerOn })
                             DropdownMenuItem(modifier = Modifier.toggleState(gridOn), text = { Text(stringResource(R.string.gridlines)) }, leadingIcon = { Icon(Icons.Rounded.GridOn, null) },
                                 trailingIcon = { if (gridOn) Icon(Icons.Rounded.Check, stringResource(R.string.on)) }, onClick = { menu = false; gridOn = !gridOn })
+                            if (!pageless) DropdownMenuItem(text = { Text(stringResource(R.string.web_layout)) }, leadingIcon = { Icon(Icons.Rounded.Web, null) },
+                                trailingIcon = { if (webLayout) Icon(Icons.Rounded.Check, stringResource(R.string.on)) }, onClick = { menu = false; webLayout = !webLayout })
                             DropdownMenuItem(text = { Text(stringResource(R.string.watermark)) }, leadingIcon = { Icon(Icons.Rounded.WaterDrop, null) }, onClick = { menu = false; showWatermark = true })
                             DropdownMenuItem(text = { Text(stringResource(R.string.mail_merge)) }, leadingIcon = { Icon(Icons.Rounded.Contacts, null) }, onClick = { menu = false; showMerge = true })
                             docUri?.let { u -> DropdownMenuItem(text = { Text(stringResource(R.string.share)) }, leadingIcon = { Icon(Icons.Rounded.Share, null) }, onClick = { menu = false; ctx.share(u) }) }
@@ -467,10 +471,11 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                         val gutter = if (win.compact) 10.dp else 24.dp
                         // A pageless file gets a "screen page": as wide as the window at 1.25 dp per point (11 pt text is about 14 dp),
                         // never wider than A4, with small margins.
-                        // One long page (no page gaps to work out while typing in a 100,000-line text file).
-                        val page = if (!pageless) m.looks.page else m.looks.page.copy(wPt = ((maxWidth - gutter * 2).value / 1.25f).coerceIn(200f, 595.3f),
+                        // One long page (no page gaps to work out while typing in a 100,000-line text file). Web layout uses it for any document.
+                        val screenPage = pageless || webLayout
+                        val page = if (!screenPage) m.looks.page else m.looks.page.copy(wPt = ((maxWidth - gutter * 2).value / 1.25f).coerceIn(200f, 595.3f),
                             hPt = 50_000f, left = 16f, right = 16f, top = 24f, bottom = 24f, cols = 1)
-                        val looks = if (!pageless) m.looks else `in`.visheshraghuvanshi.voffice.office.DocLooks(m.looks.byStyle, m.looks.byId, page, m.looks.bullets)
+                        val looks = if (!screenPage) m.looks else `in`.visheshraghuvanshi.voffice.office.DocLooks(m.looks.byStyle, m.looks.byId, page, m.looks.bullets)
                         val fit = ((maxWidth - gutter * 2) / page.wPt.dp).coerceAtMost(1.6f)   // dp per point for the real page width
                         val scale = fit * zoom.value
                         val paperW = (page.wPt * scale).dp

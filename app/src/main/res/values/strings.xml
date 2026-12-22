@@ -1681,6 +1681,7 @@
     <string name="keep_lines_together">Keep lines together</string>
     <string name="widow_control">Widow/orphan control</string>
     <string name="page_color">Page colour</string>
+    <string name="web_layout">Web layout</string>
     <string name="compare_documents">Compare with an earlier version…</string>
     <string name="compare_result">%1$d added, %2$d removed, in %3$d paragraphs</string>
     <string name="compare_same">The two documents have the same text.</string>
