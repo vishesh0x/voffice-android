@@ -1763,4 +1763,7 @@
     <string name="fill_down">Fill down</string>
     <string name="fill_right">Fill right</string>
     <string name="chart_added">Chart added. It is listed below and saved in the file. The grid does not show charts. Open Charts again to see them.</string>
+    <string name="move_to_position">Move to position…</string>
+    <string name="move_pages_to">Move the selected pages to position</string>
+    <string name="move">Move</string>
 </resources>

@@ -537,19 +537,19 @@ fun rememberConfirmDelete(body: Int): ConfirmDelete {
 
 /** "Go to page": a number from 1 to [count]; Enter goes, and a number outside the document says so. [onGo] gets the 0-based page. */
 @Composable
-fun GoToPageDialog(count: Int, onGo: (Int) -> Unit, onDismiss: () -> Unit) {
+fun GoToPageDialog(count: Int, onGo: (Int) -> Unit, title: Int = R.string.go_to_page_2, action: Int = R.string.go, onDismiss: () -> Unit) {
     var t by remember { mutableStateOf("") }
     val n = t.toIntOrNull()
     val ok = n != null && n in 1..count
     val goNow = { if (ok) { onGo(n!! - 1); onDismiss() } }
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.go_to_page_2)) },
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(title)) },
         text = { OutlinedTextField(t, { t = it.filter(Char::isDigit).take(7) }, Modifier.focusRequester(focus), singleLine = true, label = { Text("1 – $count") },
             isError = t.isNotEmpty() && !ok, supportingText = if (t.isNotEmpty() && !ok) { { Text(stringResource(R.string.page_between, count)) } } else null,
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number, imeAction = androidx.compose.ui.text.input.ImeAction.Go),
             keyboardActions = androidx.compose.foundation.text.KeyboardActions(onGo = { goNow() })) },
-        confirmButton = { ExTextButton(enabled = ok, onClick = { goNow() }) { Text(stringResource(R.string.go)) } },
+        confirmButton = { ExTextButton(enabled = ok, onClick = { goNow() }) { Text(stringResource(action)) } },
         dismissButton = { ExTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
 }
 

@@ -1751,4 +1751,7 @@
     <string name="fill_down">Nach unten ausfüllen</string>
     <string name="fill_right">Nach rechts ausfüllen</string>
     <string name="chart_added">Diagramm hinzugefügt. Es steht unten in der Liste und wird in der Datei gespeichert. Das Raster zeigt keine Diagramme. Öffnen Sie erneut Diagramme, um sie zu sehen.</string>
+    <string name="move_to_position">An Position verschieben…</string>
+    <string name="move_pages_to">Ausgewählte Seiten an Position verschieben</string>
+    <string name="move">Verschieben</string>
 </resources>

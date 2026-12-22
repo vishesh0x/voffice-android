@@ -12,6 +12,9 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.automirrored.rounded.RotateLeft
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.NoteAdd
@@ -81,6 +84,12 @@ fun PageOrganizerScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
 
     fun edit(block: (MutableList<PageEdit>) -> Unit) { history.add(pages.toList()); val l = pages.toMutableList(); block(l); pages.clear(); pages.addAll(l) }
     val sel = selected.sorted()
+    // Move to position: one step with the arrows took 29 taps to bring page 30 to the start.
+    var askMove by remember { mutableStateOf(false) }
+    if (askMove) GoToPageDialog(pages.size - sel.size + 1, onGo = { to ->
+        edit { l -> val block = sel.map { l[it] }; sel.reversed().forEach { l.removeAt(it) }; l.addAll(to.coerceIn(0, l.size), block) }
+        selected = (to until to + sel.size).toSet()
+    }, onDismiss = { askMove = false }, title = R.string.move_pages_to, action = R.string.move)
     val dirty = history.isNotEmpty()
     val leave = rememberLeaveGuard(dirty && !saving, onBack)   // marks not saved yet are not lost to a stray Back
 
@@ -110,9 +119,9 @@ fun PageOrganizerScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
             Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp), contentAlignment = Alignment.Center) {
                 HorizontalFloatingToolbar(expanded = true, shape = `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.toolbar,
                     leadingContent = {
-                        IconBtn(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.move_earlier), some && sel.first() > 0) {
+                        IconBtn(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, stringResource(R.string.move_earlier), some && sel.first() > 0) {
                             edit { l -> sel.forEach { val p = l.removeAt(it); l.add(it - 1, p) } }; selected = sel.map { it - 1 }.toSet() }
-                        IconBtn(Icons.AutoMirrored.Rounded.ArrowForward, stringResource(R.string.move_later), some && sel.last() < pages.lastIndex) {
+                        IconBtn(Icons.AutoMirrored.Rounded.KeyboardArrowRight, stringResource(R.string.move_later), some && sel.last() < pages.lastIndex) {
                             edit { l -> sel.reversed().forEach { val p = l.removeAt(it); l.add(it + 1, p) } }; selected = sel.map { it + 1 }.toSet() }
                     },
                     trailingContent = {
@@ -131,12 +140,14 @@ fun PageOrganizerScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
                             Box {
                                 IconBtn(Icons.Rounded.MoreVert, stringResource(R.string.more_actions), true) { more = true }
                                 DropdownMenu(more, { more = false }) {
+                                    DropdownMenuItem(text = { Text(stringResource(R.string.move_to_position)) }, leadingIcon = { Icon(Icons.Rounded.SwapVert, null) }, enabled = some && sel.size < pages.size, onClick = { more = false; askMove = true })
                                     DropdownMenuItem(text = { Text(stringResource(R.string.duplicate)) }, leadingIcon = { Icon(Icons.Rounded.ContentCopy, null) }, enabled = some, onClick = { more = false; duplicate() })
                                     DropdownMenuItem(text = { Text(stringResource(R.string.insert_pages_from_pdf)) }, leadingIcon = { Icon(Icons.Rounded.PostAdd, null) }, enabled = !adding && src != null, onClick = { more = false; insertPdf() })
                                     DropdownMenuItem(text = { Text(stringResource(R.string.insert_blank_page_after)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.NoteAdd, null) }, onClick = { more = false; insertBlank() })
                                 }
                             }
                         } else {
+                            IconBtn(Icons.Rounded.SwapVert, stringResource(R.string.move_to_position), some && sel.size < pages.size) { askMove = true }
                             IconBtn(Icons.Rounded.ContentCopy, stringResource(R.string.duplicate), some) { duplicate() }
                             IconBtn(Icons.Rounded.PostAdd, stringResource(R.string.insert_pages_from_pdf), !adding && src != null) { insertPdf() }
                             IconBtn(Icons.AutoMirrored.Rounded.NoteAdd, stringResource(R.string.insert_blank_page_after), true) { insertBlank() }

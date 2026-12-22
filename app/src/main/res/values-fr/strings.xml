@@ -1772,4 +1772,7 @@
     <string name="fill_down">Recopier vers le bas</string>
     <string name="fill_right">Recopier vers la droite</string>
     <string name="chart_added">Graphique ajouté. Il figure ci-dessous et est enregistré dans le fichier. La grille n\'affiche pas les graphiques. Rouvrez Graphiques pour les voir.</string>
+    <string name="move_to_position">Déplacer à la position…</string>
+    <string name="move_pages_to">Déplacer les pages sélectionnées à la position</string>
+    <string name="move">Déplacer</string>
 </resources>
