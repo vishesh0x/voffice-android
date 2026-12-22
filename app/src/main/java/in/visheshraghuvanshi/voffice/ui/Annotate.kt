@@ -358,6 +358,8 @@ fun AnnotateScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
                     Row(Modifier.widthIn(max = (win.widthDp - 136).coerceAtLeast(160).dp).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
                         Text("${page + 1}/$total", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 4.dp))
                         val pick: (MarkTool) -> Unit = { t -> tool = t; placing = null }
+                        // Signing is the main reason to open this screen: Signatures has its own button, first (it was the last item of Stamps).
+                        ExIconButton(onClick = { signSheet = true }) { Icon(Icons.Rounded.Gesture, stringResource(R.string.signatures)) }
                         ExIconToggle(checked = tool == MarkTool.PEN, onCheckedChange = { pick(MarkTool.PEN) }) { Icon(Icons.Rounded.Edit, stringResource(R.string.pen)) }
                         ExIconToggle(checked = hl, onCheckedChange = { pick(MarkTool.HIGHLIGHTER) }) { Icon(Icons.Rounded.Highlight, stringResource(R.string.highlighter)) }
                         Box {
@@ -390,8 +392,6 @@ fun AnnotateScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
                                     DropdownMenuItem(text = { Text(stringResource(name)) }, leadingIcon = { Icon(Icons.Rounded.Approval, null, tint = Color(0xFF000000.toInt() or rgb)) },
                                         onClick = { stampMenu = false; tool = MarkTool.PEN; stampLabel(label, rgb) })
                                 }
-                                HorizontalDivider()
-                                DropdownMenuItem(text = { Text(stringResource(R.string.signatures)) }, leadingIcon = { Icon(Icons.Rounded.Gesture, null) }, onClick = { stampMenu = false; signSheet = true })
                             }
                         }
                         ExIconToggle(checked = tool == MarkTool.ERASER, onCheckedChange = { pick(MarkTool.ERASER) }) { Icon(Icons.Rounded.CleaningServices, stringResource(R.string.annot_eraser)) }
