@@ -1795,4 +1795,5 @@
     <string name="sort_z_a">De Z a A</string>
     <string name="pivot_create">Criar em uma nova planilha</string>
     <string name="sort_column_n">Coluna %1$d</string>
+    <string name="dv_rule">%1$s · %2$s %3$s</string>
 </resources>

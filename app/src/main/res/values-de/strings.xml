@@ -1774,4 +1774,5 @@
     <string name="sort_z_a">Z bis A</string>
     <string name="pivot_create">Auf neuem Blatt erstellen</string>
     <string name="sort_column_n">Spalte %1$d</string>
+    <string name="dv_rule">%1$s · %2$s %3$s</string>
 </resources>

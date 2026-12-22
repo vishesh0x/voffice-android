@@ -1784,4 +1784,5 @@
     <string name="sort_z_a">Z से A</string>
     <string name="pivot_create">नई शीट पर बनाएँ</string>
     <string name="sort_column_n">कॉलम %1$d</string>
+    <string name="dv_rule">%1$s · %2$s %3$s</string>
 </resources>

@@ -27,9 +27,10 @@ private val kindNames = listOf(R.string.dv_list, R.string.dv_whole, R.string.dv_
 /** What a validation allows, in words ("A whole number · Is between 1 and 10"); also the message when an entry is refused. */
 fun describeValidation(ctx: Context, sheet: Sheet, v: Validation): String {
     if (v.kind == Validation.LIST) return ctx.getString(R.string.dv_one_of, sheet.choices(v).take(8).joinToString(", ").ifEmpty { v.v1 })
-    val op = ctx.getString(compareOps.getOrElse(v.op) { R.string.cond_between }).lowercase()
+    // One format string per rule, so each language orders the parts; the operator keeps its own case (lowercase() broke German).
+    val op = ctx.getString(compareOps.getOrElse(v.op) { R.string.cond_between })
     val bound = if (v.op >= CondRule.BETWEEN) ctx.getString(R.string.dv_and, v.v1, v.v2) else v.v1
-    return ctx.getString(kindNames[v.kind.coerceIn(0, 3)]) + " · " + op + " " + bound
+    return ctx.getString(R.string.dv_rule, ctx.getString(kindNames[v.kind.coerceIn(0, 3)]), op, bound)
 }
 
 /** The message shown when [v] refuses an entry: the file's own message, or what the cell allows. */
