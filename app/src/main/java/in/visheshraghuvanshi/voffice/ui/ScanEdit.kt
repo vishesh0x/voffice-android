@@ -129,7 +129,8 @@ fun ScanEditScreen(vm: ScanViewModel, onAddMore: () -> Unit, onBack: () -> Unit,
                     else runCatching { ctx.startActivity(contactIntent(card)) }.onFailure { android.widget.Toast.makeText(ctx, R.string.no_contacts_app, android.widget.Toast.LENGTH_LONG).show() }
                 } }) { Icon(Icons.Rounded.ContactPage, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.add_to_contacts)) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Wraps: four buttons in one row did not fit a phone, and Move earlier / later were cut off.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (OCR_AVAILABLE) ExOutlinedButton(enabled = !ocrBusy, onClick = { scope.launch {
                     ocrBusy = true
                     ocrText = withContext(Dispatchers.Default) { ocr(ImageProc.process(cur.base(), cur.rotation, cur.corners, ScanFilter.ORIGINAL, cur.brightness, cur.contrast, cur.sharpness, cur.removeGlare, cur.removeShadows, cur.deskew), ctx.prefs.settings.first().ocrScript) }.ifBlank { ctx.getString(R.string.no_text_page) }
@@ -147,9 +148,6 @@ fun ScanEditScreen(vm: ScanViewModel, onAddMore: () -> Unit, onBack: () -> Unit,
                     }) { Icon(Icons.AutoMirrored.Rounded.ArrowForward, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.scan_move_later)) }
                 }
             }
-            Spacer(Modifier.height(4.dp))
-            ExButton(onClick = { showSave = true }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Icon(Icons.Rounded.PictureAsPdf, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.save_as_pdf_count, pages.size)) }
-            ExOutlinedButton(onClick = onAddMore, Modifier.fillMaxWidth()) { Icon(Icons.Rounded.AddAPhoto, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.add_another_page)) }
         }
     }
     val pager_: @Composable (Modifier) -> Unit = { m ->
@@ -164,6 +162,14 @@ fun ScanEditScreen(vm: ScanViewModel, onAddMore: () -> Unit, onBack: () -> Unit,
     Scaffold(topBar = {
         TopAppBar(title = { Text(stringResource(R.string.review_scan), Modifier.screenTitle(), style = MaterialTheme.typography.titleLarge) },
             navigationIcon = { ExIconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back_to_camera)) } })
+    }, bottomBar = {
+        // Save stays in view: it was at the end of the tools, below about twelve buttons, on a phone.
+        Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+            Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                ExOutlinedButton(onClick = onAddMore, Modifier.weight(1f).heightIn(min = 52.dp)) { Icon(Icons.Rounded.AddAPhoto, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.add_page_short), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
+                ExButton(onClick = { showSave = true }, Modifier.weight(1f).heightIn(min = 52.dp)) { Icon(Icons.Rounded.PictureAsPdf, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.save_as_pdf_count, pages.size), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
+            }
+        }
     }) { pad ->
         if (win.compact) Column(Modifier.padding(pad).fillMaxSize()) { pager_(Modifier.weight(1f)); tools(Modifier.heightIn(max = 300.dp).padding(16.dp)) }
         else Row(Modifier.padding(pad).fillMaxSize()) { pager_(Modifier.weight(1f).fillMaxHeight()); tools(Modifier.width(340.dp).fillMaxHeight().padding(16.dp)) }

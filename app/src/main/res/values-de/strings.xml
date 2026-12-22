@@ -1603,4 +1603,5 @@
     <string name="mark_spelling_mistakes">Rechtschreibfehler unterstreichen</string>
     <string name="export_pictures">Als Bilder exportieren…</string>
     <string name="this_slide">Diese Folie</string>
+    <string name="add_page_short">Seite hinzufügen</string>
 </resources>

@@ -1622,4 +1622,5 @@
     <string name="mark_spelling_mistakes">Souligner les fautes d\'orthographe</string>
     <string name="export_pictures">Exporter en images…</string>
     <string name="this_slide">Cette diapositive</string>
+    <string name="add_page_short">Ajouter une page</string>
 </resources>

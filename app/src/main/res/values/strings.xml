@@ -1615,4 +1615,5 @@
     <string name="mark_spelling_mistakes">Underline spelling mistakes</string>
     <string name="export_pictures">Export as pictures…</string>
     <string name="this_slide">This slide</string>
+    <string name="add_page_short">Add page</string>
 </resources>

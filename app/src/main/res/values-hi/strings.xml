@@ -1613,4 +1613,5 @@
     <string name="mark_spelling_mistakes">वर्तनी की गलतियाँ रेखांकित करें</string>
     <string name="export_pictures">चित्रों के रूप में निर्यात करें…</string>
     <string name="this_slide">यह स्लाइड</string>
+    <string name="add_page_short">पेज जोड़ें</string>
 </resources>
