@@ -1565,4 +1565,6 @@
         <item quantity="other">%d halaman belum disimpan.</item>
     </plurals>
     <string name="keep_scanning">Lanjut memindai</string>
+    <string name="delete_sheet_title">Hapus sheet “%1$s”?</string>
+    <string name="delete_sheet_body">Sel dan diagramnya dihapus. Ini tidak dapat diurungkan.</string>
 </resources>

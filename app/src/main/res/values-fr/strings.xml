@@ -1601,4 +1601,6 @@
         <item quantity="other">%d pages ne sont pas encore enregistrées.</item>
     </plurals>
     <string name="keep_scanning">Continuer</string>
+    <string name="delete_sheet_title">Supprimer la feuille « %1$s » ?</string>
+    <string name="delete_sheet_body">Ses cellules et graphiques sont supprimés. Cette action est définitive.</string>
 </resources>

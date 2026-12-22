@@ -1583,4 +1583,6 @@
         <item quantity="other">%d Seiten sind noch nicht gespeichert.</item>
     </plurals>
     <string name="keep_scanning">Weiter scannen</string>
+    <string name="delete_sheet_title">Tabelle „%1$s“ löschen?</string>
+    <string name="delete_sheet_body">Ihre Zellen und Diagramme werden entfernt. Das lässt sich nicht rückgängig machen.</string>
 </resources>

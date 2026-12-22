@@ -1595,4 +1595,6 @@
         <item quantity="other">%d pages are not saved yet.</item>
     </plurals>
     <string name="keep_scanning">Keep scanning</string>
+    <string name="delete_sheet_title">Delete the sheet “%1$s”?</string>
+    <string name="delete_sheet_body">Its cells and charts are removed. You cannot undo this.</string>
 </resources>

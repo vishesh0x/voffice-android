@@ -1601,4 +1601,6 @@
         <item quantity="other">%d páginas aún no están guardadas.</item>
     </plurals>
     <string name="keep_scanning">Seguir escaneando</string>
+    <string name="delete_sheet_title">¿Eliminar la hoja «%1$s»?</string>
+    <string name="delete_sheet_body">Se quitan sus celdas y gráficos. No se puede deshacer.</string>
 </resources>

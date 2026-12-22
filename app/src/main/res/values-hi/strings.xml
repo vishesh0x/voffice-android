@@ -1593,4 +1593,6 @@
         <item quantity="other">%d पेज अभी सेव नहीं हुए हैं।</item>
     </plurals>
     <string name="keep_scanning">स्कैन जारी रखें</string>
+    <string name="delete_sheet_title">शीट “%1$s” हटाएँ?</string>
+    <string name="delete_sheet_body">इसके सेल और चार्ट हट जाएँगे। इसे वापस नहीं किया जा सकता।</string>
 </resources>

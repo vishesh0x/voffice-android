@@ -103,6 +103,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val win = LocalWin.current
+    var deletingSheet by remember { mutableIntStateOf(-1) }
     val snack = remember { SnackbarHostState() }
     val st = remember(uri) { SheetState(uri, ctx) }
     var wb by st::wb
@@ -1045,6 +1046,19 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                     ZoomBar(zoom, Modifier.align(Alignment.BottomEnd).padding(12.dp))
                     }
                     }
+                    // Deleting a sheet cannot be undone (it also clears the undo history), so it asks first.
+                    deletingSheet.takeIf { it >= 0 && it < wb!!.sheets.size }?.let { i ->
+                        AlertDialog(onDismissRequest = { deletingSheet = -1 },
+                            title = { Text(stringResource(R.string.delete_sheet_title, wb!!.sheets[i].name)) },
+                            text = { Text(stringResource(R.string.delete_sheet_body)) },
+                            confirmButton = { TextButton(onClick = {
+                                deletingSheet = -1
+                                if (wb!!.removeSheet(i)) { undo.clear(); redo.clear()
+                                    si = wb!!.sheets.indexOfFirst { !it.hidden }.let { if (it >= 0) it else 0 }
+                                    wb!!.sheets.getOrNull(si)?.hidden = false; selR = 0; selC = 0; dirty = true }
+                            }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(stringResource(R.string.delete)) } },
+                            dismissButton = { TextButton(onClick = { deletingSheet = -1 }) { Text(stringResource(R.string.cancel)) } })
+                    }
                     // Status: column stats + sheet tabs
                     val nums = if (ancR >= 0) (r1..r2).flatMap { r -> (c1..c2).mapNotNull { c -> s.value(r, c) as? Double } } else (0 until s.rows).mapNotNull { r -> s.value(r, selC) as? Double }
                     HorizontalDivider()
@@ -1082,9 +1096,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                                         }
                                     }
                                     DropdownMenuItem(text = { Text(stringResource(R.string.delete)) }, leadingIcon = { Icon(Icons.Rounded.Delete, null) }, enabled = wb!!.sheets.size > 1, onClick = {
-                                        tabMenu = -1; if (wb!!.removeSheet(i)) { undo.clear(); redo.clear()
-                                            si = wb!!.sheets.indexOfFirst { !it.hidden }.let { if (it >= 0) it else 0 }
-                                            wb!!.sheets.getOrNull(si)?.hidden = false; selR = 0; selC = 0; dirty = true } })
+                                        tabMenu = -1; deletingSheet = i })
                                 }
                             } }
                             ExIconButton(onClick = {

@@ -482,6 +482,13 @@ class ScreenFlowsTest : ScreenTestBase() {
         rule.onNodeWithText("${first[0]} (2)").performScrollTo().assertExists()
         rule.onNode(hasText("${first[0]} (2)") and hasClickAction()).performScrollTo().performClick(); settle(5)
         rule.onNodeWithText(str(R.string.delete)).performScrollTo().performClick(); settle()
+        // Delete asks first; Cancel keeps the sheet, Delete in the question removes it.
+        rule.onNodeWithText(str(R.string.delete_sheet_title, "${first[0]} (2)")).assertExists()
+        rule.onNodeWithText(str(R.string.cancel)).performClick(); settle()
+        rule.onNodeWithText("${first[0]} (2)").performScrollTo().assertExists()
+        rule.onNode(hasText("${first[0]} (2)") and hasClickAction()).performScrollTo().performClick(); settle(5)
+        rule.onNodeWithText(str(R.string.delete)).performScrollTo().performClick(); settle()
+        rule.onNode(hasText(str(R.string.delete)) and inDialog()).performClick(); settle()
         rule.onNodeWithText("${first[0]} (2)").assertDoesNotExist()
         // the sheet after the deleted one is now current; the first tap switches back, the second opens the menu
         rule.onNode(hasText(first[0]) and hasClickAction()).performClick(); settle()

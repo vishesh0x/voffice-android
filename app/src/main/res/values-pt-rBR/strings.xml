@@ -1601,4 +1601,6 @@
         <item quantity="other">%d páginas ainda não foram salvas.</item>
     </plurals>
     <string name="keep_scanning">Continuar digitalizando</string>
+    <string name="delete_sheet_title">Excluir a planilha “%1$s”?</string>
+    <string name="delete_sheet_body">As células e os gráficos dela são removidos. Não é possível desfazer.</string>
 </resources>
