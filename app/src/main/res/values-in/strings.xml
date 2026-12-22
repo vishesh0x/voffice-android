@@ -1713,4 +1713,5 @@
     <string name="fewer_columns">Lebih sedikit kolom</string>
     <string name="more_columns">Lebih banyak kolom</string>
     <string name="wait_for_change">Tunggu perubahan terakhir selesai, lalu coba lagi.</string>
+    <string name="opening_ellipsis">Membuka…</string>
 </resources>

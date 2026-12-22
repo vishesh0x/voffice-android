@@ -1755,4 +1755,5 @@
     <string name="fewer_columns">Menos columnas</string>
     <string name="more_columns">Más columnas</string>
     <string name="wait_for_change">Espera a que termine el último cambio y vuelve a intentarlo.</string>
+    <string name="opening_ellipsis">Abriendo…</string>
 </resources>

@@ -76,7 +76,7 @@ fun ImageScreen(uri: Uri, onBack: () -> Unit, onScan: (Uri) -> Unit, onToPdf: (U
                 when {
                     error != null -> EmptyState(Icons.Rounded.BrokenImage, stringResource(R.string.cant_open_image), error!!,
                         action = { ExTextButton(onClick = { quietly { ctx.openElsewhere(uri) } }) { Text(stringResource(R.string.open_in_another_app)) } })
-                    b == null -> LoadingIndicator(Modifier.size(64.dp))
+                    b == null -> LoadingWithText(stringResource(R.string.opening_ellipsis))
                     else -> {
                         // The picture is fitted with bands above or beside it: the pan stops at the picture's edges, not the screen's.
                         val fit = minOf(widthPx / b.width, heightPx / b.height)

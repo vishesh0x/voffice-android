@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -549,4 +550,14 @@ fun GoToPageDialog(count: Int, onGo: (Int) -> Unit, onDismiss: () -> Unit) {
             keyboardActions = androidx.compose.foundation.text.KeyboardActions(onGo = { goNow() })) },
         confirmButton = { ExTextButton(enabled = ok, onClick = { goNow() }) { Text(stringResource(R.string.go)) } },
         dismissButton = { ExTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
+}
+
+/** A loading mark with words under it ("Opening…"), said by TalkBack: a bare mark showed nothing to read and said nothing. */
+@Composable
+fun LoadingWithText(text: String, modifier: Modifier = Modifier) {
+    Column(modifier.semantics(mergeDescendants = true) { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LoadingIndicator(Modifier.size(64.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }

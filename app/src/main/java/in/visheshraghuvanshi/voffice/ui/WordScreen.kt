@@ -459,7 +459,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
             when {
                 error != null -> EmptyState(Icons.Rounded.ErrorOutline, stringResource(R.string.cant_open_document), error!!, Modifier.align(Alignment.Center),
                     action = uri?.let { u -> { ExTextButton(onClick = { quietly { ctx.openElsewhere(u) } }) { Text(stringResource(R.string.open_in_another_app)) } } })
-                m == null -> LoadingIndicator(Modifier.align(Alignment.Center).size(64.dp))
+                m == null -> LoadingWithText(stringResource(R.string.opening_ellipsis), Modifier.align(Alignment.Center))
                 else -> {
                     if (win.sidePanels) Surface(Modifier.align(Alignment.CenterStart).width(248.dp).fillMaxHeight().padding(12.dp), shape = MaterialTheme.shapes.largeIncreased, color = MaterialTheme.colorScheme.surfaceContainerLow,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) { OutlineList(m) { idx -> scope.launch { listState.animateScrollToItem(itemOf(idx)) } } }

@@ -56,7 +56,7 @@ fun ReadingView(uri: Uri, startPage: Int, onClose: () -> Unit) {
                 })
         }) { pad ->
             val list = content
-            if (list == null) Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator(Modifier.size(64.dp)) }
+            if (list == null) Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.Center) { LoadingWithText(stringResource(R.string.reading_ellipsis)) }
             // The text could not be read at all (an error gives no pages): say so, not a blank screen under the bar.
             else if (list.isEmpty()) Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.Center) {
                 EmptyState(Icons.Rounded.ErrorOutline, stringResource(R.string.cant_read_pdf_msg), stringResource(R.string.reading_view_failed),
