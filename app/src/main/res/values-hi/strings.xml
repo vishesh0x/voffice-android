@@ -1610,4 +1610,7 @@
     <string name="clear_ink_body">सभी स्लाइड पर आपकी ड्रॉइंग मिट जाएगी, अगले शो के लिए भी। इसे वापस नहीं किया जा सकता।</string>
     <string name="delete_identity_title">हस्ताक्षर पहचान “%1$s” हटाएँ?</string>
     <string name="delete_identity_body">इसकी प्राइवेट कुंजी इस डिवाइस से हमेशा के लिए हट जाएगी। जिन PDF पर आपने हस्ताक्षर किए हैं वे हस्ताक्षरित रहेंगी।</string>
+    <string name="mark_spelling_mistakes">वर्तनी की गलतियाँ रेखांकित करें</string>
+    <string name="export_pictures">चित्रों के रूप में निर्यात करें…</string>
+    <string name="this_slide">यह स्लाइड</string>
 </resources>

@@ -384,8 +384,9 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                                 }
                             }
                             DropdownMenuItem(text = { Text(stringResource(R.string.spelling)) }, leadingIcon = { Icon(Icons.Rounded.Spellcheck, null) }, onClick = { menu = false; showSpelling = true })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.check_spelling)) }, leadingIcon = { Icon(Icons.Rounded.FontDownload, null) },
-                                trailingIcon = { if (spellOn) Icon(Icons.Rounded.Check, stringResource(R.string.on)) }, onClick = { menu = false; spellOn = !spellOn })
+                            // "Spelling" (above) opens the checker; this one only turns the red underlines on or off. Both were named "spelling".
+                            DropdownMenuItem(text = { Text(stringResource(R.string.mark_spelling_mistakes)) }, leadingIcon = { Icon(Icons.Rounded.FontDownload, null) },
+                                trailingIcon = { BoxSwitch(spellOn, null) }, onClick = { menu = false; spellOn = !spellOn })
                             DropdownMenuItem(text = { Text(stringResource(R.string.grammar)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.FactCheck, null) }, onClick = { menu = false; showGrammar = true })
                             DropdownMenuItem(text = { Text(stringResource(R.string.thesaurus)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.MenuBook, null) }, enabled = cur?.isBlock == false, onClick = { menu = false; showThesaurus = true })
                             DropdownMenuItem(text = { Text(stringResource(R.string.ruler)) }, leadingIcon = { Icon(Icons.Rounded.Straighten, null) },

@@ -1619,4 +1619,7 @@
     <string name="clear_ink_body">Se borran tus dibujos de todas las diapositivas, también para la próxima presentación. No se puede deshacer.</string>
     <string name="delete_identity_title">¿Eliminar la identidad de firma «%1$s»?</string>
     <string name="delete_identity_body">Su clave privada se elimina de este dispositivo para siempre. Los PDF que firmaste siguen firmados.</string>
+    <string name="mark_spelling_mistakes">Subrayar errores ortográficos</string>
+    <string name="export_pictures">Exportar como imágenes…</string>
+    <string name="this_slide">Esta diapositiva</string>
 </resources>

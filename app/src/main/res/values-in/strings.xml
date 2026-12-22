@@ -1581,4 +1581,7 @@
     <string name="clear_ink_body">Gambar Anda di semua slide dihapus, juga untuk presentasi berikutnya. Ini tidak dapat diurungkan.</string>
     <string name="delete_identity_title">Hapus identitas tanda tangan “%1$s”?</string>
     <string name="delete_identity_body">Kunci privatnya dihapus permanen dari perangkat ini. PDF yang sudah Anda tanda tangani tetap bertanda tangan.</string>
+    <string name="mark_spelling_mistakes">Garis bawahi salah eja</string>
+    <string name="export_pictures">Ekspor sebagai gambar…</string>
+    <string name="this_slide">Slide ini</string>
 </resources>

@@ -1619,4 +1619,7 @@
     <string name="clear_ink_body">Vos dessins sur toutes les diapositives sont effacés, aussi pour la prochaine présentation. Cette action est définitive.</string>
     <string name="delete_identity_title">Supprimer l\'identité de signature « %1$s » ?</string>
     <string name="delete_identity_body">Sa clé privée est supprimée de cet appareil pour toujours. Les PDF déjà signés restent signés.</string>
+    <string name="mark_spelling_mistakes">Souligner les fautes d\'orthographe</string>
+    <string name="export_pictures">Exporter en images…</string>
+    <string name="this_slide">Cette diapositive</string>
 </resources>

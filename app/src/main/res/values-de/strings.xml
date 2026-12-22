@@ -1600,4 +1600,7 @@
     <string name="clear_ink_body">Ihre Zeichnungen auf allen Folien werden gelöscht, auch für die nächste Präsentation. Das lässt sich nicht rückgängig machen.</string>
     <string name="delete_identity_title">Signaturidentität „%1$s“ löschen?</string>
     <string name="delete_identity_body">Der private Schlüssel wird endgültig von diesem Gerät gelöscht. Bereits signierte PDFs bleiben signiert.</string>
+    <string name="mark_spelling_mistakes">Rechtschreibfehler unterstreichen</string>
+    <string name="export_pictures">Als Bilder exportieren…</string>
+    <string name="this_slide">Diese Folie</string>
 </resources>

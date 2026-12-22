@@ -1619,4 +1619,7 @@
     <string name="clear_ink_body">Seus desenhos em todos os slides são apagados, também para a próxima apresentação. Não é possível desfazer.</string>
     <string name="delete_identity_title">Excluir a identidade de assinatura “%1$s”?</string>
     <string name="delete_identity_body">A chave privada é excluída deste aparelho para sempre. Os PDFs que você assinou continuam assinados.</string>
+    <string name="mark_spelling_mistakes">Sublinhar erros de ortografia</string>
+    <string name="export_pictures">Exportar como imagens…</string>
+    <string name="this_slide">Este slide</string>
 </resources>

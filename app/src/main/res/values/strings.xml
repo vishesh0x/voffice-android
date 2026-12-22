@@ -1612,4 +1612,7 @@
     <string name="clear_ink_body">Your drawings on all slides are deleted, also for the next show. You cannot undo this.</string>
     <string name="delete_identity_title">Delete the signing identity “%1$s”?</string>
     <string name="delete_identity_body">Its private key is deleted from this device for good. PDFs you signed with it stay signed.</string>
+    <string name="mark_spelling_mistakes">Underline spelling mistakes</string>
+    <string name="export_pictures">Export as pictures…</string>
+    <string name="this_slide">This slide</string>
 </resources>
