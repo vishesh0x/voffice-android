@@ -334,7 +334,8 @@ fun AnnotateScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
                                 PdfAnnotOps.add(cur.path, pg, recs, author, out.path)
                                 cur = out
                             }
-                            val dst = uniqueFile(ctx.libraryDir(), ctx.queryMeta(uri).name.substringBeforeLast('.') + " (signed).pdf")
+                            // "(signed)" only when a signature picture was placed; ink, shapes and text alone are an edit.
+                            val dst = uniqueFile(ctx.libraryDir(), ctx.queryMeta(uri).name.substringBeforeLast('.') + (if (pending.any { it.pic != null }) " (signed).pdf" else " (edited).pdf"))
                             cur.copyTo(dst, overwrite = true)
                             ctx.publish(dst)
                         } finally { temps.forEach { it.delete() } }
