@@ -48,6 +48,7 @@ import androidx.compose.material.icons.automirrored.rounded.Article
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
+import androidx.compose.ui.zIndex
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -337,7 +338,8 @@ fun PdfViewerScreen(uri: Uri, onBack: () -> Unit, onTool: (String, Uri) -> Unit,
     /** Runs [op] on the shown file; the first change makes "<name> (edited).pdf" in the library, later ones overwrite it. */
     fun applyEdit(op: PdfEdit) {
         val r = ready ?: return
-        if (editing) return
+        // One change at a time (each writes the whole file): a second tap during it is said, not lost without a word.
+        if (editing) { android.widget.Toast.makeText(ctx, R.string.wait_for_change, android.widget.Toast.LENGTH_SHORT).show(); return }
         editing = true
         scope.launch {
             val res = withContext(Dispatchers.IO) {
@@ -483,6 +485,8 @@ fun PdfViewerScreen(uri: Uri, onBack: () -> Unit, onTool: (String, Uri) -> Unit,
         },
     ) { pad ->
         Box(Modifier.padding(pad).fillMaxSize().background(if (readMode == 3) Color(0xFF0B0B0B) else MaterialTheme.colorScheme.surfaceContainer)) {
+            // A bar shows that a change is being written (nothing on screen showed it).
+            if (editing) LinearWavyProgressIndicator(Modifier.fillMaxWidth().align(Alignment.TopCenter).zIndex(1f))
             when (val s = state) {
                 is VState.Loading -> LoadingIndicator(Modifier.align(Alignment.Center).size(64.dp))
                 is VState.Fail -> EmptyState(Icons.Rounded.ErrorOutline, stringResource(R.string.cant_open_pdf), s.msg, Modifier.align(Alignment.Center))

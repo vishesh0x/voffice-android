@@ -1754,4 +1754,5 @@
     <string name="more_rows">Plus de lignes</string>
     <string name="fewer_columns">Moins de colonnes</string>
     <string name="more_columns">Plus de colonnes</string>
+    <string name="wait_for_change">Attendez la fin de la dernière modification, puis réessayez.</string>
 </resources>
