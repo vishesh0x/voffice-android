@@ -1651,4 +1651,6 @@
     <string name="notes_lines_only_3">केवल हर पेज पर 3 स्लाइड के साथ</string>
     <string name="audio_video">ऑडियो / वीडियो</string>
     <string name="cant_add_media">यह फ़ाइल नहीं जोड़ी जा सकती। 100 MB से छोटा ऑडियो या वीडियो चुनें।</string>
+    <string name="formula_bar">फ़ॉर्मूला बार</string>
+    <string name="sheet_protected_msg">यह शीट सुरक्षित है। इसे बदलने के लिए %1$s > %2$s खोलें।</string>
 </resources>

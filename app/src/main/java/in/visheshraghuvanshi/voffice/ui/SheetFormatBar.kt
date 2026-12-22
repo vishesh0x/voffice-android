@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.draw.rotate
@@ -217,7 +218,7 @@ internal fun SheetFormatBar(st: SheetState, s: Sheet, m: Modifier) {
                 HorizontalDivider()
                 listOf(1 to R.string.sheet_border_thin, 2 to R.string.sheet_border_medium, 3 to R.string.sheet_border_thick,
                     5 to R.string.sheet_border_dashed, 6 to R.string.sheet_border_dotted, 4 to R.string.sheet_border_double).forEach { (style, res) ->
-                    DropdownMenuItem(text = { Text(stringResource(res) + if (borderStyle == style) " ✓" else "") },
+                    DropdownMenuItem(modifier = Modifier.semantics { selected = borderStyle == style }, text = { Text(stringResource(res)) }, trailingIcon = { if (borderStyle == style) Icon(Icons.Rounded.Check, null) },
                         onClick = { borderStyle = style; borderMenu = false; applyBorders(1) })
                 }
             }
@@ -242,7 +243,7 @@ internal fun SheetFormatBar(st: SheetState, s: Sheet, m: Modifier) {
                 trailingIcon = { Icon(Icons.Rounded.ArrowDropDown, null, Modifier.size(18.dp)) })
             DropdownMenu(valignMenu, { valignMenu = false }) {
                 listOf(1 to R.string.sheet_valign_top, 2 to R.string.sheet_valign_middle, 3 to R.string.sheet_valign_bottom).forEach { (k, res) ->
-                    DropdownMenuItem(text = { Text(stringResource(res) + if (cf.valign == k) " ✓" else "") },
+                    DropdownMenuItem(modifier = Modifier.semantics { selected = cf.valign == k }, text = { Text(stringResource(res)) }, trailingIcon = { if (cf.valign == k) Icon(Icons.Rounded.Check, null) },
                         onClick = { valignMenu = false; applyFmt { c -> c.copy(valign = k) } })
                 }
             }

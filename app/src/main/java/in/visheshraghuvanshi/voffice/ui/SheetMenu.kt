@@ -138,7 +138,7 @@ internal fun ColumnScope.SheetMoreMenuItems(st: SheetState, onPrint: () -> Unit,
     DropdownMenuItem(enabled = sheet?.sheetProtected != true, text = { Text(stringResource(R.string.delete_column)) }, leadingIcon = { Icon(Icons.Rounded.Delete, null) }, onClick = { menu = false; sheet?.let { push(); if (wholeCols) { for (c in c2 downTo c1) it.deleteCol(c); selC = c1; ancR = -1; ancC = -1 } else it.deleteCol(selC); dirty = true } })
     DropdownMenuItem(enabled = sheet?.sheetProtected != true, text = { Text(stringResource(R.string.sort_column_a_z)) }, leadingIcon = { Icon(Icons.Rounded.ArrowUpward, null) }, onClick = { menu = false; sheet?.let { push(); it.sortBy(selC, true, header); dirty = true } })
     DropdownMenuItem(enabled = sheet?.sheetProtected != true, text = { Text(stringResource(R.string.sort_column_z_a)) }, leadingIcon = { Icon(Icons.Rounded.ArrowDownward, null) }, onClick = { menu = false; sheet?.let { push(); it.sortBy(selC, false, header); dirty = true } })
-    DropdownMenuItem(text = { Text(stringResource(R.string.row_1_header) + if (header) " ✓" else "") }, leadingIcon = { Icon(Icons.Rounded.VerticalAlignTop, null) }, onClick = { header = !header })
+    DropdownMenuItem(modifier = Modifier.toggleState(header), text = { Text(stringResource(R.string.row_1_header)) }, trailingIcon = { if (header) Icon(Icons.Rounded.Check, null) }, leadingIcon = { Icon(Icons.Rounded.VerticalAlignTop, null) }, onClick = { header = !header })
     DropdownMenuItem(text = { Text(stringResource(R.string.find_replace)) }, leadingIcon = { Icon(Icons.Rounded.FindReplace, null) }, onClick = { menu = false; showFind = true })
     DropdownMenuItem(enabled = sheet?.sheetProtected != true, text = { Text(stringResource(R.string.charts_2)) }, leadingIcon = { Icon(Icons.Rounded.BarChart, null) }, onClick = { menu = false; showCharts = true })
     DropdownMenuItem(enabled = sheet?.sheetProtected != true, text = { Text(stringResource(R.string.conditional_formatting)) }, leadingIcon = { Icon(Icons.Rounded.FormatColorFill, null) }, onClick = { menu = false; showCond = true })
@@ -156,8 +156,8 @@ internal fun ColumnScope.SheetMoreMenuItems(st: SheetState, onPrint: () -> Unit,
     HorizontalDivider()
     // View and sheet state. Labels without an existing string resource are short literals, noted for the strings owner.
     sheet?.let { sh ->
-        DropdownMenuItem(text = { Text(stringResource(R.string.table_lines) + if (sh.showGridlines) " ✓" else "") }, leadingIcon = { Icon(Icons.Rounded.GridOn, null) }, onClick = { sh.showGridlines = !sh.showGridlines; dirty = true })
-        DropdownMenuItem(text = { Text(stringResource(R.string.value_or_formula) + if (showFormulaBar) " ✓" else "") }, leadingIcon = { Icon(Icons.Rounded.Functions, null) }, onClick = { showFormulaBar = !showFormulaBar })
+        DropdownMenuItem(modifier = Modifier.toggleState(sh.showGridlines), text = { Text(stringResource(R.string.table_lines)) }, trailingIcon = { if (sh.showGridlines) Icon(Icons.Rounded.Check, null) }, leadingIcon = { Icon(Icons.Rounded.GridOn, null) }, onClick = { sh.showGridlines = !sh.showGridlines; dirty = true })
+        DropdownMenuItem(modifier = Modifier.toggleState(showFormulaBar), text = { Text(stringResource(R.string.formula_bar)) }, trailingIcon = { if (showFormulaBar) Icon(Icons.Rounded.Check, null) }, leadingIcon = { Icon(Icons.Rounded.Functions, null) }, onClick = { showFormulaBar = !showFormulaBar })
         DropdownMenuItem(text = { Text("Hide row " + (r1 + 1) + if (r2 > r1) "–" + (r2 + 1) else "") }, leadingIcon = { Icon(Icons.Rounded.VisibilityOff, null) }, onClick = {
             menu = false; push(); sh.setRowsHidden(r1, r2, true)
             var nr = r2 + 1; while (!sh.rowVisible(nr)) nr++; selR = nr; ancR = -1; ancC = -1; dirty = true })

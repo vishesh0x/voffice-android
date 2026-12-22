@@ -1661,4 +1661,6 @@
     <string name="notes_lines_only_3">Só com 3 slides por página</string>
     <string name="audio_video">Áudio / vídeo</string>
     <string name="cant_add_media">Não foi possível adicionar esse arquivo. Escolha áudio ou vídeo com menos de 100 MB.</string>
+    <string name="formula_bar">Barra de fórmulas</string>
+    <string name="sheet_protected_msg">Esta planilha está protegida. Para editar, abra %1$s > %2$s.</string>
 </resources>

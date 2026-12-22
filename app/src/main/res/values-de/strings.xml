@@ -1641,4 +1641,6 @@
     <string name="notes_lines_only_3">Nur bei 3 Folien pro Seite</string>
     <string name="audio_video">Audio / Video</string>
     <string name="cant_add_media">Diese Datei kann nicht hinzugefügt werden. Wählen Sie Audio oder Video unter 100 MB.</string>
+    <string name="formula_bar">Bearbeitungsleiste</string>
+    <string name="sheet_protected_msg">Dieses Blatt ist geschützt. Zum Bearbeiten öffnen Sie %1$s > %2$s.</string>
 </resources>

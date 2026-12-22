@@ -1661,4 +1661,6 @@
     <string name="notes_lines_only_3">Solo con 3 diapositivas por página</string>
     <string name="audio_video">Audio / vídeo</string>
     <string name="cant_add_media">No se puede añadir ese archivo. Elige audio o vídeo de menos de 100 MB.</string>
+    <string name="formula_bar">Barra de fórmulas</string>
+    <string name="sheet_protected_msg">Esta hoja está protegida. Para editarla, abre %1$s > %2$s.</string>
 </resources>

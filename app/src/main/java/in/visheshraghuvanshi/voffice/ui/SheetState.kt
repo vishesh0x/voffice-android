@@ -107,7 +107,7 @@ internal class SheetState(uri: Uri?, private val ctx: Context) {
     /** A protected sheet refuses edits (the toggle is in the overflow menu); true when the edit must not go ahead. */
     fun blocked(): Boolean {
         if (sheet?.sheetProtected != true) return false
-        toast(ctx.getString(R.string.protect) + " ✓"); editing = false; return true
+        toast(ctx.getString(R.string.sheet_protected_msg, ctx.getString(R.string.more_actions), ctx.getString(R.string.unlock))); editing = false; return true   // it said "Protect ✓"
     }
     /** A locked cell on a protected sheet refuses edits; unlocked cells on it stay editable. True = refused. */
     fun blockedEdit(r: Int, c: Int): Boolean {
