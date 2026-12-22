@@ -187,7 +187,10 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(LocalWin provides win) {
                     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                         Box(if (locked) Modifier.fillMaxSize().clearAndSetSemantics { } else Modifier.fillMaxSize()) {
-                            if (!s.onboarded) OnboardingScreen { scope.launch { prefs.setOnboarded(true) } }
+                            // A file opened from another app on the first run opens at once; the intro waits for the next start from the
+                            // launcher (a new user who tapped a PDF in a mail got a 4-page tour first).
+                            val openedForFile = remember { external != null || launchedForFile }
+                            if (!s.onboarded && !openedForFile) OnboardingScreen { scope.launch { prefs.setOnboarded(true) } }
                             else AppNav(external, { external = null }, note, { note = null }, launchedForFile, shortcut, { shortcut = null })
                         }
                         if (locked) LockScreen(onUnlock = ::unlock, onLeave = { moveTaskToBack(true) })
