@@ -507,7 +507,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                               }
                               // A comment marker in the right margin of a commented paragraph.
                               val cs = m.comments.count { it.para === p }
-                              if (cs > 0) ExIconButton(onClick = { showComments = true }, modifier = Modifier.align(Alignment.TopEnd).size(36.dp)) {
+                              if (cs > 0) ExIconButton(onClick = { showComments = true }, modifier = Modifier.align(Alignment.TopEnd)) {   // full touch size (36dp was small)
                                   Icon(Icons.AutoMirrored.Rounded.Comment, stringResource(R.string.comments), Modifier.size(18.dp), tint = Color(0xFFB8860B))
                               }
                               }

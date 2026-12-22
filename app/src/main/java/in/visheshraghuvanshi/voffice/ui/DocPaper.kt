@@ -209,7 +209,7 @@ fun FootnotesBlock(m: `in`.visheshraghuvanshi.voffice.office.DocModel, onChange:
                 ModelTextField(t, { v -> if (k < m.footnotes.size) { m.footnotes[k] = v; onChange() } }, Modifier.weight(1f).padding(start = 4.dp),
                     textStyle = androidx.compose.ui.text.TextStyle(color = ink, fontSize = (9f * r.scale).coerceAtLeast(13f).sp),
                     placeholder = { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(`in`.visheshraghuvanshi.voffice.R.string.footnote_hint), color = r.muted, fontSize = 13.sp) })
-                androidx.compose.material3.IconButton(onClick = { m.removeFootnote(k + 1); onChange() }, modifier = Modifier.size(32.dp)) {
+                ExIconButton(onClick = { m.removeFootnote(k + 1); onChange() }) {   // the app's button, at full touch size (32dp was small)
                     androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Close, androidx.compose.ui.res.stringResource(`in`.visheshraghuvanshi.voffice.R.string.remove_footnote, k + 1), Modifier.size(16.dp), tint = ink)
                 }
             }
