@@ -1659,4 +1659,5 @@
     <string name="delete_bookmark_q">यह बुकमार्क हटाएँ?</string>
     <string name="pdf_delete_saves_body">PDF इसके बिना तुरंत सेव हो जाता है।</string>
     <string name="change_case">अक्षरों का केस बदलें</string>
+    <string name="change_all_to">हर “%1$s” को इससे बदलें:</string>
 </resources>

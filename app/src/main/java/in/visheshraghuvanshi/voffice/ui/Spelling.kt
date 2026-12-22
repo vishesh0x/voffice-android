@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -127,13 +128,20 @@ fun SpellingDialog(m: DocModel, speller: Speller, onChange: () -> Unit, onDismis
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when {
                     !speller.available -> Text(stringResource(R.string.no_spell_checker))
-                    found == null -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { CircularProgressIndicator(); Text(stringResource(R.string.checking_spelling)) }
+                    found == null -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { LoadingIndicator(); Text(stringResource(R.string.checking_spelling)) }
                     cur == null -> Text(stringResource(R.string.spelling_done))
                     else -> {
                         Text(stringResource(R.string.not_in_dictionary), style = MaterialTheme.typography.labelLarge)
                         Text(cur.word, style = MaterialTheme.typography.headlineSmall, color = RevisionColor)
+                        // The sentence where the word is, so it can be judged in its place.
+                        val context = remember(cur.word) { m.paras.firstOrNull { !it.isBlock && Regex("\\b" + Regex.escape(cur.word) + "\\b").containsMatchIn(it.text) }?.text?.let { t ->
+                            val i = t.indexOf(cur.word).coerceAtLeast(0); val a = (i - 50).coerceAtLeast(0); val b = (i + cur.word.length + 50).coerceAtMost(t.length)
+                            (if (a > 0) "…" else "") + t.substring(a, b) + (if (b < t.length) "…" else "") } }
+                        context?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3) }
                         if (cur.suggestions.isEmpty()) Text(stringResource(R.string.no_suggestions), style = MaterialTheme.typography.bodySmall)
-                        else FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // Says that a suggestion changes every match (it changed them all with no word).
+                        else Text(stringResource(R.string.change_all_to, cur.word), style = MaterialTheme.typography.labelLarge)
+                        if (cur.suggestions.isNotEmpty()) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             cur.suggestions.forEach { sug -> AssistChip(onClick = {
                                 // Change all: every whole-word occurrence, keeping each run's formatting.
                                 m.replaceAll(cur.word, sug, matchCase = true, wholeWords = true); onChange()

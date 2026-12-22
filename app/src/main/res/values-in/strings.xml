@@ -1629,4 +1629,5 @@
     <string name="delete_bookmark_q">Hapus bookmark ini?</string>
     <string name="pdf_delete_saves_body">PDF langsung disimpan tanpa item ini.</string>
     <string name="change_case">Ubah huruf besar/kecil</string>
+    <string name="change_all_to">Ubah setiap “%1$s” menjadi:</string>
 </resources>
