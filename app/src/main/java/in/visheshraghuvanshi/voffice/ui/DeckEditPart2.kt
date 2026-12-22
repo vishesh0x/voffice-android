@@ -326,13 +326,18 @@ fun ObjectOverlay(objs: List<SObject>, selected: Int?, onSelect: (Int?) -> Unit,
             val first = editLines.first()
             val boxW = maxOf(editing.w * wPx, with(density) { 260.dp.toPx() }).coerceAtMost(wPx)
             val left = (editing.x * wPx).coerceIn(0f, (wPx - boxW).coerceAtLeast(0f))
-            Surface(Modifier.offset { IntOffset(left.roundToInt(), (editing.y * hPx).roundToInt()) }
+            // With the keyboard open the editor sits at the top of the stage, so the keyboard cannot cover it.
+            val imeOpen = androidx.compose.foundation.layout.WindowInsets.isImeVisible
+            Surface(Modifier.offset { IntOffset(left.roundToInt(), if (imeOpen) 0 else (editing.y * hPx).roundToInt()) }
                 .width(with(density) { boxW.toDp() }), shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 6.dp) {
                 Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     val field = remember(editOpens) { androidx.compose.foundation.text.input.TextFieldState(draft, androidx.compose.ui.text.TextRange.Zero) }
                     LaunchedEffect(field) { snapshotFlow { field.text.toString() }.collect { draft = it } }
+                    // No more lines than the box has paragraphs: extra lines were joined into the last one when Done was pressed.
+                    val maxBreaks = editLines.size - 1
                     BasicTextField(field, Modifier.fillMaxWidth().heightIn(min = 48.dp).focusRequester(focus),
+                        inputTransformation = androidx.compose.foundation.text.input.InputTransformation { if (asCharSequence().count { it == '\n' } > maxBreaks) revertAllChanges() },
                         textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp),
                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary))
                     if (formatLine != null) LineFormatRow(first) { f -> formatLine(first, f) }
