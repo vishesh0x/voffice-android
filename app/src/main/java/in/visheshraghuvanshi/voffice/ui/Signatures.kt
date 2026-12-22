@@ -18,6 +18,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Gesture
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -140,30 +142,35 @@ private fun SignaturePad(ink: Int, onDone: (Bitmap) -> Unit, onDismiss: () -> Un
     var strokes by remember { mutableStateOf<List<List<Offset>>>(emptyList()) }
     var live by remember { mutableStateOf<List<Offset>>(emptyList()) }
     val widthPx = with(LocalDensity.current) { 3.dp.toPx() }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.draw_signature)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Canvas(Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(12.dp)).background(Color.White)
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
-                    .pointerInput(Unit) {
-                        detectDragGestures(onDragStart = { live = listOf(it) }, onDragEnd = { strokes = strokes + listOf(live); live = emptyList() },
-                            onDragCancel = { live = emptyList() }) { ch, _ -> ch.consume(); live = live + ch.position }
-                    }) {
-                    // The line to sign on, a quarter from the bottom.
-                    drawLine(Color(0xFFBDBDBD), Offset(16.dp.toPx(), size.height * 0.75f), Offset(size.width - 16.dp.toPx(), size.height * 0.75f), 1.dp.toPx())
-                    (strokes + listOf(live)).forEach { s ->
-                        if (s.size > 1) drawPath(Path().apply { moveTo(s[0].x, s[0].y); s.drop(1).forEach { lineTo(it.x, it.y) } }, Color(ink),
-                            style = Stroke(widthPx, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    // A full-screen pad: in a dialog the 200dp pad with its title and buttons did not fit a phone held sideways, and it was
+    // narrow for a signature. The pad takes all the room left under the bar.
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+            Column(Modifier.fillMaxSize().systemBarsPadding()) {
+                TopAppBar(title = { Text(stringResource(R.string.draw_signature), Modifier.screenTitle(), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+                    navigationIcon = { ExIconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, stringResource(R.string.cancel)) } },
+                    actions = {
+                        ExIconButton(onClick = { strokes = strokes.dropLast(1) }, enabled = strokes.isNotEmpty()) { Icon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.undo)) }
+                        ExTextButton(enabled = strokes.isNotEmpty(), onClick = { strokes = emptyList() }) { Text(stringResource(R.string.clear)) }
+                        ExButton(enabled = strokes.isNotEmpty(), modifier = Modifier.padding(end = 8.dp), onClick = { strokesToBitmap(strokes, ink, widthPx)?.let(onDone) }) { Text(stringResource(R.string.save)) }
+                    })
+                Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Canvas(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White)
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+                        .pointerInput(Unit) {
+                            detectDragGestures(onDragStart = { live = listOf(it) }, onDragEnd = { strokes = strokes + listOf(live); live = emptyList() },
+                                onDragCancel = { live = emptyList() }) { ch, _ -> ch.consume(); live = live + ch.position }
+                        }) {
+                        // The line to sign on, a quarter from the bottom.
+                        drawLine(Color(0xFFBDBDBD), Offset(16.dp.toPx(), size.height * 0.75f), Offset(size.width - 16.dp.toPx(), size.height * 0.75f), 1.dp.toPx())
+                        (strokes + listOf(live)).forEach { s ->
+                            if (s.size > 1) drawPath(Path().apply { moveTo(s[0].x, s[0].y); s.drop(1).forEach { lineTo(it.x, it.y) } }, Color(ink),
+                                style = Stroke(widthPx, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                        }
                     }
+                    Text(stringResource(R.string.signature_kept_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Text(stringResource(R.string.signature_kept_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        },
-        confirmButton = { ExTextButton(enabled = strokes.isNotEmpty(), onClick = { strokesToBitmap(strokes, ink, widthPx)?.let(onDone) }) { Text(stringResource(R.string.save)) } },
-        dismissButton = {
-            Row {
-                ExTextButton(enabled = strokes.isNotEmpty(), onClick = { strokes = emptyList() }) { Text(stringResource(R.string.clear)) }
-                ExTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-            }
-        })
+        }
+    }
 }
