@@ -820,4 +820,13 @@ class ScreenFlowsTest : ScreenTestBase() {
         rule.waitUntil(20_000) { rule.onAllNodesWithText(str(R.string.checking_spelling)).fetchSemanticsNodes().isEmpty() }
         rule.onNode(isDialog()).assertExists()
     }
+
+    /** Draw & sign: Signatures has its own button on the toolbar and opens the signature sheet. */
+    @Test fun drawAndSignHasASignatureButton() {
+        val f = copyOf("letter.pdf")
+        shot("annotate-sign") { AnnotateScreen(Uri.fromFile(f), onBack = {}, onSaved = {}) }
+        settle(10)
+        rule.onNodeWithContentDescription(str(R.string.signatures)).performClick(); settle()
+        rule.onAllNodesWithText(str(R.string.signatures)).onFirst().assertExists()
+    }
 }
