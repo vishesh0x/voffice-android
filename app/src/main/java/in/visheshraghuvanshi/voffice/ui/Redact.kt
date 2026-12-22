@@ -15,6 +15,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -118,7 +119,12 @@ fun RedactScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
                     var size by remember { mutableStateOf(IntSize(1, 1)) }
                     var start by remember { mutableStateOf<Offset?>(null) }
                     var cur by remember { mutableStateOf(Offset.Zero) }
-                    Box(Modifier.padding(12.dp).aspectRatio(ratio).background(Color.White).onSizeChanged { size = it }
+                    // Two fingers zoom (up to 5x) and move the page, so one word in a line can be covered; one finger marks.
+                    var zoom by remember { mutableFloatStateOf(1f) }
+                    var pan by remember { mutableStateOf(Offset.Zero) }
+                    Box(Modifier.padding(12.dp).aspectRatio(ratio).pinchToZoom(true, { zoom }, { pan }) { z, o -> zoom = z; pan = o }
+                        .graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = pan.x; translationY = pan.y }
+                        .background(Color.White).onSizeChanged { size = it }
                         .pointerInput(page) {
                             detectDragGestures(onDragStart = { start = it; cur = it }, onDragEnd = {
                                 val a = start; start = null

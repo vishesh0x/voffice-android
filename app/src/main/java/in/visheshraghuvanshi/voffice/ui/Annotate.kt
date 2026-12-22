@@ -1,5 +1,6 @@
 package `in`.visheshraghuvanshi.voffice.ui
 
+import androidx.compose.ui.graphics.graphicsLayer
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color as AColor
@@ -444,7 +445,12 @@ fun AnnotateScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
                     var eraserAt by remember { mutableStateOf<Offset?>(null) }
                     val st = rememberUpdatedState(Triple(tool, ink, curW to curA))
                     val pl = placing
-                    Box(Modifier.padding(12.dp).aspectRatio(ratio).background(Color.White).onSizeChanged { size = it }
+                    // Two fingers zoom (up to 5x) and move the page, so a small signature line or one word can be hit; one finger draws.
+                    var zoom by remember { mutableFloatStateOf(1f) }
+                    var pan by remember { mutableStateOf(Offset.Zero) }
+                    Box(Modifier.padding(12.dp).aspectRatio(ratio).pinchToZoom(pl == null, { zoom }, { pan }) { z, o -> zoom = z; pan = o }
+                        .graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = pan.x; translationY = pan.y }
+                        .background(Color.White).onSizeChanged { size = it }
                         .pointerInput(pl != null) {
                             if (pl != null) detectTransformGestures { _, pan, zoom, _ ->
                                 val p = placing ?: return@detectTransformGestures

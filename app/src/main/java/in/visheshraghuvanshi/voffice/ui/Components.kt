@@ -10,6 +10,8 @@ import `in`.visheshraghuvanshi.voffice.core.shareUri
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -595,5 +597,29 @@ fun ColourSwatch(argb: Int, name: String, selected: Boolean, onClickLabel: Strin
         Box(Modifier.size(size).clip(shape).background(if (argb == 0) androidx.compose.ui.graphics.Color.Transparent else androidx.compose.ui.graphics.Color(argb))
             .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, shape),
             contentAlignment = Alignment.Center, content = content)
+    }
+}
+
+/**
+ * Two-finger pinch and pan (1x to 5x) of a page that one finger draws on: the zoom is applied by the caller's graphicsLayer, so the
+ * drawing gesture inside still gets page-local positions. It reads the Initial pass and consumes the moves of two fingers, so a
+ * one-finger mark that a second finger joins is cancelled.
+ */
+fun Modifier.pinchToZoom(enabled: Boolean, zoom: () -> Float, pan: () -> androidx.compose.ui.geometry.Offset,
+                         onChange: (Float, androidx.compose.ui.geometry.Offset) -> Unit): Modifier = pointerInput(enabled) {
+    if (!enabled) return@pointerInput
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+        while (true) {
+            val ev = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+            if (ev.changes.none { it.pressed }) break
+            if (ev.changes.count { it.pressed } >= 2) {
+                val z = (zoom() * ev.calculateZoom()).coerceIn(1f, 5f)
+                val mx = size.width * (z - 1f) / 2f; val my = size.height * (z - 1f) / 2f
+                val p = pan() + ev.calculatePan()
+                onChange(z, androidx.compose.ui.geometry.Offset(p.x.coerceIn(-mx, mx), p.y.coerceIn(-my, my)))
+                ev.changes.forEach { it.consume() }   // a drag that a second finger joins is a zoom, not a mark
+            }
+        }
     }
 }
