@@ -443,6 +443,7 @@ fun PdfViewerScreen(uri: Uri, onBack: () -> Unit, onTool: (String, Uri) -> Unit,
                     Box {
                         ExIconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more_actions)) }
                         DropdownMenu(menu, { menu = false }) {
+                            MenuHeader(stringResource(R.string.menu_view))
                             DropdownMenuItem(text = { Text(stringResource(R.string.go_to_page)) }, leadingIcon = { Icon(Icons.Rounded.Pin, null) }, onClick = { menu = false; showGoto = true })
                             DropdownMenuItem(text = { Text(stringResource(R.string.fit_width)) }, leadingIcon = { Icon(Icons.Rounded.FitScreen, null) },
                                 trailingIcon = { if (fit == PageFit.Width) Icon(Icons.Rounded.Check, null) }, enabled = ready != null, onClick = {
@@ -458,15 +459,11 @@ fun PdfViewerScreen(uri: Uri, onBack: () -> Unit, onTool: (String, Uri) -> Unit,
                                     }
                                 })
                             DropdownMenuItem(text = { Text(stringResource(R.string.reading_view)) }, leadingIcon = { Icon(Icons.Rounded.FormatSize, null) }, enabled = ready != null, onClick = { menu = false; reading = true })
+                            HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                            MenuHeader(stringResource(R.string.menu_edit))
                             DropdownMenuItem(text = { Text(stringResource(R.string.annot_list_title)) }, leadingIcon = { Icon(Icons.Rounded.Layers, null) }, enabled = ready != null,
                                 onClick = { menu = false; showAnnots = true })
                             DropdownMenuItem(text = { Text(stringResource(R.string.pdf_tools)) }, leadingIcon = { Icon(Icons.Rounded.Handyman, null) }, onClick = { menu = false; showTools = true })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.print)) }, leadingIcon = { Icon(Icons.Rounded.Print, null) }, onClick = { menu = false; printPdf() })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.share)) }, leadingIcon = { Icon(Icons.Rounded.Share, null) }, onClick = { menu = false; ctx.share(shown) })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.save_a_copy)) }, leadingIcon = { Icon(Icons.Rounded.SaveAlt, null) }, onClick = { menu = false; saveCopy.launch(meta.name) })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.open_in_new_window)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null) }, onClick = {
-                                menu = false; ctx.openInNewWindow(shown)
-                            })
                             DropdownMenuItem(text = { Text(stringResource(R.string.copy_page_text)) }, leadingIcon = { Icon(Icons.Rounded.ContentCopy, null) }, onClick = {
                                 menu = false
                                 val r = state as? VState.Ready
@@ -476,6 +473,14 @@ fun PdfViewerScreen(uri: Uri, onBack: () -> Unit, onTool: (String, Uri) -> Unit,
                                     else { quietly { ctx.getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(android.content.ClipData.newPlainText(ctx.getString(R.string.page_n, current + 1), t)) }
                                         if (android.os.Build.VERSION.SDK_INT < 33) android.widget.Toast.makeText(ctx, R.string.page_text_copied, android.widget.Toast.LENGTH_SHORT).show() }
                                 }
+                            })
+                            HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                            MenuHeader(stringResource(R.string.menu_file))
+                            DropdownMenuItem(text = { Text(stringResource(R.string.print)) }, leadingIcon = { Icon(Icons.Rounded.Print, null) }, onClick = { menu = false; printPdf() })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.share)) }, leadingIcon = { Icon(Icons.Rounded.Share, null) }, onClick = { menu = false; ctx.share(shown) })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.save_a_copy)) }, leadingIcon = { Icon(Icons.Rounded.SaveAlt, null) }, onClick = { menu = false; saveCopy.launch(meta.name) })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.open_in_new_window)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null) }, onClick = {
+                                menu = false; ctx.openInNewWindow(shown)
                             })
                             DropdownMenuItem(text = { Text(stringResource(R.string.document_info)) }, leadingIcon = { Icon(Icons.Rounded.Info, null) }, onClick = { menu = false; showInfo = true })
                         }
