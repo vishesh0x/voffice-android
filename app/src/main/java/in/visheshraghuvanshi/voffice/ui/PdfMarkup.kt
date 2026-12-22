@@ -2,6 +2,8 @@ package `in`.visheshraghuvanshi.voffice.ui
 
 import android.net.Uri
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -172,13 +174,13 @@ fun AnnotListPane(annots: List<AnnotInfoRec>, onGo: (Int) -> Unit, onEdit: ((Pdf
     var filter by remember { mutableStateOf<AnnotGroup?>(null) }
     val shown = annots.filter { filter == null || annotGroup(it.kind) == filter }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            FilterChip(selected = filter == null, onClick = { filter = null }, label = { Text(stringResource(R.string.annot_all)) })
-            for (g in AnnotGroup.entries) {
-                if (annots.any { annotGroup(it.kind) == g }) {
-                    FilterChip(selected = filter == g, onClick = { filter = if (filter == g) null else g },
-                        label = { Text(g.name.lowercase().replaceFirstChar { it.uppercase() }) })
-                }
+        // The same translated filter names and kind labels as the Annotations sheet (these were English enum names), with counts;
+        // the chips scroll sideways (they ran off the 280dp panel).
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for ((g, label) in AnnotFilters) {
+                val n = if (g == null) annots.size else annots.count { annotGroup(it.kind) == g }
+                if (g == null || n > 0) FilterChip(selected = filter == g, onClick = { filter = if (filter == g) null else g },
+                    label = { Text(stringResource(label) + " · " + n) })
             }
         }
         // Flatten cannot be undone, so it asks first, as the Annotations sheet does (this tab flattened at once).
@@ -198,7 +200,7 @@ fun AnnotListPane(annots: List<AnnotInfoRec>, onGo: (Int) -> Unit, onEdit: ((Pdf
                 Row(Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.go_to_page_2)) { onGo(a.page.toInt()) }
                     .padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
-                        Text(listOf(stringResource(R.string.page_n, a.page.toInt() + 1), kindLabel(a.kind), a.author, a.modified)
+                        Text(listOf(stringResource(R.string.page_n, a.page.toInt() + 1), annotKindLabel(a.kind), a.author, a.modified)
                             .filter { it.isNotBlank() }.joinToString(" · "),
                             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(a.contents.ifBlank { a.label }.ifBlank { stringResource(R.string.no_text) },

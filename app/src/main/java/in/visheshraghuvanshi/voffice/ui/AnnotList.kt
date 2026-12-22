@@ -30,7 +30,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** The filter chips of the annotation list, in order, with their labels. */
-private val Filters = listOf(null to R.string.all, AnnotGroup.DRAWING to R.string.annot_filter_drawings, AnnotGroup.SHAPE to R.string.annot_filter_shapes,
+internal val AnnotFilters = listOf(null to R.string.all, AnnotGroup.DRAWING to R.string.annot_filter_drawings, AnnotGroup.SHAPE to R.string.annot_filter_shapes,
     AnnotGroup.TEXT to R.string.annot_filter_text, AnnotGroup.STAMP to R.string.annot_filter_stamps, AnnotGroup.MARKUP to R.string.annot_filter_markup,
     AnnotGroup.NOTE to R.string.annot_filter_notes)
 
@@ -39,7 +39,7 @@ internal fun filterAnnots(list: List<AnnotInfoRec>, group: AnnotGroup?): List<An
     list.filter { group == null || annotGroup(it.kind) == group }.sortedWith(compareBy({ it.page }, { it.index }))
 
 @Composable
-private fun annotKindLabel(kind: String) = stringResource(when (kind) {
+internal fun annotKindLabel(kind: String) = stringResource(when (kind) {
     "Text" -> R.string.kind_note; "Highlight" -> R.string.kind_highlight; "Underline", "Squiggly" -> R.string.kind_underline; "StrikeOut" -> R.string.kind_strike
     "FreeText" -> R.string.kind_text_box; "FreeTextCallout" -> R.string.annot_callout; "Ink" -> R.string.kind_drawing; "Stamp" -> R.string.annot_kind_stamp
     else -> R.string.kind_shape
@@ -65,7 +65,7 @@ fun AnnotListSheet(path: String, onGo: (Int) -> Unit, onEdit: (PdfEdit) -> Unit,
                 }
             }
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Filters.forEach { (g, label) ->
+                AnnotFilters.forEach { (g, label) ->
                     val n = all?.count { g == null || annotGroup(it.kind) == g } ?: 0
                     if (g == null || n > 0) FilterChip(selected = group == g, onClick = { group = g }, label = { Text(stringResource(label) + " · $n") })
                 }
