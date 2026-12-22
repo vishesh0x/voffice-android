@@ -10,8 +10,8 @@ private fun assertEquals(expected: Any?, actual: Any?, message: String) = org.ju
 
 /** The Rust RTF codec against the old Kotlin one: the same documents from the same files, the same bytes from the same documents.
  * Deliberate differences:
- * - The Rust codec reads and writes headers, footers and footnotes, which the old one dropped (the model has always carried
- *   them, as DOCX/ODT do), so those fields are left out of the comparison.
+ * - The Rust codec reads and writes headers, footers, footnotes and endnotes, which the old one dropped (the model has
+ *   always carried them, as DOCX/ODT do), so those fields are left out of the comparison.
  * - A number larger than 32 bits (\\fs99999999999) made the old reader refuse the whole file (NumberFormatException); the Rust
  *   reader holds it at the largest number and reads the file ([numbersTooLargeForTheOldReader]).
  * - The characters that stand in for a \\u character (\\uc) count a control word as one, as the RTF standard says, and stop
@@ -42,9 +42,9 @@ class RtfParityTest {
         assertEquals(o, n, what)
     }
 
-    /** DocDump with the header/footer/footnote fields cleared first (see the class note). */
+    /** DocDump with the header/footer/footnote/endnote fields cleared first (see the class note). */
     private fun dump(m: DocModel): String {
-        m.header = ""; m.footer = ""; m.firstPage = false; m.firstHeader = ""; m.firstFooter = ""; m.footnotes.clear()
+        m.header = ""; m.footer = ""; m.firstPage = false; m.firstHeader = ""; m.firstFooter = ""; m.footnotes.clear(); m.endnotes.clear()
         return DocDump.of(m)
     }
 
@@ -125,8 +125,8 @@ class RtfParityTest {
             add(Para(PStyle.BODY, listOf(Run("kept "), Run("gone", rev = 2), Run("new", rev = 1))))
         })
         out += "built" to m
-        // Headers/footers/footnotes are written now and were dropped before (see the class note).
-        for ((_, model) in out) { model.header = ""; model.footer = ""; model.firstPage = false; model.firstHeader = ""; model.firstFooter = ""; model.footnotes.clear() }
+        // Headers/footers/footnotes/endnotes are written now and were dropped before (see the class note).
+        for ((_, model) in out) { model.header = ""; model.footer = ""; model.firstPage = false; model.firstHeader = ""; model.firstFooter = ""; model.footnotes.clear(); model.endnotes.clear() }
         // Pagination is written now and was dropped before (see the class note).
         for ((_, model) in out) for (p in model.paras) { p.keepNext = null; p.keepLines = null; p.widow = null }
         return out

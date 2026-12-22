@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
 
-/** Endnotes: their own marks (ⁱ, ⁱⁱ...) and list, apart from footnotes, through the model, .docx and .odt. */
+/** Endnotes: their own marks (ⁱ, ⁱⁱ...) and list, apart from footnotes, through the model, .docx, .odt and .rtf. */
 class EndnotesTest {
     private fun sample() = DocModel(listOf(Para(PStyle.BODY, listOf(Run("Foot"), Run(Notes.sup(1)), Run(" end"), Run(Notes.endSup(1)), Run(" and"), Run(Notes.endSup(2)), Run(".")))))
         .also { it.footnotes += "A footnote."; it.endnotes += listOf("First endnote.", "Second endnote.") }
@@ -21,9 +21,10 @@ class EndnotesTest {
     }
 
     @Test fun roundTrips() {
-        for (ext in listOf("docx", "odt")) {
+        for (ext in listOf("docx", "odt", "rtf")) {
             val bytes = ByteArrayOutputStream().also { Formats.writeDoc(sample(), "x.$ext", it) }.toByteArray()
             if (ext == "docx") assertTrue(String(readZip(bytes.inputStream())["word/document.xml"]!!).contains("<w:endnoteReference w:id=\"2\"/>"))
+            if (ext == "rtf") assertTrue(String(bytes, Charsets.ISO_8859_1).contains("{\\footnote\\ftnalt"))
             val back = Formats.readDoc(bytes.inputStream(), ext)
             assertEquals(ext, listOf("First endnote.", "Second endnote."), back.endnotes.toList())
             assertEquals(ext, listOf("A footnote."), back.footnotes.toList())
