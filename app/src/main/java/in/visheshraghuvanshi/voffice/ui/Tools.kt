@@ -364,13 +364,21 @@ fun ToolScreen(tool: Tool, initial: Uri?, onBack: () -> Unit, onOpen: (Uri) -> U
                     } }
                 }
                 results.forEachIndexed { i, u ->
-                    val m = remember(u) { ctx.queryMeta(u) }
+                    // Name and size are read off the main thread, and the name has its own line above the buttons (it was squeezed to a few letters).
+                    val m by produceState<`in`.visheshraghuvanshi.voffice.core.Meta?>(null, u) { value = withContext(Dispatchers.IO) { runCatching { ctx.queryMeta(u) }.getOrNull() } }
                     HairCard(if (i == 0) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier, container = MaterialTheme.colorScheme.secondaryContainer) {
-                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Rounded.CheckCircle, null)
-                            Column(Modifier.weight(1f)) { Text(m.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis); Text(niceSize(m.size), style = MaterialTheme.typography.labelSmall) }
-                            ExTextButton(onClick = { ctx.share(u) }) { Text(stringResource(R.string.share)) }
-                            ExButton(onClick = { onOpen(u) }) { Text(stringResource(R.string.open)) }
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Icon(Icons.Rounded.CheckCircle, null)
+                                Column(Modifier.weight(1f)) {
+                                    Text(m?.name.orEmpty(), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                    m?.let { Text(niceSize(it.size), style = MaterialTheme.typography.bodySmall) }
+                                }
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                                ExTextButton(onClick = { ctx.share(u) }) { Text(stringResource(R.string.share)) }
+                                ExButton(onClick = { onOpen(u) }) { Text(stringResource(R.string.open)) }
+                            }
                         }
                     }
                 }
