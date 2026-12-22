@@ -425,7 +425,7 @@
     <string name="delete_pages_sub">Remove pages you don’t need</string>
     <string name="rotate_sub">Turn every page</string>
     <string name="compress">Compress</string>
-    <string name="compress_sub">Smaller file size</string>
+    <string name="compress_sub">Make the file smaller; pictures can lose some sharpness</string>
     <string name="protect">Protect</string>
     <string name="protect_sub">Add a password</string>
     <string name="unlock_sub">Remove a password</string>
@@ -438,7 +438,7 @@
     <string name="extract_text">Extract text</string>
     <string name="extract_text_sub">Copy the words out</string>
     <string name="convert_to_pdf_sub">Documents &amp; slides to PDF</string>
-    <string name="annotate_sub">Ink on any page</string>
+    <string name="annotate_sub">Draw, write or add your handwritten signature</string>
     <string name="fill_form_sub">Complete PDF form fields</string>
     <string name="redact_sub">Black out sensitive areas</string>
     <string name="section_organize">Organize</string>
@@ -1294,7 +1294,7 @@
     <string name="pdf_to_epub">PDF to EPUB</string>
     <string name="pdf_to_epub_sub">Reflowing book for e-readers</string>
     <string name="bates_numbering">Bates numbering</string>
-    <string name="bates_numbering_sub">Sequential stamp on every page</string>
+    <string name="bates_numbering_sub">Legal page numbers with a prefix on every page</string>
     <string name="bates_prefix_hint">Prefix, e.g. ACME- (numbering starts at 1, six digits)</string>
     <string name="header_footer_pdf">Header &amp; footer</string>
     <string name="header_footer_pdf_sub">Header text and page numbers on every page</string>
@@ -1302,7 +1302,7 @@
     <string name="split_every_sub">Equal parts of N pages each</string>
     <string name="split_every_hint">Pages per part</string>
     <string name="optimize_pdf">Optimize PDF</string>
-    <string name="optimize_pdf_sub">Compress streams, remove dead objects</string>
+    <string name="optimize_pdf_sub">Make the file smaller without changing how the pages look</string>
     <string name="verify_signatures">Verify signatures</string>
     <string name="verify_signatures_sub">Check digital signatures in the file</string>
     <string name="no_signatures">This PDF has no digital signatures.</string>
@@ -1520,7 +1520,7 @@
     <string name="size_small">Small</string>
     <string name="size_medium">Medium</string>
     <string name="size_large">Large</string>
-    <string name="sign_pdf">Sign PDF</string>
+    <string name="sign_pdf">Digital signature (certificate)</string>
     <string name="sign_pdf_sub">Digital signature with your identity</string>
     <string name="signing_identity">Signing identity</string>
     <string name="no_identity_yet">No signing identity yet. Create one to sign documents.</string>
@@ -1554,13 +1554,13 @@
     <string name="sig_self_signed">Self-signed certificate (no trust chain checked).</string>
     <string name="sig_issuer">Issued by: %1$s</string>
     <string name="xfdf_export">Export comments (XFDF)</string>
-    <string name="xfdf_export_sub">Annotations as an XFDF file</string>
+    <string name="xfdf_export_sub">Save the comments and marks as a separate file (XFDF)</string>
     <string name="xfdf_import">Import comments (XFDF)</string>
-    <string name="xfdf_import_sub">Merge XFDF annotations into a PDF</string>
+    <string name="xfdf_import_sub">Add comments and marks from an XFDF file to a PDF</string>
     <string name="no_xfdf_chosen">No XFDF file chosen</string>
     <string name="choose_xfdf">Choose XFDF file</string>
     <string name="pdfa_convert">PDF/A archive copy</string>
-    <string name="pdfa_convert_sub">Convert towards PDF/A-2b and report</string>
+    <string name="pdfa_convert_sub">Make a copy for long-term archives (PDF/A) and check it</string>
     <string name="pdfa_convert_action">Convert</string>
     <string name="pdfa_check_only">Check only</string>
     <string name="pdfa_hint">Adds XMP metadata and an sRGB output intent and removes JavaScript. Fonts cannot be embedded here, so the report lists anything that still blocks PDF/A.</string>
@@ -1772,4 +1772,5 @@
     <string name="menu_file">File</string>
     <string name="menu_edit">Edit</string>
     <string name="menu_data">Data</string>
+    <string name="section_advanced">Advanced</string>
 </resources>

@@ -414,7 +414,7 @@
     <string name="delete_pages_sub">Buang halaman yang tidak diperlukan</string>
     <string name="rotate_sub">Putar semua halaman</string>
     <string name="compress">Kompres</string>
-    <string name="compress_sub">File lebih kecil</string>
+    <string name="compress_sub">Perkecil file; gambar bisa sedikit kurang tajam</string>
     <string name="protect">Lindungi</string>
     <string name="protect_sub">Tambahkan sandi</string>
     <string name="unlock_sub">Hapus sandi</string>
@@ -427,7 +427,7 @@
     <string name="extract_text">Ekstrak teks</string>
     <string name="extract_text_sub">Salin kata-katanya</string>
     <string name="convert_to_pdf_sub">Dokumen dan slide ke PDF</string>
-    <string name="annotate_sub">Tinta di halaman mana pun</string>
+    <string name="annotate_sub">Gambar, tulis, atau tambahkan tanda tangan tulisan tangan Anda</string>
     <string name="fill_form_sub">Lengkapi kolom formulir PDF</string>
     <string name="redact_sub">Tutupi area sensitif</string>
     <string name="section_organize">Atur</string>
@@ -1218,7 +1218,7 @@
     <string name="pdf_to_epub">PDF ke EPUB</string>
     <string name="pdf_to_epub_sub">Buku yang menyesuaikan tampilan untuk e-reader</string>
     <string name="bates_numbering">Penomoran Bates</string>
-    <string name="bates_numbering_sub">Stempel berurutan di setiap halaman</string>
+    <string name="bates_numbering_sub">Nomor halaman hukum dengan awalan di setiap halaman</string>
     <string name="bates_prefix_hint">Awalan, mis. ACME- (penomoran mulai dari 1, enam digit)</string>
     <string name="header_footer_pdf">Header dan footer</string>
     <string name="header_footer_pdf_sub">Teks header dan nomor halaman di setiap halaman</string>
@@ -1226,7 +1226,7 @@
     <string name="split_every_sub">Bagian yang sama, masing-masing N halaman</string>
     <string name="split_every_hint">Halaman per bagian</string>
     <string name="optimize_pdf">Optimalkan PDF</string>
-    <string name="optimize_pdf_sub">Kompres stream, hapus objek yang tidak terpakai</string>
+    <string name="optimize_pdf_sub">Perkecil file tanpa mengubah tampilan halaman</string>
     <string name="verify_signatures">Verifikasi tanda tangan</string>
     <string name="verify_signatures_sub">Periksa tanda tangan digital di file</string>
     <string name="no_signatures">PDF ini tidak punya tanda tangan digital.</string>
@@ -1520,7 +1520,7 @@
     <string name="size_small">Kecil</string>
     <string name="size_medium">Sedang</string>
     <string name="size_large">Besar</string>
-    <string name="sign_pdf">Tanda tangani PDF</string>
+    <string name="sign_pdf">Tanda tangan digital (sertifikat)</string>
     <string name="sign_pdf_sub">Tanda tangan digital dengan identitas Anda</string>
     <string name="signing_identity">Identitas penanda tangan</string>
     <string name="no_identity_yet">Belum ada identitas penanda tangan. Buat satu untuk menandatangani dokumen.</string>
@@ -1554,13 +1554,13 @@
     <string name="sig_self_signed">Sertifikat ditandatangani sendiri (rantai kepercayaan tidak diperiksa).</string>
     <string name="sig_issuer">Diterbitkan oleh: %1$s</string>
     <string name="xfdf_export">Ekspor komentar (XFDF)</string>
-    <string name="xfdf_export_sub">Anotasi sebagai file XFDF</string>
+    <string name="xfdf_export_sub">Simpan komentar dan tanda sebagai file terpisah (XFDF)</string>
     <string name="xfdf_import">Impor komentar (XFDF)</string>
-    <string name="xfdf_import_sub">Gabungkan anotasi XFDF ke PDF</string>
+    <string name="xfdf_import_sub">Tambahkan komentar dan tanda dari file XFDF ke PDF</string>
     <string name="no_xfdf_chosen">Tidak ada file XFDF yang dipilih</string>
     <string name="choose_xfdf">Pilih file XFDF</string>
     <string name="pdfa_convert">Salinan arsip PDF/A</string>
-    <string name="pdfa_convert_sub">Konversi ke arah PDF/A-2b dan laporkan</string>
+    <string name="pdfa_convert_sub">Buat salinan untuk arsip jangka panjang (PDF/A) dan periksa</string>
     <string name="pdfa_convert_action">Konversi</string>
     <string name="pdfa_check_only">Hanya periksa</string>
     <string name="pdfa_hint">Menambahkan metadata XMP dan output intent sRGB, serta menghapus JavaScript. Font tidak dapat disematkan di sini, jadi laporan mencantumkan apa pun yang masih menghalangi PDF/A.</string>
@@ -1739,4 +1739,5 @@
     <string name="menu_file">File</string>
     <string name="menu_edit">Edit</string>
     <string name="menu_data">Data</string>
+    <string name="section_advanced">Lanjutan</string>
 </resources>

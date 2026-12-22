@@ -119,8 +119,10 @@ class PdfToolOptions(
 private data class Card(val id: String, @StringRes val title: Int, @StringRes val sub: Int, val icon: ImageVector)
 private val Sections = listOf(
     R.string.section_organize to listOf(Card("organize", R.string.organize_pages, R.string.organize_pages_sub, Icons.Rounded.ViewModule)) + listOf(Tool.MERGE, Tool.SPLIT, Tool.SPLIT_EVERY, Tool.EXTRACT, Tool.DELETE, Tool.ROTATE, Tool.CROP).map { Card(it.name, it.title, it.sub, it.icon) },
-    R.string.section_edit_protect to listOf(Card("annotate", R.string.draw_sign, R.string.annotate_sub, Icons.Rounded.Draw), Card("form", R.string.fill_form, R.string.fill_form_sub, Icons.Rounded.EditNote), Card("redact", R.string.redact, R.string.redact_sub, Icons.Rounded.VisibilityOff)) + listOf(Tool.WATERMARK, Tool.NUMBERS, Tool.BATES, Tool.HEADER_FOOTER, Tool.PROTECT, Tool.UNLOCK, Tool.SIGN, Tool.VERIFY_SIG, Tool.XFDF_EXPORT, Tool.XFDF_IMPORT, Tool.PROPERTIES, Tool.COMPARE).map { Card(it.name, it.title, it.sub, it.icon) },
-    R.string.section_convert_export to listOf(Tool.IMAGES_TO_PDF, Tool.TO_IMAGES, Tool.TEXT, Tool.TO_WORD, Tool.TO_EXCEL, Tool.TO_PPTX, Tool.TO_EPUB, Tool.PDFA, Tool.CONVERT, Tool.COMPRESS, Tool.OPTIMIZE).map { Card(it.name, it.title, it.sub, it.icon) },
+    R.string.section_edit_protect to listOf(Card("annotate", R.string.draw_sign, R.string.annotate_sub, Icons.Rounded.Draw), Card("form", R.string.fill_form, R.string.fill_form_sub, Icons.Rounded.EditNote), Card("redact", R.string.redact, R.string.redact_sub, Icons.Rounded.VisibilityOff)) + listOf(Tool.WATERMARK, Tool.NUMBERS, Tool.HEADER_FOOTER, Tool.PROTECT, Tool.UNLOCK, Tool.SIGN, Tool.COMPARE).map { Card(it.name, it.title, it.sub, it.icon) },
+    R.string.section_convert_export to listOf(Tool.IMAGES_TO_PDF, Tool.TO_IMAGES, Tool.TEXT, Tool.TO_WORD, Tool.TO_EXCEL, Tool.TO_PPTX, Tool.TO_EPUB, Tool.CONVERT, Tool.COMPRESS).map { Card(it.name, it.title, it.sub, it.icon) },
+    // Expert tools last, so the common ones are not lost among 15 cards (PDF/A, XFDF and Bates are words most people do not know).
+    R.string.section_advanced to listOf(Tool.OPTIMIZE, Tool.BATES, Tool.VERIFY_SIG, Tool.XFDF_EXPORT, Tool.XFDF_IMPORT, Tool.PDFA, Tool.PROPERTIES).map { Card(it.name, it.title, it.sub, it.icon) },
 )
 
 @Composable
@@ -166,8 +168,8 @@ fun ToolsScreen(onTool: (String, Uri?) -> Unit, onScan: () -> Unit) {
                 SearchField(query, { query = it }, Modifier.padding(top = 4.dp), placeholder = stringResource(R.string.search_tools))
             }
             // One ink per section, so related tools read as a group.
-            val inks = listOf(k.pdf.color, cs.onSurface, k.doc.color)
-            val inkOf = Sections.flatMapIndexed { si, (_, cards) -> cards.map { it.id to inks[si.coerceAtMost(2)] } }.toMap()
+            val inks = listOf(k.pdf.color, cs.onSurface, k.doc.color, cs.onSurfaceVariant)
+            val inkOf = Sections.flatMapIndexed { si, (_, cards) -> cards.map { it.id to inks[si.coerceAtMost(3)] } }.toMap()
             val all = Sections.flatMap { it.second }
             val q = query.trim()
             if (q.isNotEmpty()) {

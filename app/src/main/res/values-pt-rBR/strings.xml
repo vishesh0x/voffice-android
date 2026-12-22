@@ -428,7 +428,7 @@
     <string name="delete_pages_sub">Remover as páginas que você não precisa</string>
     <string name="rotate_sub">Girar todas as páginas</string>
     <string name="compress">Comprimir</string>
-    <string name="compress_sub">Arquivo menor</string>
+    <string name="compress_sub">Deixe o arquivo menor; as imagens podem perder um pouco de nitidez</string>
     <string name="protect">Proteger</string>
     <string name="protect_sub">Adicionar uma senha</string>
     <string name="unlock_sub">Remover uma senha</string>
@@ -441,7 +441,7 @@
     <string name="extract_text">Extrair texto</string>
     <string name="extract_text_sub">Copiar as palavras</string>
     <string name="convert_to_pdf_sub">Documentos e slides para PDF</string>
-    <string name="annotate_sub">Tinta em qualquer página</string>
+    <string name="annotate_sub">Desenhe, escreva ou adicione sua assinatura à mão</string>
     <string name="fill_form_sub">Completar campos de formulários PDF</string>
     <string name="redact_sub">Cobrir áreas sensíveis</string>
     <string name="section_organize">Organizar</string>
@@ -1252,7 +1252,7 @@
     <string name="pdf_to_epub">PDF para EPUB</string>
     <string name="pdf_to_epub_sub">Livro com texto adaptável para leitores digitais</string>
     <string name="bates_numbering">Numeração Bates</string>
-    <string name="bates_numbering_sub">Carimbo sequencial em cada página</string>
+    <string name="bates_numbering_sub">Números de página jurídicos com prefixo em cada página</string>
     <string name="bates_prefix_hint">Prefixo, ex.: ACME- (a numeração começa em 1, seis dígitos)</string>
     <string name="header_footer_pdf">Cabeçalho e rodapé</string>
     <string name="header_footer_pdf_sub">Texto do cabeçalho e números de página em cada página</string>
@@ -1260,7 +1260,7 @@
     <string name="split_every_sub">Partes iguais de N páginas cada</string>
     <string name="split_every_hint">Páginas por parte</string>
     <string name="optimize_pdf">Otimizar PDF</string>
-    <string name="optimize_pdf_sub">Comprimir fluxos, remover objetos sem uso</string>
+    <string name="optimize_pdf_sub">Deixe o arquivo menor sem mudar a aparência das páginas</string>
     <string name="verify_signatures">Verificar assinaturas</string>
     <string name="verify_signatures_sub">Verificar as assinaturas digitais do arquivo</string>
     <string name="no_signatures">Este PDF não tem assinaturas digitais.</string>
@@ -1554,7 +1554,7 @@
     <string name="size_small">Pequeno</string>
     <string name="size_medium">Médio</string>
     <string name="size_large">Grande</string>
-    <string name="sign_pdf">Assinar PDF</string>
+    <string name="sign_pdf">Assinatura digital (certificado)</string>
     <string name="sign_pdf_sub">Assinatura digital com a sua identidade</string>
     <string name="signing_identity">Identidade de assinatura</string>
     <string name="no_identity_yet">Ainda não há identidade de assinatura. Crie uma para assinar documentos.</string>
@@ -1588,13 +1588,13 @@
     <string name="sig_self_signed">Certificado autoassinado (cadeia de confiança não verificada).</string>
     <string name="sig_issuer">Emitido por: %1$s</string>
     <string name="xfdf_export">Exportar comentários (XFDF)</string>
-    <string name="xfdf_export_sub">Anotações como arquivo XFDF</string>
+    <string name="xfdf_export_sub">Salve os comentários e marcas em um arquivo separado (XFDF)</string>
     <string name="xfdf_import">Importar comentários (XFDF)</string>
-    <string name="xfdf_import_sub">Mesclar anotações XFDF em um PDF</string>
+    <string name="xfdf_import_sub">Adicione a um PDF comentários e marcas de um arquivo XFDF</string>
     <string name="no_xfdf_chosen">Nenhum arquivo XFDF escolhido</string>
     <string name="choose_xfdf">Escolher arquivo XFDF</string>
     <string name="pdfa_convert">Cópia de arquivo PDF/A</string>
-    <string name="pdfa_convert_sub">Converter para PDF/A-2b e gerar relatório</string>
+    <string name="pdfa_convert_sub">Crie uma cópia para arquivamento de longo prazo (PDF/A) e verifique-a</string>
     <string name="pdfa_convert_action">Converter</string>
     <string name="pdfa_check_only">Só verificar</string>
     <string name="pdfa_hint">Adiciona metadados XMP e uma intenção de saída sRGB e remove JavaScript. As fontes não podem ser incorporadas aqui, então o relatório lista o que ainda impede o PDF/A.</string>
@@ -1781,4 +1781,5 @@
     <string name="menu_file">Arquivo</string>
     <string name="menu_edit">Editar</string>
     <string name="menu_data">Dados</string>
+    <string name="section_advanced">Avançado</string>
 </resources>
