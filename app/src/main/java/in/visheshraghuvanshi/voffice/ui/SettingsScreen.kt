@@ -35,7 +35,9 @@ fun SettingsScreen() {
     val scroll = screenBarScroll()
     var licences by remember { mutableStateOf(false) }
     if (licences) LicencesDialog { licences = false }
-    Scaffold(Modifier.nestedScroll(scroll.nestedScrollConnection), topBar = {
+    // Messages on this screen are snackbars, as on Home (they were toasts here).
+    val snack = remember { SnackbarHostState() }
+    Scaffold(Modifier.nestedScroll(scroll.nestedScrollConnection), snackbarHost = { SnackbarHost(snack) }, topBar = {
         ScreenBar(stringResource(R.string.settings), stringResource(R.string.appearance_reading_and_storage), scroll,
             TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background, scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer))
     }) { pad ->
@@ -70,7 +72,7 @@ fun SettingsScreen() {
                     // Turning the lock on or off asks the system prompt first, so the person holding the phone is the owner.
                     SwitchRow(stringResource(R.string.app_lock_title), stringResource(R.string.app_lock_hint), s.appLock) { on ->
                         val act = ctx.findActivity()
-                        if (!AppLock.canUse(ctx) || act == null) android.widget.Toast.makeText(ctx, R.string.app_lock_needs_screen_lock, android.widget.Toast.LENGTH_LONG).show()
+                        if (!AppLock.canUse(ctx) || act == null) scope.launch { snack.showSnackbar(ctx.getString(R.string.app_lock_needs_screen_lock)) }
                         else AppLock.authenticate(act, ctx.getString(if (on) R.string.app_lock_title else R.string.app_lock_off)) { ok -> if (ok) scope.launch { ctx.prefs.setAppLock(on) } }
                     }
                 } }
@@ -87,7 +89,7 @@ fun SettingsScreen() {
                     ConnectedChoice(listOf(stringResource(R.string.latin), "देवनागरी", "中文", "日本語", "한국어"), s.ocrScript.ordinal, { scope.launch { ctx.prefs.setOcrScript(OcrScript.entries[it]) } })
                     Text(stringResource(R.string.ocr_script_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } }
-                CustomFontCard()
+                CustomFontCard { scope.launch { snack.showSnackbar(it) } }
                 // Keyboard shortcuts only where there is a keyboard (a phone without one listed Ctrl keys).
                 if (desktop || androidx.compose.ui.platform.LocalConfiguration.current.keyboard != android.content.res.Configuration.KEYBOARD_NOKEYS) HairCard { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     CardTitle(Icons.Rounded.Keyboard, stringResource(R.string.keyboard_shortcuts))
@@ -196,7 +198,7 @@ private fun LanguageCard() {
 
 /** Import a .ttf/.otf font for file and document names (kept in private storage; nothing leaves the device). */
 @Composable
-private fun CustomFontCard() {
+private fun CustomFontCard(say: (String) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf(CustomFonts.activeName(ctx)) }
@@ -204,11 +206,11 @@ private fun CustomFontCard() {
         androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             val family = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { CustomFonts.import(ctx, uri) }
-            if (family == null) android.widget.Toast.makeText(ctx, R.string.font_not_valid, android.widget.Toast.LENGTH_LONG).show()
+            if (family == null) say(ctx.getString(R.string.font_not_valid))
             else {
                 name = CustomFonts.activeName(ctx)
                 `in`.visheshraghuvanshi.voffice.ui.theme.loadCustomFont(ctx)
-                android.widget.Toast.makeText(ctx, ctx.getString(R.string.font_imported, family), android.widget.Toast.LENGTH_LONG).show()
+                say(ctx.getString(R.string.font_imported, family))
             }
         }
     }
