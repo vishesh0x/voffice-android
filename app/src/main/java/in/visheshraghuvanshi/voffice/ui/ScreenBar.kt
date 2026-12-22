@@ -30,7 +30,7 @@ fun screenBarScroll(): TopAppBarScrollBehavior =
 @Composable
 fun ScreenBar(title: String, subtitle: String, scroll: TopAppBarScrollBehavior, colors: TopAppBarColors, actions: @Composable RowScope.() -> Unit = {}) {
     if (LocalWin.current.shortH) TopAppBar(title = {
-        Text(if (subtitle.isBlank()) title else "$title · $subtitle", Modifier.screenTitle(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(if (subtitle.isBlank()) title else androidx.compose.ui.res.stringResource(`in`.visheshraghuvanshi.voffice.R.string.title_with_sub, title, subtitle), Modifier.screenTitle(), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }, actions = actions, scrollBehavior = scroll, colors = colors)
     else LargeFlexibleTopAppBar(title = { Text(title, Modifier.screenTitle()) }, subtitle = { Text(subtitle) }, actions = actions, scrollBehavior = scroll, colors = colors)
 }

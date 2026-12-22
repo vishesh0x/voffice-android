@@ -1799,4 +1799,7 @@
     <string name="rule_added">Regra adicionada. Ela é a última da lista abaixo.</string>
     <string name="rule_replaced">A nova regra substituiu a de %1$s.</string>
     <string name="show_tap_hint">Toque à direita para o próximo slide e à esquerda para voltar</string>
+    <string name="title_with_sub">%1$s · %2$s</string>
+    <string name="merged_file_name">Mesclado</string>
+    <string name="zip_default_name">Arquivos do Voffice</string>
 </resources>

@@ -297,7 +297,7 @@ fun HomeScreen(
                         onMerge = {
                             merging = true
                             scope.launch {
-                                val out = uniqueFile(ctx.libraryDir(), "Merged.pdf")
+                                val out = uniqueFile(ctx.libraryDir(), ctx.getString(R.string.merged_file_name) + ".pdf")
                                 val r = withContext(Dispatchers.IO) { runCatching { ctx.publish(PdfOps.merge(ctx, chosen.map { Uri.parse(it.uri) }, out)) }.onFailure { out.delete() } }
                                 merging = false
                                 r.onSuccess { picked = emptySet(); tick++; open(it) }
@@ -307,7 +307,7 @@ fun HomeScreen(
                         onZip = {
                             val l = chosen
                             scope.launch {
-                                val r = withContext(Dispatchers.IO) { runCatching { ctx.zipEntries(l, if (l.size == 1) l[0].name.substringBeforeLast('.') else "Voffice files") } }
+                                val r = withContext(Dispatchers.IO) { runCatching { ctx.zipEntries(l, if (l.size == 1) l[0].name.substringBeforeLast('.') else ctx.getString(R.string.zip_default_name)) } }
                                 r.onSuccess { picked = emptySet(); tick++; snack.showSnackbar(ctx.getString(R.string.zip_made, APP_FOLDER)) }
                                     .onFailure { snack.showSnackbar(ctx.getString(R.string.zip_failed)) }
                             }
@@ -324,7 +324,7 @@ fun HomeScreen(
                     if (hasTrash) ExIconButton(onClick = { trashOpen = true }) { Icon(Icons.Rounded.DeleteOutline, stringResource(R.string.trash)) }
                     ExIconButton(onClick = onSettings) { Icon(Icons.Rounded.Settings, stringResource(R.string.settings)) }
                 }
-                if (win.shortH) TopAppBar(title = { Text(stringResource(R.string.app_name) + " · " + count, Modifier.screenTitle(), maxLines = 1, overflow = TextOverflow.Ellipsis) }, actions = settingsAction, scrollBehavior = scroll, colors = barColors)
+                if (win.shortH) TopAppBar(title = { Text(stringResource(R.string.title_with_sub, stringResource(R.string.app_name), count), Modifier.screenTitle(), maxLines = 1, overflow = TextOverflow.Ellipsis) }, actions = settingsAction, scrollBehavior = scroll, colors = barColors)
                 else LargeFlexibleTopAppBar(title = {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { VMark(30.dp); Text(stringResource(R.string.app_name), Modifier.screenTitle()) }
                 }, subtitle = { Text(count) }, actions = settingsAction, scrollBehavior = scroll, colors = barColors)

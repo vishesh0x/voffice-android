@@ -1757,4 +1757,7 @@
     <string name="rule_added">Aturan ditambahkan. Aturan ini yang terakhir di daftar bawah.</string>
     <string name="rule_replaced">Aturan baru menggantikan aturan di %1$s.</string>
     <string name="show_tap_hint">Ketuk sisi kanan untuk slide berikutnya, sisi kiri untuk kembali</string>
+    <string name="title_with_sub">%1$s · %2$s</string>
+    <string name="merged_file_name">Gabungan</string>
+    <string name="zip_default_name">File Voffice</string>
 </resources>

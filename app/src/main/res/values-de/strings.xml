@@ -1778,4 +1778,7 @@
     <string name="rule_added">Regel hinzugefügt. Sie steht als letzte in der Liste unten.</string>
     <string name="rule_replaced">Die neue Regel ersetzt die auf %1$s.</string>
     <string name="show_tap_hint">Rechts tippen für die nächste Folie, links für zurück</string>
+    <string name="title_with_sub">%1$s · %2$s</string>
+    <string name="merged_file_name">Zusammengeführt</string>
+    <string name="zip_default_name">Voffice-Dateien</string>
 </resources>

@@ -1799,4 +1799,7 @@
     <string name="rule_added">Regla añadida. Es la última de la lista de abajo.</string>
     <string name="rule_replaced">La regla nueva reemplazó la de %1$s.</string>
     <string name="show_tap_hint">Toque a la derecha para la siguiente diapositiva y a la izquierda para volver</string>
+    <string name="title_with_sub">%1$s · %2$s</string>
+    <string name="merged_file_name">Combinado</string>
+    <string name="zip_default_name">Archivos de Voffice</string>
 </resources>

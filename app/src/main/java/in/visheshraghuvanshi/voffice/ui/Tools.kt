@@ -396,7 +396,7 @@ private fun execute(ctx: android.content.Context, tool: Tool, inputs: List<Picke
     fun fresh(name: String) = uniqueFile(dir, name).also { made += it }
     fun out(suffix: String) = fresh("$base $suffix.pdf")
     try { return when (tool) {
-        Tool.MERGE -> { require(inputs.size >= 2) { ctx.getString(R.string.choose_two_pdfs) }; listOf(PdfOps.merge(ctx, inputs.map { it.uri }, fresh("Merged.pdf"))) }
+        Tool.MERGE -> { require(inputs.size >= 2) { ctx.getString(R.string.choose_two_pdfs) }; listOf(PdfOps.merge(ctx, inputs.map { it.uri }, fresh(ctx.getString(R.string.merged_file_name) + ".pdf"))) }
         Tool.SPLIT, Tool.EXTRACT, Tool.DELETE -> {
             val src = first!!
             val n = ctx.pdfPageCount(src, pw.ifEmpty { null })
