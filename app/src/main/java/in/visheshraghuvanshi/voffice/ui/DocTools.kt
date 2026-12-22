@@ -1,5 +1,7 @@
 package `in`.visheshraghuvanshi.voffice.ui
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.AssistChip
 
 import androidx.compose.foundation.layout.FlowRow
@@ -502,11 +504,12 @@ fun TextBoxDialog(onInsert: (shape: Int, text: String, fill: Int) -> Unit, onDis
             Text(stringResource(R.string.shape_fill), style = MaterialTheme.typography.labelLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 fills.forEach { c ->
+                    val swatchName = if (c == 0) stringResource(R.string.no_fill) else colourName(c)   // spoken by TalkBack
                     Surface(onClick = { fill = c }, shape = MaterialTheme.shapes.small,
                         color = if (c == 0) MaterialTheme.colorScheme.surface else androidx.compose.ui.graphics.Color(c),
                         border = androidx.compose.foundation.BorderStroke(if (fill == c) 2.dp else 1.dp,
                             if (fill == c) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline),
-                        modifier = Modifier.size(36.dp)) {}
+                        modifier = Modifier.minimumInteractiveComponentSize().size(36.dp).semantics { contentDescription = swatchName }) {}
                 }
             }
         } },

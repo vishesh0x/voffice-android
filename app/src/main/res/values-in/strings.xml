@@ -1585,4 +1585,17 @@
     <string name="export_pictures">Ekspor sebagai gambar…</string>
     <string name="this_slide">Slide ini</string>
     <string name="add_page_short">Tambah halaman</string>
+    <string name="col_red">Merah</string>
+    <string name="col_orange">Oranye</string>
+    <string name="col_yellow">Kuning</string>
+    <string name="col_green">Hijau</string>
+    <string name="col_teal">Hijau kebiruan</string>
+    <string name="col_blue">Biru</string>
+    <string name="col_purple">Ungu</string>
+    <string name="col_pink">Merah muda</string>
+    <string name="col_grey">Abu-abu</string>
+    <string name="col_black">Hitam</string>
+    <string name="col_white">Putih</string>
+    <string name="col_light">%1$s muda</string>
+    <string name="col_dark">%1$s tua</string>
 </resources>

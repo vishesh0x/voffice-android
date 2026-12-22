@@ -1616,4 +1616,17 @@
     <string name="export_pictures">Export as pictures…</string>
     <string name="this_slide">This slide</string>
     <string name="add_page_short">Add page</string>
+    <string name="col_red">Red</string>
+    <string name="col_orange">Orange</string>
+    <string name="col_yellow">Yellow</string>
+    <string name="col_green">Green</string>
+    <string name="col_teal">Teal</string>
+    <string name="col_blue">Blue</string>
+    <string name="col_purple">Purple</string>
+    <string name="col_pink">Pink</string>
+    <string name="col_grey">Grey</string>
+    <string name="col_black">Black</string>
+    <string name="col_white">White</string>
+    <string name="col_light">Light %1$s</string>
+    <string name="col_dark">Dark %1$s</string>
 </resources>

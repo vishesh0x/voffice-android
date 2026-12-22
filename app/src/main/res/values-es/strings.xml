@@ -1623,4 +1623,17 @@
     <string name="export_pictures">Exportar como imágenes…</string>
     <string name="this_slide">Esta diapositiva</string>
     <string name="add_page_short">Añadir página</string>
+    <string name="col_red">Rojo</string>
+    <string name="col_orange">Naranja</string>
+    <string name="col_yellow">Amarillo</string>
+    <string name="col_green">Verde</string>
+    <string name="col_teal">Verde azulado</string>
+    <string name="col_blue">Azul</string>
+    <string name="col_purple">Morado</string>
+    <string name="col_pink">Rosa</string>
+    <string name="col_grey">Gris</string>
+    <string name="col_black">Negro</string>
+    <string name="col_white">Blanco</string>
+    <string name="col_light">%1$s claro</string>
+    <string name="col_dark">%1$s oscuro</string>
 </resources>

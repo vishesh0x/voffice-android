@@ -1,5 +1,6 @@
 package `in`.visheshraghuvanshi.voffice.ui
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -62,7 +63,8 @@ internal fun rememberThemeSwatches(theme: SlideTheme?): List<Int> = remember(the
 @Composable
 private fun LookSwatch(c: Int, on: Boolean, label: String, size: androidx.compose.ui.unit.Dp = 28.dp, onClick: () -> Unit) {
     val shape = LocalControls.current.swatch
-    Box(Modifier.size(size + 8.dp).clip(shape).clickable(onClickLabel = label, onClick = onClick).semantics { contentDescription = "#%06X".format(c and 0xFFFFFF); selected = on },
+    val spoken = colourName(c)   // TalkBack read the hex code
+    Box(Modifier.size(size + 8.dp).clip(shape).clickable(onClickLabel = label, onClick = onClick).semantics { contentDescription = spoken; selected = on }.testTag("#%06X".format(c and 0xFFFFFF)),
         contentAlignment = Alignment.Center) {
         Box(Modifier.size(size).clip(shape).background(Color(c)).border(if (on) 3.dp else 1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, shape))
     }

@@ -122,6 +122,15 @@ class ScreenFlowsTest : ScreenTestBase() {
         assertTrue("slide width $slide px", slide > 380f)
     }
 
+    @Test fun colourSwatchesHaveSpokenNames() {
+        shot("colour-names") { androidx.compose.foundation.layout.Column {
+            androidx.compose.material3.Text(colourName(0xFFDDEBF7.toInt())); androidx.compose.material3.Text(colourName(0xFFC00000.toInt()))
+            androidx.compose.material3.Text(colourName(0xFF203040.toInt())); androidx.compose.material3.Text(colourName(0xFFD9D9D9.toInt()))
+        } }
+        rule.onNodeWithText("Light blue").assertExists(); rule.onNodeWithText("Red").assertExists()
+        rule.onNodeWithText("Dark blue").assertExists(); rule.onNodeWithText("Light grey").assertExists()
+    }
+
     // ---------------------------------------------------------------- Navigation
 
     @Test fun tabsCreateSheetAndTools() {
@@ -218,8 +227,8 @@ class ScreenFlowsTest : ScreenTestBase() {
         rule.onNodeWithContentDescription(str(R.string.larger_text)).performClick(); settle()
         rule.onNodeWithContentDescription(str(R.string.font)).performClick(); settle()
         rule.onNodeWithText("Georgia").performClick(); settle()
-        rule.onNodeWithContentDescription("#FFFF00").performClick(); settle()               // highlight yellow
-        rule.onNodeWithContentDescription("#C00000").performClick(); settle()               // text dark red
+        rule.onNodeWithTag("#FFFF00").performClick(); settle()               // highlight yellow
+        rule.onNodeWithTag("#C00000").performClick(); settle()               // text dark red
         rule.onNodeWithContentDescription(str(R.string.increase_indent)).performClick(); settle()
         rule.onNodeWithContentDescription(str(R.string.line_spacing)).performClick(); settle()
         rule.onNodeWithText("1.5").performClick(); settle()
@@ -495,7 +504,7 @@ class ScreenFlowsTest : ScreenTestBase() {
         // A1 is selected: underline it and make it red.
         rule.onNodeWithContentDescription(str(R.string.underline)).performClick(); settle()
         rule.onNodeWithContentDescription(str(R.string.text_color)).performClick(); settle(5)
-        rule.onNodeWithContentDescription("#C00000").performClick(); settle()
+        rule.onNodeWithTag("#C00000").performClick(); settle()
         // The current sheet's tab opens its menu: duplicate, then delete the copy again, then duplicate once more.
         rule.onNode(hasText(first[0]) and hasClickAction()).performClick(); settle(5)
         rule.onNodeWithText(str(R.string.duplicate)).performScrollTo().performClick(); settle()
@@ -584,8 +593,8 @@ class ScreenFlowsTest : ScreenTestBase() {
         // drag the new box to the left on the slide
         rule.onAllNodesWithContentDescription("text").onLast().performTouchInput { swipe(center, center + androidx.compose.ui.geometry.Offset(-150f, 120f), 400) }; settle()
         rule.onNodeWithText(str(R.string.transition)).performScrollTo(); settle(5)   // the panel first, then the swatch row
-        rule.onNodeWithContentDescription("#203040").performScrollTo().performClick(); settle()
-        rule.onNodeWithContentDescription("#203040").assertIsSelected()
+        rule.onNodeWithTag("#203040").performScrollTo().performClick(); settle()
+        rule.onNodeWithTag("#203040").assertIsSelected()
         rule.onNode(hasSetTextAction() and hasText(str(R.string.speaker_notes))).performScrollTo(); settle(5)
         rule.onNodeWithText(str(R.string.tr_push)).performScrollTo().performClick(); settle()
         rule.onNodeWithText(str(R.string.tr_push)).assertIsSelected()
@@ -649,9 +658,9 @@ class ScreenFlowsTest : ScreenTestBase() {
         rule.onNode(hasText(title.label.take(23)) and androidx.compose.ui.test.isSelectable()).performClick(); settle()
         rule.onNodeWithContentDescription(str(R.string.align_slide_bottom)).performScrollTo().performClick(); settle()
         rule.onNodeWithContentDescription(str(R.string.align_slide_hcentre)).performScrollTo().performClick(); settle()
-        rule.onAllNodesWithContentDescription("#4F7CAC")[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle()
-        rule.onAllNodesWithContentDescription("#E07A5F")[1].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle()
-        rule.onAllNodesWithContentDescription("#4F7CAC")[0].assertIsSelected()
+        rule.onAllNodesWithTag("#4F7CAC")[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle()
+        rule.onAllNodesWithTag("#E07A5F")[1].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle()
+        rule.onAllNodesWithTag("#4F7CAC")[0].assertIsSelected()
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/ScreenFlowsTest-flow-deck-shapes.png")
         rule.onNodeWithContentDescription(str(R.string.duplicate_x, str(R.string.text_box))).performScrollTo().performClick(); settle()
         rule.onNodeWithText(str(R.string.save)).performClick(); settle(30)

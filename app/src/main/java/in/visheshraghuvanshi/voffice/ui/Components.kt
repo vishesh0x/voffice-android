@@ -476,3 +476,35 @@ fun rememberLeaveGuard(dirty: Boolean, onBack: () -> Unit): () -> Unit {
         dismissButton = { ExTextButton(onClick = { asking = false }) { Text(stringResource(R.string.keep_editing)) } })
     return { if (dirty) asking = true else latest() }
 }
+
+/**
+ * A spoken name for a colour swatch ("Light blue", "Dark green", "Grey"), for TalkBack: swatches were read as "#DDEBF7" or as a bare
+ * "Button". The hue picks the family, the lightness adds light / dark; greys, black and white by lightness alone.
+ */
+@Composable
+fun colourName(argb: Int): String {
+    val hsv = FloatArray(3); android.graphics.Color.colorToHSV(argb or (0xFF shl 24), hsv)
+    val (h, s, v) = Triple(hsv[0], hsv[1], hsv[2])
+    val base = when {
+        v < 0.15f -> return androidx.compose.ui.res.stringResource(`in`.visheshraghuvanshi.voffice.R.string.col_black)
+        s < 0.05f && v > 0.95f -> return androidx.compose.ui.res.stringResource(`in`.visheshraghuvanshi.voffice.R.string.col_white)
+        s < 0.08f -> `in`.visheshraghuvanshi.voffice.R.string.col_grey
+        h < 15f || h >= 345f -> `in`.visheshraghuvanshi.voffice.R.string.col_red
+        h < 45f -> `in`.visheshraghuvanshi.voffice.R.string.col_orange
+        h < 70f -> `in`.visheshraghuvanshi.voffice.R.string.col_yellow
+        h < 160f -> `in`.visheshraghuvanshi.voffice.R.string.col_green
+        h < 195f -> `in`.visheshraghuvanshi.voffice.R.string.col_teal
+        h < 255f -> `in`.visheshraghuvanshi.voffice.R.string.col_blue
+        h < 300f -> `in`.visheshraghuvanshi.voffice.R.string.col_purple
+        else -> `in`.visheshraghuvanshi.voffice.R.string.col_pink
+    }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val name = ctx.getString(base)
+    // "Light blue" lowercases the colour; a pattern that starts with the colour ("Blau (hell)", "Azul claro") keeps it as it is.
+    fun with(id: Int): String { val raw = ctx.getString(id); return ctx.getString(id, if (raw.startsWith("%1")) name else name.lowercase()) }
+    return when {
+        v > 0.85f && s < 0.35f -> with(`in`.visheshraghuvanshi.voffice.R.string.col_light)
+        v < 0.5f -> with(`in`.visheshraghuvanshi.voffice.R.string.col_dark)
+        else -> name
+    }
+}

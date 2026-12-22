@@ -1614,4 +1614,17 @@
     <string name="export_pictures">चित्रों के रूप में निर्यात करें…</string>
     <string name="this_slide">यह स्लाइड</string>
     <string name="add_page_short">पेज जोड़ें</string>
+    <string name="col_red">लाल</string>
+    <string name="col_orange">नारंगी</string>
+    <string name="col_yellow">पीला</string>
+    <string name="col_green">हरा</string>
+    <string name="col_teal">हरा-नीला</string>
+    <string name="col_blue">नीला</string>
+    <string name="col_purple">बैंगनी</string>
+    <string name="col_pink">गुलाबी</string>
+    <string name="col_grey">स्लेटी</string>
+    <string name="col_black">काला</string>
+    <string name="col_white">सफ़ेद</string>
+    <string name="col_light">हल्का %1$s</string>
+    <string name="col_dark">गहरा %1$s</string>
 </resources>

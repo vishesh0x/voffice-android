@@ -1,5 +1,6 @@
 package `in`.visheshraghuvanshi.voffice.ui
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.BorderStroke
 import `in`.visheshraghuvanshi.voffice.office.Docx
 import `in`.visheshraghuvanshi.voffice.office.pagesOf
@@ -232,8 +233,9 @@ private fun Swatches(label: String, colors: List<Int>, current: Int, noneLabel: 
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(72.dp), maxLines = 2)
         (listOf(0) + colors).forEach { c ->
             val on = c == current
+            val spoken = if (c == 0) noneLabel else colourName(c)
             Box(Modifier.size(36.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch).clickable(onClickLabel = label) { onPick(c) }
-                .semantics { contentDescription = if (c == 0) noneLabel else "#%06X".format(c and 0xFFFFFF); selected = on }, contentAlignment = Alignment.Center) {
+                .semantics { contentDescription = spoken; selected = on }.testTag(if (c == 0) "none" else "#%06X".format(c and 0xFFFFFF)), contentAlignment = Alignment.Center) {
                 Box(Modifier.size(26.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch).background(if (c == 0) Color.White else Color(c))
                     .border(if (on) 3.dp else 1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch), contentAlignment = Alignment.Center) {
                     if (c == 0) Box(Modifier.size(18.dp, 2.dp).background(Color(0xFFD93025)))

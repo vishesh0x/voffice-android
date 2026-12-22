@@ -9,6 +9,8 @@ import androidx.compose.material.icons.automirrored.rounded.RotateRight
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -161,11 +163,12 @@ fun TextBoxBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged
                     FilterChip(selected = tb.shape == v, onClick = { tb.shape = v; onChanged() }, label = { Text(stringResource(id)) })
                 }
             listOf(0, 0xFFDDEBF7.toInt(), 0xFFFFF2CC.toInt(), 0xFFE2EFDA.toInt(), 0xFFFCE4EC.toInt()).forEach { c ->
+                val swatchName = if (c == 0) stringResource(R.string.no_fill) else colourName(c)   // spoken by TalkBack
                 Surface(onClick = { tb.fill = c; onChanged() }, shape = MaterialTheme.shapes.small,
                     color = if (c == 0) render.paper else Color(c),
                     border = androidx.compose.foundation.BorderStroke(if (tb.fill == c) 2.dp else 1.dp,
                         if (tb.fill == c) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline),
-                    modifier = Modifier.size(32.dp)) {}
+                    modifier = Modifier.minimumInteractiveComponentSize().size(32.dp).semantics { contentDescription = swatchName }) {}
             }
             AssistChip(onClick = onDelete, label = { Text(stringResource(R.string.delete_text_box)) },
                 leadingIcon = { Icon(Icons.Rounded.Delete, null, Modifier.size(18.dp)) })
@@ -316,6 +319,7 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.cell_shading), style = MaterialTheme.typography.labelMedium)
                 listOf(0, 0xFFDDEBF7.toInt(), 0xFFFFF2CC.toInt(), 0xFFE2EFDA.toInt(), 0xFFFCE4EC.toInt(), 0xFFD9D9D9.toInt()).forEach { c ->
+                    val swatchName = if (c == 0) stringResource(R.string.no_fill) else colourName(c)   // spoken by TalkBack
                     val cur = t.shading[TableData.richKey(cell.first, cell.second)] ?: 0
                     Surface(onClick = {
                         val k = TableData.richKey(cell.first, cell.second)
@@ -323,7 +327,7 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                     }, shape = MaterialTheme.shapes.small, color = if (c == 0) render.paper else Color(c),
                         border = androidx.compose.foundation.BorderStroke(if (cur == c) 2.dp else 1.dp,
                             if (cur == c) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline),
-                        modifier = Modifier.size(32.dp)) {}
+                        modifier = Modifier.minimumInteractiveComponentSize().size(32.dp).semantics { contentDescription = swatchName }) {}
                 }
                 Text(stringResource(R.string.cell_padding), style = MaterialTheme.typography.labelMedium)
                 ExIconButton(onClick = { t.cellPad = (t.cellPad - 1f).coerceAtLeast(0f); bump() }) {

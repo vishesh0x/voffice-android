@@ -1604,4 +1604,17 @@
     <string name="export_pictures">Als Bilder exportieren…</string>
     <string name="this_slide">Diese Folie</string>
     <string name="add_page_short">Seite hinzufügen</string>
+    <string name="col_red">Rot</string>
+    <string name="col_orange">Orange</string>
+    <string name="col_yellow">Gelb</string>
+    <string name="col_green">Grün</string>
+    <string name="col_teal">Blaugrün</string>
+    <string name="col_blue">Blau</string>
+    <string name="col_purple">Lila</string>
+    <string name="col_pink">Rosa</string>
+    <string name="col_grey">Grau</string>
+    <string name="col_black">Schwarz</string>
+    <string name="col_white">Weiß</string>
+    <string name="col_light">%1$s (hell)</string>
+    <string name="col_dark">%1$s (dunkel)</string>
 </resources>

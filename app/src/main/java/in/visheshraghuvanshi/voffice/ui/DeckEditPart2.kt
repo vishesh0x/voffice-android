@@ -1,5 +1,6 @@
 package `in`.visheshraghuvanshi.voffice.ui
 
+import androidx.compose.ui.platform.testTag
 import `in`.visheshraghuvanshi.voffice.core.quietly
 import androidx.compose.foundation.background
 import androidx.compose.foundation.selection.toggleable
@@ -122,7 +123,8 @@ internal fun LineFormatRow(l: SLine, set: (LineFmt) -> Unit) {
 
 @Composable
 internal fun Swatch(c: Int, on: Boolean, label: String, onClick: () -> Unit) {
-    Box(Modifier.size(40.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch).clickable(onClickLabel = label, onClick = onClick).semantics { contentDescription = "#%06X".format(c and 0xFFFFFF); selected = on },
+    val spoken = colourName(c)
+    Box(Modifier.size(40.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch).clickable(onClickLabel = label, onClick = onClick).semantics { contentDescription = spoken; selected = on }.testTag("#%06X".format(c and 0xFFFFFF)),
         contentAlignment = Alignment.Center) {
         Box(Modifier.size(28.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch).background(Color(c)).border(if (on) 3.dp else 1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch))
     }

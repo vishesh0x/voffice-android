@@ -1,5 +1,6 @@
 package `in`.visheshraghuvanshi.voffice.ui
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.scrollable
 import `in`.visheshraghuvanshi.voffice.ui.theme.asName
@@ -157,9 +158,10 @@ internal fun SheetFormatBar(st: SheetState, s: Sheet, m: Modifier) {
             DropdownMenu(inkMenu, { inkMenu = false }) {
                 Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     (listOf(0) + TextColors).forEach { argb ->
+                        val spokenColour = if (argb == 0) stringResource(R.string.auto) else colourName(argb)   // TalkBack read "#C00000"
                         Box(Modifier.size(36.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch).background(if (argb == 0) Color.Transparent else Color(argb))
                             .border(if (cf.color == argb) 3.dp else 1.dp, if (cf.color == argb) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch)
-                            .semantics { contentDescription = if (argb == 0) "auto" else "#%06X".format(argb and 0xFFFFFF) }
+                            .semantics { contentDescription = spokenColour }.testTag(if (argb == 0) "auto" else "#%06X".format(argb and 0xFFFFFF))
                             .clickable(onClickLabel = stringResource(R.string.text_color)) { inkMenu = false; applyFmt { c -> c.copy(color = argb) } }, contentAlignment = Alignment.Center) {
                             if (argb == 0) Text("A", style = MaterialTheme.typography.labelLarge)
                         }
