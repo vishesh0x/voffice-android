@@ -1765,4 +1765,10 @@
     <string name="look_up_query">%1$s significado</string>
     <string name="look_up_none">Ninguna app de este teléfono puede buscar palabras.</string>
     <string name="look_up_no_word">Primero ponga el cursor en una palabra.</string>
+    <string name="text_to_columns">Dividir en columnas…</string>
+    <string name="sort_by_columns">Ordenar por columnas</string>
+    <string name="paste_values">Pegar solo valores</string>
+    <string name="paste_transposed">Pegar intercambiando filas y columnas</string>
+    <string name="fill_down">Rellenar hacia abajo</string>
+    <string name="fill_right">Rellenar hacia la derecha</string>
 </resources>

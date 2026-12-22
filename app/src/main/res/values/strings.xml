@@ -1756,4 +1756,10 @@
     <string name="look_up_query">%1$s meaning</string>
     <string name="look_up_none">No app on this phone can look up words.</string>
     <string name="look_up_no_word">Put the cursor on a word first.</string>
+    <string name="text_to_columns">Split into columns…</string>
+    <string name="sort_by_columns">Sort by columns</string>
+    <string name="paste_values">Paste values only</string>
+    <string name="paste_transposed">Paste with rows and columns swapped</string>
+    <string name="fill_down">Fill down</string>
+    <string name="fill_right">Fill right</string>
 </resources>

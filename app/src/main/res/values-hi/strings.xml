@@ -1754,4 +1754,10 @@
     <string name="look_up_query">%1$s का अर्थ</string>
     <string name="look_up_none">इस फ़ोन पर कोई ऐप शब्दों का अर्थ नहीं देख सकता।</string>
     <string name="look_up_no_word">पहले कर्सर किसी शब्द पर रखें।</string>
+    <string name="text_to_columns">कॉलमों में बाँटें…</string>
+    <string name="sort_by_columns">कॉलमों से क्रमबद्ध करें</string>
+    <string name="paste_values">केवल मान चिपकाएँ</string>
+    <string name="paste_transposed">पंक्तियाँ और कॉलम बदलकर चिपकाएँ</string>
+    <string name="fill_down">नीचे भरें</string>
+    <string name="fill_right">दाएँ भरें</string>
 </resources>

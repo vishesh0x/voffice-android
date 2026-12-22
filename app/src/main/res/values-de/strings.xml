@@ -1744,4 +1744,10 @@
     <string name="look_up_query">%1$s Bedeutung</string>
     <string name="look_up_none">Keine App auf diesem Telefon kann Wörter nachschlagen.</string>
     <string name="look_up_no_word">Setzen Sie den Cursor zuerst auf ein Wort.</string>
+    <string name="text_to_columns">In Spalten aufteilen…</string>
+    <string name="sort_by_columns">Nach Spalten sortieren</string>
+    <string name="paste_values">Nur Werte einfügen</string>
+    <string name="paste_transposed">Einfügen mit getauschten Zeilen und Spalten</string>
+    <string name="fill_down">Nach unten ausfüllen</string>
+    <string name="fill_right">Nach rechts ausfüllen</string>
 </resources>

@@ -594,8 +594,8 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                                 MenuRow(R.string.cut, Icons.Rounded.ContentCut, canEdit) { go(::cutCells) }
                                 MenuRow(R.string.copy, Icons.Rounded.ContentCopy) { go { copyCells() } }
                                 MenuRow(R.string.paste, Icons.Rounded.ContentPaste, canEdit) { go(::pasteCells) }
-                                DropdownMenuItem(enabled = canEdit, text = { Text(stringResource(R.string.paste) + " " + stringResource(R.string.cond_value).lowercase()) }, leadingIcon = { Icon(Icons.Rounded.ContentPaste, null) }, onClick = { go { pasteSpecial(0) } })
-                                DropdownMenuItem(enabled = canEdit, text = { Text(stringResource(R.string.paste) + " ⇄") }, leadingIcon = { Icon(Icons.Rounded.SwapHoriz, null) }, onClick = { go { pasteSpecial(1) } })
+                                DropdownMenuItem(enabled = canEdit, text = { Text(stringResource(R.string.paste_values)) }, leadingIcon = { Icon(Icons.Rounded.ContentPaste, null) }, onClick = { go { pasteSpecial(0) } })
+                                DropdownMenuItem(enabled = canEdit, text = { Text(stringResource(R.string.paste_transposed)) }, leadingIcon = { Icon(Icons.Rounded.SwapHoriz, null) }, onClick = { go { pasteSpecial(1) } })
                                 MenuRow(R.string.paste_formatting, Icons.Rounded.FormatPaint, canEdit) { go { pasteSpecial(2) } }
                                 MenuRow(R.string.clear, Icons.AutoMirrored.Rounded.Backspace, canEdit) { go(::clearCells) }
                                 MenuRow(if (s.commentAt(ar, ac).isEmpty()) R.string.add_comment else R.string.edit_comment, Icons.Rounded.AddComment) { go { commentCell = ar to ac } }
@@ -603,9 +603,9 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                                     onClick = { go { flashFill() } })
                                 if (spark != null) DropdownMenuItem(enabled = canStructure, text = { Text(stringResource(R.string.sheet_spark_remove)) }, leadingIcon = { Icon(Icons.Rounded.Delete, null) },
                                     onClick = { go { push(); s.sparklines.remove(spark); dirty = true } })
-                                if (ancR >= 0 && r2 > r1) DropdownMenuItem(enabled = canEdit, text = { Text(stringResource(R.string.fill) + " ↓") }, leadingIcon = { Icon(Icons.Rounded.ArrowDownward, null) },
+                                if (ancR >= 0 && r2 > r1) DropdownMenuItem(enabled = canEdit, text = { Text(stringResource(R.string.fill_down)) }, leadingIcon = { Icon(Icons.Rounded.ArrowDownward, null) },
                                     onClick = { go { if (!blockedRange()) { push(); if (fillDown(s, r1, c1, r2, c2) > 0) dirty = true } } })
-                                if (ancR >= 0 && c2 > c1) DropdownMenuItem(enabled = canEdit, text = { Text(stringResource(R.string.fill) + " →") }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.ArrowForward, null) },
+                                if (ancR >= 0 && c2 > c1) DropdownMenuItem(enabled = canEdit, text = { Text(stringResource(R.string.fill_right)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.ArrowForward, null) },
                                     onClick = { go { if (!blockedRange()) { push(); if (fillRight(s, r1, c1, r2, c2) > 0) dirty = true } } })
                                 HorizontalDivider()
                                 MenuRow(R.string.insert_row_above, Icons.Rounded.TableRows, canStructure) { go { push(); s.insertRow(selR); dirty = true } }

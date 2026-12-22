@@ -148,7 +148,7 @@ internal fun TextToColumnsDialog(column: String, onDismiss: () -> Unit, onSplit:
 internal fun MultiSortDialog(firstCol: Int, onDismiss: () -> Unit, onSort: (List<Pair<Int, Boolean>>) -> Unit) {
     val cols = remember { mutableStateListOf(colName(firstCol), "", "") }
     val dirs = remember { mutableStateListOf(true, true, true) }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.sort_by) + " " + stringResource(R.string.columns).lowercase()) },
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.sort_by_columns)) },
         text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             for (k in 0..2) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(cols[k], { cols[k] = it.uppercase().filter { ch -> ch in 'A'..'Z' }.take(3) }, Modifier.weight(1f), singleLine = true,

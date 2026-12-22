@@ -175,11 +175,11 @@ internal fun ColumnScope.SheetMoreMenuItems(st: SheetState, onPrint: () -> Unit,
             when { n > 0 -> { dirty = true; toast(ctx.resources.getQuantityString(R.plurals.dup_rows_removed, n, n)) }
                 n == 0 -> toast(ctx.getString(R.string.dup_none))
                 else -> toast(ctx.getString(R.string.dup_merged)) } })
-        DropdownMenuItem(enabled = !sh.sheetProtected, text = { Text(stringResource(R.string.split) + " → " + stringResource(R.string.columns).lowercase()) }, leadingIcon = { Icon(Icons.Rounded.ViewColumn, null) }, onClick = { menu = false; showTextCols = true })
-        DropdownMenuItem(enabled = !sh.sheetProtected, text = { Text(stringResource(R.string.sort_by) + " " + stringResource(R.string.columns).lowercase() + "…") }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Sort, null) }, onClick = { menu = false; showMultiSort = true })
+        DropdownMenuItem(enabled = !sh.sheetProtected, text = { Text(stringResource(R.string.text_to_columns)) }, leadingIcon = { Icon(Icons.Rounded.ViewColumn, null) }, onClick = { menu = false; showTextCols = true })
+        DropdownMenuItem(enabled = !sh.sheetProtected, text = { Text(stringResource(R.string.sort_by_columns) + "…") }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Sort, null) }, onClick = { menu = false; showMultiSort = true })
         DropdownMenuItem(text = { Text(stringResource(if (sh.commentAt(selR, selC).isEmpty()) R.string.add_comment else R.string.edit_comment)) }, leadingIcon = { Icon(Icons.Rounded.AddComment, null) }, onClick = { menu = false; commentCell = selR to selC })
-        DropdownMenuItem(enabled = !sh.sheetProtected, text = { Text(stringResource(R.string.paste) + " " + stringResource(R.string.cond_value).lowercase()) }, leadingIcon = { Icon(Icons.Rounded.ContentPaste, null) }, onClick = { menu = false; pasteSpecial(0) })
-        DropdownMenuItem(enabled = !sh.sheetProtected, text = { Text(stringResource(R.string.paste) + " ⇄") }, leadingIcon = { Icon(Icons.Rounded.SwapHoriz, null) }, onClick = { menu = false; pasteSpecial(1) })
+        DropdownMenuItem(enabled = !sh.sheetProtected, text = { Text(stringResource(R.string.paste_values)) }, leadingIcon = { Icon(Icons.Rounded.ContentPaste, null) }, onClick = { menu = false; pasteSpecial(0) })
+        DropdownMenuItem(enabled = !sh.sheetProtected, text = { Text(stringResource(R.string.paste_transposed)) }, leadingIcon = { Icon(Icons.Rounded.SwapHoriz, null) }, onClick = { menu = false; pasteSpecial(1) })
         DropdownMenuItem(enabled = !sh.sheetProtected, text = { Text(stringResource(R.string.paste_formatting)) }, leadingIcon = { Icon(Icons.Rounded.FormatPaint, null) }, onClick = { menu = false; pasteSpecial(2) })
     }
     sheet?.let { sh ->

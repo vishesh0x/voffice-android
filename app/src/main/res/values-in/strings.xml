@@ -1723,4 +1723,10 @@
     <string name="look_up_query">arti %1$s</string>
     <string name="look_up_none">Tidak ada aplikasi di ponsel ini yang dapat mencari kata.</string>
     <string name="look_up_no_word">Letakkan kursor pada sebuah kata terlebih dahulu.</string>
+    <string name="text_to_columns">Pisahkan ke kolom…</string>
+    <string name="sort_by_columns">Urutkan menurut kolom</string>
+    <string name="paste_values">Tempel nilai saja</string>
+    <string name="paste_transposed">Tempel dengan baris dan kolom ditukar</string>
+    <string name="fill_down">Isi ke bawah</string>
+    <string name="fill_right">Isi ke kanan</string>
 </resources>

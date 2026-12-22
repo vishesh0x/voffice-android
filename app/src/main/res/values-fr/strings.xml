@@ -1765,4 +1765,10 @@
     <string name="look_up_query">%1$s définition</string>
     <string name="look_up_none">Aucune app de ce téléphone ne peut chercher des mots.</string>
     <string name="look_up_no_word">Placez d’abord le curseur sur un mot.</string>
+    <string name="text_to_columns">Répartir en colonnes…</string>
+    <string name="sort_by_columns">Trier par colonnes</string>
+    <string name="paste_values">Coller les valeurs uniquement</string>
+    <string name="paste_transposed">Coller en inversant lignes et colonnes</string>
+    <string name="fill_down">Recopier vers le bas</string>
+    <string name="fill_right">Recopier vers la droite</string>
 </resources>
