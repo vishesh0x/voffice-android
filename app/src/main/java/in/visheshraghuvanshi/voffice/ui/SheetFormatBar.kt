@@ -149,7 +149,9 @@ internal fun SheetFormatBar(st: SheetState, s: Sheet, m: Modifier) {
         }
         dirty = true
     }
-    Row(m.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+    val scroll = rememberScrollState()
+    // The row fades at an edge with more tools that way (on a tablet "Vertical align" looked cut off).
+    Row(m.scrollFade(scroll).horizontalScroll(scroll).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         FilterChip(selected = fmtScope != 0, onClick = { fmtScope = (fmtScope + 1) % 3 }, label = { Text(listOf(stringResource(R.string.cell), stringResource(R.string.column), stringResource(R.string.row))[fmtScope]) })
         ExIconToggle(checked = cf.bold, onCheckedChange = { applyFmt { c -> c.copy(bold = !cf.bold) } }) { Icon(Icons.Rounded.FormatBold, stringResource(R.string.bold)) }
         ExIconToggle(checked = cf.italic, onCheckedChange = { applyFmt { c -> c.copy(italic = !cf.italic) } }) { Icon(Icons.Rounded.FormatItalic, stringResource(R.string.italic)) }

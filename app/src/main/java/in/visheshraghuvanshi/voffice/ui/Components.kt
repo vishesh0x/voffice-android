@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -561,3 +562,15 @@ fun LoadingWithText(text: String, modifier: Modifier = Modifier) {
         Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
+
+/** Fades the start and end of a row that scrolls sideways while more lies that way, so the cut item reads as "more", not as cut. */
+fun Modifier.scrollFade(s: androidx.compose.foundation.ScrollState, width: androidx.compose.ui.unit.Dp = 28.dp): Modifier =
+    this.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }.drawWithContent {
+        drawContent()
+        val w = width.toPx().coerceAtMost(size.width / 3f)
+        val clear = androidx.compose.ui.graphics.Color.Transparent; val ink = androidx.compose.ui.graphics.Color.Black
+        if (s.value < s.maxValue) drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(clear, ink), startX = size.width - w, endX = size.width),
+            topLeft = androidx.compose.ui.geometry.Offset(size.width - w, 0f), size = androidx.compose.ui.geometry.Size(w, size.height), blendMode = androidx.compose.ui.graphics.BlendMode.DstOut)
+        if (s.value > 0) drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(ink, clear), startX = 0f, endX = w),
+            size = androidx.compose.ui.geometry.Size(w, size.height), blendMode = androidx.compose.ui.graphics.BlendMode.DstOut)
+    }
