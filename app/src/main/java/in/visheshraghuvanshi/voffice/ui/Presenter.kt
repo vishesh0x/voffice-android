@@ -55,6 +55,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
@@ -557,14 +559,18 @@ private fun InkBar(st: ShowState, page: Int, tint: Color) {
         val names = listOf(R.string.ink_red, R.string.ink_blue, R.string.ink_green, R.string.ink_orange,
             R.string.ink_purple, R.string.ink_black, R.string.ink_white)
         InkColors.forEachIndexed { i, c ->
+            // A 48dp touch area round a 30dp dot (26dp was hard to hit while presenting); the chosen colour is said as selected.
+            val on = st.inkColor == c
+            val desc = stringResource(names[i])
             Box(
-                Modifier.size(26.dp)
-                    .background(c, androidx.compose.foundation.shape.CircleShape)
-                    .border(if (st.inkColor == c) 3.dp else 1.dp,
-                        if (st.inkColor == c) tint else tint.copy(alpha = 0.5f),
-                        androidx.compose.foundation.shape.CircleShape)
-                    .clickable(onClickLabel = stringResource(names[i])) { st.inkColor = c; if (st.tool == ShowState.ERASER) st.tool = ShowState.PEN },
-            )
+                Modifier.size(48.dp)
+                    .semantics { selected = on; contentDescription = desc }
+                    .clickable(onClickLabel = stringResource(names[i]), role = androidx.compose.ui.semantics.Role.RadioButton) { st.inkColor = c; if (st.tool == ShowState.ERASER) st.tool = ShowState.PEN },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.size(30.dp).background(c, androidx.compose.foundation.shape.CircleShape)
+                    .border(if (on) 3.dp else 1.dp, if (on) tint else tint.copy(alpha = 0.5f), androidx.compose.foundation.shape.CircleShape))
+            }
         }
         ExIconButton(onClick = { st.undoStroke(page) }, enabled = st.ink[page].orEmpty().isNotEmpty()) {
             Icon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.undo_stroke), tint = tint)
