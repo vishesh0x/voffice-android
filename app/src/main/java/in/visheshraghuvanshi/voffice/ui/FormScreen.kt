@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.*
@@ -100,11 +101,15 @@ private fun FieldRow(f: FormField, value: String, onChange: (String) -> Unit, mo
     val label = f.name.substringAfterLast('.').replace(Regex("[_\\[\\]]+"), " ").trim().ifBlank { f.name }
     when (f.type) {
         FType.TEXT -> OutlinedTextField(value, onChange, modifier.fillMaxWidth(), label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            // A date field shows the form it wants ("dd/mm/yyyy"), so the value is typed in that form.
+            supportingText = if (f.isDate) { { Text(f.dateFormat) } } else null,
             enabled = !f.readOnly, singleLine = !f.multiline, minLines = if (f.multiline) 3 else 1)
         FType.CHECK -> Surface(shape = MaterialTheme.shapes.largeIncreased, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = modifier.fillMaxWidth()) {
-            Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            // The whole row toggles, and TalkBack reads the label and the state as one item (only the 48dp box took a tap).
+            Row(Modifier.toggleable(value == "true", enabled = !f.readOnly, role = androidx.compose.ui.semantics.Role.Checkbox) { onChange(it.toString()) }
+                .padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                Checkbox(value == "true", { onChange(it.toString()) }, enabled = !f.readOnly)
+                Checkbox(value == "true", null, enabled = !f.readOnly)
             }
         }
         FType.RADIO, FType.CHOICE -> {
