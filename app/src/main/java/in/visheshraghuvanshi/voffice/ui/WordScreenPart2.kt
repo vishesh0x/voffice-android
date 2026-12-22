@@ -222,13 +222,17 @@ internal fun ParaField(
 internal fun OutlineList(m: DocModel, onGo: (Int) -> Unit) {
     val heads = m.paras.withIndex().filter { (it.value.style == PStyle.TITLE || it.value.style.isHeading) && it.value.text.isNotBlank() }
     androidx.compose.foundation.lazy.LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        item { Text(stringResource(R.string.outline), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) }
+        item { Text(stringResource(R.string.outline), style = MaterialTheme.typography.titleMedium, modifier = Modifier.screenTitle().padding(horizontal = 8.dp, vertical = 8.dp)) }
         if (heads.isEmpty()) item { Text(stringResource(R.string.add_headings_heading_13_to), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(8.dp)) }
         items(heads.size) { k ->
             val (idx, p) = heads[k]
             val level = (p.style.outline - 1).coerceAtLeast(0)
-            Text(p.text, maxLines = 2, style = if (level == 0) MaterialTheme.typography.titleSmallEmphasized else MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(onClickLabel = stringResource(R.string.go_to_heading)) { onGo(idx) }.padding(start = (8 + 14 * level).dp, end = 8.dp, top = 8.dp, bottom = 8.dp))
+            // At least 48dp high (rows were about 36dp), and a long heading ends in "…" (it was cut in the middle of a line).
+            Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(MaterialTheme.shapes.small).clickable(onClickLabel = stringResource(R.string.go_to_heading)) { onGo(idx) }
+                .padding(start = (8 + 14 * level).dp, end = 8.dp, top = 6.dp, bottom = 6.dp), contentAlignment = Alignment.CenterStart) {
+                Text(p.text, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    style = if (level == 0) MaterialTheme.typography.titleSmallEmphasized else MaterialTheme.typography.bodyMedium)
+            }
         }
     }
 }
