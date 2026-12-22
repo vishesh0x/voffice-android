@@ -231,7 +231,9 @@ private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end
                     layouts.forEachIndexed { c, l ->
                         val x0 = left + xs[c]; val x1 = left + xs[c + 1]
                         tb.shading[TableData.richKey(r, c)]?.let { f -> page.canvas.drawRect(x0, y, x1, y + rh, Paint().apply { color = f }) }
-                        page.canvas.save(); page.canvas.translate(x0 + pad, y + pad / 2); l.draw(page.canvas); drawStrikes(page.canvas, l, cellStrikes[c]); page.canvas.restore()
+                        // The cell's text sits at the top, in the centre or at the bottom of the row.
+                        val dy = (rh - pad - l.height).coerceAtLeast(0f) * when (tb.vAlign[TableData.richKey(r, c)]) { 1 -> 0.5f; 2 -> 1f; else -> 0f }
+                        page.canvas.save(); page.canvas.translate(x0 + pad, y + pad / 2 + dy); l.draw(page.canvas); drawStrikes(page.canvas, l, cellStrikes[c]); page.canvas.restore()
                         val e = tb.cellEdges(r, c)
                         if (e != null) {
                             fun ink(k: Int) = Paint().apply { color = if (e[k].color != 0) e[k].color else 0xFF000000.toInt() }

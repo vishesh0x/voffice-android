@@ -95,6 +95,8 @@ class ModelSyncTest {
                 // A reply names the comment it answers by its index; the filled document has one comment, which answers none
                 // (CommentThreadsTest sends replies through the model).
                 "parent" to { null },
+                // A stand-in paragraph is left out on purpose when its pictures are kept: the filled one is a real paragraph.
+                "standIn" to { false },
             ),
         ).value(typeOf<DocData>()) as DocData
         val back = RustDoc.data(RustDoc.model(orig))

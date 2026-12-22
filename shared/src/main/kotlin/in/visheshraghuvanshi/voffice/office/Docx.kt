@@ -162,6 +162,8 @@ class TableData(rows: List<List<String>>, borders: Boolean = true, widths: List<
     val shading = HashMap<Int, Int>()
     /** Cell text direction by [richKey]: 1 bottom-to-top, 2 top-to-bottom; absent = horizontal. */
     val textDir = HashMap<Int, Int>()
+    /** Where a cell's text sits from top to bottom, by [richKey]: 1 centre, 2 bottom; absent = top. */
+    val vAlign = HashMap<Int, Int>()
     /** Cell padding in points (left/right; top/bottom is half). */
     var cellPad by mutableStateOf(5f)
     /** Border style: 0 single, 1 double, 2 dashed, 3 dotted, 4 thick. */
@@ -257,7 +259,7 @@ class TableData(rows: List<List<String>>, borders: Boolean = true, widths: List<
     fun plain() = documents.core.tablePlain(cells.map { it.toList() })
     fun copy() = snap().toTable()
     fun snap() = TableSnap(cells.map { it.toList() }, borders, widths.toList().ifEmpty { null }, HashMap(rich),
-        HashMap(spans), HashMap(shading), HashMap(textDir), cellPad, borderStyle, repeatHeader, lines, colAlign)
+        HashMap(spans), HashMap(shading), HashMap(textDir), cellPad, borderStyle, repeatHeader, lines, colAlign, HashMap(vAlign))
     companion object {
         fun blank(rows: Int, cols: Int) = TableData(List(rows) { List(cols) { "" } })
         /** A cell key: row in the high 16 bits (read back with ushr, so rows up to 65,535 work; Word allows 32,767). */
@@ -272,9 +274,10 @@ class TableData(rows: List<List<String>>, borders: Boolean = true, widths: List<
 data class TableSnap(val rows: List<List<String>>, val borders: Boolean, val widths: List<Float>?, val rich: Map<Int, List<Para>> = emptyMap(),
                      val spans: Map<Int, Pair<Int, Int>> = emptyMap(), val shading: Map<Int, Int> = emptyMap(),
                      val textDir: Map<Int, Int> = emptyMap(), val cellPad: Float = 5f, val borderStyle: Int = 0,
-                     val repeatHeader: Boolean = false, val lines: List<TableEdge> = emptyList(), val colAlign: List<Int> = emptyList()) {
+                     val repeatHeader: Boolean = false, val lines: List<TableEdge> = emptyList(), val colAlign: List<Int> = emptyList(),
+                     val vAlign: Map<Int, Int> = emptyMap()) {
     fun toTable() = TableData(rows, borders, widths).also {
-        it.rich.putAll(rich); it.spans.putAll(spans); it.shading.putAll(shading); it.textDir.putAll(textDir)
+        it.rich.putAll(rich); it.spans.putAll(spans); it.shading.putAll(shading); it.textDir.putAll(textDir); it.vAlign.putAll(vAlign)
         it.cellPad = cellPad; it.borderStyle = borderStyle; it.repeatHeader = repeatHeader; it.lines = lines; it.colAlign = colAlign
     }
 }

@@ -7,7 +7,7 @@ import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 
-/** Double strikethrough and all caps, pagination of paragraphs and the page colour, through the model, the Rust glue and the file formats. */
+/** Double strikethrough and all caps, pagination of paragraphs, the page colour and the vertical alignment of table cells, through the model, the Rust glue and the file formats. */
 class DocPageFormatsTest {
     private fun docxRoundTrip(m: DocModel): DocModel {
         val out = ByteArrayOutputStream(); Docx.write(m, out)
@@ -72,5 +72,14 @@ class DocPageFormatsTest {
         assertEquals(0xFFDEEAF6.toInt(), docxRoundTrip(m).looks.page.color)
         assertEquals(0xFFDEEAF6.toInt(), odtRoundTrip(m).looks.page.color)
         assertEquals(0, docxRoundTrip(DocModel(listOf(Para(PStyle.BODY, "x")))).looks.page.color)
+    }
+
+    @Test fun cellVerticalAlignmentKeepsThroughDocxOdtAndUndo() {
+        val t = TableData(listOf(listOf("top", "middle", "bottom"), listOf("a", "b", "c")))
+        t.vAlign[TableData.richKey(0, 1)] = 1; t.vAlign[TableData.richKey(0, 2)] = 2
+        val m = DocModel(listOf(Para(PStyle.BODY).also { it.table = t }, Para(PStyle.BODY, "after")))
+        val want = mapOf(TableData.richKey(0, 1) to 1, TableData.richKey(0, 2) to 2)
+        for (back in listOf(docxRoundTrip(m), odtRoundTrip(m))) assertEquals(want, back.paras.first { it.table != null }.table!!.vAlign.toMap())
+        assertEquals(want, t.copy().vAlign.toMap())
     }
 }

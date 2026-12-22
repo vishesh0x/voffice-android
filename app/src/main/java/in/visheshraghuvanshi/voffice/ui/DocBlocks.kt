@@ -256,6 +256,7 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                             .coerceAtLeast(1f)
                         val shade = t.shading[TableData.richKey(r, c)]
                         val dir = t.textDir[TableData.richKey(r, c)] ?: 0
+                        val va = t.vAlign[TableData.richKey(r, c)] ?: 0
                         val isCell = selected && cell == r to c
                         var box = Modifier.width(cw.dp).fillMaxHeight()
                             .semantics { collectionItemInfo = androidx.compose.ui.semantics.CollectionItemInfo(r, rowSpan, c, colSpan) }
@@ -273,13 +274,16 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                         val v = row.getOrElse(c) { "" }
                         val rich = t.richAt(r, c)
                         if (rich != null && editing != r to c) {
-                            RichCell(rich, render, box.clickable(onClickLabel = stringResource(R.string.edit_cell)) { editing = r to c; cell = r to c; onSelect() })
+                            RichCell(rich, render, box.clickable(onClickLabel = stringResource(R.string.edit_cell)) { editing = r to c; cell = r to c; onSelect() }, va)
                         } else {
                             val fr2 = remember { FocusRequester() }
                             if (editing == r to c) LaunchedEffect(Unit) { quietly { fr2.requestFocus() } }
                             var had by remember { mutableStateOf(false) }
+                            // A cell set to sit in the centre or at the bottom: the field takes its own height there (the
+                            // shading and lines still fill the cell).
+                            val field = when (va) { 1 -> box.wrapContentHeight(Alignment.CenterVertically); 2 -> box.wrapContentHeight(Alignment.Bottom); else -> box }
                             ModelTextField(v, { nv -> if (c < row.size) { row[c] = nv; onChanged() } },
-                                box.focusRequester(fr2).onFocusChanged { if (it.isFocused) { had = true; cell = r to c; onSelect() } else if (had) { had = false; if (editing == r to c) editing = null } },
+                                field.focusRequester(fr2).onFocusChanged { if (it.isFocused) { had = true; cell = r to c; onSelect() } else if (had) { had = false; if (editing == r to c) editing = null } },
                                 textStyle = if (t.repeatHeader && r == 0) cellStyle.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) else cellStyle,
                                 cursorBrush = SolidColor(render.accent))
                         }
@@ -321,6 +325,14 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                 }, label = { Text(stringResource(R.string.text_direction) + ": " + stringResource(
                     listOf(R.string.text_horizontal, R.string.text_bottom_to_top, R.string.text_top_to_bottom)[dir])) },
                     leadingIcon = { Icon(Icons.Rounded.TextRotateVertical, null, Modifier.size(18.dp)) })
+                // Where the text sits in the cell, top to bottom: top, centre, bottom in turn.
+                val va = t.vAlign[TableData.richKey(cell.first, cell.second)] ?: 0
+                AssistChip(onClick = {
+                    val k = TableData.richKey(cell.first, cell.second)
+                    if (va == 2) t.vAlign.remove(k) else t.vAlign[k] = va + 1; bump()
+                }, label = { Text(stringResource(R.string.sheet_valign) + ": " + stringResource(
+                    listOf(R.string.sheet_valign_top, R.string.sheet_valign_middle, R.string.sheet_valign_bottom)[va.coerceIn(0, 2)])) },
+                    leadingIcon = { Icon(Icons.Rounded.VerticalAlignCenter, null, Modifier.size(18.dp)) })
             }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
@@ -380,8 +392,8 @@ internal fun fitColumns(fr: List<Float>, minW: List<Float>, avail: Float): List<
 
 /** A table cell's own paragraphs, drawn with their styles and run formatting like body text. */
 @Composable
-private fun RichCell(ps: List<Para>, render: DocRender, modifier: Modifier) {
-    Column(modifier) {
+private fun RichCell(ps: List<Para>, render: DocRender, modifier: Modifier, vAlign: Int = 0) {
+    Column(modifier, verticalArrangement = when (vAlign) { 1 -> Arrangement.Center; 2 -> Arrangement.Bottom; else -> Arrangement.Top }) {
         for (p in ps) {
             if (p.image != null || p.table != null) continue
             val look = render.looks.of(p)
