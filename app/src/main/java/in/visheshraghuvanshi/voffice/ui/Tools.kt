@@ -215,27 +215,33 @@ private fun ToolCard(c: Card, ink: androidx.compose.ui.graphics.Color, n: Int, m
 }
 
 private data class Picked(val uri: Uri, val name: String, val size: Long, val pages: Int?)
+private val PickedListSaver = androidx.compose.runtime.saveable.Saver<List<Picked>, ArrayList<String>>(
+    save = { l -> ArrayList(l.flatMap { listOf(it.uri.toString(), it.name, it.size.toString(), (it.pages ?: -1).toString()) }) },
+    restore = { a -> a.chunked(4).map { (u, n, z, p) -> Picked(Uri.parse(u), n, z.toLong(), p.toInt().takeIf { it >= 0 }) } })
+private val UriListSaver = androidx.compose.runtime.saveable.Saver<List<Uri>, ArrayList<String>>(
+    save = { l -> ArrayList(l.map { it.toString() }) }, restore = { a -> a.map { Uri.parse(it) } })
 
 @Composable
 fun ToolScreen(tool: Tool, initial: Uri?, onBack: () -> Unit, onOpen: (Uri) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboard.current
-    var inputs by remember { mutableStateOf(listOf<Picked>()) }
-    var range by remember { mutableStateOf("") }
+    // The chosen files and the typed options are kept through a rotation, a fold or a theme change (all of it was lost).
+    var inputs by rememberSaveable(stateSaver = PickedListSaver) { mutableStateOf(listOf<Picked>()) }
+    var range by rememberSaveable { mutableStateOf("") }
     val pwField = androidx.compose.foundation.text.input.rememberTextFieldState()
     val pw = pwField.text.toString()
     // Only the watermark starts with a word (translated); Bates and Header & footer start empty, so a Bates run no longer stamps
     // "CONFIDENTIAL000001" when the field is left as it was.
     val wmDefault = stringResource(R.string.watermark_default)
-    var wm by remember(tool) { mutableStateOf(if (tool == Tool.WATERMARK) wmDefault else "") }
+    var wm by rememberSaveable(tool) { mutableStateOf(if (tool == Tool.WATERMARK) wmDefault else "") }
     // The option row's default: "medium" for compression, but "rotate right" (not 180°) for rotation.
-    var choice by remember { mutableIntStateOf(if (tool == Tool.ROTATE) 0 else 1) }
-    var flatten by remember { mutableStateOf(false) }
+    var choice by rememberSaveable { mutableIntStateOf(if (tool == Tool.ROTATE) 0 else 1) }
+    var flatten by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
-    var results by remember { mutableStateOf(listOf<Uri>()) }
+    var results by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf(listOf<Uri>()) }
     var textOut by remember { mutableStateOf<String?>(null) }
     var margins by remember { mutableStateOf(listOf(0.05f, 0.05f, 0.05f, 0.05f)) }
     var meta by remember { mutableStateOf(listOf("", "", "", "")) }
@@ -255,7 +261,7 @@ fun ToolScreen(tool: Tool, initial: Uri?, onBack: () -> Unit, onOpen: (Uri) -> U
             meta = listOf(m["Title"].orEmpty(), m["Author"].orEmpty(), m["Subject"].orEmpty(), m["Keywords"].orEmpty())
         }
     }
-    LaunchedEffect(initial) { initial?.let { pick(listOf(it)) } }
+    LaunchedEffect(initial) { if (inputs.isEmpty()) initial?.let { pick(listOf(it)) } }   // not again after a rotation (the file is kept)
 
     val mimes = when { tool.images -> arrayOf("image/*"); tool.convert -> arrayOf("application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/msword", "application/vnd.oasis.opendocument.text", "application/rtf", "text/rtf", "text/plain", "text/markdown", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/vnd.ms-powerpoint", "application/vnd.oasis.opendocument.presentation", "application/octet-stream"); else -> arrayOf("application/pdf") }
     val multiPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { l -> if (l.isNotEmpty()) scope.launch { pick(l) } }
