@@ -247,7 +247,7 @@ fun SlideEditPanel(d: DeckDoc, deck: Deck, current: Int, modifier: Modifier, edi
         if (d.supportsLayoutChange) {
             var layouts by remember { mutableStateOf(false) }
             Box {
-                ExTonalButton(onClick = { layouts = true }) { Icon(Icons.AutoMirrored.Rounded.ViewQuilt, null); Spacer(Modifier.width(6.dp)); Text("Change layout") }
+                ExTonalButton(onClick = { layouts = true }) { Icon(Icons.AutoMirrored.Rounded.ViewQuilt, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.change_layout)) }
                 DropdownMenu(layouts, { layouts = false }) {
                     SlideLayouts.ALL.forEach { l ->
                         DropdownMenuItem(text = { Text(layoutName(l)) }, leadingIcon = { LayoutGlyph(l) }, onClick = {
@@ -358,12 +358,12 @@ private val ExitNames = listOf(R.string.tr_fade, R.string.fx_disappear, R.string
 private fun effectNames(cls: Int) = when (cls) { SlideFx.EMPHASIS -> EmphasisNames; SlideFx.EXIT -> ExitNames; else -> EntranceNames }
 /** Motion paths are class 3 in the Rust core (SlideFx names only the first three); their presets carry their geometry. */
 private const val MOTION_CLASS = 3
-private val MotionNames = listOf("Motion: right", "Motion: down", "Motion: arc", "Motion: loop", "Motion: diagonal")
+private val MotionNames = listOf(R.string.motion_right, R.string.motion_down, R.string.motion_arc, R.string.motion_loop, R.string.motion_diagonal)
 @Composable private fun effectLabel(cls: Int, effect: Int): String =
-    if (cls == MOTION_CLASS) MotionNames.getOrElse(effect) { MotionNames[0] }
+    if (cls == MOTION_CLASS) stringResource(MotionNames.getOrElse(effect) { MotionNames[0] })
     else stringResource(effectNames(cls).getOrElse(effect) { effectNames(cls)[0] })
 @Composable private fun classLabel(cls: Int): String =
-    if (cls == MOTION_CLASS) "Motion path" else stringResource(className(cls))
+    if (cls == MOTION_CLASS) stringResource(R.string.motion_path) else stringResource(className(cls))
 private fun className(cls: Int) = when (cls) { SlideFx.EMPHASIS -> R.string.anim_emphasis; SlideFx.EXIT -> R.string.anim_exit; else -> R.string.anim_entrance }
 private fun triggerName(t: Int) = when (t) { SlideFx.WITH_PREVIOUS -> R.string.trig_with; SlideFx.AFTER_PREVIOUS -> R.string.trig_after; else -> R.string.trig_click }
 
@@ -473,11 +473,12 @@ private fun ChartInsertDialog(onDismiss: () -> Unit, onInsert: (Int, List<String
     var title by remember { mutableStateOf("") }
     var cats by remember { mutableStateOf("Q1, Q2, Q3") }
     var series by remember { mutableStateOf("Sales: 4, 7, 9") }
+    val seriesWord = stringResource(R.string.series_n).replace("%1\$d", "%d")
     val categories = cats.split(',').map { it.trim() }.filter { it.isNotEmpty() }
     val parsed = series.lines().map { it.trim() }.filter { it.isNotEmpty() }.mapIndexed { i, line ->
         val name = line.substringBefore(':', "").trim()
         val values = line.substringAfter(':', line).split(',').mapNotNull { it.trim().toDoubleOrNull() }
-        (name.ifBlank { "Series ${i + 1}" }) to values
+        (name.ifBlank { seriesWord.format(i + 1) }) to values
     }.filter { it.second.isNotEmpty() }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.add_chart)) },
         text = {
@@ -488,9 +489,9 @@ private fun ChartInsertDialog(onDismiss: () -> Unit, onInsert: (Int, List<String
                     }
                 }
                 OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(R.string.title)) })
-                OutlinedTextField(cats, { cats = it }, Modifier.fillMaxWidth(), label = { Text("Categories (comma separated)") })
+                OutlinedTextField(cats, { cats = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.chart_categories_hint)) })
                 OutlinedTextField(series, { series = it }, Modifier.fillMaxWidth(), minLines = 3,
-                    label = { Text("Series (one per line: Name: 1, 2, 3)") })
+                    label = { Text(stringResource(R.string.chart_series_hint)) })
             }
         },
         confirmButton = {

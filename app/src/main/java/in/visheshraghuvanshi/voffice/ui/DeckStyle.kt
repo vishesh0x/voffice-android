@@ -229,9 +229,9 @@ private fun CustomThemeEditor(start: SlideTheme, apply: (SlideTheme) -> Unit, sa
     var draft by remember(start) { mutableStateOf(start.copy(name = if (start.name.endsWith(" (custom)")) start.name else start.name + " (custom)")) }
     var slot by remember { mutableIntStateOf(4) }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Custom theme", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.custom_theme), style = MaterialTheme.typography.titleSmall)
         OutlinedTextField(draft.name, { draft = draft.copy(name = it) }, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text("Name") })
+            label = { Text(stringResource(R.string.theme_name)) })
         // The 12 slots as swatches; the picked one is recoloured from the row below.
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             draft.colors.forEachIndexed { i, c ->
@@ -255,7 +255,7 @@ private fun CustomThemeEditor(start: SlideTheme, apply: (SlideTheme) -> Unit, sa
                 var open by remember(major) { mutableStateOf(false) }
                 Box(Modifier.weight(1f)) {
                     AssistChip({ open = true },
-                        label = { Text((if (major) "Heading: " else "Body: ") + (if (major) draft.majorFont else draft.minorFont), maxLines = 1) },
+                        label = { Text(stringResource(if (major) R.string.heading_font_x else R.string.body_font_x, if (major) draft.majorFont else draft.minorFont), maxLines = 1) },
                         trailingIcon = { Icon(Icons.Rounded.ArrowDropDown, null, Modifier.size(18.dp)) })
                     DropdownMenu(open, { open = false }) {
                         SlideFonts.forEach { f ->
@@ -278,7 +278,7 @@ private fun CustomThemeEditor(start: SlideTheme, apply: (SlideTheme) -> Unit, sa
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ExTonalButton(onClick = { apply(draft) }) { Icon(Icons.Rounded.Check, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.apply)) }
-            ExOutlinedButton(onClick = { save(draft) }) { Icon(Icons.Rounded.BookmarkAdd, null); Spacer(Modifier.width(6.dp)); Text("Save preset") }
+            ExOutlinedButton(onClick = { save(draft) }) { Icon(Icons.Rounded.BookmarkAdd, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.save_preset)) }
         }
     }
 }

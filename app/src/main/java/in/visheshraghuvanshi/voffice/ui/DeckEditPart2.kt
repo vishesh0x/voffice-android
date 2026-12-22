@@ -701,7 +701,7 @@ internal fun AltTextEditor(d: DeckDoc, current: Int, sel: SObject, edit: (Boolea
     var text by remember(existing) { mutableStateOf(existing ?: "") }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(text, { text = it }, Modifier.weight(1f), singleLine = false,
-            label = { Text("Alternative text") },
+            label = { Text(stringResource(R.string.alt_text)) },
             leadingIcon = { Icon(Icons.Rounded.Accessibility, null) })
         ExTonalButton(enabled = text.trim() != (existing ?: ""),
             onClick = { edit(false) { it.setAltText(current, sel.id, text.trim().ifBlank { null }) } }) { Text(stringResource(R.string.apply)) }
@@ -736,14 +736,14 @@ internal fun PictureDetails(d: DeckDoc, current: Int, sel: SObject, edit: (Boole
             Text("${(v * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium)
         }
     }
-    side("Left", crop.left) { crop.copy(left = it) }; side("Top", crop.top) { crop.copy(top = it) }
-    side("Right", crop.right) { crop.copy(right = it) }; side("Bottom", crop.bottom) { crop.copy(bottom = it) }
+    side(stringResource(R.string.side_left), crop.left) { crop.copy(left = it) }; side(stringResource(R.string.side_top), crop.top) { crop.copy(top = it) }
+    side(stringResource(R.string.side_right), crop.right) { crop.copy(right = it) }; side(stringResource(R.string.side_bottom), crop.bottom) { crop.copy(bottom = it) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (!crop.isEmpty) ExOutlinedButton(onClick = { edit(false) { it.setCrop(current, sel.id, null) } }) {
-            Icon(Icons.Rounded.CropFree, null); Spacer(Modifier.width(4.dp)); Text("Show whole")
+            Icon(Icons.Rounded.CropFree, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.show_whole))
         }
         ExOutlinedButton(onClick = { replace.launch(arrayOf("image/*")) }) {
-            Icon(Icons.Rounded.SwapHoriz, null); Spacer(Modifier.width(4.dp)); Text("Replace picture")
+            Icon(Icons.Rounded.SwapHoriz, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.replace_picture))
         }
     }
 }
@@ -761,10 +761,10 @@ internal fun ConnectorEditor(d: DeckDoc, current: Int, sel: SObject, objs: List<
         val from = objs.firstOrNull { it.id == conn.startId }; val to = objs.firstOrNull { it.id == conn.endId }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(Icons.Rounded.Timeline, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(listOfNotNull(from?.let { objectName(it) }, to?.let { objectName(it) }).joinToString(" → ").ifBlank { "Connector" },
+            Text(listOfNotNull(from?.let { objectName(it) }, to?.let { objectName(it) }).joinToString(" → ").ifBlank { stringResource(R.string.connector) },
                 Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
             ExTextButton(onClick = { edit(false) { it.setConnectorEnds(current, sel.id, null, conn.startSide, null, conn.endSide) } }) {
-                Text("Detach")
+                Text(stringResource(R.string.detach))
             }
         }
         return
@@ -774,7 +774,7 @@ internal fun ConnectorEditor(d: DeckDoc, current: Int, sel: SObject, objs: List<
     var open by remember { mutableStateOf(false) }
     Box {
         ExOutlinedButton(onClick = { open = true }) {
-            Icon(Icons.Rounded.Timeline, null); Spacer(Modifier.width(4.dp)); Text("Connect to…")
+            Icon(Icons.Rounded.Timeline, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.connect_to))
         }
         DropdownMenu(open, { open = false }) {
             others.forEach { o ->
