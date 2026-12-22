@@ -3,6 +3,7 @@ package `in`.visheshraghuvanshi.voffice.ui
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
@@ -35,6 +37,7 @@ internal fun saveAuthor(ctx: Context, name: String) { ctx.getSharedPreferences("
 
 /**
  * The document's comments in reading order: what they are about, the comment, who and when; go to the paragraph or delete it.
+ * Replies show under the comment they answer; a thread can be answered, resolved (shown faint) and opened again.
  * A new comment goes on the paragraph with the cursor ([focused]); the author name is remembered.
  */
 @Composable
@@ -42,7 +45,10 @@ fun CommentsSheet(m: DocModel, focused: Int, onGo: (Int) -> Unit, onChange: () -
     val ctx = LocalContext.current
     var author by remember { mutableStateOf(authorOf(ctx)) }
     var text by remember { mutableStateOf("") }
-    val ordered = m.comments.sortedBy { c -> m.paras.indexOfFirst { it === c.para }.let { if (it < 0) Int.MAX_VALUE else it } }
+    var replyTo by remember { mutableStateOf<Comment?>(null) }
+    var replyText by remember { mutableStateOf("") }
+    val ordered = m.commentRows()
+    fun now() = java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS).toString()
     ModalBottomSheet(onDismissRequest = onDismiss) {
         LazyColumn(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item { Text(stringResource(R.string.comments), style = MaterialTheme.typography.titleLarge) }
@@ -55,24 +61,43 @@ fun CommentsSheet(m: DocModel, focused: Int, onGo: (Int) -> Unit, onChange: () -
                         OutlinedTextField(author, { author = it }, Modifier.weight(1f), singleLine = true, label = { Text(stringResource(R.string.your_name)) })
                         ExButton(enabled = text.isNotBlank() && target != null && !target.isBlock, onClick = {
                             val name = author.trim().ifEmpty { "Voffice" }; saveAuthor(ctx, author.trim())
-                            m.comments += Comment(name, java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS).toString(), text.trim(), target)
+                            m.comments += Comment(name, now(), text.trim(), target)
                             text = ""; onChange()
                         }) { Text(stringResource(R.string.add_comment)) }
                     }
                 }
             }
             if (ordered.isEmpty()) item { Text(stringResource(R.string.no_comments), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            items(ordered, key = { System.identityHashCode(it) }) { c ->
+            items(ordered, key = { System.identityHashCode(it.first) }) { (c, depth) ->
                 val at = m.paras.indexOfFirst { it === c.para }
-                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                // A thread is resolved by its first comment: the whole thread then shows faint.
+                val top = if (depth == 0) c else c.parent ?: c
+                val faint = top.done
+                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth().padding(start = if (depth > 0) 24.dp else 0.dp).alpha(if (faint) 0.6f else 1f)) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         val about = c.quote.ifBlank { c.para?.text.orEmpty() }
-                        if (about.isNotBlank()) Text("“$about”", style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (depth == 0 && about.isNotBlank()) Text("“$about”", style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (depth == 0 && c.done) Text(stringResource(R.string.resolved), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                         Text(c.text, style = MaterialTheme.typography.bodyMedium)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(listOf(c.author, c.date.take(10)).filter { it.isNotBlank() }.joinToString(" · "), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(listOf(c.author, c.date.take(10)).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            if (depth == 0) {
+                                ExTextButton(onClick = { replyTo = if (replyTo === c) null else c; replyText = "" }) { Text(stringResource(R.string.reply)) }
+                                ExTextButton(onClick = { c.done = !c.done; onChange() }) { Text(stringResource(if (c.done) R.string.reopen else R.string.resolve)) }
+                            }
                             if (at >= 0) ExTextButton(onClick = { onGo(at) }) { Text(stringResource(R.string.go_to_comment)) }
-                            ExTextButton(onClick = { m.comments.remove(c); onChange() }) { Text(stringResource(R.string.delete)) }
+                            ExTextButton(onClick = { if (replyTo === c) replyTo = null; m.deleteComment(c); onChange() }) { Text(stringResource(R.string.delete)) }
+                        }
+                        if (replyTo === c) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(replyText, { replyText = it }, Modifier.weight(1f), label = { Text(stringResource(R.string.reply_hint)) })
+                            ExButton(enabled = replyText.isNotBlank(), onClick = {
+                                val name = author.trim().ifEmpty { "Voffice" }; saveAuthor(ctx, author.trim())
+                                m.reply(c, name, now(), replyText.trim())
+                                // Answering a resolved thread opens it again.
+                                c.done = false
+                                replyText = ""; replyTo = null; onChange()
+                            }) { Text(stringResource(R.string.reply)) }
                         }
                     }
                 }

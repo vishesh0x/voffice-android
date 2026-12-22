@@ -576,6 +576,11 @@
     <string name="your_name">Seu nome</string>
     <string name="go_to_comment">Ir</string>
     <string name="no_comments">Nenhum comentário ainda. Coloque o cursor em um parágrafo e adicione um.</string>
+    <string name="reply">Responder</string>
+    <string name="reply_hint">Sua resposta</string>
+    <string name="resolve">Resolver</string>
+    <string name="reopen">Reabrir</string>
+    <string name="resolved">Resolvido</string>
     <string name="comment_on">Sobre: “%1$s”</string>
     <plurals name="tracked_changes_notice">
         <item quantity="one">Este documento tem %d alteração controlada. Ela aparece aceita; ao salvar, o documento fica como você vê.</item>

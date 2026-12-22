@@ -455,9 +455,14 @@ object Notes {
     fun isEndMark(c: Char) = c in "ⁱᵛˣˡᶜᵈᵐ"
 }
 
-/** A comment on a paragraph: who wrote it and when (ISO 8601 text, may be ""), what it says, and the words it is about ([quote]). */
-class Comment(val author: String, val date: String, text: String, var para: Para?, val quote: String = "") {
+/**
+ * A comment on a paragraph: who wrote it and when (ISO 8601 text, may be ""), what it says, and the words it is about ([quote]).
+ * A reply names the comment it answers ([parent]) and sits on its paragraph; [done] marks a resolved comment.
+ */
+class Comment(val author: String, val date: String, text: String, var para: Para?, val quote: String = "", parent: Comment? = null, done: Boolean = false) {
     var text by mutableStateOf(text)
+    var parent by mutableStateOf(parent)
+    var done by mutableStateOf(done)
 }
 
 class DocModel(paras: List<Para> = listOf(Para()), looks: DocLooks = DocLooks.Default) {
@@ -496,6 +501,24 @@ class DocModel(paras: List<Para> = listOf(Para()), looks: DocLooks = DocLooks.De
     fun footerOn(n: Int) = when (hfKindOn(n)) { 1 -> firstFooter; 2 -> evenFooter; else -> footer }
     /** Comments, each on a paragraph of [paras]; a comment whose paragraph was deleted is dropped when saving. */
     val comments = mutableStateListOf<Comment>()
+    /** The comments list as it shows: each thread's first comment by its paragraph, its replies under it (depth 1). Rust core. */
+    fun commentRows(): List<Pair<Comment, Int>> {
+        val rows = documents.core.commentThreadOrder(comments.map { c -> paras.indexOfFirst { it === c.para }.takeIf { it >= 0 }?.toUInt() },
+            comments.map { c -> c.parent?.let { p -> comments.indexOfFirst { it === p }.takeIf { it >= 0 }?.toUInt() } })
+        return rows.mapNotNull { r -> comments.getOrNull(r.index.toInt())?.let { it to r.depth.toInt() } }
+    }
+    /** Adds a reply to [to] (a reply to a reply answers the thread's first comment, as in Word) and returns it. */
+    fun reply(to: Comment, author: String, date: String, text: String): Comment {
+        var top = to; repeat(comments.size) { top = top.parent ?: return@repeat }
+        return Comment(author, date, text, top.para, parent = top).also { comments += it }
+    }
+    /** Deletes [c] with its replies (Rust core); the other comments keep their threads. */
+    fun deleteComment(c: Comment) {
+        val k = comments.indexOfFirst { it === c }; if (k < 0) return
+        val keep = documents.core.commentDelete(comments.map { x -> x.parent?.let { p -> comments.indexOfFirst { it === p }.takeIf { it >= 0 }?.toUInt() } }, k.toUInt())
+        val kept = keep.mapNotNull { comments.getOrNull(it.toInt()) }
+        comments.clear(); comments.addAll(kept)
+    }
     /** Tracked changes found in the file (insertions and deletions) when it was opened. */
     var trackedChanges = 0
     /** Track Changes: edits are recorded as insertions and deletions until accepted or rejected. */
@@ -518,6 +541,7 @@ class DocModel(paras: List<Para> = listOf(Para()), looks: DocLooks = DocLooks.De
         copy.evenOdd = evenOdd; copy.evenHeader = evenHeader; copy.evenFooter = evenFooter
         for (b in bookmarks) copy.bookmarks += Bookmark(b.name, paras.indexOfFirst { it === b.para }.let { copy.paras.getOrNull(it) })
         for (c in comments) copy.comments += Comment(c.author, c.date, c.text, paras.indexOfFirst { it === c.para }.let { copy.paras.getOrNull(it) }, c.quote)
+        comments.forEachIndexed { k, c -> copy.comments[k].done = c.done; copy.comments[k].parent = c.parent?.let { p -> copy.comments.getOrNull(comments.indexOfFirst { it === p }) } }
         return copy
     }
     /** Footnote texts; note k is marked in the text as [Notes.sup] (k). */

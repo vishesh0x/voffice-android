@@ -573,6 +573,11 @@
     <string name="your_name">आपका नाम</string>
     <string name="go_to_comment">वहाँ जाएँ</string>
     <string name="no_comments">अभी कोई टिप्पणी नहीं। किसी अनुच्छेद में कर्सर रखकर जोड़ें।</string>
+    <string name="reply">जवाब दें</string>
+    <string name="reply_hint">आपका जवाब</string>
+    <string name="resolve">हल करें</string>
+    <string name="reopen">फिर से खोलें</string>
+    <string name="resolved">हल हो गया</string>
     <string name="comment_on">इस पर: “%1$s”</string>
     <plurals name="tracked_changes_notice">
         <item quantity="one">इस दस्तावेज़ में %d ट्रैक किया गया बदलाव है। यह स्वीकार करके दिखाया गया है; सहेजने पर दस्तावेज़ वैसा ही रहेगा जैसा दिख रहा है।</item>

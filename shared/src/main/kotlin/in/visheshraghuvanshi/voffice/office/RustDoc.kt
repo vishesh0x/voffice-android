@@ -113,6 +113,7 @@ object RustDoc {
         for (b in d.bookmarks) m.bookmarks += Bookmark(b.name, b.para?.toInt()?.let { at.getOrNull(it) }?.let { m.paras.getOrNull(it) })
         for (sec in d.sections) m.sections += SectionProps(sec.header, sec.footer)
         for (c in d.comments) m.comments += Comment(c.author, c.date, c.text, c.para?.toInt()?.let { at.getOrNull(it) }?.let { m.paras.getOrNull(it) }, c.quote)
+        d.comments.forEachIndexed { k, c -> m.comments[k].done = c.done; m.comments[k].parent = c.parent?.toInt()?.takeIf { it != k }?.let { m.comments.getOrNull(it) } }
         return m
     }
 
@@ -133,7 +134,8 @@ object RustDoc {
         val lk = m.looks; val pg = lk.page
         return DocData(paras, lk.byStyle.map { (s, l) -> DocStyleLook(s.ordinal.toUByte(), l.native()) }, lk.byId.map { (id, l) -> DocIdLook(id, l.native()) },
             DocPage(pg.wPt, pg.hPt, pg.left, pg.right, pg.top, pg.bottom, pg.cols, pg.colGap, pg.lineNumbers), m.header, m.footer, m.firstPage, m.firstHeader, m.firstFooter,
-            m.watermark, m.comments.map { c -> NComment(c.author, c.date, c.text, m.paras.indexOfFirst { it === c.para }.takeIf { it >= 0 }?.toUInt(), c.quote) },
+            m.watermark, m.comments.map { c -> NComment(c.author, c.date, c.text, m.paras.indexOfFirst { it === c.para }.takeIf { it >= 0 }?.toUInt(), c.quote,
+                c.parent?.let { p -> m.comments.indexOfFirst { it === p }.takeIf { it >= 0 }?.toUInt() }, c.done) },
             m.trackedChanges, m.revAuthor, m.footnotes.toList(),
             m.bookmarks.map { b -> DocBookmark(b.name, m.paras.indexOfFirst { it === b.para }.takeIf { it >= 0 }?.toUInt()) },
             m.sections.map { DocSection(it.header, it.footer) }, lk.bullets, m.headerArt.native(), m.footerArt.native(),

@@ -576,6 +576,11 @@
     <string name="your_name">Votre nom</string>
     <string name="go_to_comment">Aller</string>
     <string name="no_comments">Aucun commentaire. Placez le curseur dans un paragraphe et ajoutez-en un.</string>
+    <string name="reply">Répondre</string>
+    <string name="reply_hint">Votre réponse</string>
+    <string name="resolve">Résoudre</string>
+    <string name="reopen">Rouvrir</string>
+    <string name="resolved">Résolu</string>
     <string name="comment_on">Sur : « %1$s »</string>
     <plurals name="tracked_changes_notice">
         <item quantity="one">Ce document contient %d modification suivie. Elle est affichée comme acceptée ; à l\'enregistrement, le document reste tel que vous le voyez.</item>

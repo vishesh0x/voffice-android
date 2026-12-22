@@ -92,6 +92,9 @@ class ModelSyncTest {
                 "shape" to { 2 },
                 // Bookmarks and comments name a paragraph by its index: the one paragraph of the filled document.
                 "para" to { 0.toUInt() },
+                // A reply names the comment it answers by its index; the filled document has one comment, which answers none
+                // (CommentThreadsTest sends replies through the model).
+                "parent" to { null },
             ),
         ).value(typeOf<DocData>()) as DocData
         val back = RustDoc.data(RustDoc.model(orig))

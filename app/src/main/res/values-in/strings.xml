@@ -556,6 +556,11 @@
     <string name="your_name">Nama Anda</string>
     <string name="go_to_comment">Buka</string>
     <string name="no_comments">Belum ada komentar. Letakkan kursor di paragraf lalu tambahkan komentar.</string>
+    <string name="reply">Balas</string>
+    <string name="reply_hint">Balasan Anda</string>
+    <string name="resolve">Selesaikan</string>
+    <string name="reopen">Buka lagi</string>
+    <string name="resolved">Selesai</string>
     <string name="comment_on">Tentang: “%1$s”</string>
     <plurals name="tracked_changes_notice">
         <item quantity="other">Dokumen ini punya %d perubahan terlacak. Perubahan ditampilkan sebagai diterima; saat disimpan, dokumen tetap seperti yang Anda lihat.</item>

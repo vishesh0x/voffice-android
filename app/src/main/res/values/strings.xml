@@ -576,6 +576,11 @@
     <string name="your_name">Your name</string>
     <string name="go_to_comment">Go to</string>
     <string name="no_comments">No comments yet. Place the cursor in a paragraph and add one.</string>
+    <string name="reply">Reply</string>
+    <string name="reply_hint">Your reply</string>
+    <string name="resolve">Resolve</string>
+    <string name="reopen">Reopen</string>
+    <string name="resolved">Resolved</string>
     <string name="comment_on">On: “%1$s”</string>
     <plurals name="tracked_changes_notice">
         <item quantity="one">This document has %d tracked change. It is shown accepted; saving keeps the document as you see it.</item>

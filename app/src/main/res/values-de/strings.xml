@@ -566,6 +566,11 @@
     <string name="your_name">Ihr Name</string>
     <string name="go_to_comment">Gehe zu</string>
     <string name="no_comments">Noch keine Kommentare. Setzen Sie den Cursor in einen Absatz und fügen Sie einen hinzu.</string>
+    <string name="reply">Antworten</string>
+    <string name="reply_hint">Ihre Antwort</string>
+    <string name="resolve">Erledigen</string>
+    <string name="reopen">Wieder öffnen</string>
+    <string name="resolved">Erledigt</string>
     <string name="comment_on">Zu: „%1$s“</string>
     <plurals name="tracked_changes_notice">
         <item quantity="one">Dieses Dokument enthält %d nachverfolgte Änderung. Sie wird als angenommen angezeigt; beim Speichern bleibt das Dokument so, wie Sie es sehen.</item>
