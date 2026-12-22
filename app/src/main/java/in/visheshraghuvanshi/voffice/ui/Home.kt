@@ -360,8 +360,9 @@ fun HomeScreen(
                             // Weighted, so Sort and the auto-save chip are measured first: the choice used to take the whole row, and the
                             // Sort chip was squeezed to no width (it could not be seen or tapped, and its label stood up as a tall empty gap).
                             ConnectedChoice(listOf(stringResource(R.string.recent), stringResource(R.string.on_this_device), stringResource(R.string.folder)), source, {
-                                source = it
-                                if (it == 2 && folderTree == null) folderPicker.launch(null)
+                                // With no folder yet, Folder is chosen only when the picker returns one: a cancel left an empty list
+                                // that said "No saved files" and gave no way to pick a folder.
+                                if (it == 2 && folderTree == null) folderPicker.launch(null) else source = it
                             }, Modifier.weight(1f))
                             var sortMenu by remember { mutableStateOf(false) }
                             Box {
