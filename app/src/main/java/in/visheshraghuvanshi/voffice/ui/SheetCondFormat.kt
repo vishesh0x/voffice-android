@@ -117,8 +117,8 @@ fun CondFormatSheet(sheet: Sheet, initialRange: String, beforeChange: () -> Unit
                             OutlinedTextField(v2, { v2 = it; error = null }, Modifier.weight(1f), singleLine = true, label = { Text(stringResource(R.string.cond_to)) })
                     }
                     if (kind == 1) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedTextField(v1, { v1 = it; error = null }, Modifier.weight(1f), singleLine = true, label = { Text(stringResource(R.string.cond_min)) })
-                        OutlinedTextField(v2, { v2 = it; error = null }, Modifier.weight(1f), singleLine = true, label = { Text(stringResource(R.string.cond_max)) })
+                        OutlinedTextField(v1, { v1 = it; error = null }, Modifier.weight(1f), singleLine = true, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal), label = { Text(stringResource(R.string.cond_min)) })
+                        OutlinedTextField(v2, { v2 = it; error = null }, Modifier.weight(1f), singleLine = true, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal), label = { Text(stringResource(R.string.cond_max)) })
                     }
                     if (kind == 3) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(selected = iconStyle == 0, onClick = { iconStyle = 0 }, label = { Text("▲ ● ▼  " + stringResource(R.string.cond_icons_arrows)) })
@@ -132,7 +132,7 @@ fun CondFormatSheet(sheet: Sheet, initialRange: String, beforeChange: () -> Unit
                             FilterChip(selected = rankOp == 2, onClick = { rankOp = 2 }, label = { Text(stringResource(R.string.cond_above_avg)) })
                             FilterChip(selected = rankOp == 3, onClick = { rankOp = 3 }, label = { Text(stringResource(R.string.cond_below_avg)) })
                         }
-                        if (rankOp <= 1) OutlinedTextField(v1, { v1 = it; error = null }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(R.string.cond_count)) })
+                        if (rankOp <= 1) OutlinedTextField(v1, { v1 = it; error = null }, Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number), label = { Text(stringResource(R.string.cond_count)) })
                     }
                     if (kind != 3) Text(stringResource(R.string.cond_look), style = MaterialTheme.typography.labelLarge)
                     if (kind == 0 || kind == 4) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

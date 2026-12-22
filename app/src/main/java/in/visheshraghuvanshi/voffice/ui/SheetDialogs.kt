@@ -247,7 +247,7 @@ internal fun RowHeightDialog(st: SheetState, sh: Sheet) {
     fun blocked(): Boolean = st.blocked()
     var text by remember { mutableStateOf(sh.rowHeights[selR]?.let { fmt(it.toDouble()) } ?: "") }
     AlertDialog(onDismissRequest = { showRowHeight = false }, title = { Text(stringResource(R.string.sheet_row_height)) },
-        text = { OutlinedTextField(text, { text = it }, singleLine = true, label = { Text(stringResource(R.string.sheet_row_height_pt)) }) },
+        text = { OutlinedTextField(text, { text = it }, singleLine = true, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal), label = { Text(stringResource(R.string.sheet_row_height_pt)) }) },
         confirmButton = { ExTextButton(onClick = {
             showRowHeight = false
             if (!blocked()) { push(); val pt = text.trim().toFloatOrNull()
