@@ -82,7 +82,7 @@ internal fun SearchField(value: String, onChange: (String) -> Unit, modifier: Mo
         trailingIcon = { if (value.isNotEmpty()) ExIconButton(onClick = { onChange("") }) { Icon(Icons.Rounded.Close, stringResource(R.string.clear_search)) } },
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = cs.surfaceContainerLowest, unfocusedContainerColor = cs.surfaceContainerLowest,
-            focusedBorderColor = cs.onSurface, unfocusedBorderColor = cs.outlineVariant, unfocusedLeadingIconColor = cs.onSurfaceVariant),
+            focusedBorderColor = cs.onSurface, unfocusedBorderColor = cs.outline, unfocusedLeadingIconColor = cs.onSurfaceVariant),   // outline: 3.5:1, so the field can be found (the hairline was 1.4:1)
     )
 }
 

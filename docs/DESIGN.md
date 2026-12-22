@@ -12,7 +12,7 @@ Each line is either **M3** (published guidance) or **Decision** (a product choic
 
 ## Colour
 * **M3:** body = `background`/`surface`; primary = main action; tertiary = small elements needing emphasis.
-* **Decision:** a hand-set static scheme. Light: paper `#F7F5F0`, ink `#1A1917` as primary (buttons, selection, switches), cards in white (`surfaceContainerLowest`) edged by a 1 dp `outlineVariant` hairline `#DCD7CC`. Dark: warm black `#141311` with paper-white ink. Vermilion `#C4421A` (dark `#FF8F66`) is the tertiary accent and is used sparingly: the create key, the scanner, the content-match highlight. Material You stays an opt-in setting; AMOLED uses true black surfaces.
+* **Decision:** a hand-set static scheme. Light: paper `#F7F5F0`, ink `#1A1917` as primary (buttons, selection, switches), cards in white (`surfaceContainerLowest`) edged by a 1 dp `outlineVariant` hairline `#C9C3B6` (was `#DCD7CC`, too faint at 1.3:1; changed 2026-12-22). Text fields have the stronger `outline` border (3.5:1), so they can be found. Dark: warm black `#141311` with paper-white ink. Vermilion `#C4421A` (dark `#FF8F66`) is the tertiary accent and is used sparingly: the create key, the scanner, the content-match highlight. Material You stays an opt-in setting; AMOLED uses true black surfaces.
 * **Decision:** one muted ink per document family (`LocalKindColors`): documents blue `#2B5BA6`, sheets green `#2B7148`, slides orange `#B9531E`, PDFs red `#AF2A22`, images violet `#6E4C9A`. They appear as the spine of a thumbnail, a dot beside a label or the colour of an icon, never as a filled blob.
 
 ## Shape

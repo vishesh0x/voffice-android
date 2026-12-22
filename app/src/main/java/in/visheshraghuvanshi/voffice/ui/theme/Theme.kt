@@ -53,7 +53,7 @@ private val LightScheme = lightColorScheme(
     surfaceVariant = Color(0xFFE9E5DC),
     onSurfaceVariant = Color(0xFF5C5850),
     outline = Color(0xFF8C877D),
-    outlineVariant = Color(0xFFDCD7CC),
+    outlineVariant = Color(0xFFC9C3B6),   // card and row hairlines a step darker (0xFFDCD7CC was 1.3:1 on the paper)
     scrim = Color(0xFF000000),
     inverseSurface = Color(0xFF2B2A27),
     inverseOnSurface = Color(0xFFF2EFE8),
@@ -104,7 +104,7 @@ private val DarkScheme = darkColorScheme(
     surfaceVariant = Color(0xFF2A2825),
     onSurfaceVariant = Color(0xFFB3AEA4),
     outline = Color(0xFF85807A),
-    outlineVariant = Color(0xFF33312D),
+    outlineVariant = Color(0xFF45423D),   // a step lighter, for the same reason (0xFF33312D)
     scrim = Color(0xFF000000),
     inverseSurface = Color(0xFFEDEAE3),
     inverseOnSurface = Color(0xFF2B2A27),
@@ -205,7 +205,7 @@ fun VofficeTheme(mode: ThemeMode, dynamic: Boolean, themeId: String? = null, con
             surfaceContainerLowest = Color.Black, surfaceContainerLow = Color(0xFF0B0A09),
             surfaceContainer = Color(0xFF12110F), surfaceContainerHigh = Color(0xFF1A1917),
             surfaceContainerHighest = Color(0xFF23211E), surfaceVariant = Color(0xFF1E1C1A),
-            surfaceDim = Color.Black, surfaceBright = Color(0xFF2C2A27), outlineVariant = Color(0xFF2A2825),
+            surfaceDim = Color.Black, surfaceBright = Color(0xFF2C2A27), outlineVariant = Color(0xFF3D3A36),
         )
     }
     val view = LocalView.current
