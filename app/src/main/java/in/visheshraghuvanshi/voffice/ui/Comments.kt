@@ -42,6 +42,7 @@ internal fun saveAuthor(ctx: Context, name: String) { ctx.getSharedPreferences("
  */
 @Composable
 fun CommentsSheet(m: DocModel, focused: Int, onGo: (Int) -> Unit, onChange: () -> Unit, onDismiss: () -> Unit) {
+    val confirm = rememberConfirmDelete(R.string.cant_undo)
     val ctx = LocalContext.current
     var author by remember { mutableStateOf(authorOf(ctx)) }
     var text by remember { mutableStateOf("") }
@@ -87,7 +88,7 @@ fun CommentsSheet(m: DocModel, focused: Int, onGo: (Int) -> Unit, onChange: () -
                                 ExTextButton(onClick = { c.done = !c.done; onChange() }) { Text(stringResource(if (c.done) R.string.reopen else R.string.resolve)) }
                             }
                             if (at >= 0) ExTextButton(onClick = { onGo(at) }) { Text(stringResource(R.string.go_to_comment)) }
-                            ExTextButton(onClick = { if (replyTo === c) replyTo = null; m.deleteComment(c); onChange() }) { Text(stringResource(R.string.delete)) }
+                            ExTextButton(onClick = { confirm.ask = R.string.delete_comment_q to { if (replyTo === c) replyTo = null; m.deleteComment(c); onChange() } }) { Text(stringResource(R.string.delete)) }
                         }
                         if (replyTo === c) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(replyText, { replyText = it }, Modifier.weight(1f), label = { Text(stringResource(R.string.reply_hint)) })
