@@ -1092,6 +1092,14 @@ private fun AudienceOnDevice(d: Deck, page: Int, step: Int, st: ShowState, next:
             InkBar(st, page, Color.White)
         }
         }
+        // How to move on by touch shows for 3 s at the start of the show (nothing said it).
+        var tapHint by remember { mutableStateOf(true) }
+        LaunchedEffect(Unit) { kotlinx.coroutines.delay(3000); tapHint = false }
+        androidx.compose.animation.AnimatedVisibility(tapHint && !drawing, Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp), enter = androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.fadeOut()) {
+            // A plain box, not a Surface, so a tap on it still moves the show on.
+            Text(stringResource(R.string.show_tap_hint), Modifier.background(Color.Black.copy(alpha = 0.7f), MaterialTheme.shapes.extraLarge).padding(horizontal = 16.dp, vertical = 8.dp),
+                color = Color.White, style = MaterialTheme.typography.labelLarge)
+        }
         // A live region: TalkBack says the new slide number on each change (the show announced nothing).
         Text(pageOf(page + 1, d.slides.size), Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.displayCutout).padding(12.dp).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }, color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall.counterDirection())
     }

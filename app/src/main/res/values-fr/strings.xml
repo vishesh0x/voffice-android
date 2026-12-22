@@ -1798,4 +1798,5 @@
     <string name="dv_rule">%1$s · %2$s %3$s</string>
     <string name="rule_added">Règle ajoutée. C\'est la dernière de la liste ci-dessous.</string>
     <string name="rule_replaced">La nouvelle règle remplace celle de %1$s.</string>
+    <string name="show_tap_hint">Touchez à droite pour la diapositive suivante, à gauche pour revenir</string>
 </resources>

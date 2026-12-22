@@ -1789,4 +1789,5 @@
     <string name="dv_rule">%1$s · %2$s %3$s</string>
     <string name="rule_added">Rule added. It is the last in the list below.</string>
     <string name="rule_replaced">The new rule replaced the one on %1$s.</string>
+    <string name="show_tap_hint">Tap the right side for the next slide, the left side to go back</string>
 </resources>

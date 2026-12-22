@@ -1787,4 +1787,5 @@
     <string name="dv_rule">%1$s · %2$s %3$s</string>
     <string name="rule_added">नियम जोड़ा गया। यह नीचे की सूची में आखिरी है।</string>
     <string name="rule_replaced">नए नियम ने %1$s वाले नियम की जगह ली।</string>
+    <string name="show_tap_hint">अगली स्लाइड के लिए दाईं ओर, वापस जाने के लिए बाईं ओर टैप करें</string>
 </resources>

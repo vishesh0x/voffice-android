@@ -1756,4 +1756,5 @@
     <string name="dv_rule">%1$s · %2$s %3$s</string>
     <string name="rule_added">Aturan ditambahkan. Aturan ini yang terakhir di daftar bawah.</string>
     <string name="rule_replaced">Aturan baru menggantikan aturan di %1$s.</string>
+    <string name="show_tap_hint">Ketuk sisi kanan untuk slide berikutnya, sisi kiri untuk kembali</string>
 </resources>
