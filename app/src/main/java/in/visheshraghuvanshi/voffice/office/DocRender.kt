@@ -269,7 +269,10 @@ private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end
             y += if (y > top) t.before else 0f
             // How many lines go in each column or page (keep lines together and widow / orphan control are decided in the core).
             val (_, keepLines, widow) = keepsOf(p, look)
-            var plan = documents.core.docSplitLines(t.heights, bottomY - y, frame, y <= top, keepLines, widow)
+            // A paragraph that fits whole where it is goes there as one piece: this is what the core's split gives too, and it saves
+            // a call into the core for each paragraph (a 100,000-line text file is laid out again while typing).
+            var plan = if (t.heights.isNotEmpty() && t.heights.sum() <= bottomY - y) listOf(t.heights.size.toUInt())
+                else documents.core.docSplitLines(t.heights, bottomY - y, frame, y <= top, keepLines, widow)
             if (onPara != null && idx < m.paras.size) onPara(idx, if (y > top && plan.firstOrNull() == 0u) pageNo + 1 else pageNo)
             if (plan.firstOrNull() == 0u) { nextFrame(); plan = documents.core.docSplitLines(t.heights, bottomY - y, frame, true, keepLines, widow) }
             if (label.isNotEmpty() && layout.lineCount > 0) {   // the list label hangs in the indent, on the first line
