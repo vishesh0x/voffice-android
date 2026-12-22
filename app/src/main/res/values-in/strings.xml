@@ -1754,4 +1754,6 @@
     <string name="pivot_create">Buat di lembar baru</string>
     <string name="sort_column_n">Kolom %1$d</string>
     <string name="dv_rule">%1$s · %2$s %3$s</string>
+    <string name="rule_added">Aturan ditambahkan. Aturan ini yang terakhir di daftar bawah.</string>
+    <string name="rule_replaced">Aturan baru menggantikan aturan di %1$s.</string>
 </resources>

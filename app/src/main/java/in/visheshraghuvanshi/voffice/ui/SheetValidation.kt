@@ -12,6 +12,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -64,6 +66,7 @@ fun ValidationSheet(sheet: Sheet, initialRange: String, beforeChange: () -> Unit
     var error by remember { mutableStateOf<String?>(null) }
     var opMenu by remember { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
+    var added by remember { mutableStateOf<String?>(null) }   // Add gave no sign that the rule was made or replaced one
         LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 20.dp), contentPadding = PaddingValues(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item { Text(stringResource(R.string.data_validation), style = MaterialTheme.typography.titleLarge) }
             item {
@@ -104,12 +107,16 @@ fun ValidationSheet(sheet: Sheet, initialRange: String, beforeChange: () -> Unit
                         if (error == null && r != null) {
                             beforeChange()
                             // A cell has one validation: a new one replaces those it overlaps.
-                            sheet.validations.removeAll { it.r1 <= r[2] && r[0] <= it.r2 && it.c1 <= r[3] && r[1] <= it.c2 }
+                            val old = sheet.validations.filter { it.r1 <= r[2] && r[0] <= it.r2 && it.c1 <= r[3] && r[1] <= it.c2 }
+                            sheet.validations.removeAll(old.toSet())
+                            added = if (old.isEmpty()) ctx.getString(R.string.rule_added)
+                                else ctx.getString(R.string.rule_replaced, old.joinToString(", ") { refName(it.r1, it.c1) + ":" + refName(it.r2, it.c2) })
                             sheet.validations += if (kind == Validation.LIST) Validation(r[0], r[1], r[2], r[3], kind, v1 = if (items.isEmpty()) choices.trim() else "", items = items, error = message.trim())
                                 else Validation(r[0], r[1], r[2], r[3], kind, op, v1.trim(), if (op >= CondRule.BETWEEN) v2.trim() else "", error = message.trim())
                             onChanged(); choices = ""; v1 = ""; v2 = ""; message = ""
                         }
                     }) { Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.dv_add)) }
+                    added?.let { Text(it, Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
                 }
             }
             items(sheet.validations.toList()) { v ->

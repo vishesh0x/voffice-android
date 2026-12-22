@@ -1796,4 +1796,6 @@
     <string name="pivot_create">Criar em uma nova planilha</string>
     <string name="sort_column_n">Coluna %1$d</string>
     <string name="dv_rule">%1$s · %2$s %3$s</string>
+    <string name="rule_added">Regra adicionada. Ela é a última da lista abaixo.</string>
+    <string name="rule_replaced">A nova regra substituiu a de %1$s.</string>
 </resources>

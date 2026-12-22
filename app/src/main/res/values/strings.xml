@@ -1787,4 +1787,6 @@
     <string name="pivot_create">Create on a new sheet</string>
     <string name="sort_column_n">Column %1$d</string>
     <string name="dv_rule">%1$s · %2$s %3$s</string>
+    <string name="rule_added">Rule added. It is the last in the list below.</string>
+    <string name="rule_replaced">The new rule replaced the one on %1$s.</string>
 </resources>

@@ -15,6 +15,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -95,6 +97,7 @@ fun CondFormatSheet(sheet: Sheet, initialRange: String, beforeChange: () -> Unit
     var error by remember { mutableStateOf<String?>(null) }
     var opMenu by remember { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
+    var added by remember { mutableStateOf<String?>(null) }   // Add gave no sign that the rule was made
         LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 20.dp), contentPadding = PaddingValues(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item { Text(stringResource(R.string.conditional_formatting), style = MaterialTheme.typography.titleLarge) }
             item {
@@ -187,9 +190,10 @@ fun CondFormatSheet(sheet: Sheet, initialRange: String, beforeChange: () -> Unit
                                 else -> condPresets[look].let { (f, c, b) ->
                                     CondRule(r[0], r[1], r[2], r[3], op, if (needs1) v1.trim() else "", if (needs2) v2.trim() else "", f, c, b) }
                             }
-                            onChanged(); v1 = ""; v2 = ""
+                            onChanged(); v1 = ""; v2 = ""; added = ctx.getString(R.string.rule_added)
                         }
                     }) { Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.cond_add_rule)) }
+                    added?.let { Text(it, Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
                 }
             }
             if (sheet.cond.isNotEmpty()) item { Text(stringResource(R.string.cond_rules_first_wins), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }

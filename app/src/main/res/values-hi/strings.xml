@@ -1785,4 +1785,6 @@
     <string name="pivot_create">नई शीट पर बनाएँ</string>
     <string name="sort_column_n">कॉलम %1$d</string>
     <string name="dv_rule">%1$s · %2$s %3$s</string>
+    <string name="rule_added">नियम जोड़ा गया। यह नीचे की सूची में आखिरी है।</string>
+    <string name="rule_replaced">नए नियम ने %1$s वाले नियम की जगह ली।</string>
 </resources>

@@ -1796,4 +1796,6 @@
     <string name="pivot_create">Crear en una hoja nueva</string>
     <string name="sort_column_n">Columna %1$d</string>
     <string name="dv_rule">%1$s · %2$s %3$s</string>
+    <string name="rule_added">Regla añadida. Es la última de la lista de abajo.</string>
+    <string name="rule_replaced">La regla nueva reemplazó la de %1$s.</string>
 </resources>
