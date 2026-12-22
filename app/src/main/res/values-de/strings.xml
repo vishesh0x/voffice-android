@@ -1577,4 +1577,10 @@
     <string name="list_start_hint">Die nächsten Einträge zählen von dieser Nummer weiter. Geben Sie 1 ein, um die Liste neu zu beginnen.</string>
     <string name="list_start_number">Nummer</string>
     <string name="list_start_auto">Automatisch</string>
+    <string name="scan_discard_title">Gescannte Seiten verwerfen?</string>
+    <plurals name="scan_discard_body">
+        <item quantity="one">%d Seite ist noch nicht gespeichert.</item>
+        <item quantity="other">%d Seiten sind noch nicht gespeichert.</item>
+    </plurals>
+    <string name="keep_scanning">Weiter scannen</string>
 </resources>

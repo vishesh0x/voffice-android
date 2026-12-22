@@ -300,9 +300,16 @@ fun ScanScreen(vm: ScanViewModel, onBack: () -> Unit, onReview: () -> Unit) {
         if (u != null) scope.launch { busy = true; withContext(Dispatchers.IO) { runCatching { vm.importPdf(ctx, u) } }; busy = false }
     }
 
+    // The X throws the captured pages away, so it asks first when there are any (system Back keeps them, as before).
+    var askDiscard by remember { mutableStateOf(false) }
+    if (askDiscard) AlertDialog(onDismissRequest = { askDiscard = false },
+        title = { Text(stringResource(R.string.scan_discard_title)) },
+        text = { Text(pluralStringResource(R.plurals.scan_discard_body, vm.pages.size, vm.pages.size)) },
+        confirmButton = { TextButton(onClick = { askDiscard = false; vm.clear(); onBack() }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(stringResource(R.string.discard)) } },
+        dismissButton = { TextButton(onClick = { askDiscard = false }) { Text(stringResource(R.string.keep_scanning)) } })
     Scaffold(topBar = {
         TopAppBar(title = { Text(stringResource(R.string.scan), Modifier.screenTitle(), style = MaterialTheme.typography.titleLarge) },
-            navigationIcon = { ExIconButton(onClick = { vm.clear(); onBack() }) { Icon(Icons.Rounded.Close, stringResource(R.string.close_scanner)) } },
+            navigationIcon = { ExIconButton(onClick = { if (vm.pages.isEmpty()) onBack() else askDiscard = true }) { Icon(Icons.Rounded.Close, stringResource(R.string.close_scanner)) } },
             actions = {
                 FilterChip(selected = auto, onClick = { auto = !auto }, label = { Text(stringResource(R.string.auto), style = if (auto) MaterialTheme.typography.labelLargeEmphasized else MaterialTheme.typography.labelLarge) },
                     leadingIcon = { Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(18.dp)) })

@@ -1594,4 +1594,11 @@
     <string name="list_start_hint">Os próximos itens continuam a contagem a partir deste número. Digite 1 para começar a lista de novo.</string>
     <string name="list_start_number">Número</string>
     <string name="list_start_auto">Automático</string>
+    <string name="scan_discard_title">Descartar as páginas digitalizadas?</string>
+    <plurals name="scan_discard_body">
+        <item quantity="one">%d página ainda não foi salva.</item>
+        <item quantity="many">%d páginas ainda não foram salvas.</item>
+        <item quantity="other">%d páginas ainda não foram salvas.</item>
+    </plurals>
+    <string name="keep_scanning">Continuar digitalizando</string>
 </resources>

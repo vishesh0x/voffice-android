@@ -1587,4 +1587,10 @@
     <string name="list_start_hint">अगले आइटम इसी संख्या से आगे गिने जाते हैं। सूची फिर से शुरू करने के लिए 1 लिखें।</string>
     <string name="list_start_number">संख्या</string>
     <string name="list_start_auto">स्वचालित</string>
+    <string name="scan_discard_title">स्कैन किए गए पेज हटाएँ?</string>
+    <plurals name="scan_discard_body">
+        <item quantity="one">%d पेज अभी सेव नहीं हुआ है।</item>
+        <item quantity="other">%d पेज अभी सेव नहीं हुए हैं।</item>
+    </plurals>
+    <string name="keep_scanning">स्कैन जारी रखें</string>
 </resources>

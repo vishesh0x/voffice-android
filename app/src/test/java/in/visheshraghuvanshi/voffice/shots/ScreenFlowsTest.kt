@@ -88,6 +88,20 @@ class ScreenFlowsTest : ScreenTestBase() {
         rule.onNodeWithText(str(R.string.merge)).assertIsEnabled()
     }
 
+    @Test fun scannerCloseAsksBeforeItThrowsPagesAway() {
+        val vm = ScanViewModel()
+        vm.pages.add(ScanPage(java.io.File.createTempFile("page", ".jpg")))
+        var closed = false
+        shot("scan-close-asks") { ScanScreen(vm, onBack = { closed = true }, onReview = {}) }
+        rule.onNodeWithContentDescription(str(R.string.close_scanner)).performClick(); settle(5)
+        rule.onNodeWithText(str(R.string.scan_discard_title)).assertExists()
+        rule.onNodeWithText(str(R.string.keep_scanning)).performClick(); settle(5)
+        assertFalse(closed); assertEquals(1, vm.pages.size)
+        rule.onNodeWithContentDescription(str(R.string.close_scanner)).performClick(); settle(5)
+        rule.onNodeWithText(str(R.string.discard)).performClick(); settle(5)
+        assertTrue(closed); assertEquals(0, vm.pages.size)
+    }
+
     // ---------------------------------------------------------------- Navigation
 
     @Test fun tabsCreateSheetAndTools() {

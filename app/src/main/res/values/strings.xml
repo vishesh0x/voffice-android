@@ -1589,4 +1589,10 @@
     <string name="list_start_hint">The next items count on from this number. Type 1 to start the list again.</string>
     <string name="list_start_number">Number</string>
     <string name="list_start_auto">Automatic</string>
+    <string name="scan_discard_title">Discard the scanned pages?</string>
+    <plurals name="scan_discard_body">
+        <item quantity="one">%d page is not saved yet.</item>
+        <item quantity="other">%d pages are not saved yet.</item>
+    </plurals>
+    <string name="keep_scanning">Keep scanning</string>
 </resources>

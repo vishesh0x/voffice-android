@@ -1560,4 +1560,9 @@
     <string name="list_start_hint">Item berikutnya melanjutkan hitungan dari nomor ini. Ketik 1 untuk memulai daftar lagi.</string>
     <string name="list_start_number">Nomor</string>
     <string name="list_start_auto">Otomatis</string>
+    <string name="scan_discard_title">Buang halaman yang dipindai?</string>
+    <plurals name="scan_discard_body">
+        <item quantity="other">%d halaman belum disimpan.</item>
+    </plurals>
+    <string name="keep_scanning">Lanjut memindai</string>
 </resources>

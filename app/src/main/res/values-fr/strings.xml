@@ -1594,4 +1594,11 @@
     <string name="list_start_hint">Les éléments suivants continuent à partir de ce numéro. Tapez 1 pour recommencer la liste.</string>
     <string name="list_start_number">Numéro</string>
     <string name="list_start_auto">Automatique</string>
+    <string name="scan_discard_title">Supprimer les pages numérisées ?</string>
+    <plurals name="scan_discard_body">
+        <item quantity="one">%d page n\'est pas encore enregistrée.</item>
+        <item quantity="many">%d pages ne sont pas encore enregistrées.</item>
+        <item quantity="other">%d pages ne sont pas encore enregistrées.</item>
+    </plurals>
+    <string name="keep_scanning">Continuer</string>
 </resources>

@@ -1594,4 +1594,11 @@
     <string name="list_start_hint">Los elementos siguientes siguen contando desde este número. Escriba 1 para empezar la lista de nuevo.</string>
     <string name="list_start_number">Número</string>
     <string name="list_start_auto">Automático</string>
+    <string name="scan_discard_title">¿Descartar las páginas escaneadas?</string>
+    <plurals name="scan_discard_body">
+        <item quantity="one">%d página aún no está guardada.</item>
+        <item quantity="many">%d páginas aún no están guardadas.</item>
+        <item quantity="other">%d páginas aún no están guardadas.</item>
+    </plurals>
+    <string name="keep_scanning">Seguir escaneando</string>
 </resources>
