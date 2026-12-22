@@ -506,15 +506,15 @@ class ScreenFlowsTest : ScreenTestBase() {
         rule.onNodeWithText("B1:B6 · Count 5 · Sum 102", substring = true).assertExists()
         // Long-press another header extends to several columns.
         rule.onNodeWithText("C", useUnmergedTree = true).performTouchInput { longClick() }; settle()
-        rule.onNodeWithText("B1:C6 · n=10", substring = true).assertExists()
+        rule.onNodeWithText("B1:C6 · Count 10", substring = true).assertExists()
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/ScreenFlowsTest-flow-sheet-columns.png")
         // Row header: the whole row.
         rule.onAllNodesWithText("3", useUnmergedTree = true).onFirst().performClick(); settle()   // the row header (left-most)
-        rule.onNodeWithText("A3:D3 · n=3", substring = true).assertExists()
+        rule.onNodeWithText("A3:D3 · Count 3", substring = true).assertExists()
         // Tap one corner, long-press the other.
         rule.onAllNodesWithText("12").onFirst().performClick(); settle()   // B2 (row 12's header comes later in the tree)
         rule.onAllNodesWithText("30").onFirst().performTouchInput { longClick() }; settle()
-        rule.onNodeWithText("B2:B4 · n=3 · Σ 50", substring = true).assertExists()
+        rule.onNodeWithText("B2:B4 · Count 3 · Sum 50", substring = true).assertExists()
         // Deleting columns with two whole columns selected removes both.
         rule.onNodeWithText("B", useUnmergedTree = true).performClick(); settle()
         rule.onNodeWithText("C", useUnmergedTree = true).performTouchInput { longClick() }; settle()
