@@ -1619,4 +1619,6 @@
     <string name="stop_preview">Hentikan</string>
     <string name="play_preview">Pratinjau</string>
     <string name="notes_lines_only_3">Hanya dengan 3 slide per halaman</string>
+    <string name="audio_video">Audio / video</string>
+    <string name="cant_add_media">Tidak dapat menambahkan file itu. Pilih audio atau video di bawah 100 MB.</string>
 </resources>

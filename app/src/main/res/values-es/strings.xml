@@ -1659,4 +1659,6 @@
     <string name="stop_preview">Detener</string>
     <string name="play_preview">Vista previa</string>
     <string name="notes_lines_only_3">Solo con 3 diapositivas por página</string>
+    <string name="audio_video">Audio / vídeo</string>
+    <string name="cant_add_media">No se puede añadir ese archivo. Elige audio o vídeo de menos de 100 MB.</string>
 </resources>

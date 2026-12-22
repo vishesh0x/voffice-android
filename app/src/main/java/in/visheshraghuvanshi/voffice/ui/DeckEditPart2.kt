@@ -2,6 +2,7 @@ package `in`.visheshraghuvanshi.voffice.ui
 
 import androidx.compose.ui.platform.testTag
 import `in`.visheshraghuvanshi.voffice.core.quietly
+import `in`.visheshraghuvanshi.voffice.core.queryMeta
 import androidx.compose.foundation.background
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.border
@@ -717,9 +718,10 @@ internal fun PictureDetails(d: DeckDoc, current: Int, sel: SObject, edit: (Boole
                 runCatching { ctx.contentResolver.openInputStream(u)!!.use { ImageBlock.from(it.readBytes(), maxSide = 2000) } }.getOrNull()
             }
             if (img != null) edit(false) { it.replacePicture(current, sel.id, img) }
+            else android.widget.Toast.makeText(ctx, R.string.cant_add_picture, android.widget.Toast.LENGTH_LONG).show()   // it failed with no word
         }
     }
-    Text("Crop", style = MaterialTheme.typography.labelMedium)
+    Text(stringResource(R.string.crop), style = MaterialTheme.typography.labelMedium)
     @Composable fun side(label: String, v: Float, changed: (Float) -> SCrop) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, Modifier.width(72.dp), style = MaterialTheme.typography.labelMedium)
@@ -782,6 +784,8 @@ internal fun ConnectorEditor(d: DeckDoc, current: Int, sel: SObject, objs: List<
 }
 
 /** Embedding audio or video from a file, drawn with its poster (or a placeholder) in the middle of the slide. */
+private const val MaxMediaBytes = 100L * 1024 * 1024
+
 @Composable
 internal fun MediaInsertButton(d: DeckDoc, current: Int, edit: (Boolean, (DeckDoc) -> Unit) -> Unit, onSelect: (Int?) -> Unit) {
     if (!d.supportsMedia) return
@@ -790,9 +794,13 @@ internal fun MediaInsertButton(d: DeckDoc, current: Int, edit: (Boolean, (DeckDo
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u ->
         if (u != null) scope.launch {
             val mime = ctx.contentResolver.getType(u) ?: "video/mp4"
+            // The size is checked first: reading a large video whole could stop the app. A refused or failed file is said.
             val bytes = withContext(Dispatchers.IO) {
-                runCatching { ctx.contentResolver.openInputStream(u)!!.use { it.readBytes() } }.getOrNull()
+                val size = runCatching { ctx.queryMeta(u).size }.getOrDefault(-1L)
+                if (size > MaxMediaBytes) null
+                else runCatching { ctx.contentResolver.openInputStream(u)!!.use { it.readBytes() } }.getOrNull()
             }
+            if (bytes == null || bytes.isEmpty()) android.widget.Toast.makeText(ctx, R.string.cant_add_media, android.widget.Toast.LENGTH_LONG).show()
             if (bytes != null && bytes.isNotEmpty()) {
                 var id: Int? = null
                 val kind = if (mime.startsWith("audio/")) MediaKinds.AUDIO else MediaKinds.VIDEO
@@ -802,6 +810,6 @@ internal fun MediaInsertButton(d: DeckDoc, current: Int, edit: (Boolean, (DeckDo
         }
     }
     ExOutlinedButton(onClick = { pick.launch(arrayOf("audio/*", "video/*")) }) {
-        Icon(Icons.Rounded.Movie, null); Spacer(Modifier.width(4.dp)); Text("Audio / video")
+        Icon(Icons.Rounded.Movie, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.audio_video))
     }
 }

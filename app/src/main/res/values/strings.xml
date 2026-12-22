@@ -1651,4 +1651,6 @@
     <string name="stop_preview">Stop</string>
     <string name="play_preview">Preview</string>
     <string name="notes_lines_only_3">Only with 3 slides per page</string>
+    <string name="audio_video">Audio / video</string>
+    <string name="cant_add_media">Can’t add that file. Pick audio or video under 100 MB.</string>
 </resources>
