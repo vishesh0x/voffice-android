@@ -374,7 +374,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
             TopAppBar(
                 navigationIcon = { ExIconButton(onClick = { attemptBack() }) { Icon(if (closeIcon) Icons.Rounded.Close else Icons.AutoMirrored.Rounded.ArrowBack, stringResource(if (closeIcon) R.string.close else R.string.back)) } },
                 title = { Column {
-                    Text((if (dirty) "● " else "") + title, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLarge.asName())
+                    Text((if (dirty) "● " else "") + title, Modifier.unsavedTitle(title, dirty), maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLarge.asName())
                     // On a phone the title needs the room (it showed as "Ani…"); the count is in More > Word count there.
                     if (!win.compact) words.takeIf { model != null && it >= 0 }?.let { Text(pluralStringResource(R.plurals.words, it, it), maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 } },
@@ -809,7 +809,11 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
         var ext by remember { mutableIntStateOf(0) }
         AlertDialog(onDismissRequest = { showName = false; nameAfter = null }, title = { Text(stringResource(R.string.save_document)) },
             text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(stringResource(R.string.file_name)) })
+                // A typed ending (".odt") picks that type and is not added twice ("report.docx.docx").
+                OutlinedTextField(name, { v ->
+                    val k = listOf(".docx", ".odt", ".rtf", ".md", ".txt").indexOfFirst { v.trim().endsWith(it, ignoreCase = true) }
+                    if (k >= 0) { ext = k; name = v.trim().dropLast(listOf(".docx", ".odt", ".rtf", ".md", ".txt")[k].length) } else name = v
+                }, singleLine = true, label = { Text(stringResource(R.string.file_name)) })
                 ConnectedChoice(listOf(".docx", ".odt", ".rtf", ".md", ".txt"), ext, { ext = it })
             } },
             confirmButton = { ExTextButton(enabled = name.isNotBlank(), onClick = {

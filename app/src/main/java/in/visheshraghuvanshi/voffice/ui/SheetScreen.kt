@@ -323,7 +323,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
             TopAppBar(
                 expandedHeight = if (win.shortH) 48.dp else TopAppBarDefaults.TopAppBarExpandedHeight,
                 navigationIcon = { ExIconButton(onClick = { if (dirty) showDiscard = true else onBack() }) { Icon(if (closeIcon) Icons.Rounded.Close else Icons.AutoMirrored.Rounded.ArrowBack, stringResource(if (closeIcon) R.string.close else R.string.back)) } },
-                title = { Text((if (dirty) "● " else "") + title, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLarge.asName()) },
+                title = { Text((if (dirty) "● " else "") + title, Modifier.unsavedTitle(title, dirty), maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLarge.asName()) },
                 actions = {
                     ExIconButton(onClick = { undoStep() }, enabled = undo.isNotEmpty()) { Icon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.undo)) }
                     if (!win.compact || redo.isNotEmpty()) ExIconButton(onClick = { redoStep() }, enabled = redo.isNotEmpty()) { Icon(Icons.AutoMirrored.Rounded.Redo, stringResource(R.string.redo)) }
@@ -344,7 +344,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
             val s = sheet
             when {
                 error != null -> EmptyState(Icons.Rounded.ErrorOutline, stringResource(R.string.cant_open_spreadsheet), error!!, Modifier.weight(1f))
-                s == null -> Box(Modifier.weight(1f).fillMaxWidth()) { LoadingIndicator(Modifier.align(Alignment.Center).size(64.dp)) }
+                s == null -> Box(Modifier.weight(1f).fillMaxWidth()) { LoadingWithText(stringResource(R.string.opening_ellipsis), Modifier.align(Alignment.Center)) }
                 else -> {
                     // Formula bar, with the Name Box on its left: tapping the reference opens go-to (a cell, a range,
                     // Sheet!A1, or a named range). The bar itself can be hidden from the overflow menu.
@@ -360,7 +360,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                         s.validationFor(selR, selC)?.takeIf { it.kind == `in`.visheshraghuvanshi.voffice.office.Validation.LIST }?.let { v ->
                             ListPickButton(s.choices(v)) { pick -> if (!blockedEdit(selR, selC)) { push(); s.set(selR, selC, pick); edit = pick; editing = false; dirty = true } }
                         }
-                        ExIconButton(onClick = { if (selR > 0 && !blockedEdit(selR, selC)) { push(); s.set(selR, selC, "=SUM(${refName(0, selC)}:${refName(selR - 1, selC)})"); dirty = true; edit = s.raw(selR, selC) } }) { Icon(Icons.Rounded.Functions, stringResource(R.string.sum_the_column_above)) }
+                        ExIconButton(onClick = { if (selR > 0 && !blockedEdit(selR, selC)) { push(); s.set(selR, selC, "=SUM(${refName(0, selC)}:${refName(selR - 1, selC)})"); dirty = true; edit = s.raw(selR, selC) } }, enabled = selR > 0) { Icon(Icons.Rounded.Functions, stringResource(R.string.sum_the_column_above)) }   // row 1 has no column above to sum
                     } }
                     // Format bar: applies to the selected cell, its whole column, or its whole row
                     val formatBar: @Composable (Modifier) -> Unit = { m -> SheetFormatBar(st, s, m) }

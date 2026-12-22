@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -622,4 +623,11 @@ fun Modifier.pinchToZoom(enabled: Boolean, zoom: () -> Float, pan: () -> android
             }
         }
     }
+}
+
+/** A file title with the "● " unsaved mark: TalkBack says the name and "Unsaved changes", not "black circle". */
+@Composable
+fun Modifier.unsavedTitle(title: String, dirty: Boolean): Modifier {
+    val unsaved = stringResource(R.string.unsaved_changes)
+    return semantics { contentDescription = title; if (dirty) stateDescription = unsaved }
 }
