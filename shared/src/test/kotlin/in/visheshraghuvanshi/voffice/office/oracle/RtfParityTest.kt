@@ -18,7 +18,9 @@ private fun assertEquals(expected: Any?, actual: Any?, message: String) = org.ju
  *   at a brace; the old reader counted only its backslash and left the rest as text ("\\u2368?\\fs20 x" showed "fs20 x").
  *   Damaged copies can put a control word there, so [readsDamagedFilesTheSameWay] compares them without such left-overs.
  * - A colour entry with a part left out (\\red0\\green128;) gave the old reader the colour -1 (white); the Rust reader takes
- *   the missing part as 0 ([colourPartsLeftOut]). */
+ *   the missing part as 0 ([colourPartsLeftOut]).
+ * - The Rust codec writes the pagination a paragraph sets itself (\\keepn, \\keep, \\widctlpar), which the old one did not
+ *   know, so the models of the byte comparison leave it out. */
 class RtfParityTest {
     private val dir = File(System.getProperty("fixtures.dir") ?: "src/test/resources", "fixtures/docs/rtf")
     private fun files() = dir.listFiles()!!.filter { it.extension == "rtf" }.sortedBy { it.name }
@@ -125,6 +127,8 @@ class RtfParityTest {
         out += "built" to m
         // Headers/footers/footnotes are written now and were dropped before (see the class note).
         for ((_, model) in out) { model.header = ""; model.footer = ""; model.firstPage = false; model.firstHeader = ""; model.firstFooter = ""; model.footnotes.clear() }
+        // Pagination is written now and was dropped before (see the class note).
+        for ((_, model) in out) for (p in model.paras) { p.keepNext = null; p.keepLines = null; p.widow = null }
         return out
     }
 

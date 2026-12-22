@@ -1685,4 +1685,7 @@
     <string name="reset">Redefinir</string>
     <string name="double_strikethrough">Tachado duplo</string>
     <string name="all_caps">Todas em maiúsculas</string>
+    <string name="keep_with_next">Manter com o próximo</string>
+    <string name="keep_lines_together">Manter linhas juntas</string>
+    <string name="widow_control">Controle de linhas órfãs/viúvas</string>
 </resources>

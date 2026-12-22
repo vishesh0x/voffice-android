@@ -319,7 +319,8 @@ data class HfArt(val pic: ImageBlock? = null, val slot: Int = 0, val rule: Strin
 private data class ParaFmt(val align: Int = 0, val image: ImageBlock? = null, val table: TableData? = null, val before: Float? = null,
                            val after: Float? = null, val line: Float? = null, val indent: Float = 0f, val firstLine: Float = 0f,
                            val pageBreak: Boolean = false, val level: Int = 0, val dropCap: Boolean = false,
-                           val sectionBreak: Boolean = false, val textBox: TextBoxBlock? = null, val mark: ImageBlock? = null) {
+                           val sectionBreak: Boolean = false, val textBox: TextBoxBlock? = null, val mark: ImageBlock? = null,
+                           val keepNext: Boolean? = null, val keepLines: Boolean? = null, val widow: Boolean? = null) {
     companion object { val Plain = ParaFmt() }
 }
 
@@ -367,6 +368,11 @@ class Para(style: PStyle = PStyle.BODY, runs: List<Run> = emptyList()) {
     var firstLine: Float get() = fmt.firstLine; set(v) { if (v != fmt.firstLine) fmt = fmt.copy(firstLine = v) }
     /** Starts on a new page. */
     var pageBreak: Boolean get() = fmt.pageBreak; set(v) { if (v != fmt.pageBreak) fmt = fmt.copy(pageBreak = v) }
+    /** Pagination set on the paragraph (null: as its style, see [Look]): on the same page as the next paragraph, all lines
+     *  on one page, widow / orphan control. */
+    var keepNext: Boolean? get() = fmt.keepNext; set(v) { if (v != fmt.keepNext) fmt = fmt.copy(keepNext = v) }
+    var keepLines: Boolean? get() = fmt.keepLines; set(v) { if (v != fmt.keepLines) fmt = fmt.copy(keepLines = v) }
+    var widow: Boolean? get() = fmt.widow; set(v) { if (v != fmt.widow) fmt = fmt.copy(widow = v) }
     /** List level (0–8) of a bulleted or numbered paragraph: 1. → a. → i., • → ◦ → ▪. */
     var level: Int get() = fmt.level; set(v) { if (v != fmt.level) fmt = fmt.copy(level = v) }
     var sel: androidx.compose.ui.text.TextRange get() = edit.sel; set(v) { if (v != edit.sel) edit = edit.copy(sel = v) }
@@ -406,17 +412,18 @@ data class ParaSnap(val style: PStyle, val styleId: String?, val runs: List<Run>
                     val table: TableSnap?, val before: Float?, val after: Float?, val line: Float?, val indent: Float,
                     val firstLine: Float, val pageBreak: Boolean, val level: Int = 0, val joined: Boolean = false,
                     val dropCap: Boolean = false, val sectionBreak: Boolean = false, val textBox: TextBoxBlock? = null, val mark: ImageBlock? = null,
-                    val start: Int = 0) {
+                    val start: Int = 0, val keepNext: Boolean? = null, val keepLines: Boolean? = null, val widow: Boolean? = null) {
     fun toPara(): Para = Para(style, runs).also { p ->
         p.mark = mark
         p.styleId = styleId; p.align = align; p.image = image?.also { it.frac = frac }; p.table = table?.toTable()
         p.before = before; p.after = after; p.line = line; p.indent = indent; p.firstLine = firstLine; p.pageBreak = pageBreak; p.level = level; p.joined = joined; p.start = start
         p.dropCap = dropCap; p.sectionBreak = sectionBreak; p.textBox = textBox?.copy()
+        p.keepNext = keepNext; p.keepLines = keepLines; p.widow = widow
     }
 }
 
 fun Para.snap() = ParaSnap(style, styleId, runs, align, image, image?.frac ?: 0f, table?.snap(), before, after, line, indent, firstLine, pageBreak, level, joined,
-    dropCap, sectionBreak, textBox?.copy(), mark, start)
+    dropCap, sectionBreak, textBox?.copy(), mark, start, keepNext, keepLines, widow)
 
 /** Multi-level lists: each level's label, and the numbers of numbered paragraphs (each level counts on its own, as in Word).
  *  Implemented in the Rust core (`rust/core/src/doc/mod.rs` lists, reached through core_more). */

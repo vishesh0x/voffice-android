@@ -7,7 +7,7 @@ import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 
-/** Double strikethrough and all caps through the model, the Rust glue and the file formats. */
+/** Double strikethrough and all caps, and pagination of paragraphs, through the model, the Rust glue and the file formats. */
 class DocPageFormatsTest {
     private fun docxRoundTrip(m: DocModel): DocModel {
         val out = ByteArrayOutputStream(); Docx.write(m, out)
@@ -33,5 +33,35 @@ class DocPageFormatsTest {
         assertTrue(Run("x", caps = true).formatted && Run("x", doubleStrike = true).formatted)
         assertFalse(Run("x").sameFmt(Run("x", doubleStrike = true)))
         assertEquals(listOf(Run("ab", caps = true)), Runs.norm(listOf(Run("a", caps = true), Run("b", caps = true))))
+    }
+
+    @Test fun paginationKeepsThroughDocxOdtAndUndo() {
+        val head = Para(PStyle.H1, "Heading")
+        val own = Para(PStyle.BODY, "own").also { it.keepNext = true; it.keepLines = true; it.widow = true }
+        val off = Para(PStyle.H2, "off").also { it.keepNext = false; it.widow = false }
+        val m = DocModel(listOf(head, own, off, Para(PStyle.BODY, "plain")))
+        fun eff(d: DocModel) = d.paras.map { p -> val l = d.looks.of(p); Triple(p.keepNext ?: l.keepNext, p.keepLines ?: l.keepLines, p.widow ?: l.widow) }
+        val want = listOf(Triple(true, true, false), Triple(true, true, true), Triple(false, true, false), Triple(false, false, false))
+        assertEquals(want, eff(m))
+        assertEquals(want, eff(docxRoundTrip(m)))
+        assertEquals(want, eff(odtRoundTrip(m)))
+        // The paragraph's own settings come back as they were set (null: as its style).
+        assertEquals(listOf(null, true, false, null), docxRoundTrip(m).paras.map { it.keepNext })
+        // Undo keeps them.
+        val back = m.snapshot().map { it.toPara() }
+        assertEquals(want, back.map { p -> val l = m.looks.of(p); Triple(p.keepNext ?: l.keepNext, p.keepLines ?: l.keepLines, p.widow ?: l.widow) })
+        // Word's heading styles keep with next; body text does not.
+        assertTrue(DocLooks.Default.byStyle.getValue(PStyle.H3).keepNext)
+        assertFalse(DocLooks.Default.body.keepNext || DocLooks.Default.body.widow)
+    }
+
+    @Test fun linesGoToPagesAsTheCoreDecides() {
+        // Room for 4 of 5 lines: with widow control 3 stay and 2 go on; without it 4 stay.
+        val h = List(5) { 10f }
+        assertEquals(listOf(3u, 2u), documents.core.docSplitLines(h, 40f, 100f, false, false, true))
+        assertEquals(listOf(4u, 1u), documents.core.docSplitLines(h, 40f, 100f, false, false, false))
+        assertEquals(listOf(0u, 5u), documents.core.docSplitLines(h, 40f, 100f, false, true, false))
+        assertTrue(documents.core.docKeepBreakBefore(30f, 20f, 100f, false))
+        assertEquals(20f, documents.core.docKeptHeight(h, false, true), 0.01f)
     }
 }

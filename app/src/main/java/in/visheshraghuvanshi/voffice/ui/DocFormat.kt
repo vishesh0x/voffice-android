@@ -237,6 +237,14 @@ fun FormatPanel(p: Para, look: Look, onChange: () -> Unit, onLink: () -> Unit, m
                 }
                 Divider()
                 androidx.compose.material3.FilterChip(p.pageBreak, { p.pageBreak = !p.pageBreak; onChange() }, label = { Text(stringResource(R.string.page_break_before)) })
+                // Pagination: each shows what applies (the paragraph's own setting, else its style's) and sets the paragraph's own.
+                val keepNext = p.keepNext ?: look.keepNext; val keepLines = p.keepLines ?: look.keepLines; val widow = p.widow ?: look.widow
+                androidx.compose.material3.FilterChip(keepNext, { p.keepNext = !keepNext; onChange() }, label = { Text(stringResource(R.string.keep_with_next)) },
+                    modifier = Modifier.padding(start = 6.dp))
+                androidx.compose.material3.FilterChip(keepLines, { p.keepLines = !keepLines; onChange() }, label = { Text(stringResource(R.string.keep_lines_together)) },
+                    modifier = Modifier.padding(start = 6.dp))
+                androidx.compose.material3.FilterChip(widow, { p.widow = !widow; onChange() }, label = { Text(stringResource(R.string.widow_control)) },
+                    modifier = Modifier.padding(start = 6.dp))
             }
         }
     }

@@ -15,6 +15,8 @@ data class Look(
     val before: Float = 0f, val after: Float = 8f, val line: Float = 1.08f, val align: Int = -1, val ruleBelow: Int = 0,
     /** Word's "contextual spacing": no space between consecutive paragraphs of this same style (list items). */
     val contextual: Boolean = false,
+    /** Pagination of the style: on the same page as the next paragraph, all lines on one page, and widow / orphan control. */
+    val keepNext: Boolean = false, val keepLines: Boolean = false, val widow: Boolean = false,
 )
 
 /** Page size and margins in points. Defaults: A4 with 1" margins. */
@@ -55,16 +57,17 @@ class DocLooks(val byStyle: Map<PStyle, Look>, val byId: Map<String, Look> = emp
         val Default = DocLooks(mapOf(
             PStyle.BODY to Look(),
             PStyle.TITLE to Look(font = "Calibri Light", sizePt = 28f, after = 0f, line = 1f),
-            PStyle.H1 to Look(font = "Calibri Light", sizePt = 16f, color = 0xFF2F5496.toInt(), before = 12f, after = 0f),
-            PStyle.H2 to Look(font = "Calibri Light", sizePt = 13f, color = 0xFF2F5496.toInt(), before = 2f, after = 0f),
-            PStyle.H3 to Look(font = "Calibri Light", sizePt = 12f, color = 0xFF1F3763.toInt(), before = 2f, after = 0f),
+            // Word's heading styles keep with the next paragraph and keep their lines together.
+            PStyle.H1 to Look(font = "Calibri Light", sizePt = 16f, color = 0xFF2F5496.toInt(), before = 12f, after = 0f, keepNext = true, keepLines = true),
+            PStyle.H2 to Look(font = "Calibri Light", sizePt = 13f, color = 0xFF2F5496.toInt(), before = 2f, after = 0f, keepNext = true, keepLines = true),
+            PStyle.H3 to Look(font = "Calibri Light", sizePt = 12f, color = 0xFF1F3763.toInt(), before = 2f, after = 0f, keepNext = true, keepLines = true),
             PStyle.SUBTITLE to Look(sizePt = 11f, color = 0xFF5A5A5A.toInt(), after = 8f),
-            PStyle.H4 to Look(font = "Calibri Light", italic = true, color = 0xFF2F5496.toInt(), before = 2f, after = 0f),
+            PStyle.H4 to Look(font = "Calibri Light", italic = true, color = 0xFF2F5496.toInt(), before = 2f, after = 0f, keepNext = true, keepLines = true),
             PStyle.CODE to Look(font = "Consolas", sizePt = 10f, after = 0f, line = 1f),
             PStyle.QUOTE to Look(italic = true, color = 0xFF404040.toInt(), before = 10f, after = 8f),
             PStyle.BULLET to Look(after = 0f), PStyle.NUMBER to Look(after = 0f),
-            PStyle.H5 to Look(font = "Calibri Light", sizePt = 11f, italic = true, color = 0xFF2F5496.toInt(), before = 2f, after = 0f),
-            PStyle.H6 to Look(font = "Calibri Light", sizePt = 11f, color = 0xFF595959.toInt(), before = 2f, after = 0f),
+            PStyle.H5 to Look(font = "Calibri Light", sizePt = 11f, italic = true, color = 0xFF2F5496.toInt(), before = 2f, after = 0f, keepNext = true, keepLines = true),
+            PStyle.H6 to Look(font = "Calibri Light", sizePt = 11f, color = 0xFF595959.toInt(), before = 2f, after = 0f, keepNext = true, keepLines = true),
         ))
 
         /** 0 sans-serif, 1 serif, 2 monospace: the generic face a font family name is drawn with. */

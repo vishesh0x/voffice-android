@@ -1675,4 +1675,7 @@
     <string name="reset">रीसेट करें</string>
     <string name="double_strikethrough">दोहरा स्ट्राइकथ्रू</string>
     <string name="all_caps">सभी बड़े अक्षर</string>
+    <string name="keep_with_next">अगले के साथ रखें</string>
+    <string name="keep_lines_together">पंक्तियाँ साथ रखें</string>
+    <string name="widow_control">विडो/ऑर्फ़न नियंत्रण</string>
 </resources>

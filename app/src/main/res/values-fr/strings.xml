@@ -1685,4 +1685,7 @@
     <string name="reset">Réinitialiser</string>
     <string name="double_strikethrough">Barré double</string>
     <string name="all_caps">Majuscules</string>
+    <string name="keep_with_next">Paragraphes solidaires</string>
+    <string name="keep_lines_together">Lignes solidaires</string>
+    <string name="widow_control">Éviter veuves et orphelines</string>
 </resources>

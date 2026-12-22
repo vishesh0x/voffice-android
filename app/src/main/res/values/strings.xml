@@ -1677,4 +1677,7 @@
     <string name="reset">Reset</string>
     <string name="double_strikethrough">Double strikethrough</string>
     <string name="all_caps">All caps</string>
+    <string name="keep_with_next">Keep with next</string>
+    <string name="keep_lines_together">Keep lines together</string>
+    <string name="widow_control">Widow/orphan control</string>
 </resources>

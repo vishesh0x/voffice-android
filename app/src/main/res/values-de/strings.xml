@@ -1665,4 +1665,7 @@
     <string name="reset">Zurücksetzen</string>
     <string name="double_strikethrough">Doppelt durchgestrichen</string>
     <string name="all_caps">Großbuchstaben</string>
+    <string name="keep_with_next">Nicht vom nächsten Absatz trennen</string>
+    <string name="keep_lines_together">Diese Absatzzeilen nicht trennen</string>
+    <string name="widow_control">Absatzkontrolle</string>
 </resources>

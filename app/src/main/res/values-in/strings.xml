@@ -1645,4 +1645,7 @@
     <string name="reset">Atur ulang</string>
     <string name="double_strikethrough">Coret ganda</string>
     <string name="all_caps">Semua kapital</string>
+    <string name="keep_with_next">Satukan dengan berikutnya</string>
+    <string name="keep_lines_together">Satukan baris</string>
+    <string name="widow_control">Kontrol baris janda/yatim</string>
 </resources>

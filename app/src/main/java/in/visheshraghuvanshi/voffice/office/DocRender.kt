@@ -114,22 +114,21 @@ private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end
             val base = when (DocLooks.family(font)) { 1 -> Typeface.SERIF; 2 -> Typeface.MONOSPACE; else -> if (DocLooks.isLight(font) && !bold) Typeface.create("sans-serif-light", Typeface.NORMAL) else Typeface.SANS_SERIF }
             return Typeface.create(base, when { bold && italic -> Typeface.BOLD_ITALIC; bold -> Typeface.BOLD; italic -> Typeface.ITALIC; else -> Typeface.NORMAL })
         }
-        /** Draws a laid-out paragraph at [x], continuing on new pages when it does not fit. */
-        fun drawLayout(l: StaticLayout, x: Float, strikes: List<Strike> = emptyList()) {
+        /** Draws a laid-out paragraph at [x]: [plan] says how many lines go in each column or page (`doc_split_lines`). */
+        fun drawLayout(l: StaticLayout, x: Float, strikes: List<Strike>, plan: List<UInt>) {
             var line = 0
-            while (line < l.lineCount) {
-                var end = line
-                while (end < l.lineCount && y + (l.getLineBottom(end) - l.getLineTop(line)) <= bottomY) end++
-                if (end == line) { if (y > top) { nextFrame(); continue } else end = line + 1 }   // a line taller than the page still goes somewhere
+            for (count in plan) {
+                if (count == 0u) { nextFrame(); continue }
+                if (line > 0) nextFrame()
+                val end = (line + count.toInt()).coerceAtMost(l.lineCount)
+                if (end <= line) break
                 val c = page.canvas
                 c.save(); c.translate(x, y - l.getLineTop(line)); c.clipRect(0f, l.getLineTop(line).toFloat(), l.width.toFloat(), l.getLineBottom(end - 1).toFloat()); l.draw(c); drawStrikes(c, l, strikes); c.restore()
                 y += l.getLineBottom(end - 1) - l.getLineTop(line)
                 line = end
-                if (line < l.lineCount) nextFrame()
             }
         }
         val body = m.looks.byStyle[PStyle.BODY] ?: m.looks.body
-        var num = 0
         // Footnotes are printed after the text, under a short rule, smaller.
         val notes = (if (m.footnotes.isEmpty()) emptyList() else listOf(Para(PStyle.BODY, listOf(Run("―――――", size = 9f)))) +
             m.footnotes.mapIndexed { k, t -> Para(PStyle.BODY, listOf(Run("${Notes.sup(k + 1)} $t", size = 9f))).also { it.after = 2f } }) +
@@ -160,6 +159,40 @@ private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end
         }
         val all = m.paras + notes
         val pdfNums = DocLists.numbers(all)
+        val frame = bottomY - top
+        /** A text paragraph laid out for the column width, with its spacing, list label and line heights. */
+        class Laid(val look: Look, val paint: TextPaint, val layout: StaticLayout, val before: Float, val after: Float, val label: String,
+                   val hang: Float, val mark: ImageBlock?, val markW: Float, val xOff: Float, val strikes: List<Strike>, val heights: List<Float>)
+        // Paragraphs laid out ahead (keep with next looks at the ones after), until they are drawn.
+        val laid = HashMap<Int, Laid>()
+        fun built(i: Int): Laid = laid.getOrPut(i) {
+            val p = all[i]
+            val look = m.looks.of(p)
+            val prev = all.getOrNull(i - 1); val next = all.getOrNull(i + 1)
+            fun same(o: Para?) = o != null && !o.isBlock && (o.styleId ?: o.style.name) == (p.styleId ?: p.style.name)
+            val before = if (look.contextual && same(prev)) 0f else p.before ?: look.before
+            val after = if (look.contextual && same(next)) 0f else p.after ?: look.after
+            val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                textSize = look.sizePt; color = if (look.color != 0) look.color else 0xFF000000.toInt(); typeface = face(look.font, look.bold, look.italic)
+            }
+            val label = DocLists.label(p, pdfNums[i], m.looks)
+            val hang = if (label.isNotEmpty()) 18f + 18f * p.level.coerceIn(0, DocLists.MAX) else 0f
+            val strikes = ArrayList<Strike>()
+            val txt = android.text.SpannableStringBuilder().also { sb ->
+                if (p.runs.isEmpty()) sb.append(" ")
+                appendRuns(sb, p.runs, look.bold, look.italic, strikes, look.sizePt, paint.color)
+            }
+            val align = when (p.align) { 1 -> Layout.Alignment.ALIGN_CENTER; 2 -> Layout.Alignment.ALIGN_OPPOSITE; else -> Layout.Alignment.ALIGN_NORMAL }
+            // A mark (a small square before a label) sits on the first line, before the text.
+            val mark = p.mark
+            val markW = if (mark != null) (mark.frac * width).coerceIn(2f, width / 4) else 0f
+            val markGap = if (mark != null) 2f else 0f
+            val layout = StaticLayout.Builder.obtain(txt, 0, txt.length, paint, (width - p.indent - hang - markW - markGap).toInt().coerceAtLeast(20)).setAlignment(align)
+                .setLineSpacing(0f, (p.line ?: look.line) * 1.0f)
+                .setJustificationMode(if (p.align == 3) android.graphics.text.LineBreaker.JUSTIFICATION_MODE_INTER_WORD else android.graphics.text.LineBreaker.JUSTIFICATION_MODE_NONE).build()
+            Laid(look, paint, layout, before, after, label, hang, mark, markW, p.indent + hang + markW + markGap, strikes,
+                List(layout.lineCount) { k -> (layout.getLineBottom(k) - layout.getLineTop(k)).toFloat() })
+        }
         for ((idx, p) in all.withIndex()) {
             if (p.pageBreak && idx > 0 && y > top) newPage()
             val im = p.image; val tb = p.table
@@ -211,33 +244,30 @@ private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end
                 y += 6f
                 continue
             }
-            val look = m.looks.of(p)
-            val prev = all.getOrNull(idx - 1); val next = all.getOrNull(idx + 1)
-            fun same(o: Para?) = o != null && !o.isBlock && (o.styleId ?: o.style.name) == (p.styleId ?: p.style.name)
-            val before = if (look.contextual && same(prev)) 0f else p.before ?: look.before
-            val after = if (look.contextual && same(next)) 0f else p.after ?: look.after
-            num = pdfNums[idx]
-            val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                textSize = look.sizePt; color = if (look.color != 0) look.color else 0xFF000000.toInt(); typeface = face(look.font, look.bold, look.italic)
+            val t = built(idx)
+            val layout = t.layout; val look = t.look; val paint = t.paint; val label = t.label; val mark = t.mark; val markW = t.markW
+            // Keep with next: this paragraph, the ones after it that keep with next too, and the lines of the one after them
+            // that have to stay with it start on the next column or page when they do not fit here but fit on an empty one.
+            if (keepsOf(p, look).first && y > top) {
+                var need = 0f; var j = idx
+                while (j < all.size && need <= frame) {
+                    val q = all[j]
+                    if (q.isBlock) break
+                    val b = built(j)
+                    val (kn, kl, wc) = keepsOf(q, b.look)
+                    if (j > idx && !kn) { need += b.before + documents.core.docKeptHeight(b.heights, kl, wc); break }
+                    need += (if (j > idx) b.before else 0f) + b.heights.sum() + b.after
+                    if (!kn) break
+                    j++
+                }
+                if (documents.core.docKeepBreakBefore(need, bottomY - y - t.before, frame, false)) nextFrame()
             }
-            val label = DocLists.label(p, num, m.looks)
-            val hang = if (label.isNotEmpty()) 18f + 18f * p.level.coerceIn(0, DocLists.MAX) else 0f
-            val strikes = ArrayList<Strike>()
-            val txt = android.text.SpannableStringBuilder().also { sb ->
-                if (p.runs.isEmpty()) sb.append(" ")
-                appendRuns(sb, p.runs, look.bold, look.italic, strikes, look.sizePt, paint.color)
-            }
-            val align = when (p.align) { 1 -> Layout.Alignment.ALIGN_CENTER; 2 -> Layout.Alignment.ALIGN_OPPOSITE; else -> Layout.Alignment.ALIGN_NORMAL }
-            // A mark (a small square before a label) sits on the first line, before the text.
-            val mark = p.mark
-            val markW = if (mark != null) (mark.frac * width).coerceIn(2f, width / 4) else 0f
-            val markGap = if (mark != null) 2f else 0f
-            val x = left + p.indent + hang + markW + markGap
-            val layout = StaticLayout.Builder.obtain(txt, 0, txt.length, paint, (width - p.indent - hang - markW - markGap).toInt().coerceAtLeast(20)).setAlignment(align)
-                .setLineSpacing(0f, (p.line ?: look.line) * 1.0f)
-                .setJustificationMode(if (p.align == 3) android.graphics.text.LineBreaker.JUSTIFICATION_MODE_INTER_WORD else android.graphics.text.LineBreaker.JUSTIFICATION_MODE_NONE).build()
-            y += if (y > top) before else 0f
-            if (onPara != null && idx < m.paras.size) onPara(idx, if (y > top && layout.lineCount > 0 && y + layout.getLineBottom(0) > bottomY) pageNo + 1 else pageNo)
+            y += if (y > top) t.before else 0f
+            // How many lines go in each column or page (keep lines together and widow / orphan control are decided in the core).
+            val (_, keepLines, widow) = keepsOf(p, look)
+            var plan = documents.core.docSplitLines(t.heights, bottomY - y, frame, y <= top, keepLines, widow)
+            if (onPara != null && idx < m.paras.size) onPara(idx, if (y > top && plan.firstOrNull() == 0u) pageNo + 1 else pageNo)
+            if (plan.firstOrNull() == 0u) { nextFrame(); plan = documents.core.docSplitLines(t.heights, bottomY - y, frame, true, keepLines, widow) }
             if (label.isNotEmpty() && layout.lineCount > 0) {   // the list label hangs in the indent, on the first line
                 ensure((layout.getLineBottom(0) - layout.getLineTop(0)).toFloat())
                 page.canvas.drawText(label, left + p.indent, y + layout.getLineBaseline(0), paint)
@@ -247,16 +277,20 @@ private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end
                 `in`.visheshraghuvanshi.voffice.core.ImageProc.decodeBytes(mark.bytes, 200)?.let { bm ->
                     val h = markW / mark.aspect.coerceIn(0.1f, 20f)
                     val mid = y + (layout.getLineTop(0) + layout.getLineBottom(0)) / 2f
-                    val mx = left + p.indent + hang
+                    val mx = left + p.indent + t.hang
                     page.canvas.drawBitmap(bm, null, android.graphics.RectF(mx, mid - h / 2, mx + markW, mid + h / 2), Paint(Paint.FILTER_BITMAP_FLAG))
                 }
             }
-            drawLayout(layout, x, strikes)
+            drawLayout(layout, left + t.xOff, t.strikes, plan)
+            laid.remove(idx)
             if (look.ruleBelow != 0) { page.canvas.drawLine(left, y + 4f, left + width, y + 4f, Paint().apply { color = look.ruleBelow; strokeWidth = 0.75f }); y += 5f }
-            y += after
+            y += t.after
         }
         end()
     }
+
+/** The pagination that applies to [p]: its own setting, else its style's (keep with next, keep lines together, widow control). */
+private fun keepsOf(p: Para, look: Look) = Triple(p.keepNext ?: look.keepNext, p.keepLines ?: look.keepLines, p.widow ?: look.widow)
 
 /** A double-struck stretch of a laid-out text: [start] until [end], drawn for a font of [size] points in [color]. */
 private class Strike(val start: Int, val end: Int, val size: Float, val color: Int)

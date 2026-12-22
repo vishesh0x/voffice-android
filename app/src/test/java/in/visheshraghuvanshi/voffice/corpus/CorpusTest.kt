@@ -97,8 +97,10 @@ class CorpusTest {
             assertEquals("$name styles", a.paras.map { it.style }, b.paras.map { it.style })
             for ((pa, pb) in a.paras.zip(b.paras)) {
                 if (pa.isBlock) continue
-                // What is drawn: direct paragraph spacing may move into the paragraph's style on save (ODT keeps it there).
-                fun eff(l: Look, p: Para) = l.copy(before = p.before ?: l.before, after = p.after ?: l.after, line = p.line ?: l.line)
+                // What is drawn: direct paragraph spacing and pagination may move into the paragraph's style on save (ODT keeps
+                // them there).
+                fun eff(l: Look, p: Para) = l.copy(before = p.before ?: l.before, after = p.after ?: l.after, line = p.line ?: l.line,
+                    keepNext = p.keepNext ?: l.keepNext, keepLines = p.keepLines ?: l.keepLines, widow = p.widow ?: l.widow)
                 val la = eff(a.looks.of(pa), pa); val lb = eff(b.looks.of(pb), pb)
                 fun Look.n() = copy(align = -1, before = Math.round(before * 10) / 10f, after = Math.round(after * 10) / 10f, line = Math.round(line * 100) / 100f, sizePt = Math.round(sizePt * 2) / 2f)
                 assertEquals("$name look of '${pa.text.take(20)}'", la.n(), lb.n())
