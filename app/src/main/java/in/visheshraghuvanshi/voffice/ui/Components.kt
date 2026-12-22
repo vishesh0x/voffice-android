@@ -153,9 +153,12 @@ fun ConnectedChoice(options: List<String>, selected: Int, onSelect: (Int) -> Uni
                 shapes = connectedShapes(i, options.size),
                 contentPadding = PaddingValues(horizontal = 6.dp),
             ) {
-                // Labels shrink rather than truncate when four choices share a narrow row ("AMOLED", "As printed").
-                androidx.compose.foundation.text.BasicText(label, maxLines = 1, style = LocalTextStyle.current.copy(color = LocalContentColor.current),
-                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = LocalTextStyle.current.fontSize))
+                // Labels shrink a little, then go to a second line, when four choices share a narrow row ("As printed", "Bottom right"):
+                // at 10sp on one line they were hard to read and still cut at large text sizes.
+                androidx.compose.foundation.text.BasicText(label, maxLines = 2,
+                    style = LocalTextStyle.current.copy(color = LocalContentColor.current, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = LocalTextStyle.current.fontSize))
             }
         }
     }

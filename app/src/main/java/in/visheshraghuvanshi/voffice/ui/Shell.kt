@@ -160,8 +160,10 @@ private fun PillNav(current: Dest, onNavigate: (Dest) -> Unit, onAdd: () -> Unit
             Icon(d.icon, null, Modifier.size(24.dp).graphicsLayer { val k = 1f + 0.08f * iconLift; scaleX = k; scaleY = k }, tint = fg)
             // Long labels in some languages (German "Einstellungen") shrink to fit the item instead of being cut.
             val st = if (on) MaterialTheme.typography.labelSmallEmphasized else MaterialTheme.typography.labelSmall
+            // Not below 10sp (8sp could not be read); a label that still does not fit ends in "…" and TalkBack reads it whole.
             androidx.compose.foundation.text.BasicText(label, Modifier.padding(top = 3.dp, start = 2.dp, end = 2.dp), style = st.copy(color = fg), maxLines = 1,
-                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = st.fontSize))
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = st.fontSize))
         }
     }
     val addSrc = remember { MutableInteractionSource() }
@@ -169,7 +171,7 @@ private fun PillNav(current: Dest, onNavigate: (Dest) -> Unit, onAdd: () -> Unit
     Surface(color = cs.background) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
             HorizontalDivider(color = cs.outlineVariant)
-            Row(Modifier.fillMaxWidth().height(64.dp).selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 64.dp).selectableGroup(), verticalAlignment = Alignment.CenterVertically) {   // grows with large text (the items fill its height)
                 Item(Dest.Files); Item(Dest.Tools)
                 // The single hero action of the shell: the vermilion key.
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
