@@ -320,6 +320,8 @@ fun HomeScreen(
                 val count = pluralStringResource(R.plurals.files_offline, shown.size, shown.size)
                 // Settings one tap away from Home as well as from the bar (testers looked for it here first).
                 val settingsAction: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+                    // The trash was only at the end of the On this device list, where few found it.
+                    if (hasTrash) ExIconButton(onClick = { trashOpen = true }) { Icon(Icons.Rounded.DeleteOutline, stringResource(R.string.trash)) }
                     ExIconButton(onClick = onSettings) { Icon(Icons.Rounded.Settings, stringResource(R.string.settings)) }
                 }
                 if (win.shortH) TopAppBar(title = { Text(stringResource(R.string.app_name) + " · " + count, Modifier.screenTitle(), maxLines = 1, overflow = TextOverflow.Ellipsis) }, actions = settingsAction, scrollBehavior = scroll, colors = barColors)
@@ -500,7 +502,7 @@ fun HomeScreen(
             Row(Modifier.fillMaxSize()) {
                 // Nothing open: the files use the whole window (a grid of rows). A document opens beside a narrower list.
                 val sel = selected
-                val listW by androidx.compose.animation.core.animateDpAsState(if (sel == null) win.widthDp.dp else 400.dp, androidx.compose.animation.core.tween(Motion.TRANSFORM, 0, Motion.emphasized), label = "listPane")
+                val listW by androidx.compose.animation.core.animateDpAsState(if (sel == null) win.widthDp.dp else (win.widthDp * 0.36f).dp.coerceIn(320.dp, 420.dp), androidx.compose.animation.core.tween(Motion.TRANSFORM, 0, Motion.emphasized), label = "listPane")
                 list(Modifier.width(listW).fillMaxHeight())
                 if (sel != null) {
                     VerticalDivider()
