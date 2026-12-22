@@ -59,6 +59,7 @@ object Docx {
     fun toMarkdown(m0: DocModel): String =
         documents.core.docToMarkdown(records(m0), m0.footnotes.toList(), m0.endnotes.toList())
 
+    /** Endnotes come at the end, after the footnotes, each after its mark (Rust core). */
     fun toPlain(m0: DocModel): String =
-        documents.core.docToPlain(records(m0), m0.footnotes.toList())
+        documents.core.docToPlain(records(m0), m0.footnotes.toList(), m0.endnotes.toList())
 }

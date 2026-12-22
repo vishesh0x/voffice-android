@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
 
-/** Endnotes: their own marks (ⁱ, ⁱⁱ...) and list, apart from footnotes, through the model, .docx, .odt, .rtf and Markdown. */
+/** Endnotes: their own marks (ⁱ, ⁱⁱ...) and list, apart from footnotes, through the model, .docx, .odt, .rtf, Markdown and plain text. */
 class EndnotesTest {
     private fun sample() = DocModel(listOf(Para(PStyle.BODY, listOf(Run("Foot"), Run(Notes.sup(1)), Run(" end"), Run(Notes.endSup(1)), Run(" and"), Run(Notes.endSup(2)), Run(".")))))
         .also { it.footnotes += "A footnote."; it.endnotes += listOf("First endnote.", "Second endnote.") }
@@ -43,6 +43,15 @@ class EndnotesTest {
         assertEquals(sample().paras[0].text, back.paras[0].text)
         // Without endnotes the Markdown is as before: the marks are only text.
         assertEquals("Foot[^1] end${Notes.endSup(1)} and${Notes.endSup(2)}.\n\n[^1]: A footnote.\n", Docx.toMarkdown(sample().also { it.endnotes.clear() }))
+    }
+
+    /** Plain text lists the endnotes at the end, after the footnotes, each after its mark. */
+    @Test fun plainText() {
+        val before = "Foot¹ end${Notes.endSup(1)} and${Notes.endSup(2)}.\n\n¹ A footnote."
+        assertEquals("$before\n\nⁱ First endnote.\nⁱⁱ Second endnote.", Docx.toPlain(sample()))
+        assertEquals(before, Docx.toPlain(sample().also { it.endnotes.clear() }))
+        val bytes = ByteArrayOutputStream().also { Formats.writeDoc(sample(), "x.txt", it) }.toByteArray()
+        assertTrue(String(bytes, Charsets.UTF_8).endsWith("ⁱⁱ Second endnote."))
     }
 
     /** A copy with changes accepted (for printing) keeps the endnotes. */
