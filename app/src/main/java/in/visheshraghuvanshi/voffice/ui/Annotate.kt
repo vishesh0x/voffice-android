@@ -154,6 +154,13 @@ private fun segDist(px: Float, py: Float, ax: Float, ay: Float, bx: Float, by: F
  * True when the eraser at ([x], [y]) (fractions of the page) with [radius] (page widths) touches [d]: ink, lines and the outlines of
  * rectangles and ellipses, as the core's eraser does for saved ones. [ratio] is the page's width / height.
  */
+/** True when ([x], [y]) (page fractions) is inside [d]'s box, with [pad] (page widths) around it. */
+internal fun insideBox(d: DrawItemRec, x: Float, y: Float, pad: Float = 0f): Boolean {
+    if (d.rect.size < 4) return false
+    val (l, t, r, b) = d.rect
+    return x in (minOf(l, r) - pad)..(maxOf(l, r) + pad) && y in (minOf(t, b) - pad)..(maxOf(t, b) + pad)
+}
+
 internal fun eraserHits(d: DrawItemRec, x: Float, y: Float, radius: Float, ratio: Float): Boolean {
     val k = 1f / ratio.coerceAtLeast(0.01f)   // a page-height fraction in page widths
     val py = y * k
@@ -178,6 +185,8 @@ internal fun eraserHits(d: DrawItemRec, x: Float, y: Float, radius: Float, ratio
             else (0..48).map { i -> val a = 2 * Math.PI * i / 48; ((l + r) / 2f + (r - l) / 2f * cos(a).toFloat()) to ((t + b) / 2f + (b - t) / 2f * sin(a).toFloat()) }
             near(listOf(outline), pad)
         }
+        // Text boxes, callouts and stamps (signatures too) are hit anywhere inside their box: before, the eraser passed over them.
+        "text", "callout", "stamp" -> insideBox(d, x, y, radius)
         else -> false
     }
 }
@@ -488,6 +497,13 @@ fun AnnotateScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
                                     live = preview()
                                 }
                                 live = null; eraserAt = null
+                                // A tap on a placed text box, callout, stamp or signature selects it again, to move, resize or delete it
+                                // (before, only Undo could take back one placed in the wrong spot, and Undo also took later marks).
+                                if (!moved && t != MarkTool.ERASER && pts.isNotEmpty()) {
+                                    val (tx, ty) = pts[0]
+                                    val hit = pending.lastOrNull { it.page == page && it.look.kind in setOf("text", "callout", "stamp") && insideBox(it.look, tx, ty) }
+                                    if (hit != null) { placing = hit; return@awaitEachGesture }
+                                }
                                 if (pts.isEmpty()) {
                                     removed.asReversed().forEach { (i, p) -> pending.add(i.coerceIn(0, pending.size), p) }
                                     return@awaitEachGesture

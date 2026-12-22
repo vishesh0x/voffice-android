@@ -45,7 +45,11 @@ class AnnotateLogicTest {
         assertTrue(eraserHits(ell, 0.6f, 0.4f, 0.012f, 0.75f))
         assertFalse(eraserHits(ell, 0.21f, 0.21f, 0.012f, 0.75f))  // the corner of its box is off the ellipse
         val text = lookOf(PdfAnnotOps.freeText(0.1f, 0.1f, 0.5f, 0.2f, "x", 12f, 0), 600f)
-        assertFalse(eraserHits(text, 0.3f, 0.15f, 0.05f, 0.75f))
+        // Text boxes and stamps are erased anywhere inside their box (they used to be out of the eraser's reach), not outside it.
+        assertTrue(eraserHits(text, 0.3f, 0.15f, 0.012f, 0.75f))
+        assertFalse(eraserHits(text, 0.3f, 0.4f, 0.012f, 0.75f))
+        val st = lookOf(PdfAnnotOps.stamp(0.1f, 0.1f, 0.4f, 0.2f, "Approved", 0x2E7D32), 600f)
+        assertTrue(insideBox(st, 0.2f, 0.15f)); assertFalse(insideBox(st, 0.5f, 0.15f))
     }
 
     @Test fun textBoxGrowsWithTheTextAndWraps() {
