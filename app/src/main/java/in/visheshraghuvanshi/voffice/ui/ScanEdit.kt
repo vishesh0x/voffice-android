@@ -93,9 +93,15 @@ fun ScanEditScreen(vm: ScanViewModel, onAddMore: () -> Unit, onBack: () -> Unit,
                 }
                 // Rust edit adjustments for this page.
                 @Composable fun adjust(label: Int, value: Float, range: ClosedFloatingPointRange<Float>, set: (Float) -> Unit) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(label), Modifier.width(96.dp), style = MaterialTheme.typography.labelMedium)
-                        ExSlider(value, set, Modifier.weight(1f), range)
+                    // The name sits above the slider with its value and a reset (a 96dp label box wrapped at large text), and the
+                    // slider carries the name for TalkBack (it said only "50 percent").
+                    val name = stringResource(label)
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(name + ": " + (if (value > 0.005f && range.start < 0f) "+" else "") + kotlin.math.round(value * 100).toInt(), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
+                            if (kotlin.math.abs(value) > 0.005f) ExTextButton(onClick = { set(0f) }) { Text(stringResource(R.string.reset)) }
+                        }
+                        ExSlider(value, set, Modifier.fillMaxWidth().semantics { contentDescription = name }, range)
                     }
                 }
                 adjust(R.string.scan_brightness, cur.brightness, -1f..1f) { cur.brightness = it }

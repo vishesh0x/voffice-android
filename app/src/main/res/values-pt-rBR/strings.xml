@@ -1670,4 +1670,5 @@
     <string name="pdf_delete_saves_body">O PDF é salvo sem ele na hora.</string>
     <string name="change_case">Alterar maiúsculas e minúsculas</string>
     <string name="change_all_to">Trocar cada “%1$s” por:</string>
+    <string name="reset">Redefinir</string>
 </resources>

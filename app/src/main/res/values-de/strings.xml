@@ -1650,4 +1650,5 @@
     <string name="pdf_delete_saves_body">Das PDF wird sofort ohne dieses Element gespeichert.</string>
     <string name="change_case">Groß-/Kleinschreibung ändern</string>
     <string name="change_all_to">Jedes „%1$s“ ändern in:</string>
+    <string name="reset">Zurücksetzen</string>
 </resources>

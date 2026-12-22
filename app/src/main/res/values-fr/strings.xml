@@ -1670,4 +1670,5 @@
     <string name="pdf_delete_saves_body">Le PDF est enregistré sans cet élément tout de suite.</string>
     <string name="change_case">Modifier la casse</string>
     <string name="change_all_to">Remplacer chaque « %1$s » par :</string>
+    <string name="reset">Réinitialiser</string>
 </resources>
