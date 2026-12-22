@@ -1748,4 +1748,5 @@
     <string name="points_n">%1$s pt</string>
     <string name="label_value">%1$s: %2$s</string>
     <string name="quoted">“%1$s”</string>
+    <string name="value_out_of_range">Tidak mungkin untuk halaman ini</string>
 </resources>

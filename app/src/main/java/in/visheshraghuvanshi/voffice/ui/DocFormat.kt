@@ -320,9 +320,10 @@ private val PageColors = listOf(0xFFFFF2CC, 0xFFDEEAF6, 0xFFE2EFD9, 0xFFFBE4D5, 
 private val MarginPresets = listOf(72f to 72f, 36f to 36f, 54f to 72f, 144f to 72f)
 
 @Composable
-private fun CmField(label: Int, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun CmField(label: Int, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, ok: Boolean = true) {
     OutlinedTextField(value, { v -> if (v.length <= 7 && v.all { it.isDigit() || it == '.' || it == ',' }) onChange(v) }, modifier,
-        singleLine = true, label = { Text(stringResource(label)) },
+        singleLine = true, label = { Text(stringResource(label)) }, isError = !ok,
+        supportingText = if (ok) null else { { Text(stringResource(R.string.value_out_of_range)) } },
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal))
 }
 
@@ -347,6 +348,13 @@ fun PageSetupDialog(m: DocModel, onDone: () -> Unit, onDismiss: () -> Unit) {
         wCm = cm(if (orient == 1) h else w); hCm = cm(if (orient == 1) w else h)
         lCm = cm(side); rCm = cm(side); tCm = cm(tb); bCm = cm(tb)
     }
+    // Custom values are checked: a page 5 to 120 cm on each side, and margins that leave at least 1 cm of text (OK was always on).
+    fun num(v: String) = v.replace(',', '.').toFloatOrNull()
+    val wOk = num(wCm)?.let { it in 5f..120f } == true; val hOk = num(hCm)?.let { it in 5f..120f } == true
+    val w = num(wCm) ?: 0f; val h = num(hCm) ?: 0f
+    val l = num(lCm); val r = num(rCm); val t = num(tCm); val b = num(bCm)
+    val lrOk = l != null && r != null && l >= 0f && r >= 0f && (!wOk || l + r <= w - 1f)
+    val tbOk = t != null && b != null && t >= 0f && b >= 0f && (!hOk || t + b <= h - 1f)
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.page_setup)) },
         text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.paper_size), style = MaterialTheme.typography.labelLarge)
@@ -357,16 +365,16 @@ fun PageSetupDialog(m: DocModel, onDone: () -> Unit, onDismiss: () -> Unit) {
             ConnectedChoice(listOf(stringResource(R.string.margins_normal), stringResource(R.string.margins_narrow), stringResource(R.string.margins_moderate), stringResource(R.string.margins_wide)), margins, { margins = it; applyPreset() })
             Text(stringResource(R.string.custom_page_size), style = MaterialTheme.typography.labelLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CmField(R.string.page_width_cm, wCm, { wCm = it }, Modifier.weight(1f))
-                CmField(R.string.page_height_cm, hCm, { hCm = it }, Modifier.weight(1f))
+                CmField(R.string.page_width_cm, wCm, { wCm = it }, Modifier.weight(1f), ok = wOk)
+                CmField(R.string.page_height_cm, hCm, { hCm = it }, Modifier.weight(1f), ok = hOk)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CmField(R.string.margin_left_cm, lCm, { lCm = it }, Modifier.weight(1f))
-                CmField(R.string.margin_right_cm, rCm, { rCm = it }, Modifier.weight(1f))
+                CmField(R.string.margin_left_cm, lCm, { lCm = it }, Modifier.weight(1f), ok = lrOk)
+                CmField(R.string.margin_right_cm, rCm, { rCm = it }, Modifier.weight(1f), ok = lrOk)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CmField(R.string.margin_top_cm, tCm, { tCm = it }, Modifier.weight(1f))
-                CmField(R.string.margin_bottom_cm, bCm, { bCm = it }, Modifier.weight(1f))
+                CmField(R.string.margin_top_cm, tCm, { tCm = it }, Modifier.weight(1f), ok = tbOk)
+                CmField(R.string.margin_bottom_cm, bCm, { bCm = it }, Modifier.weight(1f), ok = tbOk)
             }
             Text(stringResource(R.string.columns), style = MaterialTheme.typography.labelLarge)
             ConnectedChoice(listOf("1", "2", "3"), cols, { cols = it })
@@ -375,7 +383,7 @@ fun PageSetupDialog(m: DocModel, onDone: () -> Unit, onDismiss: () -> Unit) {
             }
             Swatches(stringResource(R.string.page_color), PageColors, pageColor, stringResource(R.string.none)) { pageColor = it }
         } },
-        confirmButton = { ExTextButton(onClick = {
+        confirmButton = { ExTextButton(enabled = wOk && hOk && lrOk && tbOk, onClick = {
             fun pt(s: String, fallback: Float) = (s.replace(',', '.').toFloatOrNull()?.times(28.3465f) ?: fallback)
             val np = PageSetup(pt(wCm, page.wPt), pt(hCm, page.hPt), pt(lCm, page.left), pt(rCm, page.right),
                 pt(tCm, page.top), pt(bCm, page.bottom)).copy(cols = cols + 1, colGap = page.colGap, lineNumbers = lineNumbers, color = pageColor).sane()
