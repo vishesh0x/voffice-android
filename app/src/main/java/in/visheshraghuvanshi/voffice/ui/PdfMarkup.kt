@@ -175,11 +175,17 @@ fun AnnotListPane(annots: List<AnnotInfoRec>, onGo: (Int) -> Unit, onEdit: ((Pdf
                 }
             }
         }
+        // Flatten cannot be undone, so it asks first, as the Annotations sheet does (this tab flattened at once).
+        var askFlatten by remember { mutableStateOf(false) }
         if (onEdit != null && annots.isNotEmpty()) ExTonalButton(
-            onClick = { onEdit { src, out -> PdfAnnotOps.flatten(ctx, src, out) } },
+            onClick = { askFlatten = true },
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp).fillMaxWidth()) {
             Icon(Icons.Rounded.Layers, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.flatten_annotations))
         }
+        if (askFlatten && onEdit != null) AlertDialog(onDismissRequest = { askFlatten = false }, icon = { Icon(Icons.Rounded.Layers, null) },
+            title = { Text(stringResource(R.string.annot_flatten_title)) }, text = { Text(stringResource(R.string.annot_flatten_body)) },
+            confirmButton = { ExButton(onClick = { askFlatten = false; onEdit { src, out -> PdfAnnotOps.flatten(ctx, src, out) } }) { Text(stringResource(R.string.annot_flatten_all)) } },
+            dismissButton = { ExTextButton(onClick = { askFlatten = false }) { Text(stringResource(R.string.cancel)) } })
         if (shown.isEmpty()) Text(stringResource(R.string.no_annotations_in_pdf), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         LazyColumn(Modifier.fillMaxSize()) {
             itemsIndexed(shown) { _, a ->
