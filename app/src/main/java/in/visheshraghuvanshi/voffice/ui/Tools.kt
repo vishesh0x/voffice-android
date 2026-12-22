@@ -29,6 +29,9 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.saveable.rememberSaveable
 import `in`.visheshraghuvanshi.voffice.prefs
@@ -280,7 +283,13 @@ fun ToolScreen(tool: Tool, initial: Uri?, onBack: () -> Unit, onOpen: (Uri) -> U
             navigationIcon = { ExIconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) } })
     }) { pad ->
         Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = 680.dp).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            // After a run the error or the result is brought into view: on a long form (Protect, Sign, Header & footer) it came
+            // below the fold, and the only sign of the end was the button going back to its label.
+            val scroll = rememberScrollState()
+            LaunchedEffect(results, error, textOut) {
+                if (results.isNotEmpty() || error != null || textOut != null) { androidx.compose.runtime.withFrameNanos { }; scroll.animateScrollTo(scroll.maxValue) }
+            }
+            Column(Modifier.widthIn(max = 680.dp).verticalScroll(scroll).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text(stringResource(tool.sub), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
                 HairCard {
@@ -336,7 +345,8 @@ fun ToolScreen(tool: Tool, initial: Uri?, onBack: () -> Unit, onOpen: (Uri) -> U
                 if (optsTick >= 0) PdfToolPanels(tool, opts, ::bump)
                 ExButton(onClick = { run() }, enabled = ready, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(if (busy) stringResource(R.string.working) else stringResource(tool.title)) }
                 if (busy) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                // Polite live regions, so TalkBack says that the run failed or finished.
+                error?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error) }
                 message?.takeIf { !it.startsWith("TEXT\n") }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
 
                 textOut?.let { t ->
@@ -345,9 +355,9 @@ fun ToolScreen(tool: Tool, initial: Uri?, onBack: () -> Unit, onOpen: (Uri) -> U
                         ExOutlinedButton(onClick = { scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("text", t))) } }) { Icon(Icons.Rounded.ContentCopy, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.copy_all_text)) }
                     } }
                 }
-                results.forEach { u ->
+                results.forEachIndexed { i, u ->
                     val m = remember(u) { ctx.queryMeta(u) }
-                    HairCard(container = MaterialTheme.colorScheme.secondaryContainer) {
+                    HairCard(if (i == 0) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier, container = MaterialTheme.colorScheme.secondaryContainer) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(Icons.Rounded.CheckCircle, null)
                             Column(Modifier.weight(1f)) { Text(m.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis); Text(niceSize(m.size), style = MaterialTheme.typography.labelSmall) }
