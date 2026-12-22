@@ -28,6 +28,8 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.saveable.rememberSaveable
 import `in`.visheshraghuvanshi.voffice.prefs
 import androidx.compose.ui.text.style.TextOverflow
@@ -318,12 +320,12 @@ fun ToolScreen(tool: Tool, initial: Uri?, onBack: () -> Unit, onOpen: (Uri) -> U
                 }
                 if (tool == Tool.COMPARE && inputs.size > 2) Text(stringResource(R.string.compare_two_only), color = MaterialTheme.colorScheme.error)
                 if (tool == Tool.COMPRESS) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.toggleable(flatten, role = Role.Switch, onValueChange = { flatten = it }), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.flatten_pages_to_images), style = MaterialTheme.typography.titleSmall)
                             Text(if (flatten) stringResource(R.string.flatten_on_hint) else stringResource(R.string.flatten_off_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        BoxSwitch(flatten, { flatten = it })
+                        BoxSwitch(flatten, null)
                     }
                 }
 
@@ -587,9 +589,9 @@ private fun PlaceChoice(selected: Int, onSelect: (Int) -> Unit) {
 
 @Composable
 private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.toggleable(checked, role = Role.Switch, onValueChange = onChange), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        BoxSwitch(checked, onChange)
+        BoxSwitch(checked, null)
     }
 }
 
