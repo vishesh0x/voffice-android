@@ -139,6 +139,7 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
     var showDiscard by remember { mutableStateOf(false) }
     var showSorter by remember { mutableStateOf(false) }
     var exportingVideo by remember { mutableStateOf(false) }
+    var showPictures by remember { mutableStateOf(false) }
     var showPdfOptions by remember { mutableStateOf(false) }
     var showNotesPage by remember { mutableStateOf(false) }
     var showPreview by remember { mutableStateOf(false) }
@@ -365,10 +366,8 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                             DropdownMenuItem(text = { Text(stringResource(R.string.notes_page)) }, leadingIcon = { Icon(Icons.Rounded.EditNote, null) }, onClick = { menu = false; showNotesPage = true }, enabled = count > 0)
                             DropdownMenuItem(text = { Text(stringResource(R.string.preview_transition)) }, leadingIcon = { Icon(Icons.Rounded.Replay, null) }, onClick = { menu = false; showPreview = true }, enabled = count > 0)
                             DropdownMenuItem(text = { Text(stringResource(R.string.slide_sorter)) }, leadingIcon = { Icon(Icons.Rounded.GridView, null) }, onClick = { menu = false; showSorter = true }, enabled = count > 0)
-                            DropdownMenuItem(text = { Text(stringResource(R.string.export_slide_image)) }, leadingIcon = { Icon(Icons.Rounded.Image, null) }, onClick = { menu = false; pngOut.launch(title.substringBeforeLast('.') + "-slide-${current + 1}.png") }, enabled = count > 0)
-                            DropdownMenuItem(text = { Text(stringResource(R.string.export_slides_images)) }, leadingIcon = { Icon(Icons.Rounded.PhotoLibrary, null) }, onClick = { menu = false; zipOut.launch(title.substringBeforeLast('.') + "-slides.zip") }, enabled = count > 0)
-                            DropdownMenuItem(text = { Text(stringResource(R.string.export_slide_jpg)) }, leadingIcon = { Icon(Icons.Rounded.Image, null) }, onClick = { menu = false; jpgOut.launch(title.substringBeforeLast('.') + "-slide-${current + 1}.jpg") }, enabled = count > 0)
-                            DropdownMenuItem(text = { Text(stringResource(R.string.export_slides_jpg)) }, leadingIcon = { Icon(Icons.Rounded.PhotoLibrary, null) }, onClick = { menu = false; jpgZipOut.launch(title.substringBeforeLast('.') + "-slides-jpg.zip") }, enabled = count > 0)
+                            // One item and a small choice (this slide or all, PNG or JPG) in place of four export lines.
+                            DropdownMenuItem(text = { Text(stringResource(R.string.export_pictures)) }, leadingIcon = { Icon(Icons.Rounded.PhotoLibrary, null) }, onClick = { menu = false; showPictures = true }, enabled = count > 0)
                             DropdownMenuItem(text = { Text(stringResource(R.string.export_video)) }, leadingIcon = { Icon(Icons.Rounded.Movie, null) }, onClick = { menu = false; mp4Out.launch(title.substringBeforeLast('.') + ".mp4") }, enabled = count > 0 && !exportingVideo)
                             DropdownMenuItem(text = { Text(stringResource(R.string.save_a_copy_pptx)) }, leadingIcon = { Icon(Icons.Rounded.SaveAlt, null) }, onClick = { menu = false; pptxOut.launch(title) })
                             docUri?.let { u -> DropdownMenuItem(text = { Text(stringResource(R.string.share)) }, leadingIcon = { Icon(Icons.Rounded.Share, null) }, onClick = { menu = false; ctx.share(u) }) }
@@ -533,6 +532,25 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                 }
             }
         }
+    }
+    if (showPictures) {
+        var all by remember { mutableIntStateOf(0) }; var jpg by remember { mutableIntStateOf(0) }
+        AlertDialog(onDismissRequest = { showPictures = false }, title = { Text(stringResource(R.string.export_pictures).trimEnd('…')) },
+            text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                ConnectedChoice(listOf(stringResource(R.string.this_slide), stringResource(R.string.all_slides)), all, { all = it })
+                ConnectedChoice(listOf("PNG", "JPG"), jpg, { jpg = it })
+            } },
+            confirmButton = { ExTextButton(onClick = {
+                showPictures = false
+                val base = title.substringBeforeLast('.')
+                when {
+                    all == 0 && jpg == 0 -> pngOut.launch("$base-slide-${current + 1}.png")
+                    all == 0 -> jpgOut.launch("$base-slide-${current + 1}.jpg")
+                    jpg == 0 -> zipOut.launch("$base-slides.zip")
+                    else -> jpgZipOut.launch("$base-slides-jpg.zip")
+                }
+            }) { Text(stringResource(R.string.export)) } },
+            dismissButton = { ExTextButton(onClick = { showPictures = false }) { Text(stringResource(R.string.cancel)) } })
     }
     if (showPdfOptions && deck != null) PdfOptionsDialog(count, pdfOptions, { showPdfOptions = false }) { opt ->
         pdfOptions = opt; showPdfOptions = false; pdfOut.launch(title.substringBeforeLast('.') + ".pdf")
