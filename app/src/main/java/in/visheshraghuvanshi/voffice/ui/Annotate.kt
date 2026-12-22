@@ -371,7 +371,7 @@ fun AnnotateScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
                     Row(Modifier.widthIn(max = (win.widthDp - 136).coerceAtLeast(160).dp).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
                         // The page number opens Go to page (only one page at a time could be stepped: 39 taps to reach page 40).
                         var goTo by remember { mutableStateOf(false) }
-                        ExTextButton(onClick = { goTo = true }) { Text("${page + 1}/$total", style = MaterialTheme.typography.labelLarge) }
+                        ExTextButton(onClick = { goTo = true }) { Text(pageOf(page + 1, total), style = MaterialTheme.typography.labelLarge.counterDirection()) }
                         if (goTo) GoToPageDialog(total, { page = it }) { goTo = false }
                         val pick: (MarkTool) -> Unit = { t -> tool = t; placing = null }
                         // Signing is the main reason to open this screen: Signatures has its own button, first (it was the last item of Stamps).
