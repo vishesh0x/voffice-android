@@ -137,10 +137,10 @@ private fun StartCard(onCamera: () -> Unit, onPhotos: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 ExButton(onClick = onCamera, modifier = Modifier.weight(1f), big = true) {
                     Icon(Icons.Rounded.PhotoCamera, null); Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.new_scan), maxLines = 1)
+                    Text(stringResource(R.string.new_scan), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 ExOutlinedButton(onClick = onPhotos, modifier = Modifier.weight(1f), big = true) {
-                    Icon(Icons.Rounded.PhotoLibrary, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.import_photos), maxLines = 1)
+                    Icon(Icons.Rounded.PhotoLibrary, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.import_photos), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -176,7 +176,9 @@ private fun ScanCard(e: DocEntry, onOpen: () -> Unit, onShare: () -> Unit, onDel
             Row(Modifier.padding(start = 6.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(e.name.removeSuffix(".pdf").removePrefix("Scan ").ifBlank { e.name }, style = MaterialTheme.typography.titleSmallEmphasized.asName(), minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(niceDate(e.time) + " · " + niceSize(e.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    // Date and size on their own lines: on one line in a two-column grid the size was always cut off.
+                    Text(niceDate(e.time), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(niceSize(e.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Box {
                     ExIconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more_actions)) }
