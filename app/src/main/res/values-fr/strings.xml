@@ -1689,4 +1689,8 @@
     <string name="keep_lines_together">Lignes solidaires</string>
     <string name="widow_control">Éviter veuves et orphelines</string>
     <string name="page_color">Couleur de page</string>
+    <string name="compare_documents">Comparer avec une version antérieure…</string>
+    <string name="compare_result">%1$d ajouts, %2$d suppressions, dans %3$d paragraphes</string>
+    <string name="compare_same">Les deux documents ont le même texte.</string>
+    <string name="compare_file_name">%1$s (comparé).docx</string>
 </resources>

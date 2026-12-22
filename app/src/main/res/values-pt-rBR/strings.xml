@@ -1689,4 +1689,8 @@
     <string name="keep_lines_together">Manter linhas juntas</string>
     <string name="widow_control">Controle de linhas órfãs/viúvas</string>
     <string name="page_color">Cor da página</string>
+    <string name="compare_documents">Comparar com uma versão anterior…</string>
+    <string name="compare_result">%1$d adicionados, %2$d removidos, em %3$d parágrafos</string>
+    <string name="compare_same">Os dois documentos têm o mesmo texto.</string>
+    <string name="compare_file_name">%1$s (comparado).docx</string>
 </resources>

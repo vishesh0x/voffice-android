@@ -1649,4 +1649,8 @@
     <string name="keep_lines_together">Satukan baris</string>
     <string name="widow_control">Kontrol baris janda/yatim</string>
     <string name="page_color">Warna halaman</string>
+    <string name="compare_documents">Bandingkan dengan versi sebelumnya…</string>
+    <string name="compare_result">%1$d ditambahkan, %2$d dihapus, dalam %3$d paragraf</string>
+    <string name="compare_same">Kedua dokumen memiliki teks yang sama.</string>
+    <string name="compare_file_name">%1$s (dibandingkan).docx</string>
 </resources>

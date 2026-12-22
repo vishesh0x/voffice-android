@@ -1669,4 +1669,8 @@
     <string name="keep_lines_together">Diese Absatzzeilen nicht trennen</string>
     <string name="widow_control">Absatzkontrolle</string>
     <string name="page_color">Seitenfarbe</string>
+    <string name="compare_documents">Mit einer früheren Version vergleichen…</string>
+    <string name="compare_result">%1$d hinzugefügt, %2$d entfernt, in %3$d Absätzen</string>
+    <string name="compare_same">Die beiden Dokumente haben denselben Text.</string>
+    <string name="compare_file_name">%1$s (verglichen).docx</string>
 </resources>

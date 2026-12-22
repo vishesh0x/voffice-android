@@ -279,6 +279,30 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
         }
     }
 
+    // Compare with an earlier version: the picked file is the original, this document the revision. The Rust core marks the
+    // differences as tracked changes; the result is saved as a new .docx and opened, so the file here stays as it is.
+    var comparison by remember { mutableStateOf<RustDoc.Comparison?>(null) }
+    val saveComparison = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(DOCX)) { dst ->
+        val c = comparison; comparison = null
+        if (dst != null && c != null) scope.launch {
+            val ok = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openOutputStream(dst)!!.use { Docx.write(c.doc, it) } }.isSuccess }
+            if (!ok) toast(ctx.getString(R.string.couldnt_save_reason, "docx"))
+            else { toast(ctx.getString(R.string.compare_result, c.insertions, c.deletions, c.changedParagraphs)); onOpenSaved(dst) }
+        }
+    }
+    val pickOriginal = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u ->
+        val m = model
+        if (u != null && m != null) scope.launch {
+            val c = withContext(Dispatchers.IO) { runCatching {
+                val original = Formats.readDoc(ctx, u, ctx.queryMeta(u).name)
+                RustDoc.compare(original, m, m.revAuthor.ifBlank { "Author" })
+            }.getOrNull() }
+            if (c == null) toast(ctx.getString(R.string.cant_open_document_msg))
+            else if (c.insertions == 0 && c.deletions == 0) toast(ctx.getString(R.string.compare_same))
+            else { comparison = c; saveComparison.launch(ctx.getString(R.string.compare_file_name, title.substringBeforeLast('.'))) }
+        }
+    }
+
     // A save over the file that would drop content (pivot tables, macros ...) asks first; after "Save anyway" it does not ask again.
     var lossWarning by remember { mutableStateOf<List<documents.core.SaveLoss>?>(null) }
     var lossAccepted by remember(uri) { mutableStateOf(false) }
@@ -399,6 +423,8 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                                     DropdownMenuItem(text = { Text(stringResource(R.string.reject_all_changes)) }, leadingIcon = { Icon(Icons.Rounded.RemoveDone, null) }, onClick = { menu = false; mm.resolveChanges(false); changed(); toast(ctx.getString(R.string.changes_rejected)) })
                                 }
                             }
+                            DropdownMenuItem(text = { Text(stringResource(R.string.compare_documents)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.CompareArrows, null) },
+                                enabled = model != null, onClick = { menu = false; pickOriginal.launch(arrayOf("*/*")) })
                             DropdownMenuItem(text = { Text(stringResource(R.string.spelling)) }, leadingIcon = { Icon(Icons.Rounded.Spellcheck, null) }, onClick = { menu = false; showSpelling = true })
                             // "Spelling" (above) opens the checker; this one only turns the red underlines on or off. Both were named "spelling".
                             DropdownMenuItem(modifier = Modifier.toggleState(spellOn), text = { Text(stringResource(R.string.mark_spelling_mistakes)) }, leadingIcon = { Icon(Icons.Rounded.FontDownload, null) },

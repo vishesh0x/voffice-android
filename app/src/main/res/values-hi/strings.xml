@@ -1679,4 +1679,8 @@
     <string name="keep_lines_together">पंक्तियाँ साथ रखें</string>
     <string name="widow_control">विडो/ऑर्फ़न नियंत्रण</string>
     <string name="page_color">पृष्ठ का रंग</string>
+    <string name="compare_documents">किसी पिछले संस्करण से तुलना करें…</string>
+    <string name="compare_result">%1$d जोड़े गए, %2$d हटाए गए, %3$d अनुच्छेदों में</string>
+    <string name="compare_same">दोनों दस्तावेज़ों में एक जैसा पाठ है।</string>
+    <string name="compare_file_name">%1$s (तुलना).docx</string>
 </resources>
