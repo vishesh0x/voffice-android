@@ -1631,4 +1631,9 @@
     <string name="col_dark">Dark %1$s</string>
     <string name="filter_pick_one">Tick at least one value</string>
     <string name="tick_matches">Tick matches</string>
+    <string name="no_match_query">No files match “%1$s”</string>
+    <string name="no_files_filter">No files here with this filter</string>
+    <string name="no_files_filter_body">Pick All to see every file again.</string>
+    <string name="show_all">Show all</string>
+    <string name="no_match_body">Check the spelling, or search for a word inside the file.</string>
 </resources>

@@ -1600,4 +1600,9 @@
     <string name="col_dark">%1$s tua</string>
     <string name="filter_pick_one">Centang minimal satu nilai</string>
     <string name="tick_matches">Centang yang cocok</string>
+    <string name="no_match_query">Tidak ada file yang cocok dengan “%1$s”</string>
+    <string name="no_files_filter">Tidak ada file dengan filter ini</string>
+    <string name="no_files_filter_body">Pilih Semua untuk melihat semua file lagi.</string>
+    <string name="show_all">Tampilkan semua</string>
+    <string name="no_match_body">Periksa ejaan, atau cari kata di dalam file.</string>
 </resources>

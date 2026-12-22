@@ -1629,4 +1629,9 @@
     <string name="col_dark">गहरा %1$s</string>
     <string name="filter_pick_one">कम से कम एक मान चुनें</string>
     <string name="tick_matches">मिलान वाले चुनें</string>
+    <string name="no_match_query">“%1$s” से मेल खाती कोई फ़ाइल नहीं</string>
+    <string name="no_files_filter">इस फ़िल्टर के साथ कोई फ़ाइल नहीं</string>
+    <string name="no_files_filter_body">सभी फ़ाइलें फिर से देखने के लिए सभी चुनें।</string>
+    <string name="show_all">सभी दिखाएँ</string>
+    <string name="no_match_body">वर्तनी जाँचें, या फ़ाइल के अंदर का कोई शब्द खोजें।</string>
 </resources>

@@ -143,6 +143,16 @@ class ScreenFlowsTest : ScreenTestBase() {
         assertTrue("Back keeps the filter as it was", sh.filter!!.cols.isEmpty())
     }
 
+    @Test fun homeSearchWithNoMatchSaysSo() {
+        withRecents()
+        shot("home-no-match") { AppNav(null, {}) }
+        rule.onNode(hasSetTextAction() and hasText(str(R.string.search_files))).performTextInput("zzqq"); settle()
+        rule.onNodeWithText(str(R.string.no_match_query, "zzqq")).assertExists()
+        rule.onAllNodesWithText(str(R.string.nothing_opened)).assertCountEquals(0)
+        rule.onNodeWithText(str(R.string.clear_search)).performClick(); settle()
+        assertTrue(rule.onAllNodesWithText("sales.xlsx").fetchSemanticsNodes().isNotEmpty())
+    }
+
     // ---------------------------------------------------------------- Navigation
 
     @Test fun tabsCreateSheetAndTools() {

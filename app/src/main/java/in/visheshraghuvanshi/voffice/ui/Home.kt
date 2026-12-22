@@ -422,10 +422,17 @@ fun HomeScreen(
                 }
                 if (shown.isEmpty() && !(source == 2 && folderItems.any { it.isDir })) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
-                        EmptyState(Icons.Rounded.FolderOpen, if (source == 0) stringResource(R.string.nothing_opened) else stringResource(R.string.no_saved_files),
-                            if (LocalScanEnabled.current) stringResource(R.string.empty_home_scan) else stringResource(R.string.empty_home),
-                            Modifier.fillMaxWidth().padding(top = 32.dp),
-                            action = { ExTonalButton(onClick = { picker.launch(Kind.openMimes) }) { Icon(Icons.Rounded.FileOpen, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.open_a_file)) } })
+                        // A search or a filter that finds nothing says so (it said "Nothing opened yet", which looked like lost files).
+                        when {
+                            query.isNotBlank() -> EmptyState(Icons.Rounded.SearchOff, stringResource(R.string.no_match_query, query.trim()), stringResource(R.string.no_match_body),
+                                Modifier.fillMaxWidth().padding(top = 32.dp), action = { ExTonalButton(onClick = { query = "" }) { Text(stringResource(R.string.clear_search)) } })
+                            filter != 0 || tagFilter != null -> EmptyState(Icons.Rounded.FilterAltOff, stringResource(R.string.no_files_filter), stringResource(R.string.no_files_filter_body),
+                                Modifier.fillMaxWidth().padding(top = 32.dp), action = { ExTonalButton(onClick = { filter = 0; tagFilter = null }) { Text(stringResource(R.string.show_all)) } })
+                            else -> EmptyState(Icons.Rounded.FolderOpen, if (source == 0) stringResource(R.string.nothing_opened) else stringResource(R.string.no_saved_files),
+                                if (LocalScanEnabled.current) stringResource(R.string.empty_home_scan) else stringResource(R.string.empty_home),
+                                Modifier.fillMaxWidth().padding(top = 32.dp),
+                                action = { ExTonalButton(onClick = { picker.launch(Kind.openMimes) }) { Icon(Icons.Rounded.FileOpen, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.open_a_file)) } })
+                        }
                     }
                 } else {
                     var lastGroup = -1

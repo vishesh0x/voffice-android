@@ -1638,4 +1638,9 @@
     <string name="col_dark">%1$s escuro</string>
     <string name="filter_pick_one">Marque pelo menos um valor</string>
     <string name="tick_matches">Marcar correspondências</string>
+    <string name="no_match_query">Nenhum arquivo corresponde a “%1$s”</string>
+    <string name="no_files_filter">Nenhum arquivo com este filtro</string>
+    <string name="no_files_filter_body">Escolha Todos para ver todos os arquivos de novo.</string>
+    <string name="show_all">Mostrar tudo</string>
+    <string name="no_match_body">Confira a ortografia ou pesquise uma palavra do arquivo.</string>
 </resources>

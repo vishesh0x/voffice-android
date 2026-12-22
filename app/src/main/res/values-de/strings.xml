@@ -1619,4 +1619,9 @@
     <string name="col_dark">%1$s (dunkel)</string>
     <string name="filter_pick_one">Mindestens einen Wert ankreuzen</string>
     <string name="tick_matches">Treffer ankreuzen</string>
+    <string name="no_match_query">Keine Dateien passen zu „%1$s“</string>
+    <string name="no_files_filter">Keine Dateien mit diesem Filter</string>
+    <string name="no_files_filter_body">Wählen Sie „Alle“, um alle Dateien wieder zu sehen.</string>
+    <string name="show_all">Alle zeigen</string>
+    <string name="no_match_body">Prüfen Sie die Schreibweise oder suchen Sie ein Wort aus der Datei.</string>
 </resources>
