@@ -1801,4 +1801,5 @@
     <string name="margin_right_in">Right margin (in)</string>
     <string name="margin_top_in">Top margin (in)</string>
     <string name="margin_bottom_in">Bottom margin (in)</string>
+    <string name="select_page_text">Select text on this page</string>
 </resources>

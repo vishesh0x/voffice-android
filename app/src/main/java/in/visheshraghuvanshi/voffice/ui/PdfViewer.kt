@@ -310,6 +310,7 @@ fun PdfViewerScreen(uri: Uri, onBack: () -> Unit, onTool: (String, Uri) -> Unit,
     var showModes by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var showTools by remember { mutableStateOf(false) }
+    var pageText by remember { mutableStateOf<String?>(null) }
     var showPanel by remember { mutableStateOf(false) }
     var showGoto by remember { mutableStateOf(false) }
     var showInfo by remember { mutableStateOf(false) }
@@ -469,6 +470,15 @@ fun PdfViewerScreen(uri: Uri, onBack: () -> Unit, onTool: (String, Uri) -> Unit,
                             DropdownMenuItem(text = { Text(stringResource(R.string.annot_list_title)) }, leadingIcon = { Icon(Icons.Rounded.Layers, null) }, enabled = ready != null,
                                 onClick = { menu = false; showAnnots = true })
                             DropdownMenuItem(text = { Text(stringResource(R.string.pdf_tools)) }, leadingIcon = { Icon(Icons.Rounded.Handyman, null) }, onClick = { menu = false; showTools = true })
+                            // The page's text in a sheet where any part can be selected, also with TalkBack (a long press on the page was the only way).
+                            DropdownMenuItem(text = { Text(stringResource(R.string.select_page_text)) }, leadingIcon = { Icon(Icons.Rounded.TextFields, null) }, enabled = state is VState.Ready, onClick = {
+                                menu = false
+                                val r = state as? VState.Ready
+                                if (r != null) scope.launch {
+                                    val t = withContext(Dispatchers.IO) { runCatching { PdfOps.pageText(ctx, r.src.effectiveUri, current) }.getOrDefault("") }
+                                    if (t.isEmpty()) say(ctx.getString(R.string.no_text_on_page)) else pageText = t
+                                }
+                            })
                             DropdownMenuItem(text = { Text(stringResource(R.string.copy_page_text)) }, leadingIcon = { Icon(Icons.Rounded.ContentCopy, null) }, onClick = {
                                 menu = false
                                 val r = state as? VState.Ready
@@ -607,6 +617,11 @@ fun PdfViewerScreen(uri: Uri, onBack: () -> Unit, onTool: (String, Uri) -> Unit,
             }
         }
     }
+    pageText?.let { t -> ModalBottomSheet(onDismissRequest = { pageText = null }) {
+        androidx.compose.foundation.text.selection.SelectionContainer(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp)) {
+            Text(t, style = MaterialTheme.typography.bodyLarge)
+        }
+    } }
     if (showGoto) GoToPageDialog(count, { go(it) }) { showGoto = false }
     linkAsk?.let { address -> LinkSheet(address) { linkAsk = null } }
     if (reading && ready != null) ReadingView(ready.src.effectiveUri, current) { reading = false }

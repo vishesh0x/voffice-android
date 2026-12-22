@@ -1810,4 +1810,5 @@
     <string name="margin_right_in">Margem direita (in)</string>
     <string name="margin_top_in">Margem superior (in)</string>
     <string name="margin_bottom_in">Margem inferior (in)</string>
+    <string name="select_page_text">Selecionar texto desta página</string>
 </resources>
