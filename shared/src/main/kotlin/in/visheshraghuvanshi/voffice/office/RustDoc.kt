@@ -109,6 +109,7 @@ object RustDoc {
         m.damaged = d.damaged
         m.watermark = d.watermark; m.trackedChanges = d.trackedChanges; m.revAuthor = d.revAuthor; m.footnotes.addAll(d.footnotes)
         m.endnotes.addAll(d.endnotes)
+        m.evenOdd = d.evenOdd; m.evenHeader = d.evenHeader; m.evenFooter = d.evenFooter
         for (b in d.bookmarks) m.bookmarks += Bookmark(b.name, b.para?.toInt()?.let { at.getOrNull(it) }?.let { m.paras.getOrNull(it) })
         for (sec in d.sections) m.sections += SectionProps(sec.header, sec.footer)
         for (c in d.comments) m.comments += Comment(c.author, c.date, c.text, c.para?.toInt()?.let { at.getOrNull(it) }?.let { m.paras.getOrNull(it) }, c.quote)
@@ -137,7 +138,7 @@ object RustDoc {
             m.bookmarks.map { b -> DocBookmark(b.name, m.paras.indexOfFirst { it === b.para }.takeIf { it >= 0 }?.toUInt()) },
             m.sections.map { DocSection(it.header, it.footer) }, lk.bullets, m.headerArt.native(), m.footerArt.native(),
             m.fonts.map { documents.core.DocFontData(it.family, it.bold, it.italic, it.data) }, m.damaged,
-            endnotes = m.endnotes.toList())
+            endnotes = m.endnotes.toList(), evenOdd = m.evenOdd, evenHeader = m.evenHeader, evenFooter = m.evenFooter)
     }
 
     private inline fun <T> io(f: () -> T): T = try { f() } catch (e: CoreException) { throw IOException(e.message, e) } catch (e: documents.core.InternalException) { throw IOException("Internal fault in the core: ${e.message}", e) }

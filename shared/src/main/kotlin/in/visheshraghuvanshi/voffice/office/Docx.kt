@@ -485,9 +485,15 @@ class DocModel(paras: List<Para> = listOf(Para()), looks: DocLooks = DocLooks.De
     var damaged = false
     /** How a .txt / .md file was written (encoding, byte-order mark, line end; documents.core.textForm), so Save keeps it. */
     var textForm: Int = 0
+    /** Different odd and even pages (Word's "Different odd and even pages"): even pages show [evenHeader] and [evenFooter]. */
+    var evenOdd by mutableStateOf(false)
+    var evenHeader by mutableStateOf("")
+    var evenFooter by mutableStateOf("")
+    /** Which header and footer page [n] (1-based) shows: 0 the default, 1 the first page's, 2 the even pages' (Rust core). */
+    fun hfKindOn(n: Int) = documents.core.hfKindOnPage(n, firstPage, evenOdd)
     /** The header / footer shown on page [n] (1-based). */
-    fun headerOn(n: Int) = if (firstPage && n == 1) firstHeader else header
-    fun footerOn(n: Int) = if (firstPage && n == 1) firstFooter else footer
+    fun headerOn(n: Int) = when (hfKindOn(n)) { 1 -> firstHeader; 2 -> evenHeader; else -> header }
+    fun footerOn(n: Int) = when (hfKindOn(n)) { 1 -> firstFooter; 2 -> evenFooter; else -> footer }
     /** Comments, each on a paragraph of [paras]; a comment whose paragraph was deleted is dropped when saving. */
     val comments = mutableStateListOf<Comment>()
     /** Tracked changes found in the file (insertions and deletions) when it was opened. */
@@ -509,6 +515,7 @@ class DocModel(paras: List<Para> = listOf(Para()), looks: DocLooks = DocLooks.De
         copy.header = header; copy.footer = footer; copy.firstPage = firstPage; copy.firstHeader = firstHeader; copy.firstFooter = firstFooter
         copy.watermark = watermark; copy.headerArt = headerArt; copy.footerArt = footerArt; copy.fonts = fonts; copy.footnotes.addAll(footnotes); copy.sections.addAll(sections)
         copy.endnotes.addAll(endnotes)
+        copy.evenOdd = evenOdd; copy.evenHeader = evenHeader; copy.evenFooter = evenFooter
         for (b in bookmarks) copy.bookmarks += Bookmark(b.name, paras.indexOfFirst { it === b.para }.let { copy.paras.getOrNull(it) })
         for (c in comments) copy.comments += Comment(c.author, c.date, c.text, paras.indexOfFirst { it === c.para }.let { copy.paras.getOrNull(it) }, c.quote)
         return copy

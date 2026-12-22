@@ -29,7 +29,7 @@ fun Docx.layoutPages(doc: DocModel, begin: (Int) -> android.graphics.Canvas, end
         val m = doc.accepted()   // pages print the text with its tracked changes accepted
         DocFonts.use(m.fonts)
         // "Page {PAGE} of {PAGES}" needs the page count before the first page is drawn: lay out once without drawing to count.
-        val total = if ((m.header + m.footer + m.firstHeader + m.firstFooter).contains(Notes.PAGES)) {
+        val total = if ((m.header + m.footer + m.firstHeader + m.firstFooter + m.evenHeader + m.evenFooter).contains(Notes.PAGES)) {
             val scratch = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
             var n = 0; layoutBody(m, { n = it; android.graphics.Canvas(scratch) }, {}); n
         } else 0
@@ -85,8 +85,8 @@ fun Docx.layoutPages(doc: DocModel, begin: (Int) -> android.graphics.Canvas, end
         layoutBody(m, begin = { n -> begin(n).also { c ->
             watermark(c)
             val footer = m.footerOn(n)
-            // The file's logo and lines go with the default header and footer (not a different first page's).
-            val own = !(m.firstPage && n == 1)
+            // The file's logo and lines go with the default header and footer (not a different first page's or even pages').
+            val own = m.hfKindOn(n) == 0
             hf(c, m.headerOn(n), pg.top / 2 + 3f, n, if (own) m.headerArt else HfArt(), artBitmaps[0], header = true)
             hf(c, footer, pg.hPt - pg.bottom / 2 - (footer.split("\n").size - 1) * 11f + 3f, n, if (own) m.footerArt else HfArt(), artBitmaps[1], header = false)
         } }, end = end)

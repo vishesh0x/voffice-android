@@ -924,6 +924,9 @@
     <string name="different_first_page">Different first page</string>
     <string name="first_page_header">First page header</string>
     <string name="first_page_footer">First page footer</string>
+    <string name="different_odd_even">Different odd and even pages</string>
+    <string name="even_page_header">Even page header</string>
+    <string name="even_page_footer">Even page footer</string>
     <string name="wm_draft">DRAFT</string>
     <string name="wm_confidential">CONFIDENTIAL</string>
     <string name="wm_sample">SAMPLE</string>

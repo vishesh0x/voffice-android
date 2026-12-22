@@ -852,6 +852,9 @@
     <string name="different_first_page">Erste Seite anders</string>
     <string name="first_page_header">Kopfzeile der ersten Seite</string>
     <string name="first_page_footer">Fußzeile der ersten Seite</string>
+    <string name="different_odd_even">Gerade und ungerade Seiten anders</string>
+    <string name="even_page_header">Kopfzeile der geraden Seiten</string>
+    <string name="even_page_footer">Fußzeile der geraden Seiten</string>
     <string name="wm_draft">ENTWURF</string>
     <string name="wm_confidential">VERTRAULICH</string>
     <string name="wm_sample">MUSTER</string>

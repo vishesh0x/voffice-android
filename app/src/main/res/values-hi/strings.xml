@@ -862,6 +862,9 @@
     <string name="different_first_page">पहला पेज अलग</string>
     <string name="first_page_header">पहले पेज का हेडर</string>
     <string name="first_page_footer">पहले पेज का फ़ुटर</string>
+    <string name="different_odd_even">सम और विषम पेज अलग</string>
+    <string name="even_page_header">सम पेजों का हेडर</string>
+    <string name="even_page_footer">सम पेजों का फ़ुटर</string>
     <string name="wm_draft">मसौदा</string>
     <string name="wm_confidential">गोपनीय</string>
     <string name="wm_sample">नमूना</string>

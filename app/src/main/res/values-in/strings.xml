@@ -839,6 +839,9 @@
     <string name="different_first_page">Halaman pertama berbeda</string>
     <string name="first_page_header">Header halaman pertama</string>
     <string name="first_page_footer">Footer halaman pertama</string>
+    <string name="different_odd_even">Halaman ganjil dan genap berbeda</string>
+    <string name="even_page_header">Header halaman genap</string>
+    <string name="even_page_footer">Footer halaman genap</string>
     <string name="wm_draft">DRAF</string>
     <string name="wm_confidential">RAHASIA</string>
     <string name="wm_sample">CONTOH</string>

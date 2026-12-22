@@ -865,6 +865,9 @@
     <string name="different_first_page">Primera página diferente</string>
     <string name="first_page_header">Encabezado de la primera página</string>
     <string name="first_page_footer">Pie de la primera página</string>
+    <string name="different_odd_even">Páginas pares e impares diferentes</string>
+    <string name="even_page_header">Encabezado de las páginas pares</string>
+    <string name="even_page_footer">Pie de las páginas pares</string>
     <string name="wm_draft">BORRADOR</string>
     <string name="wm_confidential">CONFIDENCIAL</string>
     <string name="wm_sample">MUESTRA</string>

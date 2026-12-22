@@ -769,6 +769,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
         val sec = mm.sectionOf(focused)
         var h by remember { mutableStateOf(mm.headerOfSection(sec)) }; var f by remember { mutableStateOf(mm.footerOfSection(sec)) }
         var first by remember { mutableStateOf(mm.firstPage) }; var fh by remember { mutableStateOf(mm.firstHeader) }; var ff by remember { mutableStateOf(mm.firstFooter) }
+        var evenOdd by remember { mutableStateOf(mm.evenOdd) }; var eh by remember { mutableStateOf(mm.evenHeader) }; var ef by remember { mutableStateOf(mm.evenFooter) }
         AlertDialog(onDismissRequest = { showHF = false },
             title = { Text(if (sec == 0) stringResource(R.string.header_footer) else stringResource(R.string.section_n_header_footer, sec + 1)) },
             text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -784,9 +785,15 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                     OutlinedTextField(fh, { fh = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.first_page_header)) })
                     OutlinedTextField(ff, { ff = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.first_page_footer)) })
                 }
+                if (sec == 0) Row(verticalAlignment = Alignment.CenterVertically) { Text(stringResource(R.string.different_odd_even), Modifier.weight(1f)); BoxSwitch(evenOdd, { evenOdd = it }) }
+                if (sec == 0 && evenOdd) {
+                    OutlinedTextField(eh, { eh = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.even_page_header)) })
+                    OutlinedTextField(ef, { ef = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.even_page_footer)) })
+                }
             } },
             confirmButton = { ExTextButton(onClick = {
-                if (sec == 0) { mm.header = DocNotes.trimLines(h); mm.footer = DocNotes.trimLines(f); mm.firstPage = first; mm.firstHeader = DocNotes.trimLines(fh); mm.firstFooter = DocNotes.trimLines(ff) }
+                if (sec == 0) { mm.header = DocNotes.trimLines(h); mm.footer = DocNotes.trimLines(f); mm.firstPage = first; mm.firstHeader = DocNotes.trimLines(fh); mm.firstFooter = DocNotes.trimLines(ff)
+                    mm.evenOdd = evenOdd; mm.evenHeader = DocNotes.trimLines(eh); mm.evenFooter = DocNotes.trimLines(ef) }
                 else { mm.syncSections(); if (sec - 1 in mm.sections.indices) mm.sections[sec - 1] = SectionProps(DocNotes.trimLines(h), DocNotes.trimLines(f)) }
                 changed(); showHF = false }) { Text(stringResource(R.string.ok)) } },
             dismissButton = { ExTextButton(onClick = { showHF = false }) { Text(stringResource(R.string.cancel)) } })

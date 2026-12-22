@@ -865,6 +865,9 @@
     <string name="different_first_page">Première page différente</string>
     <string name="first_page_header">En-tête de la première page</string>
     <string name="first_page_footer">Pied de la première page</string>
+    <string name="different_odd_even">Pages paires et impaires différentes</string>
+    <string name="even_page_header">En-tête des pages paires</string>
+    <string name="even_page_footer">Pied des pages paires</string>
     <string name="wm_draft">BROUILLON</string>
     <string name="wm_confidential">CONFIDENTIEL</string>
     <string name="wm_sample">EXEMPLE</string>
