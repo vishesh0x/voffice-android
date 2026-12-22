@@ -1756,4 +1756,7 @@
     <string name="more_columns">Más columnas</string>
     <string name="wait_for_change">Espera a que termine el último cambio y vuelve a intentarlo.</string>
     <string name="opening_ellipsis">Abriendo…</string>
+    <string name="making_video">Creando el vídeo</string>
+    <string name="making_video_body">El vídeo muestra cada diapositiva durante su tiempo real, así que tarda casi lo mismo que la presentación.</string>
+    <string name="video_stopped">Exportación de vídeo detenida</string>
 </resources>

@@ -184,7 +184,8 @@ object DeckExport {
      * The deck as an H.264 MP4 (no sound): 1280 px long edge, 30 fps, each segment from [videoPlan],
      * crossfading between slides. Written straight to [dst] (a CreateDocument uri).
      */
-    fun writeMp4(ctx: Context, deck: Deck, dst: Uri) {
+    /** [progress] gets 0..1 as frames are written; [stop] true ends the export (it throws [java.util.concurrent.CancellationException]). */
+    fun writeMp4(ctx: Context, deck: Deck, dst: Uri, progress: (Float) -> Unit = {}, stop: () -> Boolean = { false }) {
         val plan = videoPlan(deck)
         require(plan.isNotEmpty()) { "no slides" }
         var (w, h) = imageSize(deck, 1280)
@@ -238,6 +239,8 @@ object DeckExport {
             var cur: Bitmap? = null
             var curSegIdx = -1
             for (f in 0 until frames) {
+                if (stop()) throw java.util.concurrent.CancellationException("stopped")
+                if (f % fps == 0L) progress(f.toFloat() / frames)
                 val tMs = f * 1000 / fps
                 while (segIdx < plan.lastIndex && tMs >= plan[segIdx].startMs + plan[segIdx].durationMs) segIdx++
                 val seg = plan[segIdx]

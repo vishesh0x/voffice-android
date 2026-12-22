@@ -1714,4 +1714,7 @@
     <string name="more_columns">Lebih banyak kolom</string>
     <string name="wait_for_change">Tunggu perubahan terakhir selesai, lalu coba lagi.</string>
     <string name="opening_ellipsis">Membuka…</string>
+    <string name="making_video">Membuat video</string>
+    <string name="making_video_body">Video memutar setiap slide selama waktu aslinya, jadi ini memakan waktu sekitar selama presentasi.</string>
+    <string name="video_stopped">Ekspor video dihentikan</string>
 </resources>

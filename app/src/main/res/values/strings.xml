@@ -1747,4 +1747,7 @@
     <string name="more_columns">More columns</string>
     <string name="wait_for_change">Wait for the last change to finish, then try again.</string>
     <string name="opening_ellipsis">Opening…</string>
+    <string name="making_video">Making the video</string>
+    <string name="making_video_body">A video plays each slide for its real time, so this takes about as long as the show.</string>
+    <string name="video_stopped">Video export stopped</string>
 </resources>

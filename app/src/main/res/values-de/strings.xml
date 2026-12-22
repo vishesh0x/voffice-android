@@ -1735,4 +1735,7 @@
     <string name="more_columns">Mehr Spalten</string>
     <string name="wait_for_change">Warten Sie, bis die letzte Änderung fertig ist, und versuchen Sie es dann noch einmal.</string>
     <string name="opening_ellipsis">Wird geöffnet…</string>
+    <string name="making_video">Video wird erstellt</string>
+    <string name="making_video_body">Ein Video zeigt jede Folie so lange wie in der Präsentation, daher dauert dies etwa so lange wie die Präsentation.</string>
+    <string name="video_stopped">Videoexport abgebrochen</string>
 </resources>

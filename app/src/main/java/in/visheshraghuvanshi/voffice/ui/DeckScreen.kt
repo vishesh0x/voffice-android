@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.layout.ContentScale
@@ -139,6 +140,15 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
     var showDiscard by remember { mutableStateOf(false) }
     var showSorter by remember { mutableStateOf(false) }
     var exportingVideo by remember { mutableStateOf(false) }
+    // The export runs in real time (a 20-slide show takes a minute or more): a dialog shows how far it is and can stop it.
+    var videoProgress by remember { mutableFloatStateOf(0f) }
+    var stopVideo by remember { mutableStateOf(false) }
+    if (exportingVideo) AlertDialog(onDismissRequest = {}, title = { Text(stringResource(R.string.making_video)) },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.making_video_body), style = MaterialTheme.typography.bodyMedium)
+            LinearWavyProgressIndicator(progress = { videoProgress }, modifier = Modifier.fillMaxWidth())
+        } },
+        confirmButton = { ExTextButton(onClick = { stopVideo = true }, enabled = !stopVideo) { Text(stringResource(R.string.cancel)) } })
     var showPictures by remember { mutableStateOf(false) }
     var showPdfOptions by remember { mutableStateOf(false) }
     var showNotesPage by remember { mutableStateOf(false) }
@@ -256,9 +266,11 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
     }
     val mp4Out = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("video/mp4")) { dst ->
         val d = deck
-        if (dst != null && d != null && !exportingVideo) { exportingVideo = true; scope.launch {
-            val ok = withContext(Dispatchers.Default) { runCatching { DeckExport.writeMp4(ctx, d, dst) }.isSuccess }
-            exportingVideo = false; toast(ctx.getString(if (ok) R.string.video_exported else R.string.cant_export))
+        if (dst != null && d != null && !exportingVideo) { exportingVideo = true; videoProgress = 0f; stopVideo = false; scope.launch {
+            val r = withContext(Dispatchers.Default) { runCatching { DeckExport.writeMp4(ctx, d, dst, { videoProgress = it }, { stopVideo }) } }
+            exportingVideo = false
+            if (r.exceptionOrNull() is java.util.concurrent.CancellationException) quietly { android.provider.DocumentsContract.deleteDocument(ctx.contentResolver, dst) }
+            toast(ctx.getString(when { r.isSuccess -> R.string.video_exported; r.exceptionOrNull() is java.util.concurrent.CancellationException -> R.string.video_stopped; else -> R.string.cant_export }))
         } }
     }
     fun printDeck() {
