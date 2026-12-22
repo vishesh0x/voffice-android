@@ -40,6 +40,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import `in`.visheshraghuvanshi.voffice.R
@@ -86,7 +89,12 @@ fun SlideEditPanel(d: DeckDoc, deck: Deck, current: Int, modifier: Modifier, edi
     if (sizing) SlideSizeDialog(deck.wPt, deck.hPt, { sizing = false }) { w, h, fit -> edit(false) { it.setSlideSize(w, h, fit) }; sizing = false }
     val titleT = stringResource(R.string.ph_title); val subT = stringResource(R.string.ph_subtitle); val bodyT = stringResource(R.string.ph_body); val textT = stringResource(R.string.ph_text)
     val headingT = stringResource(R.string.ph_heading); val pictureT = stringResource(R.string.ph_picture)
-    Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // The panel is one long scroll (text, insert, design, transition, animations, notes): a row of chips at the top jumps to each part.
+    val panelScroll = rememberScrollState()
+    val jumpScope = rememberCoroutineScope()
+    val partY = remember { mutableStateMapOf<Int, Int>() }
+    fun Modifier.part(k: Int) = onPlaced { partY[k] = it.positionInParent().y.toInt() }
+    Column(modifier.verticalScroll(panelScroll).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.slide_n, current + 1), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             var layouts by remember { mutableStateOf(false) }
@@ -104,8 +112,16 @@ fun SlideEditPanel(d: DeckDoc, deck: Deck, current: Int, modifier: Modifier, edi
 
         // Reorder by long-press dragging a thumbnail along the strip.
         SlideFilmstrip(deck, current, go) { from, to -> edit(false) { it.move(from, to) } }
+        val jumpLabel = stringResource(R.string.jump_to_part)
+        Row(Modifier.horizontalScroll(rememberScrollState()).semantics { contentDescription = jumpLabel }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOfNotNull(0 to R.string.text, (1 to R.string.insert).takeIf { d.supportsObjects }, 2 to R.string.design, 3 to R.string.transition,
+                (4 to R.string.animations).takeIf { d.supportsBuilds }, 5 to R.string.speaker_notes).forEach { (k, res) ->
+                AssistChip(onClick = { partY[k]?.let { y -> jumpScope.launch { panelScroll.animateScrollTo(y) } } }, label = { Text(stringResource(res)) })
+            }
+        }
 
         // Text, line by line
+        Spacer(Modifier.part(0))
         val lines = slide.shapes.flatMap { it.lines }.filter { it.ref != null }
         if (lines.isEmpty()) Text(stringResource(R.string.this_slide_has_no_editable), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         var open by remember(current) { mutableStateOf<Int?>(null) }
@@ -119,7 +135,7 @@ fun SlideEditPanel(d: DeckDoc, deck: Deck, current: Int, modifier: Modifier, edi
         }
 
         if (d.supportsObjects) {
-            HorizontalDivider()
+            HorizontalDivider(Modifier.part(1))
             Text(stringResource(R.string.pictures_shapes), style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ExOutlinedButton(onClick = { edit(false) { it.addTextBox(current, textT) } }) { Icon(Icons.Rounded.TextFields, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.text_box)) }
@@ -230,7 +246,7 @@ fun SlideEditPanel(d: DeckDoc, deck: Deck, current: Int, modifier: Modifier, edi
         }
 
         // Background and transition
-        HorizontalDivider()
+        HorizontalDivider(Modifier.part(2))
         Text(stringResource(R.string.background), style = MaterialTheme.typography.titleSmall)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             FilterChip(false, { edit(false) { it.setBackground(current, null) } }, label = { Text(stringResource(R.string.default_bg)) })
@@ -257,6 +273,7 @@ fun SlideEditPanel(d: DeckDoc, deck: Deck, current: Int, modifier: Modifier, edi
                 }
             }
         }
+        Spacer(Modifier.part(3))
         TransitionPicker(slide, count > 1, set = { t -> edit(false) { it.setTransitionFx(current, t) } },
             all = { t -> edit(false) { dd -> deck.slides.indices.forEach { dd.setTransitionFx(it, t) } } })
         FxPreview(deck, current)
@@ -265,11 +282,12 @@ fun SlideEditPanel(d: DeckDoc, deck: Deck, current: Int, modifier: Modifier, edi
             SwitchRow(Icons.Rounded.VisibilityOff, stringResource(R.string.hide_slide), slide.hidden) { on -> edit(false) { it.setHidden(current, on) } }
             SwitchRow(Icons.Rounded.Numbers, stringResource(R.string.slide_numbers), d.hasSlideNumbers) { on -> edit(false) { it.setSlideNumbers(on) } }
         }
+        if (d.supportsBuilds) Spacer(Modifier.part(4))
         if (d.supportsBuilds) BuildList(slide) { anims -> edit(false) { it.setAnims(current, anims) } }
 
         // Speaker notes (kept as typed; the file gets them on every change)
         var notes by remember(d, current) { mutableStateOf(slide.notes) }
-        OutlinedTextField(notes, { v -> notes = v; edit(true) { it.setNotes(current, v) } }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.speaker_notes)) }, minLines = 2)
+        OutlinedTextField(notes, { v -> notes = v; edit(true) { it.setNotes(current, v) } }, Modifier.fillMaxWidth().part(5), label = { Text(stringResource(R.string.speaker_notes)) }, minLines = 2)
 
         HorizontalDivider()
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -1782,4 +1782,6 @@
     <string name="menu_edit">Editar</string>
     <string name="menu_data">Datos</string>
     <string name="section_advanced">Avanzado</string>
+    <string name="design">Diseño</string>
+    <string name="jump_to_part">Ir a una parte del panel</string>
 </resources>

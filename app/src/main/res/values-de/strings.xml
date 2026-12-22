@@ -1761,4 +1761,6 @@
     <string name="menu_edit">Bearbeiten</string>
     <string name="menu_data">Daten</string>
     <string name="section_advanced">Erweitert</string>
+    <string name="design">Design</string>
+    <string name="jump_to_part">Zu einem Teil des Bereichs springen</string>
 </resources>

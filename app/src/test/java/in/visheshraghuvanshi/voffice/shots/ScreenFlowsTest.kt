@@ -633,7 +633,7 @@ class ScreenFlowsTest : ScreenTestBase() {
         rule.onNodeWithContentDescription(str(R.string.larger_text)).performScrollTo().performClick(); settle()
         // drag the new box to the left on the slide
         rule.onAllNodesWithTag("obj:text").onLast().performTouchInput { swipe(center, center + androidx.compose.ui.geometry.Offset(-150f, 120f), 400) }; settle()
-        rule.onNodeWithText(str(R.string.transition)).performScrollTo(); settle(5)   // the panel first, then the swatch row
+        rule.onNode(hasText(str(R.string.transition)) and !hasClickAction()).performScrollTo(); settle(5)   // the panel first, then the swatch row
         rule.onNodeWithTag("#203040").performScrollTo().performClick(); settle()
         rule.onNodeWithTag("#203040").assertIsSelected()
         rule.onNode(hasSetTextAction() and hasText(str(R.string.speaker_notes))).performScrollTo(); settle(5)
@@ -663,7 +663,7 @@ class ScreenFlowsTest : ScreenTestBase() {
         shot("flow-deck-builds") { DeckScreen(Uri.fromFile(f), onBack = {}) }
         rule.onNodeWithContentDescription(str(R.string.more_actions)).performClick(); settle(5)
         rule.onNodeWithText(str(R.string.edit_text_slides)).performClick(); settle()
-        rule.onNodeWithText(str(R.string.animations)).performScrollTo(); settle(5)
+        rule.onNode(hasText(str(R.string.animations)) and !hasClickAction()).performScrollTo(); settle(5)
         for (l in labels.reversed()) {
             rule.onNode(hasText(str(R.string.add_effect)) and hasClickAction()).performScrollTo().performClick(); settle()
             rule.onNode(hasText(l) and androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.isPopup())).performClick(); settle()

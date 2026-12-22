@@ -1740,4 +1740,6 @@
     <string name="menu_edit">Edit</string>
     <string name="menu_data">Data</string>
     <string name="section_advanced">Lanjutan</string>
+    <string name="design">Desain</string>
+    <string name="jump_to_part">Buka bagian panel</string>
 </resources>

@@ -1773,4 +1773,6 @@
     <string name="menu_edit">Edit</string>
     <string name="menu_data">Data</string>
     <string name="section_advanced">Advanced</string>
+    <string name="design">Design</string>
+    <string name="jump_to_part">Go to a part of the panel</string>
 </resources>
