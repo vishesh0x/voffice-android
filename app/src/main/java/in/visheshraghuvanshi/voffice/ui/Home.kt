@@ -1,5 +1,6 @@
 package `in`.visheshraghuvanshi.voffice.ui
 
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material.icons.automirrored.rounded.*
 import `in`.visheshraghuvanshi.voffice.ui.theme.asName
 import android.content.Context
@@ -538,18 +539,27 @@ fun HomeScreen(
     }
     if (trashOpen) TrashDialog(onDismiss = { trashOpen = false }, onChanged = { tick++ })
     renameTarget?.let { t ->
-        var name by remember { mutableStateOf(t.name.substringBeforeLast('.')) }
+        // Kept through a rotation; Enter renames; the field has focus; a failure shows in the snackbar like the rest of Home.
+        var name by rememberSaveable(t.uri) { mutableStateOf(t.name.substringBeforeLast('.')) }
+        val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+        LaunchedEffect(t.uri) { quietly { focus.requestFocus() } }
+        val failed = stringResource(R.string.rename_failed)
+        fun doRename() {
+            if (cleanFileName(name).isBlank()) return
+            val ext = t.name.substringAfterLast('.', ""); val full = cleanFileName(name) + if (ext.isEmpty()) "" else ".$ext"
+            scope.launch {
+                val nu = withContext(Dispatchers.IO) { if (full == t.name) Uri.parse(t.uri) else ctx.renameDoc(Uri.parse(t.uri), full) }
+                if (nu == null) snack.showSnackbar(failed)
+                else { val shown = withContext(Dispatchers.IO) { ctx.queryMeta(nu).name }; ctx.prefs.renameRecent(t.uri, t.copy(uri = nu.toString(), name = shown)); if (selected == t.uri) selected = nu.toString(); tick++ }
+            }
+            renameTarget = null
+        }
         AlertDialog(onDismissRequest = { renameTarget = null }, title = { Text(stringResource(R.string.rename)) },
             // A name with no dot has no type to show (before, "README" showed ".README" after the field).
-            text = { OutlinedTextField(name, { name = it }, singleLine = true, suffix = t.name.substringAfterLast('.', "").takeIf { it.isNotEmpty() }?.let { e -> { Text(".$e") } }) },
-            confirmButton = { ExTextButton(enabled = cleanFileName(name).isNotBlank(), onClick = {
-                val ext = t.name.substringAfterLast('.', ""); val full = cleanFileName(name) + if (ext.isEmpty()) "" else ".$ext"
-                scope.launch {
-                    val nu = withContext(Dispatchers.IO) { if (full == t.name) Uri.parse(t.uri) else ctx.renameDoc(Uri.parse(t.uri), full) }
-                    if (nu == null) android.widget.Toast.makeText(ctx, R.string.rename_failed, android.widget.Toast.LENGTH_LONG).show()
-                    else { val shown = withContext(Dispatchers.IO) { ctx.queryMeta(nu).name }; ctx.prefs.renameRecent(t.uri, t.copy(uri = nu.toString(), name = shown)); if (selected == t.uri) selected = nu.toString(); tick++ }
-                }
-                renameTarget = null }) { Text(stringResource(R.string.rename)) } },
+            text = { OutlinedTextField(name, { name = it }, Modifier.focusRequester(focus), singleLine = true, suffix = t.name.substringAfterLast('.', "").takeIf { it.isNotEmpty() }?.let { e -> { Text(".$e") } },
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { doRename() })) },
+            confirmButton = { ExTextButton(enabled = cleanFileName(name).isNotBlank(), onClick = { doRename() }) { Text(stringResource(R.string.rename)) } },
             dismissButton = { ExTextButton(onClick = { renameTarget = null }) { Text(stringResource(R.string.cancel)) } })
     }
 }
