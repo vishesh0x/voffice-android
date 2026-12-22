@@ -1662,4 +1662,5 @@
     <string name="level_low">Rendah</string>
     <string name="level_middle">Sedang</string>
     <string name="level_high">Tinggi</string>
+    <string name="find_at_cell">%1$d dari %2$d · %3$s: %4$s</string>
 </resources>

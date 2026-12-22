@@ -1704,4 +1704,5 @@
     <string name="level_low">Bajo</string>
     <string name="level_middle">Medio</string>
     <string name="level_high">Alto</string>
+    <string name="find_at_cell">%1$d de %2$d · %3$s: %4$s</string>
 </resources>
