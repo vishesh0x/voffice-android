@@ -1754,4 +1754,8 @@
     <string name="move_to_position">An Position verschieben…</string>
     <string name="move_pages_to">Ausgewählte Seiten an Position verschieben</string>
     <string name="move">Verschieben</string>
+    <string name="menu_view">Ansicht</string>
+    <string name="menu_review">Überprüfen</string>
+    <string name="menu_page">Seite</string>
+    <string name="menu_file">Datei</string>
 </resources>

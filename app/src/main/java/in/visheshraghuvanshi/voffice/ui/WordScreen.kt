@@ -390,8 +390,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                     Box {
                         ExIconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more_actions)) }
                         DropdownMenu(menu, { menu = false }) {
-                            DropdownMenuItem(text = { Text(stringResource(R.string.header_footer)) }, leadingIcon = { Icon(Icons.Rounded.VerticalAlignTop, null) }, onClick = { menu = false; showHF = true })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.page_setup)) }, leadingIcon = { Icon(Icons.Rounded.CropPortrait, null) }, onClick = { menu = false; showPageSetup = true })
+                            MenuHeader(stringResource(R.string.menu_view))
                             DropdownMenuItem(text = { Text(stringResource(R.string.reading_mode, stringResource(
                                 listOf(R.string.reading_paper, R.string.reading_sepia, R.string.reading_dark)[readingMode]))) },
                                 leadingIcon = { Icon(Icons.Rounded.DarkMode, null) },
@@ -399,20 +398,20 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                             DropdownMenuItem(text = { Text(stringResource(R.string.page_thumbnails)) }, leadingIcon = { Icon(Icons.Rounded.GridView, null) }, onClick = { menu = false; showThumbs = true })
                             DropdownMenuItem(text = { Text(stringResource(R.string.pages_side_by_side)) }, leadingIcon = { Icon(Icons.Rounded.AutoStories, null) }, enabled = model != null, onClick = { menu = false; showSpread = true })
                             DropdownMenuItem(text = { Text(stringResource(R.string.bookmarks_list)) }, leadingIcon = { Icon(Icons.Rounded.Bookmark, null) }, onClick = { menu = false; showBookmarks = true })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.read_aloud)) }, leadingIcon = { Icon(Icons.Rounded.RecordVoiceOver, null) }, onClick = {
-                                menu = false
-                                val m = model
-                                if (m != null) (reader ?: ReadAloud(ctx).also { reader = it }).start(m.paras.mapIndexed { i, p -> i to (p.table?.cells?.joinToString(". ") { it.joinToString(", ") } ?: p.text) }, focused) { reader?.shutdown(); reader = null }
-                            })
                             // On a phone the Outline button is in this menu, so the file name has room in the bar.
                             if (win.compact) DropdownMenuItem(text = { Text(stringResource(R.string.outline)) }, leadingIcon = { Icon(Icons.Rounded.FormatListNumbered, null) }, enabled = model != null, onClick = { menu = false; showOutline = true })
+                            DropdownMenuItem(modifier = Modifier.toggleState(rulerOn), text = { Text(stringResource(R.string.ruler)) }, leadingIcon = { Icon(Icons.Rounded.Straighten, null) },
+                                trailingIcon = { if (rulerOn) Icon(Icons.Rounded.Check, stringResource(R.string.on)) }, onClick = { menu = false; rulerOn = !rulerOn })
+                            DropdownMenuItem(modifier = Modifier.toggleState(gridOn), text = { Text(stringResource(R.string.gridlines)) }, leadingIcon = { Icon(Icons.Rounded.GridOn, null) },
+                                trailingIcon = { if (gridOn) Icon(Icons.Rounded.Check, stringResource(R.string.on)) }, onClick = { menu = false; gridOn = !gridOn })
+                            if (!pageless) DropdownMenuItem(modifier = Modifier.toggleState(webLayout), text = { Text(stringResource(R.string.web_layout)) }, leadingIcon = { Icon(Icons.Rounded.Web, null) },
+                                trailingIcon = { if (webLayout) Icon(Icons.Rounded.Check, stringResource(R.string.on)) }, onClick = { menu = false; webLayout = !webLayout })
+                            HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                            MenuHeader(stringResource(R.string.menu_review))
                             // On a phone the Comments button shows only once there is a comment, so the first one is added from here.
                             if (win.compact && model?.comments?.isEmpty() == true)
                                 DropdownMenuItem(text = { Text(stringResource(R.string.add_comment)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Comment, null) }, onClick = { menu = false; showComments = true })
                             DropdownMenuItem(text = { Text(stringResource(R.string.word_count)) }, leadingIcon = { Icon(Icons.Rounded.Numbers, null) }, onClick = { menu = false; showWordCount = true })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.print)) }, leadingIcon = { Icon(Icons.Rounded.Print, null) }, onClick = { menu = false; printDoc() })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.export_as_pdf)) }, leadingIcon = { Icon(Icons.Rounded.PictureAsPdf, null) }, onClick = { menu = false; exportPdf.launch(title.substringBeforeLast('.') + ".pdf") })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.save_a_copy_as)) }, leadingIcon = { Icon(Icons.Rounded.SaveAlt, null) }, onClick = { menu = false; showSaveAs = true })
                             model?.let { mm ->
                                 DropdownMenuItem(modifier = Modifier.toggleState(mm.trackChanges), text = { Text(stringResource(R.string.track_changes)) }, leadingIcon = { Icon(Icons.Rounded.RateReview, null) },
                                     trailingIcon = { if (mm.trackChanges) Icon(Icons.Rounded.Check, stringResource(R.string.on)) },
@@ -431,7 +430,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                                 enabled = model != null, onClick = { menu = false; pickOriginal.launch(arrayOf("*/*")) })
                             DropdownMenuItem(text = { Text(stringResource(R.string.spelling)) }, leadingIcon = { Icon(Icons.Rounded.Spellcheck, null) }, onClick = { menu = false; showSpelling = true })
                             // "Spelling" (above) opens the checker; this one only turns the red underlines on or off. Both were named "spelling".
-                            DropdownMenuItem(modifier = Modifier.toggleState(spellOn), text = { Text(stringResource(R.string.mark_spelling_mistakes)) }, leadingIcon = { Icon(Icons.Rounded.FontDownload, null) },
+                            DropdownMenuItem(modifier = Modifier.toggleState(spellOn), text = { Text(stringResource(R.string.mark_spelling_mistakes)) }, leadingIcon = { Icon(Icons.Rounded.FormatUnderlined, null) },
                                 trailingIcon = { BoxSwitch(spellOn, null) }, onClick = { menu = false; spellOn = !spellOn })
                             DropdownMenuItem(text = { Text(stringResource(R.string.grammar)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.FactCheck, null) }, onClick = { menu = false; showGrammar = true })
                             DropdownMenuItem(text = { Text(stringResource(R.string.thesaurus)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.MenuBook, null) }, enabled = cur?.isBlock == false, onClick = { menu = false; showThesaurus = true })
@@ -444,14 +443,24 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                                     if (word.isBlank()) toast(ctx.getString(R.string.look_up_no_word)) else if (!ctx.lookUp(word)) toast(ctx.getString(R.string.look_up_none))
                                 }
                             })
-                            DropdownMenuItem(modifier = Modifier.toggleState(rulerOn), text = { Text(stringResource(R.string.ruler)) }, leadingIcon = { Icon(Icons.Rounded.Straighten, null) },
-                                trailingIcon = { if (rulerOn) Icon(Icons.Rounded.Check, stringResource(R.string.on)) }, onClick = { menu = false; rulerOn = !rulerOn })
-                            DropdownMenuItem(modifier = Modifier.toggleState(gridOn), text = { Text(stringResource(R.string.gridlines)) }, leadingIcon = { Icon(Icons.Rounded.GridOn, null) },
-                                trailingIcon = { if (gridOn) Icon(Icons.Rounded.Check, stringResource(R.string.on)) }, onClick = { menu = false; gridOn = !gridOn })
-                            if (!pageless) DropdownMenuItem(modifier = Modifier.toggleState(webLayout), text = { Text(stringResource(R.string.web_layout)) }, leadingIcon = { Icon(Icons.Rounded.Web, null) },
-                                trailingIcon = { if (webLayout) Icon(Icons.Rounded.Check, stringResource(R.string.on)) }, onClick = { menu = false; webLayout = !webLayout })
+                            HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                            MenuHeader(stringResource(R.string.menu_page))
+                            DropdownMenuItem(text = { Text(stringResource(R.string.header_footer)) }, leadingIcon = { Icon(Icons.Rounded.VerticalAlignTop, null) }, onClick = { menu = false; showHF = true })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.page_setup)) }, leadingIcon = { Icon(Icons.Rounded.CropPortrait, null) }, onClick = { menu = false; showPageSetup = true })
                             DropdownMenuItem(text = { Text(stringResource(R.string.watermark)) }, leadingIcon = { Icon(Icons.Rounded.WaterDrop, null) }, onClick = { menu = false; showWatermark = true })
+                            HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                            MenuHeader(stringResource(R.string.tools))
+                            DropdownMenuItem(text = { Text(stringResource(R.string.read_aloud)) }, leadingIcon = { Icon(Icons.Rounded.RecordVoiceOver, null) }, onClick = {
+                                menu = false
+                                val m = model
+                                if (m != null) (reader ?: ReadAloud(ctx).also { reader = it }).start(m.paras.mapIndexed { i, p -> i to (p.table?.cells?.joinToString(". ") { it.joinToString(", ") } ?: p.text) }, focused) { reader?.shutdown(); reader = null }
+                            })
                             DropdownMenuItem(text = { Text(stringResource(R.string.mail_merge)) }, leadingIcon = { Icon(Icons.Rounded.Contacts, null) }, onClick = { menu = false; showMerge = true })
+                            HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                            MenuHeader(stringResource(R.string.menu_file))
+                            DropdownMenuItem(text = { Text(stringResource(R.string.print)) }, leadingIcon = { Icon(Icons.Rounded.Print, null) }, onClick = { menu = false; printDoc() })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.export_as_pdf)) }, leadingIcon = { Icon(Icons.Rounded.PictureAsPdf, null) }, onClick = { menu = false; exportPdf.launch(title.substringBeforeLast('.') + ".pdf") })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.save_a_copy_as)) }, leadingIcon = { Icon(Icons.Rounded.SaveAlt, null) }, onClick = { menu = false; showSaveAs = true })
                             docUri?.let { u -> DropdownMenuItem(text = { Text(stringResource(R.string.share)) }, leadingIcon = { Icon(Icons.Rounded.Share, null) }, onClick = { menu = false; ctx.share(u) }) }
                         }
                     }

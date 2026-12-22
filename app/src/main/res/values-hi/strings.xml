@@ -1764,4 +1764,8 @@
     <string name="move_to_position">स्थान पर ले जाएँ…</string>
     <string name="move_pages_to">चुने गए पेज इस स्थान पर ले जाएँ</string>
     <string name="move">ले जाएँ</string>
+    <string name="menu_view">दृश्य</string>
+    <string name="menu_review">समीक्षा</string>
+    <string name="menu_page">पेज</string>
+    <string name="menu_file">फ़ाइल</string>
 </resources>

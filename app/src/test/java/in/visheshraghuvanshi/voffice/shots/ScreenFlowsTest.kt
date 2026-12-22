@@ -310,11 +310,11 @@ class ScreenFlowsTest : ScreenTestBase() {
         val f = copyOf("report.docx")
         shot("flow-doc-readaloud") { WordScreen(Uri.fromFile(f), onBack = {}, onOpenSaved = {}) }
         rule.onNodeWithContentDescription(str(R.string.more_actions)).performClick(); settle()
-        rule.onNodeWithText(str(R.string.read_aloud)).performClick(); settle()
+        rule.onNodeWithText(str(R.string.read_aloud)).performScrollTo().performClick(); settle()
         rule.onNodeWithContentDescription(str(R.string.stop_reading)).assertExists().performClick(); settle()
         rule.onNodeWithContentDescription(str(R.string.stop_reading)).assertDoesNotExist()
         rule.onNodeWithContentDescription(str(R.string.more_actions)).performClick(); settle()
-        rule.onNodeWithText(str(R.string.save_a_copy_as)).performClick(); settle()
+        rule.onNodeWithText(str(R.string.save_a_copy_as)).performScrollTo().performClick(); settle()
         listOf(R.string.fmt_docx, R.string.fmt_odt, R.string.fmt_rtf, R.string.fmt_pdf, R.string.fmt_html, R.string.fmt_md, R.string.fmt_txt).forEach { rule.onNodeWithText(str(it)).assertExists() }
         val long = "One sentence here. ".repeat(40)
         val parts = `in`.visheshraghuvanshi.voffice.ui.ReadAloud.chunks(long, 100)

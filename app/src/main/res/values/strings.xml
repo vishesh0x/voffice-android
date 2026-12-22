@@ -1766,4 +1766,8 @@
     <string name="move_to_position">Move to position…</string>
     <string name="move_pages_to">Move the selected pages to position</string>
     <string name="move">Move</string>
+    <string name="menu_view">View</string>
+    <string name="menu_review">Review</string>
+    <string name="menu_page">Page</string>
+    <string name="menu_file">File</string>
 </resources>

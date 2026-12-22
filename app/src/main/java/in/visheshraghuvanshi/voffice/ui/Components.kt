@@ -574,3 +574,10 @@ fun Modifier.scrollFade(s: androidx.compose.foundation.ScrollState, width: andro
         if (s.value > 0) drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(ink, clear), startX = 0f, endX = w),
             size = androidx.compose.ui.geometry.Size(w, size.height), blendMode = androidx.compose.ui.graphics.BlendMode.DstOut)
     }
+
+/** A small group title inside a long menu (View, Review, File…), read by TalkBack as a heading. */
+@Composable
+fun MenuHeader(text: String) {
+    Text(text, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp).semantics { heading() },
+        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+}

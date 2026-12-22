@@ -1733,4 +1733,8 @@
     <string name="move_to_position">Pindahkan ke posisi…</string>
     <string name="move_pages_to">Pindahkan halaman terpilih ke posisi</string>
     <string name="move">Pindahkan</string>
+    <string name="menu_view">Tampilan</string>
+    <string name="menu_review">Tinjau</string>
+    <string name="menu_page">Halaman</string>
+    <string name="menu_file">File</string>
 </resources>

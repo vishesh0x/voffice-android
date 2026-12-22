@@ -1775,4 +1775,8 @@
     <string name="move_to_position">Mover a la posición…</string>
     <string name="move_pages_to">Mover las páginas seleccionadas a la posición</string>
     <string name="move">Mover</string>
+    <string name="menu_view">Ver</string>
+    <string name="menu_review">Revisar</string>
+    <string name="menu_page">Página</string>
+    <string name="menu_file">Archivo</string>
 </resources>
