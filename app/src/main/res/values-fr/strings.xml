@@ -1669,5 +1669,4 @@
     <string name="delete_bookmark_q">Supprimer ce signet ?</string>
     <string name="pdf_delete_saves_body">Le PDF est enregistré sans cet élément tout de suite.</string>
     <string name="change_case">Modifier la casse</string>
-    <string name="cell_row_col">Ligne %1$d, colonne %2$d</string>
 </resources>

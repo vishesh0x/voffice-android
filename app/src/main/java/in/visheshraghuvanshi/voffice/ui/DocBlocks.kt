@@ -11,6 +11,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -240,7 +242,9 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
         val colW = fitColumns(fr, wordW, avail)
         val total = colW.sum()
         Column((if (total > avail + 0.5f) Modifier.horizontalScroll(rememberScrollState()).width(total.dp) else Modifier.fillMaxWidth())
-            .then(if (ownLines) Modifier else Modifier.cellBorder(t.borderStyle, cellLine, hair))) {
+            .then(if (ownLines) Modifier else Modifier.cellBorder(t.borderStyle, cellLine, hair))
+            // TalkBack says the table's size and each cell's row and column (it heard many "Edit box" items with no place).
+            .semantics { collectionInfo = androidx.compose.ui.semantics.CollectionInfo(t.cells.size, t.colCount) }) {
             t.cells.forEachIndexed { r, row ->
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                     for (c in 0 until t.colCount) {
@@ -252,6 +256,7 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                         val dir = t.textDir[TableData.richKey(r, c)] ?: 0
                         val isCell = selected && cell == r to c
                         var box = Modifier.width(cw.dp).fillMaxHeight()
+                            .semantics { collectionItemInfo = androidx.compose.ui.semantics.CollectionItemInfo(r, rowSpan, c, colSpan) }
                             .then(if (rowSpan > 1) Modifier.heightIn(min = (36 * rowSpan).dp) else Modifier)
                             .background(when {
                                 shade != null -> Color(shade)

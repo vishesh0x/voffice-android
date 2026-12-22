@@ -1661,5 +1661,4 @@
     <string name="delete_bookmark_q">Delete this bookmark?</string>
     <string name="pdf_delete_saves_body">The PDF is saved without it at once.</string>
     <string name="change_case">Change case</string>
-    <string name="cell_row_col">Row %1$d, column %2$d</string>
 </resources>
