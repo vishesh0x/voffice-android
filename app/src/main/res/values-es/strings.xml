@@ -1603,4 +1603,6 @@
     <string name="keep_scanning">Seguir escaneando</string>
     <string name="delete_sheet_title">¿Eliminar la hoja «%1$s»?</string>
     <string name="delete_sheet_body">Se quitan sus celdas y gráficos. No se puede deshacer.</string>
+    <string name="reject_reload_title">¿Rechazar todo y perder tus ediciones?</string>
+    <string name="reject_reload_body">Para rechazar los cambios, Voffice vuelve a abrir el archivo. Se pierden las ediciones que hiciste desde que lo abriste.</string>
 </resources>

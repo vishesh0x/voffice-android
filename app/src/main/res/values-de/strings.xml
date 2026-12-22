@@ -1585,4 +1585,6 @@
     <string name="keep_scanning">Weiter scannen</string>
     <string name="delete_sheet_title">Tabelle „%1$s“ löschen?</string>
     <string name="delete_sheet_body">Ihre Zellen und Diagramme werden entfernt. Das lässt sich nicht rückgängig machen.</string>
+    <string name="reject_reload_title">Alle ablehnen und Ihre Änderungen verlieren?</string>
+    <string name="reject_reload_body">Zum Ablehnen öffnet Voffice die Datei neu. Ihre Änderungen seit dem Öffnen gehen verloren.</string>
 </resources>

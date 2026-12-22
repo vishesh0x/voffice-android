@@ -117,6 +117,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
     var styleMenu by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var showName by remember { mutableStateOf(false) }
+    var askRejectReload by remember { mutableStateOf(false) }
     var showFind by remember { mutableStateOf(false) }
     var reader by remember { mutableStateOf<ReadAloud?>(null) }
     DisposableEffect(Unit) { onDispose { reader?.shutdown() } }
@@ -195,6 +196,15 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
     }
 
     fun toast(s: String) { scope.launch { snack.showSnackbar(s) } }
+    /** Reject all tracked changes of a file that has no revision marks in the model: read the file again without them. */
+    fun rejectByReload() {
+        val u = uri ?: return
+        scope.launch {
+            val nm = ctx.queryMeta(u).name
+            val again = withContext(Dispatchers.IO) { runCatching { Formats.readDoc(ctx, u, nm, Formats.detect(ctx, u, nm), rejectChanges = true) }.getOrNull() }
+            if (again != null) { model = again; changed(); toast(ctx.getString(R.string.changes_rejected)) }
+        }
+    }
     // Undo / redo: the document's state is recorded when edits pause (and right before an undo).
     val history = remember(model) { model?.let { DocHistory(it) } }
     // The fonts that the file carries, ready before its text is drawn.
@@ -428,14 +438,9 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                                     Row(Modifier.fillMaxWidth().padding(start = 40.dp, end = 8.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         ExTextButton(onClick = { changesSeen = true; m.resolveChanges(true); changed(); toast(ctx.getString(R.string.changes_accepted)) }) { Text(stringResource(R.string.accept_all)) }
                                         ExTextButton(onClick = {
-                                            changesSeen = true
-                                            if (m.hasRevisions) { m.resolveChanges(false); changed(); toast(ctx.getString(R.string.changes_rejected)); return@ExTextButton }
-                                            val u = uri ?: return@ExTextButton
-                                            scope.launch {
-                                                val nm = ctx.queryMeta(u).name
-                                                val again = withContext(Dispatchers.IO) { runCatching { Formats.readDoc(ctx, u, nm, Formats.detect(ctx, u, nm), rejectChanges = true) }.getOrNull() }
-                                                if (again != null) { model = again; changed(); toast(ctx.getString(R.string.changes_rejected)) }
-                                            }
+                                            if (m.hasRevisions) { changesSeen = true; m.resolveChanges(false); changed(); toast(ctx.getString(R.string.changes_rejected)); return@ExTextButton }
+                                            // Without revision marks the file is read again, which drops the edits made since it was opened: ask first then.
+                                            if (dirty) askRejectReload = true else { changesSeen = true; rejectByReload() }
                                         }) { Text(stringResource(R.string.reject_all)) }
                                     }
                                     }
@@ -687,6 +692,10 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
     if (showOutline && model != null) ModalBottomSheet(onDismissRequest = { showOutline = false }) {
         Box(Modifier.heightIn(max = 520.dp).padding(bottom = 16.dp)) { OutlineList(model!!) { idx -> showOutline = false; scope.launch { listState.animateScrollToItem(idx) } } }
     }
+    if (askRejectReload) AlertDialog(onDismissRequest = { askRejectReload = false },
+        title = { Text(stringResource(R.string.reject_reload_title)) }, text = { Text(stringResource(R.string.reject_reload_body)) },
+        confirmButton = { ExTextButton(onClick = { askRejectReload = false; changesSeen = true; rejectByReload() }) { Text(stringResource(R.string.reject_all), color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { ExTextButton(onClick = { askRejectReload = false }) { Text(stringResource(R.string.cancel)) } })
     if (showName) {
         var name by remember { mutableStateOf(suggested ?: model?.paras?.firstOrNull()?.text?.take(40)?.trim().orEmpty().ifBlank { ctx.getString(R.string.name_untitled) }) }
         var ext by remember { mutableIntStateOf(0) }

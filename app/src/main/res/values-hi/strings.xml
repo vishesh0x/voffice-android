@@ -1595,4 +1595,6 @@
     <string name="keep_scanning">स्कैन जारी रखें</string>
     <string name="delete_sheet_title">शीट “%1$s” हटाएँ?</string>
     <string name="delete_sheet_body">इसके सेल और चार्ट हट जाएँगे। इसे वापस नहीं किया जा सकता।</string>
+    <string name="reject_reload_title">सब अस्वीकार करें और अपने बदलाव खोएँ?</string>
+    <string name="reject_reload_body">बदलाव अस्वीकार करने के लिए Voffice फ़ाइल को फिर से खोलता है। खोलने के बाद किए गए आपके बदलाव खो जाएँगे।</string>
 </resources>

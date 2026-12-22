@@ -1603,4 +1603,6 @@
     <string name="keep_scanning">Continuer</string>
     <string name="delete_sheet_title">Supprimer la feuille « %1$s » ?</string>
     <string name="delete_sheet_body">Ses cellules et graphiques sont supprimés. Cette action est définitive.</string>
+    <string name="reject_reload_title">Tout refuser et perdre vos modifications ?</string>
+    <string name="reject_reload_body">Pour refuser les modifications, Voffice rouvre le fichier. Vos modifications depuis l\'ouverture sont perdues.</string>
 </resources>

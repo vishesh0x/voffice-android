@@ -1603,4 +1603,6 @@
     <string name="keep_scanning">Continuar digitalizando</string>
     <string name="delete_sheet_title">Excluir a planilha “%1$s”?</string>
     <string name="delete_sheet_body">As células e os gráficos dela são removidos. Não é possível desfazer.</string>
+    <string name="reject_reload_title">Rejeitar tudo e perder suas edições?</string>
+    <string name="reject_reload_body">Para rejeitar as alterações, o Voffice abre o arquivo de novo. As edições feitas desde que você o abriu são perdidas.</string>
 </resources>

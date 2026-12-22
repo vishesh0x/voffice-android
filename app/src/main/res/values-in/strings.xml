@@ -1567,4 +1567,6 @@
     <string name="keep_scanning">Lanjut memindai</string>
     <string name="delete_sheet_title">Hapus sheet “%1$s”?</string>
     <string name="delete_sheet_body">Sel dan diagramnya dihapus. Ini tidak dapat diurungkan.</string>
+    <string name="reject_reload_title">Tolak semua dan buang suntingan Anda?</string>
+    <string name="reject_reload_body">Untuk menolak perubahan, Voffice membuka file lagi. Suntingan sejak Anda membukanya akan hilang.</string>
 </resources>
