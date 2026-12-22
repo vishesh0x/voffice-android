@@ -165,15 +165,32 @@ internal fun SelectionBar(
                 ExIconButton(onRemove, enabled = some) { Icon(Icons.Rounded.Delete, stringResource(R.string.delete)) }
             },
             content = {
-                ExIconButton(onAll) { Icon(Icons.Rounded.SelectAll, stringResource(R.string.select_all)) }
+                // A phone is too narrow for eight buttons (about 480dp): there, Select all, Tags, Zip and Merge go in a More menu,
+                // so Delete and the count always stay on screen.
+                val narrow = LocalWin.current.widthDp < 520
+                if (!narrow) ExIconButton(onAll) { Icon(Icons.Rounded.SelectAll, stringResource(R.string.select_all)) }
                 ExIconButton({ onStar(!allStarred) }, enabled = some) {
                     Icon(if (allStarred) Icons.Rounded.StarBorder else Icons.Rounded.Star, stringResource(if (allStarred) R.string.unstar else R.string.star))
                 }
                 ExIconButton(onShare, enabled = some) { Icon(Icons.Rounded.Share, stringResource(R.string.share)) }
-                ExIconButton(onTag, enabled = some) { Icon(Icons.AutoMirrored.Rounded.Label, stringResource(R.string.tags)) }
-                ExIconButton(onZip, enabled = some) { Icon(Icons.Rounded.Archive, stringResource(R.string.make_zip)) }
-                if (merging) LoadingIndicator(Modifier.padding(horizontal = 12.dp).size(24.dp))
-                else ExIconButton(onMerge, enabled = canMerge) { Icon(Icons.AutoMirrored.Rounded.CallMerge, stringResource(R.string.merge)) }
+                if (narrow) {
+                    var more by remember { mutableStateOf(false) }
+                    Box {
+                        if (merging) LoadingIndicator(Modifier.padding(horizontal = 12.dp).size(24.dp))
+                        else ExIconButton({ more = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more_actions)) }
+                        DropdownMenu(more, { more = false }) {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.select_all)) }, leadingIcon = { Icon(Icons.Rounded.SelectAll, null) }, onClick = { more = false; onAll() })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.tags)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Label, null) }, enabled = some, onClick = { more = false; onTag() })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.make_zip)) }, leadingIcon = { Icon(Icons.Rounded.Archive, null) }, enabled = some, onClick = { more = false; onZip() })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.merge)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.CallMerge, null) }, enabled = canMerge, onClick = { more = false; onMerge() })
+                        }
+                    }
+                } else {
+                    ExIconButton(onTag, enabled = some) { Icon(Icons.AutoMirrored.Rounded.Label, stringResource(R.string.tags)) }
+                    ExIconButton(onZip, enabled = some) { Icon(Icons.Rounded.Archive, stringResource(R.string.make_zip)) }
+                    if (merging) LoadingIndicator(Modifier.padding(horizontal = 12.dp).size(24.dp))
+                    else ExIconButton(onMerge, enabled = canMerge) { Icon(Icons.AutoMirrored.Rounded.CallMerge, stringResource(R.string.merge)) }
+                }
             })
     }
 }

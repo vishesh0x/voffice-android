@@ -4,6 +4,7 @@ import android.net.Uri
 import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.ui.test.*
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.test.core.app.ApplicationProvider
@@ -69,6 +70,22 @@ class ScreenFlowsTest : ScreenTestBase() {
             assertTrue("sort $order", rule.onAllNodesWithText("sales.xlsx").fetchSemanticsNodes().isNotEmpty())
         }
         runBlocking { ctx.prefs.setFileSort(`in`.visheshraghuvanshi.voffice.core.FileSort.DATE_DESC) }
+    }
+
+    @Test @Config(qualifiers = "w360dp-h640dp-xxhdpi")
+    fun selectionBarFitsASmallPhone() {
+        val files = listOf(`in`.visheshraghuvanshi.voffice.core.DocEntry("file:///a.pdf", "a.pdf", 1, 1), `in`.visheshraghuvanshi.voffice.core.DocEntry("file:///b.pdf", "b.pdf", 1, 1))
+        shot("home-select-360") {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.BottomCenter) {
+                SelectionBar(files, allStarred = false, merging = false, onClear = {}, onAll = {}, onStar = {}, onShare = {}, onTag = {}, onMerge = {}, onRemove = {})
+            }
+        }
+        // Delete and the count stay on screen; Select all, Tags, Zip and Merge are in the bar's More menu.
+        rule.onNodeWithContentDescription(str(R.string.delete)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(str(R.string.clear_selection)).assertIsDisplayed()
+        rule.onAllNodesWithContentDescription(str(R.string.select_all)).assertCountEquals(0)
+        rule.onNodeWithContentDescription(str(R.string.more_actions)).performClick(); settle(5)
+        rule.onNodeWithText(str(R.string.merge)).assertIsEnabled()
     }
 
     // ---------------------------------------------------------------- Navigation
