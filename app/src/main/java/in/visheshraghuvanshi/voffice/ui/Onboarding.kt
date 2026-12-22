@@ -54,6 +54,8 @@ fun OnboardingScreen(onDone: () -> Unit) {
     var cam by remember { mutableStateOf(ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
     val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { cam = it }
     val last = pager.currentPage == titles.lastIndex
+    // Back goes to the page before, as in the system's own setup pages (it left the app from any page).
+    androidx.activity.compose.BackHandler(pager.currentPage > 0) { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } }
     val accent by animateColorAsState(cs.onSurface, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "accent")
 
     Surface(Modifier.fillMaxSize(), color = cs.background) {
