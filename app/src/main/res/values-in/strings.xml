@@ -1672,4 +1672,9 @@
     <string name="split_at">Pisahkan di:</string>
     <string name="delete_chart_q">Hapus diagram ini?</string>
     <string name="chart_delete_body">Urungkan tidak dapat mengembalikan diagram.</string>
+    <string name="paper_letter">Letter</string>
+    <string name="paper_legal">Legal</string>
+    <string name="quality_small">File kecil</string>
+    <string name="quality_balanced">Seimbang</string>
+    <string name="quality_sharp">Tajam</string>
 </resources>

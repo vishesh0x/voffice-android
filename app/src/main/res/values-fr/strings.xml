@@ -1714,4 +1714,9 @@
     <string name="split_at">Scinder à :</string>
     <string name="delete_chart_q">Supprimer ce graphique ?</string>
     <string name="chart_delete_body">Annuler ne peut pas rétablir un graphique.</string>
+    <string name="paper_letter">Lettre US</string>
+    <string name="paper_legal">Légal US</string>
+    <string name="quality_small">Petit fichier</string>
+    <string name="quality_balanced">Équilibré</string>
+    <string name="quality_sharp">Net</string>
 </resources>

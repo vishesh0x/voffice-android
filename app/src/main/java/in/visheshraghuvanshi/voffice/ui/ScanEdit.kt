@@ -236,12 +236,13 @@ fun ScanEditScreen(vm: ScanViewModel, onAddMore: () -> Unit, onBack: () -> Unit,
                     }
                 }
                 if (format == ScanExport.PDF && !idCard) {
-                    ConnectedChoice(listOf(stringResource(R.string.scan_sheet_fit), "A4", "Letter", "Legal", "A5"),
+                    ConnectedChoice(listOf(stringResource(R.string.scan_sheet_fit), "A4", stringResource(R.string.paper_letter), stringResource(R.string.paper_legal), "A5"),
                         ScanSheet.entries.indexOf(sheet), { sheet = ScanSheet.entries[it] })
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.scan_dpi), style = MaterialTheme.typography.labelLarge)
-                        listOf(150, 200, 300).forEach { d ->
-                            FilterChip(selected = dpi == d, onClick = { dpi = d }, label = { Text("$d dpi") })
+                    // Plain words (not "150 dpi"), and the chips wrap: in one row they were cut off on a phone.
+                    Text(stringResource(R.string.scan_dpi), style = MaterialTheme.typography.labelLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(150 to R.string.quality_small, 200 to R.string.quality_balanced, 300 to R.string.quality_sharp).forEach { (d, label) ->
+                            FilterChip(selected = dpi == d, onClick = { dpi = d }, label = { Text(stringResource(label)) })
                         }
                     }
                 }

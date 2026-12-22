@@ -1714,4 +1714,9 @@
     <string name="split_at">Dividir em:</string>
     <string name="delete_chart_q">Excluir este gráfico?</string>
     <string name="chart_delete_body">Desfazer não traz um gráfico de volta.</string>
+    <string name="paper_letter">Carta</string>
+    <string name="paper_legal">Ofício</string>
+    <string name="quality_small">Arquivo pequeno</string>
+    <string name="quality_balanced">Equilibrado</string>
+    <string name="quality_sharp">Nítido</string>
 </resources>

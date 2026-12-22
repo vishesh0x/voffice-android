@@ -1714,4 +1714,9 @@
     <string name="split_at">Dividir en:</string>
     <string name="delete_chart_q">¿Eliminar este gráfico?</string>
     <string name="chart_delete_body">Deshacer no puede recuperar un gráfico.</string>
+    <string name="paper_letter">Carta</string>
+    <string name="paper_legal">Oficio</string>
+    <string name="quality_small">Archivo pequeño</string>
+    <string name="quality_balanced">Equilibrado</string>
+    <string name="quality_sharp">Nítido</string>
 </resources>

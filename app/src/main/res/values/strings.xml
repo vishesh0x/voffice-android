@@ -1705,4 +1705,9 @@
     <string name="split_at">Split at:</string>
     <string name="delete_chart_q">Delete this chart?</string>
     <string name="chart_delete_body">Undo can’t bring a chart back.</string>
+    <string name="paper_letter">Letter</string>
+    <string name="paper_legal">Legal</string>
+    <string name="quality_small">Small file</string>
+    <string name="quality_balanced">Balanced</string>
+    <string name="quality_sharp">Sharp</string>
 </resources>

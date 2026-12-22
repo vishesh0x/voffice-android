@@ -1693,4 +1693,9 @@
     <string name="split_at">Aufteilen bei:</string>
     <string name="delete_chart_q">Dieses Diagramm löschen?</string>
     <string name="chart_delete_body">Rückgängig kann ein Diagramm nicht zurückholen.</string>
+    <string name="paper_letter">Letter</string>
+    <string name="paper_legal">Legal</string>
+    <string name="quality_small">Kleine Datei</string>
+    <string name="quality_balanced">Ausgewogen</string>
+    <string name="quality_sharp">Scharf</string>
 </resources>

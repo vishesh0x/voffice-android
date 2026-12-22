@@ -1703,4 +1703,9 @@
     <string name="split_at">यहाँ बाँटें:</string>
     <string name="delete_chart_q">यह चार्ट हटाएँ?</string>
     <string name="chart_delete_body">पूर्ववत करने से चार्ट वापस नहीं आता।</string>
+    <string name="paper_letter">लेटर</string>
+    <string name="paper_legal">लीगल</string>
+    <string name="quality_small">छोटी फ़ाइल</string>
+    <string name="quality_balanced">संतुलित</string>
+    <string name="quality_sharp">साफ़</string>
 </resources>
