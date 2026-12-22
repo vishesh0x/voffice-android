@@ -388,8 +388,9 @@ fun HomeScreen(
                                 }
                             }
                             if (settings.autoSave && win.compact) ExIconButton(onClick = onSettings) { Icon(Icons.Rounded.Save, stringResource(R.string.auto_save_on)) }
-                            else if (settings.autoSave) FilterChip(selected = true, onClick = onSettings,
-                                leadingIcon = { Icon(Icons.Rounded.Save, null, Modifier.size(FilterChipDefaults.IconSize)) },
+                            // A plain chip that opens Settings: as a selected filter chip it looked like a filter of the list.
+                            else if (settings.autoSave) AssistChip(onClick = onSettings,
+                                leadingIcon = { Icon(Icons.Rounded.Save, null, Modifier.size(AssistChipDefaults.IconSize)) },
                                 label = { Text(stringResource(R.string.auto_save_on)) })
                         }
                         if (source == 2) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
