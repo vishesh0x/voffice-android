@@ -158,14 +158,14 @@ internal fun ColumnScope.SheetMoreMenuItems(st: SheetState, onPrint: () -> Unit,
     sheet?.let { sh ->
         DropdownMenuItem(modifier = Modifier.toggleState(sh.showGridlines), text = { Text(stringResource(R.string.table_lines)) }, trailingIcon = { if (sh.showGridlines) Icon(Icons.Rounded.Check, null) }, leadingIcon = { Icon(Icons.Rounded.GridOn, null) }, onClick = { sh.showGridlines = !sh.showGridlines; dirty = true })
         DropdownMenuItem(modifier = Modifier.toggleState(showFormulaBar), text = { Text(stringResource(R.string.formula_bar)) }, trailingIcon = { if (showFormulaBar) Icon(Icons.Rounded.Check, null) }, leadingIcon = { Icon(Icons.Rounded.Functions, null) }, onClick = { showFormulaBar = !showFormulaBar })
-        DropdownMenuItem(text = { Text("Hide row " + (r1 + 1) + if (r2 > r1) "–" + (r2 + 1) else "") }, leadingIcon = { Icon(Icons.Rounded.VisibilityOff, null) }, onClick = {
+        DropdownMenuItem(text = { Text(stringResource(R.string.hide_rows_x, "${r1 + 1}" + if (r2 > r1) "–${r2 + 1}" else "")) }, leadingIcon = { Icon(Icons.Rounded.VisibilityOff, null) }, onClick = {
             menu = false; push(); sh.setRowsHidden(r1, r2, true)
             var nr = r2 + 1; while (!sh.rowVisible(nr)) nr++; selR = nr; ancR = -1; ancC = -1; dirty = true })
-        DropdownMenuItem(text = { Text("Hide column " + colName(c1) + if (c2 > c1) "–" + colName(c2) else "") }, leadingIcon = { Icon(Icons.Rounded.VisibilityOff, null) }, onClick = {
+        DropdownMenuItem(text = { Text(stringResource(R.string.hide_cols_x, colName(c1) + if (c2 > c1) "–" + colName(c2) else "")) }, leadingIcon = { Icon(Icons.Rounded.VisibilityOff, null) }, onClick = {
             menu = false; push(); sh.setColsHidden(c1, c2, true)
             var nc = c2 + 1; while (!sh.colVisible(nc)) nc++; selC = nc; ancR = -1; ancC = -1; dirty = true })
         if (sh.hiddenRows.isNotEmpty() || sh.hiddenCols.isNotEmpty())
-            DropdownMenuItem(text = { Text("Unhide all rows/columns") }, leadingIcon = { Icon(Icons.Rounded.Visibility, null) }, onClick = { menu = false; push(); sh.hiddenRows.clear(); sh.hiddenCols.clear(); dirty = true })
+            DropdownMenuItem(text = { Text(stringResource(R.string.unhide_all_rows_cols)) }, leadingIcon = { Icon(Icons.Rounded.Visibility, null) }, onClick = { menu = false; push(); sh.hiddenRows.clear(); sh.hiddenCols.clear(); dirty = true })
         DropdownMenuItem(text = { Text(stringResource(if (sh.sheetProtected) R.string.unlock else R.string.protect)) }, leadingIcon = { Icon(if (sh.sheetProtected) Icons.Rounded.LockOpen else Icons.Rounded.Lock, null) }, onClick = { menu = false; sh.sheetProtected = !sh.sheetProtected; dirty = true })
         DropdownMenuItem(enabled = !sh.sheetProtected, text = { Text(stringResource(R.string.remove_duplicates)) }, leadingIcon = { Icon(Icons.Rounded.FilterAlt, null) }, onClick = {
             menu = false; push()

@@ -1744,4 +1744,9 @@
     <string name="heading_font_x">Titre : %1$s</string>
     <string name="body_font_x">Corps : %1$s</string>
     <string name="save_preset">Enregistrer le préréglage</string>
+    <string name="hide_rows_x">Masquer la ligne %1$s</string>
+    <string name="hide_cols_x">Masquer la colonne %1$s</string>
+    <string name="unhide_all_rows_cols">Afficher toutes les lignes et colonnes</string>
+    <string name="hide_sheet">Masquer la feuille</string>
+    <string name="unhide_x">Afficher %1$s</string>
 </resources>

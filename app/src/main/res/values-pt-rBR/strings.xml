@@ -1744,4 +1744,9 @@
     <string name="heading_font_x">Título: %1$s</string>
     <string name="body_font_x">Corpo: %1$s</string>
     <string name="save_preset">Salvar predefinição</string>
+    <string name="hide_rows_x">Ocultar linha %1$s</string>
+    <string name="hide_cols_x">Ocultar coluna %1$s</string>
+    <string name="unhide_all_rows_cols">Reexibir todas as linhas e colunas</string>
+    <string name="hide_sheet">Ocultar planilha</string>
+    <string name="unhide_x">Reexibir %1$s</string>
 </resources>

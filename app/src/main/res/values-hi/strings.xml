@@ -1733,4 +1733,9 @@
     <string name="heading_font_x">शीर्षक: %1$s</string>
     <string name="body_font_x">मुख्य टेक्स्ट: %1$s</string>
     <string name="save_preset">प्रीसेट सेव करें</string>
+    <string name="hide_rows_x">पंक्ति %1$s छिपाएँ</string>
+    <string name="hide_cols_x">कॉलम %1$s छिपाएँ</string>
+    <string name="unhide_all_rows_cols">सभी पंक्तियाँ और कॉलम दिखाएँ</string>
+    <string name="hide_sheet">शीट छिपाएँ</string>
+    <string name="unhide_x">%1$s दिखाएँ</string>
 </resources>

@@ -612,9 +612,9 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                                 MenuRow(R.string.delete_row, Icons.Rounded.Delete, canStructure) { go { push(); if (wholeRows) { for (k in r2 downTo r1) s.deleteRow(k); selR = r1; ancR = -1; ancC = -1 } else s.deleteRow(selR); dirty = true } }
                                 MenuRow(R.string.insert_column_left, Icons.Rounded.ViewColumn, canStructure) { go { push(); s.insertCol(selC); dirty = true } }
                                 MenuRow(R.string.delete_column, Icons.Rounded.Delete, canStructure) { go { push(); if (wholeCols) { for (k in c2 downTo c1) s.deleteCol(k); selC = c1; ancR = -1; ancC = -1 } else s.deleteCol(selC); dirty = true } }
-                                DropdownMenuItem(text = { Text("Hide row " + (r1 + 1) + if (r2 > r1) "–" + (r2 + 1) else "") }, leadingIcon = { Icon(Icons.Rounded.VisibilityOff, null) },
+                                DropdownMenuItem(text = { Text(stringResource(R.string.hide_rows_x, "${r1 + 1}" + if (r2 > r1) "–${r2 + 1}" else "")) }, leadingIcon = { Icon(Icons.Rounded.VisibilityOff, null) },
                                     onClick = { go { push(); s.setRowsHidden(r1, r2, true); var nr = r2 + 1; while (!s.rowVisible(nr)) nr++; selR = nr; ancR = -1; ancC = -1; dirty = true } })
-                                DropdownMenuItem(text = { Text("Hide column " + colName(c1) + if (c2 > c1) "–" + colName(c2) else "") }, leadingIcon = { Icon(Icons.Rounded.VisibilityOff, null) },
+                                DropdownMenuItem(text = { Text(stringResource(R.string.hide_cols_x, colName(c1) + if (c2 > c1) "–" + colName(c2) else "")) }, leadingIcon = { Icon(Icons.Rounded.VisibilityOff, null) },
                                     onClick = { go { push(); s.setColsHidden(c1, c2, true); var nc = c2 + 1; while (!s.colVisible(nc)) nc++; selC = nc; ancR = -1; ancC = -1; dirty = true } })
                             }
                             // A note on the cell: the usual corner marker; tapping it views / edits the comment.
@@ -879,12 +879,12 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                                         onClick = { tabMenu = -1; if (wb!!.moveSheet(i, -1)) { si = i - 1; dirty = true } })
                                     DropdownMenuItem(text = { Text(stringResource(R.string.move_later)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) }, enabled = i < wb!!.sheets.lastIndex,
                                         onClick = { tabMenu = -1; if (wb!!.moveSheet(i, 1)) { si = i + 1; dirty = true } })
-                                    DropdownMenuItem(text = { Text("Hide sheet") }, leadingIcon = { Icon(Icons.Rounded.VisibilityOff, null) },
+                                    DropdownMenuItem(text = { Text(stringResource(R.string.hide_sheet)) }, leadingIcon = { Icon(Icons.Rounded.VisibilityOff, null) },
                                         enabled = wb!!.sheets.count { !it.hidden } > 1, onClick = {
                                             tabMenu = -1; sh.hidden = true; dirty = true
                                             si = wb!!.sheets.indexOfFirst { !it.hidden }.coerceAtLeast(0); selR = 0; selC = 0; ancR = -1; ancC = -1 })
                                     wb!!.sheets.withIndex().filter { it.value.hidden }.forEach { (j, hs) ->
-                                        DropdownMenuItem(text = { Text("Unhide " + hs.name) }, leadingIcon = { Icon(Icons.Rounded.Visibility, null) },
+                                        DropdownMenuItem(text = { Text(stringResource(R.string.unhide_x, hs.name)) }, leadingIcon = { Icon(Icons.Rounded.Visibility, null) },
                                             onClick = { tabMenu = -1; hs.hidden = false; si = j; selR = 0; selC = 0; ancR = -1; ancC = -1; dirty = true })
                                     }
                                     Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

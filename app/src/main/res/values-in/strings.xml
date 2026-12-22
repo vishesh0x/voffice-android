@@ -1702,4 +1702,9 @@
     <string name="heading_font_x">Judul: %1$s</string>
     <string name="body_font_x">Isi: %1$s</string>
     <string name="save_preset">Simpan preset</string>
+    <string name="hide_rows_x">Sembunyikan baris %1$s</string>
+    <string name="hide_cols_x">Sembunyikan kolom %1$s</string>
+    <string name="unhide_all_rows_cols">Tampilkan semua baris dan kolom</string>
+    <string name="hide_sheet">Sembunyikan lembar</string>
+    <string name="unhide_x">Tampilkan %1$s</string>
 </resources>

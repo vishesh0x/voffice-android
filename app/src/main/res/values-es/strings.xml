@@ -1744,4 +1744,9 @@
     <string name="heading_font_x">Título: %1$s</string>
     <string name="body_font_x">Cuerpo: %1$s</string>
     <string name="save_preset">Guardar ajuste</string>
+    <string name="hide_rows_x">Ocultar fila %1$s</string>
+    <string name="hide_cols_x">Ocultar columna %1$s</string>
+    <string name="unhide_all_rows_cols">Mostrar todas las filas y columnas</string>
+    <string name="hide_sheet">Ocultar hoja</string>
+    <string name="unhide_x">Mostrar %1$s</string>
 </resources>

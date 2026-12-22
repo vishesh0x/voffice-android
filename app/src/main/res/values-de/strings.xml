@@ -1723,4 +1723,9 @@
     <string name="heading_font_x">Überschrift: %1$s</string>
     <string name="body_font_x">Text: %1$s</string>
     <string name="save_preset">Vorlage speichern</string>
+    <string name="hide_rows_x">Zeile %1$s ausblenden</string>
+    <string name="hide_cols_x">Spalte %1$s ausblenden</string>
+    <string name="unhide_all_rows_cols">Alle Zeilen und Spalten einblenden</string>
+    <string name="hide_sheet">Blatt ausblenden</string>
+    <string name="unhide_x">%1$s einblenden</string>
 </resources>
