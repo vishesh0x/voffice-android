@@ -109,6 +109,19 @@ class ScreenFlowsTest : ScreenTestBase() {
         assertTrue(rule.onAllNodes(hasContentDescription("Product launch", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
     }
 
+    // A Galaxy Tab A7 (10.4") held upright is about 800 x 1280 dp: a medium window.
+    @Test @Config(qualifiers = "w800dp-h1280dp-port-mdpi")
+    fun slideEditorOnAnUprightTabletKeepsTheSlideLarge() {
+        val f = copyOf("launch.pptx")
+        shot("deck-edit-tablet-portrait") { DeckScreen(Uri.fromFile(f), onBack = {}) }
+        rule.onNodeWithContentDescription(str(R.string.more_actions)).performClick(); settle(5)
+        rule.onNodeWithText(str(R.string.edit_text_slides)).performClick(); settle()
+        rule.onRoot().captureRoboImage("build/outputs/roborazzi/ScreenFlowsTest-deck-edit-tablet-portrait-editing.png")
+        // The slide gets the width left of the 340dp panel (it was squeezed to about 200dp beside a thumbnail column).
+        val slide = rule.onAllNodes(hasContentDescription("Product launch", substring = true), useUnmergedTree = true).fetchSemanticsNodes().maxOf { it.boundsInRoot.width }
+        assertTrue("slide width $slide px", slide > 380f)
+    }
+
     // ---------------------------------------------------------------- Navigation
 
     @Test fun tabsCreateSheetAndTools() {

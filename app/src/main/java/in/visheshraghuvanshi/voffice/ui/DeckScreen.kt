@@ -462,7 +462,9 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                         }
                     } else if (win.compact) Column(Modifier.fillMaxSize()) { stage(Modifier.weight(1f).fillMaxWidth()); thumbs() }
                     else Row(Modifier.fillMaxSize()) {
-                        thumbs(); VerticalDivider()
+                        // A medium window (tablet upright, foldable) with the 340dp edit panel open had no room left for the slide
+                        // beside a 200dp thumbnail column: there the column is left out (the panel has its own slide row).
+                        if (win.expanded || !(outlineMode || editing)) { thumbs(); VerticalDivider() }
                         stage(Modifier.weight(1f).fillMaxHeight())
                         if (outlineMode) { VerticalDivider(); editorPanel(Modifier.width(340.dp).fillMaxHeight())() } else if (editing) { VerticalDivider(); textPanel(Modifier.width(340.dp).fillMaxHeight())() }
                     }
