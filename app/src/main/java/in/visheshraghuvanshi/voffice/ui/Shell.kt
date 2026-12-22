@@ -56,7 +56,7 @@ enum class Dest(@androidx.annotation.StringRes val label: Int, val icon: ImageVe
     Files(R.string.files, Icons.Rounded.FolderOpen, "home"),
     Tools(R.string.tools, Icons.Rounded.Handyman, "tools"),
     Scan(R.string.scans, Icons.Rounded.DocumentScanner, "scans"),
-    Settings(R.string.settings, Icons.Rounded.Tune, "settings"),
+    Settings(R.string.settings, Icons.Rounded.Settings, "settings"),
 }
 
 /**
