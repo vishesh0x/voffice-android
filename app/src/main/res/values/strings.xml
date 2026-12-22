@@ -1795,4 +1795,10 @@
     <string name="zip_default_name">Voffice files</string>
     <string name="chart_parsed">%1$d series, %2$d categories</string>
     <string name="chart_lines_dropped">%1$d lines have no numbers and are left out</string>
+    <string name="page_width_in">Width (in)</string>
+    <string name="page_height_in">Height (in)</string>
+    <string name="margin_left_in">Left margin (in)</string>
+    <string name="margin_right_in">Right margin (in)</string>
+    <string name="margin_top_in">Top margin (in)</string>
+    <string name="margin_bottom_in">Bottom margin (in)</string>
 </resources>

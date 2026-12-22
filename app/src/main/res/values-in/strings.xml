@@ -1762,4 +1762,10 @@
     <string name="zip_default_name">File Voffice</string>
     <string name="chart_parsed">%1$d seri, %2$d kategori</string>
     <string name="chart_lines_dropped">%1$d baris tanpa angka dan dilewati</string>
+    <string name="page_width_in">Lebar (in)</string>
+    <string name="page_height_in">Tinggi (in)</string>
+    <string name="margin_left_in">Margin kiri (in)</string>
+    <string name="margin_right_in">Margin kanan (in)</string>
+    <string name="margin_top_in">Margin atas (in)</string>
+    <string name="margin_bottom_in">Margin bawah (in)</string>
 </resources>

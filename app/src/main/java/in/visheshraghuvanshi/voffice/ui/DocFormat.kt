@@ -339,7 +339,10 @@ fun PageSetupDialog(m: DocModel, onDone: () -> Unit, onDismiss: () -> Unit) {
     var lineNumbers by remember { mutableStateOf(page.lineNumbers) }
     var pageColor by remember { mutableIntStateOf(page.color) }
     // Custom size / margins in cm; presets above refill these fields, typing in them makes the page custom.
-    fun cm(pt: Float) = fmtNum(pt / 28.3465f)
+    // Inches where the region measures in inches (US, Liberia, Myanmar), centimetres elsewhere; the ruler uses the same unit.
+    val inch = remember { usesInches() }
+    val unitPt = if (inch) 72f else 28.3465f
+    fun cm(pt: Float) = fmtNum(pt / unitPt)
     var wCm by remember { mutableStateOf(cm(page.wPt)) }; var hCm by remember { mutableStateOf(cm(page.hPt)) }
     var lCm by remember { mutableStateOf(cm(page.left)) }; var rCm by remember { mutableStateOf(cm(page.right)) }
     var tCm by remember { mutableStateOf(cm(page.top)) }; var bCm by remember { mutableStateOf(cm(page.bottom)) }
@@ -350,11 +353,12 @@ fun PageSetupDialog(m: DocModel, onDone: () -> Unit, onDismiss: () -> Unit) {
     }
     // Custom values are checked: a page 5 to 120 cm on each side, and margins that leave at least 1 cm of text (OK was always on).
     fun num(v: String) = v.replace(',', '.').toFloatOrNull()
-    val wOk = num(wCm)?.let { it in 5f..120f } == true; val hOk = num(hCm)?.let { it in 5f..120f } == true
+    val perCm = if (inch) 1f / 2.54f else 1f   // limits below are in cm
+    val wOk = num(wCm)?.let { it in 5f * perCm..120f * perCm } == true; val hOk = num(hCm)?.let { it in 5f * perCm..120f * perCm } == true
     val w = num(wCm) ?: 0f; val h = num(hCm) ?: 0f
     val l = num(lCm); val r = num(rCm); val t = num(tCm); val b = num(bCm)
-    val lrOk = l != null && r != null && l >= 0f && r >= 0f && (!wOk || l + r <= w - 1f)
-    val tbOk = t != null && b != null && t >= 0f && b >= 0f && (!hOk || t + b <= h - 1f)
+    val lrOk = l != null && r != null && l >= 0f && r >= 0f && (!wOk || l + r <= w - perCm)
+    val tbOk = t != null && b != null && t >= 0f && b >= 0f && (!hOk || t + b <= h - perCm)
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.page_setup)) },
         text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.paper_size), style = MaterialTheme.typography.labelLarge)
@@ -365,16 +369,16 @@ fun PageSetupDialog(m: DocModel, onDone: () -> Unit, onDismiss: () -> Unit) {
             ConnectedChoice(listOf(stringResource(R.string.margins_normal), stringResource(R.string.margins_narrow), stringResource(R.string.margins_moderate), stringResource(R.string.margins_wide)), margins, { margins = it; applyPreset() })
             Text(stringResource(R.string.custom_page_size), style = MaterialTheme.typography.labelLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CmField(R.string.page_width_cm, wCm, { wCm = it }, Modifier.weight(1f), ok = wOk)
-                CmField(R.string.page_height_cm, hCm, { hCm = it }, Modifier.weight(1f), ok = hOk)
+                CmField(if (inch) R.string.page_width_in else R.string.page_width_cm, wCm, { wCm = it }, Modifier.weight(1f), ok = wOk)
+                CmField(if (inch) R.string.page_height_in else R.string.page_height_cm, hCm, { hCm = it }, Modifier.weight(1f), ok = hOk)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CmField(R.string.margin_left_cm, lCm, { lCm = it }, Modifier.weight(1f), ok = lrOk)
-                CmField(R.string.margin_right_cm, rCm, { rCm = it }, Modifier.weight(1f), ok = lrOk)
+                CmField(if (inch) R.string.margin_left_in else R.string.margin_left_cm, lCm, { lCm = it }, Modifier.weight(1f), ok = lrOk)
+                CmField(if (inch) R.string.margin_right_in else R.string.margin_right_cm, rCm, { rCm = it }, Modifier.weight(1f), ok = lrOk)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CmField(R.string.margin_top_cm, tCm, { tCm = it }, Modifier.weight(1f), ok = tbOk)
-                CmField(R.string.margin_bottom_cm, bCm, { bCm = it }, Modifier.weight(1f), ok = tbOk)
+                CmField(if (inch) R.string.margin_top_in else R.string.margin_top_cm, tCm, { tCm = it }, Modifier.weight(1f), ok = tbOk)
+                CmField(if (inch) R.string.margin_bottom_in else R.string.margin_bottom_cm, bCm, { bCm = it }, Modifier.weight(1f), ok = tbOk)
             }
             Text(stringResource(R.string.columns), style = MaterialTheme.typography.labelLarge)
             ConnectedChoice(listOf("1", "2", "3"), cols, { cols = it })
@@ -384,7 +388,7 @@ fun PageSetupDialog(m: DocModel, onDone: () -> Unit, onDismiss: () -> Unit) {
             Swatches(stringResource(R.string.page_color), PageColors, pageColor, stringResource(R.string.none)) { pageColor = it }
         } },
         confirmButton = { ExTextButton(enabled = wOk && hOk && lrOk && tbOk, onClick = {
-            fun pt(s: String, fallback: Float) = (s.replace(',', '.').toFloatOrNull()?.times(28.3465f) ?: fallback)
+            fun pt(s: String, fallback: Float) = (s.replace(',', '.').toFloatOrNull()?.times(unitPt) ?: fallback)
             val np = PageSetup(pt(wCm, page.wPt), pt(hCm, page.hPt), pt(lCm, page.left), pt(rCm, page.right),
                 pt(tCm, page.top), pt(bCm, page.bottom)).copy(cols = cols + 1, colGap = page.colGap, lineNumbers = lineNumbers, color = pageColor).sane()
             m.looks = DocLooks(m.looks.byStyle, m.looks.byId, np, m.looks.bullets); onDone()

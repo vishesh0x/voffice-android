@@ -1793,4 +1793,10 @@
     <string name="zip_default_name">Voffice फ़ाइलें</string>
     <string name="chart_parsed">%1$d सीरीज़, %2$d श्रेणियाँ</string>
     <string name="chart_lines_dropped">%1$d पंक्तियों में संख्याएँ नहीं हैं और वे छोड़ी गईं</string>
+    <string name="page_width_in">चौड़ाई (in)</string>
+    <string name="page_height_in">ऊँचाई (in)</string>
+    <string name="margin_left_in">बायाँ हाशिया (in)</string>
+    <string name="margin_right_in">दायाँ हाशिया (in)</string>
+    <string name="margin_top_in">ऊपर का हाशिया (in)</string>
+    <string name="margin_bottom_in">नीचे का हाशिया (in)</string>
 </resources>

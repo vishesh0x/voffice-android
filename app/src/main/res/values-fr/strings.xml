@@ -1804,4 +1804,10 @@
     <string name="zip_default_name">Fichiers Voffice</string>
     <string name="chart_parsed">%1$d séries, %2$d catégories</string>
     <string name="chart_lines_dropped">%1$d lignes sans nombres sont ignorées</string>
+    <string name="page_width_in">Largeur (in)</string>
+    <string name="page_height_in">Hauteur (in)</string>
+    <string name="margin_left_in">Marge gauche (in)</string>
+    <string name="margin_right_in">Marge droite (in)</string>
+    <string name="margin_top_in">Marge supérieure (in)</string>
+    <string name="margin_bottom_in">Marge inférieure (in)</string>
 </resources>

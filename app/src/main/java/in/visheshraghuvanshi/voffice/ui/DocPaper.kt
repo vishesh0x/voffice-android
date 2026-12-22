@@ -290,14 +290,17 @@ fun EndnotesBlock(m: `in`.visheshraghuvanshi.voffice.office.DocModel, onChange: 
 fun DocRuler(pageWPt: Float, marginLPt: Float, marginRPt: Float, scale: Float, modifier: Modifier = Modifier) {
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
     val shade = MaterialTheme.colorScheme.surfaceVariant
+    val inch = androidx.compose.runtime.remember { usesInches() }
     androidx.compose.foundation.Canvas(modifier.height(22.dp).background(MaterialTheme.colorScheme.surfaceContainerLow)) {
         val pxPerPt = scale * density
         drawRect(shade, size = androidx.compose.ui.geometry.Size(marginLPt * pxPerPt, size.height))
         drawRect(shade, topLeft = androidx.compose.ui.geometry.Offset((pageWPt - marginRPt) * pxPerPt, 0f),
             size = androidx.compose.ui.geometry.Size(marginRPt * pxPerPt, size.height))
+        // Half-inch marks where people measure in inches, half-centimetre marks elsewhere (as the page setup's unit).
+        val stepPt = if (inch) 36f else 14.1732f
         var half = 0
-        while (half * 36f <= pageWPt) {
-            val x = half * 36f * pxPerPt
+        while (half * stepPt <= pageWPt) {
+            val x = half * stepPt * pxPerPt
             val tall = half % 2 == 0
             drawLine(ink, androidx.compose.ui.geometry.Offset(x, size.height), androidx.compose.ui.geometry.Offset(x, size.height - if (tall) 12f else 7f), strokeWidth = 1f)
             half++

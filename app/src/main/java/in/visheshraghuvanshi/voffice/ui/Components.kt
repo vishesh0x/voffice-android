@@ -631,3 +631,8 @@ fun Modifier.unsavedTitle(title: String, dirty: Boolean): Modifier {
     val unsaved = stringResource(R.string.unsaved_changes)
     return semantics { contentDescription = title; if (dirty) stateDescription = unsaved }
 }
+
+/** True where people measure in inches (US, Liberia, Myanmar), from the system's region settings. */
+fun usesInches(): Boolean = if (android.os.Build.VERSION.SDK_INT >= 28)
+    android.icu.util.LocaleData.getMeasurementSystem(android.icu.util.ULocale.getDefault()) == android.icu.util.LocaleData.MeasurementSystem.US
+else java.util.Locale.getDefault().country in setOf("US", "LR", "MM")
