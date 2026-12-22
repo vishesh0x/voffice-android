@@ -27,6 +27,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -549,11 +551,15 @@ fun AnnotateScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
 private fun StylePanel(ink: Int, onInk: (Int) -> Unit, width: Float, range: ClosedFloatingPointRange<Float>, onWidth: (Float) -> Unit, alpha: Float, onAlpha: (Float) -> Unit) {
     Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 3.dp, modifier = Modifier.widthIn(max = 420.dp).padding(horizontal = 16.dp)) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            // 48dp touch areas, each colour said by name, and the chosen one said as selected (all five were "Pick ink colour").
+            Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Inks.forEach { c ->
-                    Box(Modifier.size(if (c == ink) 32.dp else 26.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch).background(Color(c))
-                        .border(if (c == ink) 3.dp else 1.dp, MaterialTheme.colorScheme.outline, `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch)
-                        .clickable(onClickLabel = stringResource(R.string.pick_ink_colour)) { onInk(c) })
+                    val name = colourName(c)
+                    Box(Modifier.size(48.dp).selectable(selected = c == ink, role = androidx.compose.ui.semantics.Role.RadioButton) { onInk(c) }
+                        .semantics { contentDescription = name }, contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(if (c == ink) 32.dp else 28.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch).background(Color(c))
+                            .border(if (c == ink) 3.dp else 1.dp, MaterialTheme.colorScheme.outline, `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch))
+                    }
                 }
             }
             Text(stringResource(R.string.annot_thickness_pt, width), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
