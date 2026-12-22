@@ -1737,4 +1737,6 @@
     <string name="menu_review">Tinjau</string>
     <string name="menu_page">Halaman</string>
     <string name="menu_file">File</string>
+    <string name="menu_edit">Edit</string>
+    <string name="menu_data">Data</string>
 </resources>

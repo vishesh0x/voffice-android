@@ -1779,4 +1779,6 @@
     <string name="menu_review">Revisar</string>
     <string name="menu_page">Página</string>
     <string name="menu_file">Archivo</string>
+    <string name="menu_edit">Editar</string>
+    <string name="menu_data">Datos</string>
 </resources>

@@ -1768,4 +1768,6 @@
     <string name="menu_review">समीक्षा</string>
     <string name="menu_page">पेज</string>
     <string name="menu_file">फ़ाइल</string>
+    <string name="menu_edit">संपादन</string>
+    <string name="menu_data">डेटा</string>
 </resources>

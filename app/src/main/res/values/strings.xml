@@ -1770,4 +1770,6 @@
     <string name="menu_review">Review</string>
     <string name="menu_page">Page</string>
     <string name="menu_file">File</string>
+    <string name="menu_edit">Edit</string>
+    <string name="menu_data">Data</string>
 </resources>

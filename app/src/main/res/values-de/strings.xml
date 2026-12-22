@@ -1758,4 +1758,6 @@
     <string name="menu_review">Überprüfen</string>
     <string name="menu_page">Seite</string>
     <string name="menu_file">Datei</string>
+    <string name="menu_edit">Bearbeiten</string>
+    <string name="menu_data">Daten</string>
 </resources>
