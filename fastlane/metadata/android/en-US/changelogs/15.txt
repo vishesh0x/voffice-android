@@ -1,0 +1,7 @@
+Voffice 2.5
+• Word: endnotes, odd and even page headers, comment replies, page colour, compare versions, web layout and pages side by side
+• Password-protected Word, Excel and PowerPoint files open
+• PDF forms show field names from the file
+• Select the text of a PDF page, also with TalkBack
+• Clearer menus, messages and colours on every screen, with better TalkBack support
+• Ruler and page setup in inches or centimetres, by your region

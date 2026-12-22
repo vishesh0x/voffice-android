@@ -5,7 +5,7 @@ files the app writes are opened by other software (LibreOffice, pikepdf, pypdf).
 
 ```
 ./gradlew :shared:test -PhostOnly=true     # shared module tests on a plain JVM (no Android/NDK): models/glue, every corpus format
-./gradlew testDebugUnitTest            # 303 Android tests under Robolectric (features, screens, journeys, rendering)
+./gradlew testDebugUnitTest            # 659 Android tests under Robolectric (features, screens, journeys, rendering)
 ./gradlew testDebugUnitTest -Pshots    # also writes screenshots of every screen to app/build/outputs/roborazzi
 ./gradlew lintDebug                        # Android lint, 0 errors expected
 cd ../voffice-core/rust && cargo test --workspace   # the Rust tests (in voffice-core)

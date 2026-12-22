@@ -5,7 +5,7 @@ No account, no cloud, no ads and **no internet permission**.
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-* Version 2.4.0 (versionCode 14)
+* Version 2.5.0 (versionCode 15)
 * Download: Google Play (the only store)
 * Package: `in.visheshraghuvanshi.voffice` · min SDK 29 · target SDK 37 · compile SDK 37.2
 * Built with Kotlin, Jetpack Compose (Material 3 Expressive) and a Rust core
@@ -24,7 +24,7 @@ The store screenshots are made from the screen tests; see `tools/store-media/REA
 
 | Area | Highlights |
 |---|---|
-| **Documents** | Fonts, colours, styles and multi-level lists; tables, pictures, links; headers, footers, footnotes, table of contents; columns, watermarks, different first page; comments and tracked changes; spell check, find and replace, format painter, read aloud; **mail merge** from CSV, Excel or ODS |
+| **Documents** | Fonts, colours, styles and multi-level lists; tables, pictures, links; headers, footers (also different on odd and even pages), footnotes and endnotes, table of contents; columns, watermarks, page colour, different first page; comment threads and tracked changes; compare with an earlier version; web layout and pages side by side; spell check, find and replace, format painter, read aloud; **mail merge** from CSV, Excel or ODS |
 | **Sheets** | Formula engine with 553 functions and references across sheets; formatting, merged cells, freeze panes, sort and filter; conditional formatting and data validation; charts |
 | **Slides** | Layouts, text boxes, pictures, shapes and tables; bullets, backgrounds, transitions and entrance effects; hide slides, slide numbers, find and replace; presenter view with pen, laser pointer and slide grid |
 | **PDF** | Viewer with search, thumbnails and passwords; scroll, single-page and book (two-page) layouts with pinch, double-tap and Ctrl + wheel zoom; a page bar that gets small or hides while you read; long press to select text, then copy it or mark it with a highlight, underline or strike-through; a reading view that reflows the text in a size you choose; add and edit bookmarks and comments; organise, merge, split, extract, insert, rotate and crop pages; draw and sign (signatures you draw or import are kept on the device for the next document), fill forms, redact, watermark, page numbers; compress, protect and unlock, edit properties; PDF to Word, Excel or images; compare two PDFs |
@@ -36,7 +36,7 @@ The store screenshots are made from the screen tests; see `tools/store-media/REA
 | Kind | Open | Save |
 |---|---|---|
 | PDF | `.pdf` | `.pdf` |
-| Documents | `.docx` `.doc`¹ `.odt` `.fodt` `.rtf` `.txt` `.md` `.markdown` `.epub`² | `.docx` `.odt` `.rtf` `.html` `.txt` `.md` `.pdf` |
+| Documents | `.docx` `.doc`¹ `.odt` `.fodt` `.rtf` `.wps` `.html` `.txt` `.md` `.markdown` `.epub`² | `.docx` `.odt` `.rtf` `.html` `.txt` `.md` `.pdf` |
 | Slides | `.pptx` `.ppt` `.pps` `.pot` `.odp` `.fodp` | `.pptx` `.odp` `.pdf` |
 | Sheets | `.xlsx` `.xls`¹ `.ods` `.fods` `.csv` `.tsv` | `.xlsx` `.ods` `.csv` `.pdf` |
 | Images | `.jpg` `.jpeg` `.png` `.webp` `.heic` `.heif` `.gif` `.bmp` `.avif` | via PDF / scan |
@@ -54,7 +54,7 @@ opened as text.
 Version 2.4 was tested with damaged, cut-short, very large and unusual files of every kind (Word, sheets, slides, PDF, text,
 web, EPUB and pictures). A damaged file opens with what can be read, as a copy, so the original is not saved over. A
 password-protected file, or a file type that Voffice cannot open, gives a plain message and an "Open in another app" button.
-See `docs/RELEASE_NOTES_2.4.0.md` and, in voffice-core, `docs/ROBUSTNESS.md`.
+See `docs/RELEASE_NOTES_2.4.0.md` and, in voffice-core, `docs/ROBUSTNESS.md`. For version 2.5 (Word features and a design review of every screen), see `docs/RELEASE_NOTES_2.5.0.md`.
 
 ## Builds
 There is one build, for Google Play. Text recognition is Google ML Kit Text Recognition v2 with the bundled models (Latin, Devanagari,
