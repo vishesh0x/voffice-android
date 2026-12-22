@@ -119,8 +119,8 @@ fun CondFormatSheet(sheet: Sheet, initialRange: String, beforeChange: () -> Unit
                     }
                     if (kind == 3) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(selected = iconStyle == 0, onClick = { iconStyle = 0 }, label = { Text("▲ ● ▼  " + stringResource(R.string.cond_icons_arrows)) })
-                        FilterChip(selected = iconStyle == 1, onClick = { iconStyle = 1 }, label = { Text("● ● ●  " + stringResource(R.string.cond_icons_circles)) })
-                        FilterChip(selected = iconStyle == 2, onClick = { iconStyle = 2 }, label = { Text("⚑ ⚑ ⚑  " + stringResource(R.string.cond_icons_flags)) })
+                        FilterChip(selected = iconStyle == 1, onClick = { iconStyle = 1 }, label = { Text("○ ◐ ●  " + stringResource(R.string.cond_icons_circles)) })
+                        FilterChip(selected = iconStyle == 2, onClick = { iconStyle = 2 }, label = { Text("⚐ ⚑ ⚑  " + stringResource(R.string.cond_icons_flags)) })
                     }
                     if (kind == 4) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

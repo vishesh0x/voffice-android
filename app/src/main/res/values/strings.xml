@@ -1692,4 +1692,7 @@
         <item quantity="other">%1$s, %2$d rows</item>
     </plurals>
     <string name="csv_keeps_values">CSV keeps only the values of the first sheet: no formats, formulas, charts or other sheets.</string>
+    <string name="level_low">Low</string>
+    <string name="level_middle">Middle</string>
+    <string name="level_high">High</string>
 </resources>

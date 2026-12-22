@@ -558,9 +558,11 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                                 SparklineCanvas(spark.kind, vals, spark.color, spark.markers, Modifier.fillMaxSize().padding(2.dp))
                             }
                             if (icon != null) {
-                                val glyph = when (iconRule!!.op) { 1 -> "●"; 2 -> "⚑"; else -> listOf("▼", "●", "▲")[icon] }
+                                // Each level has its own shape, not only its own colour, and a spoken level.
+                                val glyph = when (iconRule!!.op) { 1 -> listOf("○", "◐", "●")[icon]; 2 -> listOf("⚐", "⚑", "⚑")[icon]; else -> listOf("▼", "●", "▲")[icon] }
                                 val gCol = readable(listOf(Color(0xFFC00000), Color(0xFFBF8F00), Color(0xFF2E7D32))[icon], behind)
-                                Text(glyph, Modifier.align(Alignment.CenterStart).padding(start = 3.dp), color = gCol,
+                                val level = stringResource(listOf(R.string.level_low, R.string.level_middle, R.string.level_high)[icon])
+                                Text(glyph, Modifier.align(Alignment.CenterStart).padding(start = 3.dp).semantics { contentDescription = level }, color = gCol,
                                     style = MaterialTheme.typography.labelMedium.let { it.copy(fontSize = it.fontSize * zf) })
                             }
                             // Shrink-to-fit: scale the font down until the text fits the column (estimated from its length).
