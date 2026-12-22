@@ -81,7 +81,7 @@ fun CommentsSheet(m: DocModel, focused: Int, onGo: (Int) -> Unit, onChange: () -
                         if (depth == 0 && about.isNotBlank()) Text("“$about”", style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         if (depth == 0 && c.done) Text(stringResource(R.string.resolved), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                         Text(c.text, style = MaterialTheme.typography.bodyMedium)
-                        Text(listOf(c.author, c.date.take(10)).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(listOf(c.author, commentDate(c.date)).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                             if (depth == 0) {
                                 ExTextButton(onClick = { replyTo = if (replyTo === c) null else c; replyText = "" }) { Text(stringResource(R.string.reply)) }
@@ -106,3 +106,12 @@ fun CommentsSheet(m: DocModel, focused: Int, onGo: (Int) -> Unit, onChange: () -
         }
     }
 }
+
+/** A comment's date in the device's language and form, with the time ("22 Dec 2026, 14:05"); the raw ISO text when it cannot be read. */
+internal fun commentDate(iso: String): String = runCatching {
+    val t = java.time.OffsetDateTime.parse(iso).toInstant()
+    java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date.from(t))
+}.recoverCatching {
+    val t = java.time.LocalDateTime.parse(iso.removeSuffix("Z")).atZone(java.time.ZoneOffset.UTC).toInstant()
+    java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date.from(t))
+}.getOrElse { iso.take(10) }
