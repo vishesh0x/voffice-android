@@ -155,7 +155,7 @@ fun TextBoxBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged
                     textStyle = androidx.compose.ui.text.TextStyle(color = ink, fontSize = (11f * render.scale).coerceAtLeast(13f).sp,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center),
                     cursorBrush = SolidColor(render.accent),
-                    placeholder = { Text(stringResource(R.string.text_box_text), color = ink.copy(alpha = 0.4f)) })
+                    placeholder = { Text(stringResource(R.string.text_box_text), color = render.muted) })
                 else Text(tb.text, color = ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     fontSize = (11f * render.scale).coerceAtLeast(13f).sp)
             }

@@ -208,7 +208,7 @@ internal fun ParaField(
                         else -> false
                     } },
             decorationBox = { inner ->
-                Box { if (p.text.isEmpty() && hint) Text(when (p.style) { PStyle.TITLE -> stringResource(R.string.title); PStyle.BODY -> stringResource(R.string.write_something); else -> p.style.localLabel() }, style = style.copy(color = render.ink.copy(alpha = 0.38f))); inner() }
+                Box { if (p.text.isEmpty() && hint) Text(when (p.style) { PStyle.TITLE -> stringResource(R.string.title); PStyle.BODY -> stringResource(R.string.write_something); else -> p.style.localLabel() }, style = style.copy(color = render.muted)); inner() }
             })
         TextEditMenu(menuAt, tfv, { v -> change(v); quietly { fr.requestFocus() } }, onDismiss = { menuAt = null }) { close ->
             // Bold, italic and underline act on the selected text (or what is typed next), as the toolbar buttons do.
