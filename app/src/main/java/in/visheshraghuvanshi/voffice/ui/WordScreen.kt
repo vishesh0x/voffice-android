@@ -119,6 +119,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
     var styleMenu by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var showName by remember { mutableStateOf(false) }
+    var nameAfter by remember { mutableStateOf<(() -> Unit)?>(null) }
     var askRejectReload by remember { mutableStateOf(false) }
     var showFind by remember { mutableStateOf(false) }
     var reader by remember { mutableStateOf<ReadAloud?>(null) }
@@ -285,7 +286,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
     fun save(after: () -> Unit = {}) {
         val m = model ?: return
         val t = docUri
-        if (t == null) { showName = true; return }
+        if (t == null) { nameAfter = after; showName = true; return }   // the step after Save (leave) waits for the name
         quietly { refreshToc(m) }   // the contents follow the headings and pages as they are now
         scope.launch {
             val r = withContext(Dispatchers.IO) { ctx.writeBackChecked(t, allowLoss = lossAccepted) { writeDoc(m, ctx.queryMeta(t).name, it) } }
@@ -731,7 +732,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
     if (showName) {
         var name by remember { mutableStateOf(suggested ?: model?.paras?.firstOrNull()?.text?.take(40)?.trim().orEmpty().ifBlank { ctx.getString(R.string.name_untitled) }) }
         var ext by remember { mutableIntStateOf(0) }
-        AlertDialog(onDismissRequest = { showName = false }, title = { Text(stringResource(R.string.save_document)) },
+        AlertDialog(onDismissRequest = { showName = false; nameAfter = null }, title = { Text(stringResource(R.string.save_document)) },
             text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(stringResource(R.string.file_name)) })
                 ConnectedChoice(listOf(".docx", ".odt", ".rtf", ".md", ".txt"), ext, { ext = it })
@@ -742,11 +743,11 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                 scope.launch {
                     // A failed write (full storage, a name the folder refuses) keeps the work and says so; it must not stop the app.
                     val saved = withContext(Dispatchers.IO) { runCatching { ctx.saveToLibrary(fname) { writeDoc(model!!, fname, it) } } }
-                    saved.onSuccess { docUri = it; dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(R.string.saved_to_folder, APP_FOLDER)) }
+                    saved.onSuccess { docUri = it; dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(R.string.saved_to_folder, APP_FOLDER)); nameAfter?.invoke(); nameAfter = null }
                         .onFailure { toast(ctx.getString(R.string.save_failed_try_again)) }
                 }
             }) { Text(stringResource(R.string.save)) } },
-            dismissButton = { ExTextButton(onClick = { showName = false }) { Text(stringResource(R.string.cancel)) } })
+            dismissButton = { ExTextButton(onClick = { showName = false; nameAfter = null }) { Text(stringResource(R.string.cancel)) } })
     }
     if (showComments) model?.let { mm ->
         CommentsSheet(mm, focused, onGo = { i -> showComments = false; scope.launch { listState.animateScrollToItem(itemOf(i)) }; focused = i }, onChange = { changed() }) { showComments = false }
@@ -789,7 +790,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
     }
     if (showDiscard) AlertDialog(onDismissRequest = { showDiscard = false }, title = { Text(stringResource(R.string.unsaved_changes)) }, text = { Text(stringResource(R.string.save_before_leaving)) },
         confirmButton = { ExTextButton(onClick = { showDiscard = false; save { onBack() } }) { Text(stringResource(R.string.save)) } },
-        dismissButton = { Row { ExTextButton(onClick = { showDiscard = false }) { Text(stringResource(R.string.keep_editing)) }; ExTextButton(onClick = { showDiscard = false; dirty = false; Drafts.clear(ctx, draftKey); onBack() }) { Text(stringResource(R.string.discard), color = MaterialTheme.colorScheme.error) } } })
+        dismissButton = { FlowRow { ExTextButton(onClick = { showDiscard = false }) { Text(stringResource(R.string.keep_editing)) }; ExTextButton(onClick = { showDiscard = false; dirty = false; Drafts.clear(ctx, draftKey); onBack() }) { Text(stringResource(R.string.discard), color = MaterialTheme.colorScheme.error) } } })
     draft?.let { f ->
         RestoreDraftDialog(f, onRestore = {
             draft = null
