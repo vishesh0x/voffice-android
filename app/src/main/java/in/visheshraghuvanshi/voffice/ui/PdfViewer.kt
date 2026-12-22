@@ -290,6 +290,8 @@ fun PdfViewerScreen(uri: Uri, onBack: () -> Unit, onTool: (String, Uri) -> Unit,
     var searching by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var hitMap by remember { mutableStateOf<Map<Int, List<NRect>>>(emptyMap()) }
+    // System Back closes the search first, as the top-bar arrow does (it left the whole PDF).
+    androidx.activity.compose.BackHandler(searching) { searching = false; hitMap = emptyMap(); query = "" }
     val hits = remember(hitMap) { hitMap.keys.toList() }
     var hitIdx by remember { mutableIntStateOf(0) }
     var noMatch by remember { mutableStateOf(false) }
