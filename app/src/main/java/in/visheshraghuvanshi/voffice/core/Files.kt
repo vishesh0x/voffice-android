@@ -294,7 +294,13 @@ fun niceSize(b: Long): String = when {
     b >= 1024 -> "${b / 1024} KB"
     else -> "$b B"
 }
-fun niceDate(t: Long): String = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(t))
+/** A date as people say it: "20 Dec" this year (it fits a phone row, "20 Dec 2026" was cut), with the year otherwise; in the device's language. */
+fun niceDate(t: Long): String {
+    val now = java.util.Calendar.getInstance(); val then = java.util.Calendar.getInstance().apply { timeInMillis = t }
+    if (now.get(java.util.Calendar.YEAR) != then.get(java.util.Calendar.YEAR)) return DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(t))
+    val loc = java.util.Locale.getDefault()
+    return java.text.SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(loc, "dMMM"), loc).format(Date(t))
+}
 
 fun Context.saveImageToGallery(name: String, mime: String, write: (java.io.OutputStream) -> Unit) {
     val v = ContentValues().apply {
