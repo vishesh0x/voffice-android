@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -56,6 +57,11 @@ fun ReadingView(uri: Uri, startPage: Int, onClose: () -> Unit) {
         }) { pad ->
             val list = content
             if (list == null) Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator(Modifier.size(64.dp)) }
+            // The text could not be read at all (an error gives no pages): say so, not a blank screen under the bar.
+            else if (list.isEmpty()) Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.Center) {
+                EmptyState(Icons.Rounded.ErrorOutline, stringResource(R.string.cant_read_pdf_msg), stringResource(R.string.reading_view_failed),
+                    action = { ExTextButton(onClick = onClose) { Text(stringResource(R.string.close)) } })
+            }
             else {
                 val state = rememberLazyListState()
                 LaunchedEffect(list) {

@@ -1628,4 +1628,5 @@
         <item quantity="one">%1$d von %2$d Bildern konnte nicht gelesen werden</item>
         <item quantity="other">%1$d von %2$d Bildern konnten nicht gelesen werden</item>
     </plurals>
+    <string name="reading_view_failed">Die Leseansicht kann den Text dieses PDFs nicht lesen. Die Seiten öffnen sich weiter im Viewer.</string>
 </resources>

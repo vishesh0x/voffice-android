@@ -1608,4 +1608,5 @@
     <plurals name="images_not_read">
         <item quantity="other">%1$d dari %2$d gambar tidak dapat dibaca</item>
     </plurals>
+    <string name="reading_view_failed">Tampilan baca tidak dapat mengambil teks PDF ini. Halaman tetap terbuka di penampil.</string>
 </resources>

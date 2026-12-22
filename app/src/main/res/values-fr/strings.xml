@@ -1648,4 +1648,5 @@
         <item quantity="many">%1$d images sur %2$d n’ont pas pu être lues</item>
         <item quantity="other">%1$d images sur %2$d n’ont pas pu être lues</item>
     </plurals>
+    <string name="reading_view_failed">Le mode lecture ne peut pas obtenir le texte de ce PDF. Les pages s’ouvrent toujours dans la visionneuse.</string>
 </resources>

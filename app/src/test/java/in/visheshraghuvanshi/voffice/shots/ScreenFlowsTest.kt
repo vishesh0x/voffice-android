@@ -802,4 +802,12 @@ class ScreenFlowsTest : ScreenTestBase() {
             R.string.place_bottom_left, R.string.place_bottom_centre, R.string.place_bottom_right)
         rule.onAllNodes(isOn() and places.map { hasText(str(it)) }.reduce { a, b -> a or b }, useUnmergedTree = false).assertCountEquals(1)
     }
+
+    /** Reading view of a file whose text cannot be read says so (it showed only the top bar). */
+    @Test fun readingViewThatCannotReadSaysSo() {
+        val f = java.io.File(ctx.cacheDir, "broken.pdf").apply { writeText("not a pdf") }
+        shot("reading-failed") { ReadingView(Uri.fromFile(f), 0, onClose = {}) }
+        settle(10)
+        rule.onNodeWithText(str(R.string.cant_read_pdf_msg)).assertExists()
+    }
 }

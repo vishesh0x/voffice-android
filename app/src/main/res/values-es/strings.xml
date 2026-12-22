@@ -1648,4 +1648,5 @@
         <item quantity="many">No se pudieron leer %1$d de %2$d imágenes</item>
         <item quantity="other">No se pudieron leer %1$d de %2$d imágenes</item>
     </plurals>
+    <string name="reading_view_failed">La vista de lectura no puede obtener el texto de este PDF. Las páginas siguen abriéndose en el visor.</string>
 </resources>
