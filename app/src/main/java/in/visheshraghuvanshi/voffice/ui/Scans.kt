@@ -153,9 +153,10 @@ private fun ScanCard(e: DocEntry, onOpen: () -> Unit, onShare: () -> Unit, onDel
     val ctx = LocalContext.current
     val uri = remember(e.uri) { Uri.parse(e.uri) }
     val px = with(LocalDensity.current) { 200.dp.roundToPx() }
-    val bmp by produceState(Previews.cached(uri, px), uri) { if (value == null) value = withContext(Dispatchers.IO) { Previews.render(ctx, uri, Kind.PDF, px) } }
-    val pages by produceState(0, uri) { value = withContext(Dispatchers.IO) { runCatching { ctx.pdfPageCount(uri) }.getOrDefault(0) } }
-    val st = Kind.PDF.style()
+    val bmp by produceState(Previews.cached(uri, px), uri) { if (value == null) value = withContext(Dispatchers.IO) { Previews.render(ctx, uri, e.kind, px) } }
+    // A scan can be saved as a picture, Word, text or table file too: its own type, not a PDF, sets the preview, icon and page count.
+    val pages by produceState(0, uri) { value = if (e.kind != Kind.PDF) 0 else withContext(Dispatchers.IO) { runCatching { ctx.pdfPageCount(uri) }.getOrDefault(0) } }
+    val st = e.kind.style()
     val src = remember { MutableInteractionSource() }
     val label = stringResource(R.string.open_named, e.name)
     var menu by remember { mutableStateOf(false) }
@@ -167,7 +168,11 @@ private fun ScanCard(e: DocEntry, onOpen: () -> Unit, onShare: () -> Unit, onDel
                 val b = bmp
                 if (b != null) Image(b.asImageBitmap(), null, Modifier.padding(8.dp).fillMaxSize().clip(RoundedCornerShape(2.dp)).background(Color.White),
                     contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
-                else Icon(st.icon, null, Modifier.size(36.dp), tint = LocalKindColors.current.pdf.color.copy(alpha = 0.7f))
+                else Icon(st.icon, null, Modifier.size(36.dp), tint = st.accent.copy(alpha = 0.7f))
+                val ext = e.name.substringAfterLast('.', "").uppercase()
+                if (e.kind != Kind.PDF && ext.isNotEmpty()) Surface(shape = RoundedCornerShape(4.dp), color = st.bg, contentColor = st.fg, modifier = Modifier.align(Alignment.TopStart).padding(14.dp)) {
+                    Text(ext, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
+                }
                 if (pages > 1) Surface(shape = RoundedCornerShape(4.dp), color = MaterialTheme.colorScheme.inverseSurface, contentColor = MaterialTheme.colorScheme.inverseOnSurface,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(14.dp)) {
                     Text(pluralStringResource(R.plurals.pages_n, pages, pages), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
