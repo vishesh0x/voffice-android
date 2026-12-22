@@ -99,7 +99,12 @@ fun RedactScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
             HorizontalFloatingToolbar(expanded = true, shape = `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.toolbar,
                 leadingContent = { ExIconButton(onClick = { page = (page - 1).coerceAtLeast(0) }, enabled = page > 0) { Icon(Icons.AutoMirrored.Rounded.NavigateBefore, stringResource(R.string.previous_page)) } },
                 trailingContent = { ExIconButton(onClick = { page = (page + 1).coerceAtMost(total - 1) }, enabled = page < total - 1) { Icon(Icons.AutoMirrored.Rounded.NavigateNext, stringResource(R.string.next_page)) } },
-                content = { Text(pluralStringResource(R.plurals.redact_status, boxes[page].orEmpty().size, page + 1, total, boxes[page].orEmpty().size), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 8.dp)) })
+                // The status opens Go to page (pages could only be stepped one at a time).
+                content = {
+                    var goTo by remember { mutableStateOf(false) }
+                    ExTextButton(onClick = { goTo = true }) { Text(pluralStringResource(R.plurals.redact_status, boxes[page].orEmpty().size, page + 1, total, boxes[page].orEmpty().size), style = MaterialTheme.typography.labelLarge) }
+                    if (goTo) GoToPageDialog(total, { page = it }) { goTo = false }
+                })
         }
     }) { pad ->
         Box(Modifier.padding(pad).fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer), contentAlignment = Alignment.Center) {

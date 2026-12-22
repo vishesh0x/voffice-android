@@ -23,6 +23,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawBehind
@@ -530,4 +531,22 @@ fun rememberConfirmDelete(body: Int): ConfirmDelete {
             dismissButton = { ExTextButton(onClick = { st.ask = null }) { Text(stringResource(R.string.cancel)) } })
     }
     return st
+}
+
+/** "Go to page": a number from 1 to [count]; Enter goes, and a number outside the document says so. [onGo] gets the 0-based page. */
+@Composable
+fun GoToPageDialog(count: Int, onGo: (Int) -> Unit, onDismiss: () -> Unit) {
+    var t by remember { mutableStateOf("") }
+    val n = t.toIntOrNull()
+    val ok = n != null && n in 1..count
+    val goNow = { if (ok) { onGo(n!! - 1); onDismiss() } }
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.go_to_page_2)) },
+        text = { OutlinedTextField(t, { t = it.filter(Char::isDigit).take(7) }, Modifier.focusRequester(focus), singleLine = true, label = { Text("1 – $count") },
+            isError = t.isNotEmpty() && !ok, supportingText = if (t.isNotEmpty() && !ok) { { Text(stringResource(R.string.page_between, count)) } } else null,
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number, imeAction = androidx.compose.ui.text.input.ImeAction.Go),
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onGo = { goNow() })) },
+        confirmButton = { ExTextButton(enabled = ok, onClick = { goNow() }) { Text(stringResource(R.string.go)) } },
+        dismissButton = { ExTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
 }

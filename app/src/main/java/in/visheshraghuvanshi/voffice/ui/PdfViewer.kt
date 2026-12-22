@@ -587,22 +587,7 @@ fun PdfViewerScreen(uri: Uri, onBack: () -> Unit, onTool: (String, Uri) -> Unit,
             }
         }
     }
-    if (showGoto) {
-        var t by remember { mutableStateOf("") }
-        // Enter goes, the field has focus, and a number outside the document says so (it jumped to the first or last page).
-        val n = t.toIntOrNull()
-        val ok = n != null && n in 1..count
-        val goNow = { if (ok) { go(n!! - 1); showGoto = false } }
-        val focus = remember { androidx.compose.ui.focus.FocusRequester() }
-        LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-        AlertDialog(onDismissRequest = { showGoto = false }, title = { Text(stringResource(R.string.go_to_page_2)) },
-            text = { OutlinedTextField(t, { t = it.filter(Char::isDigit).take(7) }, Modifier.focusRequester(focus), singleLine = true, label = { Text("1 – $count") },
-                isError = t.isNotEmpty() && !ok, supportingText = if (t.isNotEmpty() && !ok) { { Text(stringResource(R.string.page_between, count)) } } else null,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = androidx.compose.ui.text.input.ImeAction.Go),
-                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onGo = { goNow() })) },
-            confirmButton = { ExTextButton(enabled = ok, onClick = { goNow() }) { Text(stringResource(R.string.go)) } },
-            dismissButton = { ExTextButton(onClick = { showGoto = false }) { Text(stringResource(R.string.cancel)) } })
-    }
+    if (showGoto) GoToPageDialog(count, { go(it) }) { showGoto = false }
     linkAsk?.let { address -> LinkSheet(address) { linkAsk = null } }
     if (reading && ready != null) ReadingView(ready.src.effectiveUri, current) { reading = false }
     if (showInfo) AlertDialog(onDismissRequest = { showInfo = false }, title = { Text(stringResource(R.string.document_info)) },
