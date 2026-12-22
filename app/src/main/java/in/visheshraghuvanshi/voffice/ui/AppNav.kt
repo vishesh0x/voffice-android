@@ -253,8 +253,9 @@ fun AppNav(external: Uri?, onExternalConsumed: () -> Unit, note: String? = null,
                 screen("camera") { ScanScreen(scan, onBack = { nav.popBackStack() }, onReview = { nav.navigate("scanedit") }) }
                 screen("scanedit") {
                     // "Add more" goes back to the camera, or opens it when the pages came from the photo picker on the Scans tab.
+                    val fromCamera = nav.previousBackStackEntry?.destination?.route == "camera"
                     ScanEditScreen(scan, onAddMore = { if (nav.previousBackStackEntry?.destination?.route == "camera") nav.popBackStack() else nav.navigate("camera") { popUpTo("scanedit") { inclusive = true } } },
-                        onBack = { nav.popBackStack() },
+                        onBack = { nav.popBackStack() }, fromCamera = fromCamera,
                         onSaved = { u ->
                             scope.launch { ctx.prefs.addScan(u.toString()) }
                             // Back from the saved scan returns to the tab the scan started from.

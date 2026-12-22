@@ -61,13 +61,16 @@ import `in`.visheshraghuvanshi.voffice.R
 import `in`.visheshraghuvanshi.voffice.prefs
 
 @Composable
-fun ScanEditScreen(vm: ScanViewModel, onAddMore: () -> Unit, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
+fun ScanEditScreen(vm: ScanViewModel, onAddMore: () -> Unit, onBack: () -> Unit, onSaved: (Uri) -> Unit, fromCamera: Boolean = true) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val snack = remember { SnackbarHostState() }
     val clipboard = LocalClipboard.current
     val win = LocalWin.current
     val pages = vm.pages
+    // Pages imported from the photo picker are not kept by Back (they came back in the strip of the next new scan): Back asks,
+    // and Discard throws them away. From the camera, Back goes on keeping them ("back to camera").
+    val leave = rememberLeaveGuard(!fromCamera && pages.isNotEmpty()) { if (!fromCamera) vm.clear(); onBack() }
     if (pages.isEmpty()) { LaunchedEffect(Unit) { onBack() }; return }
     val pager = rememberPagerState { pages.size }
     var crop by remember { mutableStateOf(false) }
@@ -182,7 +185,7 @@ fun ScanEditScreen(vm: ScanViewModel, onAddMore: () -> Unit, onBack: () -> Unit,
 
     Scaffold(snackbarHost = { SnackbarHost(snack) }, topBar = {
         TopAppBar(title = { Text(stringResource(R.string.review_scan), Modifier.screenTitle(), style = MaterialTheme.typography.titleLarge) },
-            navigationIcon = { ExIconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back_to_camera)) } })
+            navigationIcon = { ExIconButton(onClick = leave) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(if (fromCamera) R.string.back_to_camera else R.string.back)) } })
     }, bottomBar = {
         // Save stays in view: it was at the end of the tools, below about twelve buttons, on a phone.
         Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
