@@ -837,25 +837,28 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
         var h by remember { mutableStateOf(mm.headerOfSection(sec)) }; var f by remember { mutableStateOf(mm.footerOfSection(sec)) }
         var first by remember { mutableStateOf(mm.firstPage) }; var fh by remember { mutableStateOf(mm.firstHeader) }; var ff by remember { mutableStateOf(mm.firstFooter) }
         var evenOdd by remember { mutableStateOf(mm.evenOdd) }; var eh by remember { mutableStateOf(mm.evenHeader) }; var ef by remember { mutableStateOf(mm.evenFooter) }
+        // Page number and count go into the field last in focus (they always went into the footer).
+        var target by remember { mutableIntStateOf(1) }
+        fun addCode(c: String) { when (target) { 0 -> h = (h + c).trim(); 2 -> fh = (fh + c).trim(); 3 -> ff = (ff + c).trim(); 4 -> eh = (eh + c).trim(); 5 -> ef = (ef + c).trim(); else -> f = (f + c).trim() } }
         AlertDialog(onDismissRequest = { showHF = false },
             title = { Text(if (sec == 0) stringResource(R.string.header_footer) else stringResource(R.string.section_n_header_footer, sec + 1)) },
             text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(R.string.header_footer_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OutlinedTextField(h, { h = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.header_label)) })
-                OutlinedTextField(f, { f = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.footer_label)) })
+                OutlinedTextField(h, { h = it }, Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) target = 0 }, label = { Text(stringResource(R.string.header_label)) })
+                OutlinedTextField(f, { f = it }, Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) target = 1 }, label = { Text(stringResource(R.string.footer_label)) })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AssistChip(onClick = { f = (f + " " + DocNotes.PAGE).trim() }, label = { Text(stringResource(R.string.page_number)) })
-                    AssistChip(onClick = { f = (f + " / " + DocNotes.PAGES).trim() }, label = { Text(stringResource(R.string.page_count)) })
+                    AssistChip(onClick = { addCode(" " + DocNotes.PAGE) }, label = { Text(stringResource(R.string.page_number)) })
+                    AssistChip(onClick = { addCode(" / " + DocNotes.PAGES) }, label = { Text(stringResource(R.string.page_count)) })
                 }
                 if (sec == 0) Row(verticalAlignment = Alignment.CenterVertically) { Text(stringResource(R.string.different_first_page), Modifier.weight(1f)); BoxSwitch(first, { first = it }) }
                 if (sec == 0 && first) {
-                    OutlinedTextField(fh, { fh = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.first_page_header)) })
-                    OutlinedTextField(ff, { ff = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.first_page_footer)) })
+                    OutlinedTextField(fh, { fh = it }, Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) target = 2 }, label = { Text(stringResource(R.string.first_page_header)) })
+                    OutlinedTextField(ff, { ff = it }, Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) target = 3 }, label = { Text(stringResource(R.string.first_page_footer)) })
                 }
                 if (sec == 0) Row(verticalAlignment = Alignment.CenterVertically) { Text(stringResource(R.string.different_odd_even), Modifier.weight(1f)); BoxSwitch(evenOdd, { evenOdd = it }) }
                 if (sec == 0 && evenOdd) {
-                    OutlinedTextField(eh, { eh = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.even_page_header)) })
-                    OutlinedTextField(ef, { ef = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.even_page_footer)) })
+                    OutlinedTextField(eh, { eh = it }, Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) target = 4 }, label = { Text(stringResource(R.string.even_page_header)) })
+                    OutlinedTextField(ef, { ef = it }, Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) target = 5 }, label = { Text(stringResource(R.string.even_page_footer)) })
                 }
             } },
             confirmButton = { ExTextButton(onClick = {
