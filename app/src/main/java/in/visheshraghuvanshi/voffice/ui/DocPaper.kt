@@ -161,7 +161,9 @@ fun HeaderFooterStrip(text: String, art: `in`.visheshraghuvanshi.voffice.office.
     val picW = pic?.let { (it.frac * r.looks.page.sane().textWidth * r.scale).coerceAtLeast(8f).dp }
     val rule = art.ruleColor?.let { r.readable(it) }
     androidx.compose.foundation.layout.Column(
-        Modifier.fillMaxWidth().background(r.paper).clickable(onClick = onEdit).padding(start = r.marginL, end = r.marginR, top = 10.dp, bottom = 10.dp)) {
+        Modifier.fillMaxWidth().background(r.paper)
+            .clickable(onClickLabel = androidx.compose.ui.res.stringResource(`in`.visheshraghuvanshi.voffice.R.string.header_footer), role = androidx.compose.ui.semantics.Role.Button, onClick = onEdit)   // TalkBack said only "double tap to activate"
+            .padding(start = r.marginL, end = r.marginR, top = 10.dp, bottom = 10.dp)) {
         if (!header && rule != null) Spacer(Modifier.fillMaxWidth().height(1.dp).background(rule))
         if (!header && rule != null) Spacer(Modifier.height(6.dp))
         // Each line puts its text at the tab stops: left, centre and right, as in Word; the logo starts its tab place.
