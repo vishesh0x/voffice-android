@@ -494,7 +494,7 @@ private fun SlideMedia(media: SMedia, playing: Boolean, interactive: Boolean, on
 /** Every slide as a picture; tapping one goes there. */
 @Composable
 private fun SlideGrid(d: Deck, page: Int, go: (Int) -> Unit, close: () -> Unit) {
-    MaterialTheme(colorScheme = darkColorScheme(), typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
+    MaterialTheme(colorScheme = `in`.visheshraghuvanshi.voffice.ui.theme.DarkScheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
         Surface(Modifier.fillMaxSize(), color = Color(0xFF111111), contentColor = Color.White) {
             Column(Modifier.fillMaxSize().padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1102,7 +1102,7 @@ private fun PresenterView(d: Deck, page: Int, step: Int, st: ShowState, next: ()
                           replayKey: Int, onPreview: () -> Unit, onSaveInkPdf: () -> Unit, onSaveInkPng: () -> Unit) {
     val ctx = LocalContext.current
     var showNotesPage by remember { mutableStateOf(false) }
-    MaterialTheme(colorScheme = darkColorScheme(), typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
+    MaterialTheme(colorScheme = `in`.visheshraghuvanshi.voffice.ui.theme.DarkScheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
         Surface(Modifier.fillMaxSize().then(keys), color = Color(0xFF111111), contentColor = Color.White) {
             BoxWithConstraints(Modifier.fillMaxSize().padding(16.dp)) {
                 val wide = maxWidth > maxHeight

@@ -80,7 +80,8 @@ private val LightScheme = lightColorScheme(
     onTertiaryFixedVariant = Color(0xFF8A2B0B),
 )
 
-private val DarkScheme = darkColorScheme(
+/** The app's dark colours; the slide show uses them too, so it is not the stock purple. */
+internal val DarkScheme = darkColorScheme(
     primary = Color(0xFFEDEAE3),
     onPrimary = Color(0xFF1A1917),
     primaryContainer = Color(0xFF34322E),
