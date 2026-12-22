@@ -351,7 +351,7 @@ fun AnnotateScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
             })
     }, bottomBar = {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (style) StylePanel(ink, { ink = it }, curW, if (hl) 4f..30f else 0.5f..12f, { if (hl) hlW = it else penW = it }, curA, { if (hl) hlA = it else penA = it })
+            if (style) StylePanel(ink, { ink = it }, curW, if (hl) 4f..30f else 0.5f..12f, { if (hl) hlW = it else penW = it }, curA, { if (hl) hlA = it else penA = it }, wide = win.shortH)
             HorizontalFloatingToolbar(expanded = true, shape = `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.toolbar,
                 leadingContent = { ExIconButton(onClick = { page = (page - 1).coerceAtLeast(0) }, enabled = page > 0) { Icon(Icons.AutoMirrored.Rounded.NavigateBefore, stringResource(R.string.previous_page)) } },
                 trailingContent = { ExIconButton(onClick = { page = (page + 1).coerceAtMost(total - 1) }, enabled = page < total - 1) { Icon(Icons.AutoMirrored.Rounded.NavigateNext, stringResource(R.string.next_page)) } },
@@ -551,9 +551,13 @@ fun AnnotateScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
 
 /** Colour, thickness and opacity of the current tool. */
 @Composable
-private fun StylePanel(ink: Int, onInk: (Int) -> Unit, width: Float, range: ClosedFloatingPointRange<Float>, onWidth: (Float) -> Unit, alpha: Float, onAlpha: (Float) -> Unit) {
-    Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 3.dp, modifier = Modifier.widthIn(max = 420.dp).padding(horizontal = 16.dp)) {
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+private fun StylePanel(ink: Int, onInk: (Int) -> Unit, width: Float, range: ClosedFloatingPointRange<Float>, onWidth: (Float) -> Unit, alpha: Float, onAlpha: (Float) -> Unit,
+                       wide: Boolean = false) {
+    // On a short window (a phone held sideways) the two sliders sit side by side, so the panel takes half the height and leaves
+    // room for the page (it was very small with the panel open).
+    Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 3.dp,
+        modifier = Modifier.widthIn(max = if (wide) 760.dp else 420.dp).padding(horizontal = 16.dp)) {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = if (wide) 6.dp else 12.dp)) {
             // 48dp touch areas, each colour said by name, and the chosen one said as selected (all five were "Pick ink colour").
             Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Inks.forEach { c ->
@@ -565,10 +569,16 @@ private fun StylePanel(ink: Int, onInk: (Int) -> Unit, width: Float, range: Clos
                     }
                 }
             }
-            Text(stringResource(R.string.annot_thickness_pt, width), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
-            ExSlider(width.coerceIn(range), onWidth, valueRange = range)
-            Text(stringResource(R.string.annot_opacity_percent, (alpha * 100).toInt()), style = MaterialTheme.typography.labelLarge)
-            ExSlider(alpha, onAlpha, valueRange = 0.1f..1f)
+            @Composable fun thickness(m: Modifier) = Column(m) {
+                Text(stringResource(R.string.annot_thickness_pt, width), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = if (wide) 0.dp else 8.dp))
+                ExSlider(width.coerceIn(range), onWidth, valueRange = range)
+            }
+            @Composable fun opacity(m: Modifier) = Column(m) {
+                Text(stringResource(R.string.annot_opacity_percent, (alpha * 100).toInt()), style = MaterialTheme.typography.labelLarge)
+                ExSlider(alpha, onAlpha, valueRange = 0.1f..1f)
+            }
+            if (wide) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { thickness(Modifier.weight(1f)); opacity(Modifier.weight(1f)) }
+            else { thickness(Modifier); opacity(Modifier) }
         }
     }
 }
