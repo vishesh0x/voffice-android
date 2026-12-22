@@ -530,7 +530,13 @@ private fun ShowTools(st: ShowState, tint: Color, onPreview: () -> Unit, onSaveI
                     onClick = { saveMenu = false; onSaveInkPng() })
             }
         }
-        ExIconButton(onClick = { st.ink.clear() }) { Icon(Icons.Rounded.LayersClear, stringResource(R.string.clear_ink), tint = tint) }
+        // Clearing all ink deletes it from the saved ink file too, so it asks first (the slide's own ink has Clear in the ink bar).
+        var askClear by remember { mutableStateOf(false) }
+        ExIconButton(onClick = { askClear = true }) { Icon(Icons.Rounded.LayersClear, stringResource(R.string.clear_ink), tint = tint) }
+        if (askClear) androidx.compose.material3.AlertDialog(onDismissRequest = { askClear = false },
+            title = { Text(stringResource(R.string.clear_ink_title)) }, text = { Text(stringResource(R.string.clear_ink_body)) },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { askClear = false; st.ink.clear() }) { Text(stringResource(R.string.clear_ink), color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { askClear = false }) { Text(stringResource(R.string.cancel)) } })
     }
     toggle(st.blank == Color.Black, Icons.Rounded.DarkMode, stringResource(R.string.black_screen)) { st.blankWith(Color.Black) }
     toggle(st.blank == Color.White, Icons.Rounded.LightMode, stringResource(R.string.white_screen)) { st.blankWith(Color.White) }
