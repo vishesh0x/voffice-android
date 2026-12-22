@@ -130,7 +130,15 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
     var showComments by remember { mutableStateOf(false) }
     var changesSeen by remember(uri) { mutableStateOf(false) }
     /** List item of paragraph [i] (the header, when there is one, is item 0). */
-    fun itemOf(i: Int) = i + if (model?.headerOn(1)?.isNotBlank() == true) 1 else 0
+    /** The list item of paragraph [i]: the items above the paragraphs (the tracked-changes banner, the header strip) are counted with
+     *  the same conditions that show them, or every jump (Find, Outline, Comments, Read aloud) landed one paragraph early. */
+    fun itemOf(i: Int): Int {
+        val m = model ?: return i
+        val banner = m.trackedChanges > 0 && !changesSeen
+        val art = if (m.firstPage) `in`.visheshraghuvanshi.voffice.office.HfArt() else m.headerArt
+        val header = m.headerOn(1).isNotBlank() || art.pic != null || art.rule.isNotEmpty()
+        return i + (if (banner) 1 else 0) + (if (header) 1 else 0)
+    }
     var showTable by remember { mutableStateOf(false) }
     var showFormat by remember { mutableStateOf(false) }
     var showLink by remember { mutableStateOf(false) }
@@ -704,7 +712,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
             dismissButton = { ExTextButton(onClick = { showTable = false }) { Text(stringResource(R.string.cancel)) } })
     }
     if (showOutline && model != null) ModalBottomSheet(onDismissRequest = { showOutline = false }) {
-        Box(Modifier.heightIn(max = 520.dp).padding(bottom = 16.dp)) { OutlineList(model!!) { idx -> showOutline = false; scope.launch { listState.animateScrollToItem(idx) } } }
+        Box(Modifier.heightIn(max = 520.dp).padding(bottom = 16.dp)) { OutlineList(model!!) { idx -> showOutline = false; scope.launch { listState.animateScrollToItem(itemOf(idx)) } } }
     }
     if (askRejectReload) AlertDialog(onDismissRequest = { askRejectReload = false },
         title = { Text(stringResource(R.string.reject_reload_title)) }, text = { Text(stringResource(R.string.reject_reload_body)) },
