@@ -83,6 +83,8 @@ fun Docx.layoutPages(doc: DocModel, begin: (Int) -> android.graphics.Canvas, end
             c.drawText(wm, pg.wPt / 2, pg.hPt / 2 - (wmPaint.descent() + wmPaint.ascent()) / 2, wmPaint); c.restore()
         }
         layoutBody(m, begin = { n -> begin(n).also { c ->
+            // The page colour under everything on the page.
+            if (pg.color != 0) c.drawColor(pg.color)
             watermark(c)
             val footer = m.footerOn(n)
             // The file's logo and lines go with the default header and footer (not a different first page's or even pages').

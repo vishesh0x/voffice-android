@@ -104,7 +104,7 @@ object RustDoc {
         for (k in 0 until n) { if (!plan.keep[k]) continue; val q = got[k] ?: continue; at[k] = paras.size; paras += q }
         val pg = d.page
         val looks = DocLooks(d.byStyle.associateTo(LinkedHashMap()) { style(it.style) to it.look.kotlin() },
-            d.byId.associateTo(LinkedHashMap()) { it.id to it.look.kotlin() }, PageSetup(pg.w, pg.h, pg.left, pg.right, pg.top, pg.bottom, pg.cols, pg.colGap, pg.lineNumbers), d.bullets)
+            d.byId.associateTo(LinkedHashMap()) { it.id to it.look.kotlin() }, PageSetup(pg.w, pg.h, pg.left, pg.right, pg.top, pg.bottom, pg.cols, pg.colGap, pg.lineNumbers, pg.color), d.bullets)
         val m = DocModel(paras, looks)
         m.header = d.header; m.footer = d.footer; m.firstPage = d.firstPage; m.firstHeader = d.firstHeader; m.firstFooter = d.firstFooter
         m.headerArt = d.headerArt.kotlin(); m.footerArt = d.footerArt.kotlin()
@@ -137,7 +137,7 @@ object RustDoc {
         }
         val lk = m.looks; val pg = lk.page
         return DocData(paras, lk.byStyle.map { (s, l) -> DocStyleLook(s.ordinal.toUByte(), l.native()) }, lk.byId.map { (id, l) -> DocIdLook(id, l.native()) },
-            DocPage(pg.wPt, pg.hPt, pg.left, pg.right, pg.top, pg.bottom, pg.cols, pg.colGap, pg.lineNumbers), m.header, m.footer, m.firstPage, m.firstHeader, m.firstFooter,
+            DocPage(pg.wPt, pg.hPt, pg.left, pg.right, pg.top, pg.bottom, pg.cols, pg.colGap, pg.lineNumbers, pg.color), m.header, m.footer, m.firstPage, m.firstHeader, m.firstFooter,
             m.watermark, m.comments.map { c -> NComment(c.author, c.date, c.text, m.paras.indexOfFirst { it === c.para }.takeIf { it >= 0 }?.toUInt(), c.quote,
                 c.parent?.let { p -> m.comments.indexOfFirst { it === p }.takeIf { it >= 0 }?.toUInt() }, c.done) },
             m.trackedChanges, m.revAuthor, m.footnotes.toList(),

@@ -24,7 +24,9 @@ data class PageSetup(val wPt: Float = 595.3f, val hPt: Float = 841.9f, val left:
                      /** Newspaper columns (1–4) and the gap between them, in points. */
                      val cols: Int = 1, val colGap: Float = 36f,
                      /** Line numbers in the margin (every line, restarting each page in print). */
-                     val lineNumbers: Boolean = false) {
+                     val lineNumbers: Boolean = false,
+                     /** The colour of the pages, ARGB (0: white paper). */
+                     val color: Int = 0) {
     // A derived accessor of the model, read in render loops; the same formula is PageSetup::text_width in Rust.
     val textWidth get() = (wPt - left - right).coerceAtLeast(72f)
 
@@ -33,8 +35,8 @@ data class PageSetup(val wPt: Float = 595.3f, val hPt: Float = 841.9f, val left:
      * wider than the text. Sizes stay within 1–60 inches, margins leave at least an inch of text, the gap at most a third of it.
      */
     fun sane(): PageSetup {
-        val s = documents.core.pageSetupSane(documents.core.DocPage(wPt, hPt, left, right, top, bottom, cols, colGap, lineNumbers))
-        val out = PageSetup(s.w, s.h, s.left, s.right, s.top, s.bottom, s.cols, s.colGap, s.lineNumbers)
+        val s = documents.core.pageSetupSane(documents.core.DocPage(wPt, hPt, left, right, top, bottom, cols, colGap, lineNumbers, color))
+        val out = PageSetup(s.w, s.h, s.left, s.right, s.top, s.bottom, s.cols, s.colGap, s.lineNumbers, s.color)
         return if (out == this) this else out
     }
 }

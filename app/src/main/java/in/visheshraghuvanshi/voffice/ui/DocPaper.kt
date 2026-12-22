@@ -33,7 +33,8 @@ import `in`.visheshraghuvanshi.voffice.office.Run
 /** The page a document is drawn on: its looks, [scale] (dp and sp per point) and the page margins on screen. */
 /** [mode] is the view-only reading mode: 0 paper (white), 1 sepia, 2 dark. It is never saved in the document. */
 class DocRender(val looks: DocLooks, val scale: Float, val marginL: Dp, val marginR: Dp, val marginT: Dp, val marginB: Dp, val mode: Int = 0) {
-    val paper: Color get() = when (mode) { 1 -> Color(0xFFF4E8D0); 2 -> Color(0xFF1C1B1A); else -> PaperColor }
+    /** The document's own page colour on the paper view; the sepia and dark reading modes keep theirs. */
+    val paper: Color get() = when (mode) { 1 -> Color(0xFFF4E8D0); 2 -> Color(0xFF1C1B1A); else -> if (looks.page.color != 0) Color(looks.page.color) else PaperColor }
     val ink: Color get() = when (mode) { 1 -> Color(0xFF3E2F1C); 2 -> Color(0xFFE8E2D8); else -> InkColor }
     val muted: Color get() = when (mode) { 1 -> Color(0xFF7A6A50); 2 -> Color(0xFFA79E92); else -> Color(0xFF6B6B6B) }
     val accent: Color get() = if (mode == 2) Color(0xFF8AB4F8) else PageAccent

@@ -1678,4 +1678,5 @@
     <string name="keep_with_next">अगले के साथ रखें</string>
     <string name="keep_lines_together">पंक्तियाँ साथ रखें</string>
     <string name="widow_control">विडो/ऑर्फ़न नियंत्रण</string>
+    <string name="page_color">पृष्ठ का रंग</string>
 </resources>

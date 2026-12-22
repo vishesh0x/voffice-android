@@ -1688,4 +1688,5 @@
     <string name="keep_with_next">Paragraphes solidaires</string>
     <string name="keep_lines_together">Lignes solidaires</string>
     <string name="widow_control">Éviter veuves et orphelines</string>
+    <string name="page_color">Couleur de page</string>
 </resources>

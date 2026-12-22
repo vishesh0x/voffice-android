@@ -7,7 +7,7 @@ import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 
-/** Double strikethrough and all caps, and pagination of paragraphs, through the model, the Rust glue and the file formats. */
+/** Double strikethrough and all caps, pagination of paragraphs and the page colour, through the model, the Rust glue and the file formats. */
 class DocPageFormatsTest {
     private fun docxRoundTrip(m: DocModel): DocModel {
         val out = ByteArrayOutputStream(); Docx.write(m, out)
@@ -63,5 +63,14 @@ class DocPageFormatsTest {
         assertEquals(listOf(0u, 5u), documents.core.docSplitLines(h, 40f, 100f, false, true, false))
         assertTrue(documents.core.docKeepBreakBefore(30f, 20f, 100f, false))
         assertEquals(20f, documents.core.docKeptHeight(h, false, true), 0.01f)
+    }
+
+    @Test fun pageColourKeepsThroughDocxOdtAndSane() {
+        val m = DocModel(listOf(Para(PStyle.BODY, "x")))
+        m.looks = DocLooks(m.looks.byStyle, m.looks.byId, m.looks.page.copy(color = 0xFFDEEAF6.toInt()))
+        assertEquals(0xFFDEEAF6.toInt(), m.looks.page.sane().color)
+        assertEquals(0xFFDEEAF6.toInt(), docxRoundTrip(m).looks.page.color)
+        assertEquals(0xFFDEEAF6.toInt(), odtRoundTrip(m).looks.page.color)
+        assertEquals(0, docxRoundTrip(DocModel(listOf(Para(PStyle.BODY, "x")))).looks.page.color)
     }
 }

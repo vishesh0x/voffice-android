@@ -1680,4 +1680,5 @@
     <string name="keep_with_next">Keep with next</string>
     <string name="keep_lines_together">Keep lines together</string>
     <string name="widow_control">Widow/orphan control</string>
+    <string name="page_color">Page colour</string>
 </resources>

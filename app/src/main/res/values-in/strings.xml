@@ -1648,4 +1648,5 @@
     <string name="keep_with_next">Satukan dengan berikutnya</string>
     <string name="keep_lines_together">Satukan baris</string>
     <string name="widow_control">Kontrol baris janda/yatim</string>
+    <string name="page_color">Warna halaman</string>
 </resources>

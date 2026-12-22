@@ -1688,4 +1688,5 @@
     <string name="keep_with_next">Manter com o próximo</string>
     <string name="keep_lines_together">Manter linhas juntas</string>
     <string name="widow_control">Controle de linhas órfãs/viúvas</string>
+    <string name="page_color">Cor da página</string>
 </resources>

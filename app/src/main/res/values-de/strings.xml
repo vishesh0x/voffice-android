@@ -1668,4 +1668,5 @@
     <string name="keep_with_next">Nicht vom nächsten Absatz trennen</string>
     <string name="keep_lines_together">Diese Absatzzeilen nicht trennen</string>
     <string name="widow_control">Absatzkontrolle</string>
+    <string name="page_color">Seitenfarbe</string>
 </resources>

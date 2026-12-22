@@ -313,6 +313,8 @@ fun LinkDialog(p: Para, onDone: () -> Unit, onDismiss: () -> Unit) {
 
 /** Paper sizes (points) offered in page setup. */
 private val Papers = listOf("A4" to (595.3f to 841.9f), "Letter" to (612f to 792f), "Legal" to (612f to 1008f), "A5" to (419.5f to 595.3f))
+/** Page colours: light tints, as Word's page colour menu offers them first. */
+private val PageColors = listOf(0xFFFFF2CC, 0xFFDEEAF6, 0xFFE2EFD9, 0xFFFBE4D5, 0xFFEDEDED, 0xFFE8E0F0).map { it.toInt() }
 /** Margin presets: Word's Normal (1"), Narrow (0.5"), Moderate and Wide. */
 private val MarginPresets = listOf(72f to 72f, 36f to 36f, 54f to 72f, 144f to 72f)
 
@@ -333,6 +335,7 @@ fun PageSetupDialog(m: DocModel, onDone: () -> Unit, onDismiss: () -> Unit) {
     var cols by remember { mutableIntStateOf(page.cols.coerceIn(1, 3) - 1) }
     var margins by remember { mutableIntStateOf(MarginPresets.indexOfFirst { kotlin.math.abs(it.first - page.left) < 2f && kotlin.math.abs(it.second - page.top) < 2f }.let { if (it < 0) 0 else it }) }
     var lineNumbers by remember { mutableStateOf(page.lineNumbers) }
+    var pageColor by remember { mutableIntStateOf(page.color) }
     // Custom size / margins in cm; presets above refill these fields, typing in them makes the page custom.
     fun cm(pt: Float) = fmtNum(pt / 28.3465f)
     var wCm by remember { mutableStateOf(cm(page.wPt)) }; var hCm by remember { mutableStateOf(cm(page.hPt)) }
@@ -369,11 +372,12 @@ fun PageSetupDialog(m: DocModel, onDone: () -> Unit, onDismiss: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.line_numbers), Modifier.weight(1f)); BoxSwitch(lineNumbers, { lineNumbers = it })
             }
+            Swatches(stringResource(R.string.page_color), PageColors, pageColor, stringResource(R.string.none)) { pageColor = it }
         } },
         confirmButton = { ExTextButton(onClick = {
             fun pt(s: String, fallback: Float) = (s.replace(',', '.').toFloatOrNull()?.times(28.3465f) ?: fallback)
             val np = PageSetup(pt(wCm, page.wPt), pt(hCm, page.hPt), pt(lCm, page.left), pt(rCm, page.right),
-                pt(tCm, page.top), pt(bCm, page.bottom)).copy(cols = cols + 1, colGap = page.colGap, lineNumbers = lineNumbers).sane()
+                pt(tCm, page.top), pt(bCm, page.bottom)).copy(cols = cols + 1, colGap = page.colGap, lineNumbers = lineNumbers, color = pageColor).sane()
             m.looks = DocLooks(m.looks.byStyle, m.looks.byId, np, m.looks.bullets); onDone()
         }) { Text(stringResource(R.string.ok)) } },
         dismissButton = { ExTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
