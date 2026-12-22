@@ -698,7 +698,12 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
             confirmButton = { ExTextButton(enabled = name.isNotBlank(), onClick = {
                 val fname = name.trim().replace('/', '-') + listOf(".docx", ".odt", ".rtf", ".md", ".txt")[ext]
                 showName = false
-                scope.launch { docUri = withContext(Dispatchers.IO) { ctx.saveToLibrary(fname) { writeDoc(model!!, fname, it) } }; dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(R.string.saved_to_folder, APP_FOLDER)) }
+                scope.launch {
+                    // A failed write (full storage, a name the folder refuses) keeps the work and says so; it must not stop the app.
+                    val saved = withContext(Dispatchers.IO) { runCatching { ctx.saveToLibrary(fname) { writeDoc(model!!, fname, it) } } }
+                    saved.onSuccess { docUri = it; dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(R.string.saved_to_folder, APP_FOLDER)) }
+                        .onFailure { toast(ctx.getString(R.string.save_failed_try_again)) }
+                }
             }) { Text(stringResource(R.string.save)) } },
             dismissButton = { ExTextButton(onClick = { showName = false }) { Text(stringResource(R.string.cancel)) } })
     }
