@@ -25,6 +25,8 @@ import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -393,7 +395,9 @@ fun AnnotateScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
                             }
                         }
                         ExIconToggle(checked = tool == MarkTool.ERASER, onCheckedChange = { pick(MarkTool.ERASER) }) { Icon(Icons.Rounded.CleaningServices, stringResource(R.string.annot_eraser)) }
-                        ExIconToggle(checked = style, onCheckedChange = { style = it }) {
+                        // The colour button had no name for TalkBack; it opens the ink colour and size panel.
+                        val inkLabel = stringResource(R.string.pick_ink_colour)
+                        ExIconToggle(checked = style, onCheckedChange = { style = it }, modifier = Modifier.semantics { contentDescription = inkLabel }) {
                             Box(Modifier.size(22.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch).background(Color(ink))
                                 .border(2.dp, MaterialTheme.colorScheme.outline, `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch))
                         }

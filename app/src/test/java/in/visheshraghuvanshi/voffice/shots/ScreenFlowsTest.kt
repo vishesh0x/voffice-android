@@ -93,6 +93,7 @@ class ScreenFlowsTest : ScreenTestBase() {
         vm.pages.add(ScanPage(java.io.File.createTempFile("page", ".jpg")))
         var closed = false
         shot("scan-close-asks") { ScanScreen(vm, onBack = { closed = true }, onReview = {}) }
+        rule.onNodeWithContentDescription(str(R.string.capture_page)).assertExists()   // the shutter has a name for TalkBack
         rule.onNodeWithContentDescription(str(R.string.close_scanner)).performClick(); settle(5)
         rule.onNodeWithText(str(R.string.scan_discard_title)).assertExists()
         rule.onNodeWithText(str(R.string.keep_scanning)).performClick(); settle(5)

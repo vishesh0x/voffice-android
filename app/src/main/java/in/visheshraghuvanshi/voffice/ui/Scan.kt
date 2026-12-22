@@ -358,13 +358,15 @@ fun ScanScreen(vm: ScanViewModel, onBack: () -> Unit, onReview: () -> Unit) {
                     val ringTarget = if (auto && live != null && !capturing) steady / STEADY_FRAMES.toFloat() else 0f
                     val ring by animateFloatAsState(ringTarget, if (reduce) tween(0) else MaterialTheme.motionScheme.fastEffectsSpec(), label = "autoRing")
                     val ringColor = MaterialTheme.colorScheme.tertiary
+                    val shutterLabel = stringResource(R.string.capture_page)   // TalkBack read the shutter as an unnamed button
                     Box(Modifier.size(92.dp), contentAlignment = Alignment.Center) {
                     if (ring > 0f) Canvas(Modifier.fillMaxSize()) {
                         val w = 4.dp.toPx()
                         drawArc(ringColor, -90f, 360f * ring, false, topLeft = Offset(w / 2, w / 2), size = androidx.compose.ui.geometry.Size(size.width - w, size.height - w), style = Stroke(w, cap = StrokeCap.Round))
                     }
                     Box(Modifier.size(80.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.fab).border(4.dp, MaterialTheme.colorScheme.onSurface, `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.fab).padding(7.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.fab)
-                        .background(MaterialTheme.colorScheme.primary).clickable(enabled = granted && !capturing, onClickLabel = stringResource(R.string.capture_page)) { shoot() }, contentAlignment = Alignment.Center) {
+                        .background(MaterialTheme.colorScheme.primary).clickable(enabled = granted && !capturing, onClickLabel = stringResource(R.string.capture_page), role = androidx.compose.ui.semantics.Role.Button) { shoot() }
+                        .semantics { contentDescription = shutterLabel }, contentAlignment = Alignment.Center) {
                         if (capturing) LoadingIndicator(Modifier.size(36.dp), color = MaterialTheme.colorScheme.onPrimary)
                     }
                     }
