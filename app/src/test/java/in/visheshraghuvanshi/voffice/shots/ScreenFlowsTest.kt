@@ -810,4 +810,14 @@ class ScreenFlowsTest : ScreenTestBase() {
         settle(10)
         rule.onNodeWithText(str(R.string.cant_read_pdf_msg)).assertExists()
     }
+
+    /** Grammar runs away from the main thread: the dialog opens at once and then shows its result. */
+    @Test fun grammarCheckShowsItsResult() {
+        val f = copyOf("report.docx")
+        shot("flow-doc-grammar") { WordScreen(Uri.fromFile(f), onBack = {}, onOpenSaved = {}) }
+        rule.onNodeWithContentDescription(str(R.string.more_actions)).performClick(); settle()
+        rule.onNodeWithText(str(R.string.grammar)).performScrollTo().performClick(); settle(20)
+        rule.waitUntil(20_000) { rule.onAllNodesWithText(str(R.string.checking_spelling)).fetchSemanticsNodes().isEmpty() }
+        rule.onNode(isDialog()).assertExists()
+    }
 }
