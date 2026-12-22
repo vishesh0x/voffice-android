@@ -183,3 +183,75 @@ internal fun FindReplaceDialog(sh: Sheet, selR: Int, selC: Int, onDismiss: () ->
             ExTextButton(enabled = hits.isNotEmpty(), onClick = { onReplaceAll(q, rep) }) { Text(stringResource(R.string.replace_all)) }
         } }, dismissButton = { ExTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
 }
+
+
+/** The comment of cell ([cr], [cc]) of [sh]: add, change or delete it. */
+@Composable
+internal fun CommentDialog(st: SheetState, sh: Sheet, cr: Int, cc: Int) {
+    var commentCell by st::commentCell
+    var dirty by st::dirty
+    fun push() = st.push()
+    var text by remember(cr, cc) { mutableStateOf(sh.commentAt(cr, cc)) }
+    AlertDialog(onDismissRequest = { commentCell = null }, title = { Text(stringResource(R.string.comments) + " · " + refName(cr, cc)) },
+        text = { OutlinedTextField(text, { text = it }, label = { Text(stringResource(R.string.add_comment)) }, minLines = 2) },
+        confirmButton = { ExTextButton(onClick = { push(); sh.setComment(cr, cc, text.trim()); dirty = true; commentCell = null }) { Text(stringResource(R.string.apply)) } },
+        dismissButton = { Row {
+            if (sh.commentAt(cr, cc).isNotEmpty()) ExTextButton(onClick = { push(); sh.setComment(cr, cc, ""); dirty = true; commentCell = null }) { Text(stringResource(R.string.delete)) }
+            ExTextButton(onClick = { commentCell = null }) { Text(stringResource(R.string.cancel)) }
+        } })
+}
+
+/** A custom number format (an Excel format code) for the selected cells. */
+@Composable
+internal fun CustomFormatDialog(st: SheetState, sh: Sheet, initial: String) {
+    var customFmtText by st::customFmtText
+    var dirty by st::dirty
+    val r1 = st.r1; val r2 = st.r2; val c1 = st.c1; val c2 = st.c2
+    fun push() = st.push()
+    fun blocked(): Boolean = st.blocked()
+    var text by remember(initial) { mutableStateOf(initial) }
+    AlertDialog(onDismissRequest = { customFmtText = null }, title = { Text(stringResource(R.string.sheet_num_custom)) },
+        text = { OutlinedTextField(text, { text = it }, singleLine = true, label = { Text(stringResource(R.string.sheet_num_custom_hint)) },
+            supportingText = { Text(fmtNumExt(1234.5, 16, text)) }) },
+        confirmButton = { ExTextButton(onClick = {
+            customFmtText = null
+            if (!blocked()) { push(); for (r in r1..r2) for (c in c1..c2) sh.setFmt(r, c, sh.fmtOf(r, c).copy(num = 16, numFmt = text.trim())); dirty = true }
+        }) { Text(stringResource(R.string.apply)) } },
+        dismissButton = { ExTextButton(onClick = { customFmtText = null }) { Text(stringResource(R.string.cancel)) } })
+}
+
+/** The height of the selected rows, in points (empty: the default height). */
+@Composable
+internal fun RowHeightDialog(st: SheetState, sh: Sheet) {
+    var showRowHeight by st::showRowHeight
+    var dirty by st::dirty
+    val selR = st.selR
+    val r1 = st.r1; val r2 = st.r2
+    fun push() = st.push()
+    fun blocked(): Boolean = st.blocked()
+    var text by remember { mutableStateOf(sh.rowHeights[selR]?.let { fmt(it.toDouble()) } ?: "") }
+    AlertDialog(onDismissRequest = { showRowHeight = false }, title = { Text(stringResource(R.string.sheet_row_height)) },
+        text = { OutlinedTextField(text, { text = it }, singleLine = true, label = { Text(stringResource(R.string.sheet_row_height_pt)) }) },
+        confirmButton = { ExTextButton(onClick = {
+            showRowHeight = false
+            if (!blocked()) { push(); val pt = text.trim().toFloatOrNull()
+                for (r in r1..r2) if (pt == null || pt <= 0f) sh.rowHeights.remove(r) else sh.rowHeights[r] = pt.coerceIn(1f, 409f)
+                dirty = true }
+        }) { Text(stringResource(R.string.apply)) } },
+        dismissButton = { ExTextButton(onClick = { showRowHeight = false }) { Text(stringResource(R.string.cancel)) } })
+}
+
+/** A new name for the sheet [sh]; a name another sheet has is refused. */
+@Composable
+internal fun RenameSheetDialog(st: SheetState, sh: Sheet) {
+    val wb = st.wb
+    var renaming by st::renaming
+    var dirty by st::dirty
+    var name by remember { mutableStateOf(sh.name) }
+    val ok = name.trim() == sh.name || wb!!.nameOk(name, sh)
+    AlertDialog(onDismissRequest = { renaming = -1 }, title = { Text(stringResource(R.string.rename)) },
+        text = { OutlinedTextField(name, { name = it }, singleLine = true, isError = !ok, label = { Text(stringResource(R.string.sheet_name)) },
+            supportingText = { if (!ok) Text(stringResource(R.string.sheet_name_taken)) }) },
+        confirmButton = { ExTextButton(enabled = ok, onClick = { if (name.trim() != sh.name) { wb!!.renameSheet(sh, name); dirty = true }; renaming = -1 }) { Text(stringResource(R.string.rename)) } },
+        dismissButton = { ExTextButton(onClick = { renaming = -1 }) { Text(stringResource(R.string.cancel)) } })
+}

@@ -92,6 +92,10 @@ internal class SheetState(uri: Uri?, private val ctx: Context) {
     val c2: Int get() = if (ancC < 0) selC else maxOf(selC, ancC)
     val lastRow: Int get() = maxOf(1, sheet?.rows ?: 1) - 1
     val lastCol: Int get() = maxOf(1, sheet?.cols ?: 1) - 1
+    /** Whole columns are selected: the range spans every used row (picked with the column headers). */
+    val wholeCols: Boolean get() = ancR >= 0 && r1 == 0 && r2 >= lastRow && !(c1 == 0 && c2 >= lastCol && lastRow == 0)
+    /** Whole rows are selected. */
+    val wholeRows: Boolean get() = ancC >= 0 && c1 == 0 && c2 >= lastCol && !wholeCols
 
     /** Selects columns [a]..[b] (b = the active one) top to bottom. */
     fun selectCols(a: Int, b: Int) { selR = 0; selC = b; ancR = lastRow; ancC = a }

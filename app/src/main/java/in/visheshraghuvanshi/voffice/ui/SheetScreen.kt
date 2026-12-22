@@ -331,80 +331,10 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                     Box {
                         ExIconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more_actions)) }
                         DropdownMenu(menu, { menu = false }) {
-                            DropdownMenuItem(enabled = sheet?.sheetProtected != true, text = { Text(stringResource(R.string.insert_row_above)) }, leadingIcon = { Icon(Icons.Rounded.TableRows, null) }, onClick = { menu = false; sheet?.let { push(); it.insertRow(selR); dirty = true } })
-                            DropdownMenuItem(enabled = sheet?.sheetProtected != true, text = { Text(stringResource(R.string.delete_row)) }, leadingIcon = { Icon(Icons.Rounded.Delete, null) }, onClick = { menu = false; sheet?.let { push(); if (wholeRows) { for (r in r2 downTo r1) it.deleteRow(r); selR = r1; ancR = -1; ancC = -1 } else it.deleteRow(selR); dirty = true } })
-                            DropdownMenuItem(enabled = sheet?.sheetProtected != true, text = { Text(stringResource(R.string.insert_column_left)) }, leadingIcon = { Icon(Icons.Rounded.ViewColumn, null) }, onClick = { menu = false; sheet?.let { push(); it.insertCol(selC); dirty = true } })
-                            DropdownMenuItem(enabled = sheet?.sheetProtected != true, text = { Text(stringResource(R.string.delete_column)) }, leadingIcon = { Icon(Icons.Rounded.Delete, null) }, onClick = { menu = false; sheet?.let { push(); if (wholeCols) { for (c in c2 downTo c1) it.deleteCol(c); selC = c1; ancR = -1; ancC = -1 } else it.deleteCol(selC); dirty = true } })
-                            DropdownMenuItem(enabled = sheet?.sheetProtected != true, text = { Text(stringResource(R.string.sort_column_a_z)) }, leadingIcon = { Icon(Icons.Rounded.ArrowUpward, null) }, onClick = { menu = false; sheet?.let { push(); it.sortBy(selC, true, header); dirty = true } })
-                            DropdownMenuItem(enabled = sheet?.sheetProtected != true, text = { Text(stringResource(R.string.sort_column_z_a)) }, leadingIcon = { Icon(Icons.Rounded.ArrowDownward, null) }, onClick = { menu = false; sheet?.let { push(); it.sortBy(selC, false, header); dirty = true } })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.row_1_header) + if (header) " ✓" else "") }, leadingIcon = { Icon(Icons.Rounded.VerticalAlignTop, null) }, onClick = { header = !header })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.find_replace)) }, leadingIcon = { Icon(Icons.Rounded.FindReplace, null) }, onClick = { menu = false; showFind = true })
-                            DropdownMenuItem(enabled = sheet?.sheetProtected != true, text = { Text(stringResource(R.string.charts_2)) }, leadingIcon = { Icon(Icons.Rounded.BarChart, null) }, onClick = { menu = false; showCharts = true })
-                            DropdownMenuItem(enabled = sheet?.sheetProtected != true, text = { Text(stringResource(R.string.conditional_formatting)) }, leadingIcon = { Icon(Icons.Rounded.FormatColorFill, null) }, onClick = { menu = false; showCond = true })
-                            DropdownMenuItem(enabled = sheet?.sheetProtected != true, text = { Text(stringResource(R.string.data_validation)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Rule, null) }, onClick = { menu = false; showValid = true })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.sheet_flash_fill)) }, leadingIcon = { Icon(Icons.Rounded.AutoFixHigh, null) }, onClick = { menu = false; flashFill() })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.sheet_pivot)) }, leadingIcon = { Icon(Icons.Rounded.TableChart, null) }, onClick = { menu = false; showPivot = true })
-                            DropdownMenuItem(enabled = sheet?.sheetProtected != true, text = { Text(stringResource(R.string.sheet_spark_line)) }, leadingIcon = { Icon(Icons.Rounded.BarChart, null) }, onClick = { menu = false; insertSparkline(0) })
-                            DropdownMenuItem(enabled = sheet?.sheetProtected != true, text = { Text(stringResource(R.string.sheet_spark_column)) }, leadingIcon = { Icon(Icons.Rounded.BarChart, null) }, onClick = { menu = false; insertSparkline(1) })
-                            DropdownMenuItem(enabled = sheet?.sheetProtected != true, text = { Text(stringResource(R.string.sheet_spark_winloss)) }, leadingIcon = { Icon(Icons.Rounded.BarChart, null) }, onClick = { menu = false; insertSparkline(2) })
-                            DropdownMenuItem(enabled = sheet?.sheetProtected != true, text = { Text(stringResource(R.string.sheet_row_height)) }, leadingIcon = { Icon(Icons.Rounded.TableRows, null) }, onClick = { menu = false; showRowHeight = true })
-                            DropdownMenuItem(enabled = sheet?.sheetProtected != true, text = { Text(stringResource(R.string.sheet_group_rows)) }, leadingIcon = { Icon(Icons.Rounded.TableRows, null) }, onClick = { menu = false; groupSelection(rows = true, ungroup = false) })
-                            DropdownMenuItem(enabled = sheet?.sheetProtected != true, text = { Text(stringResource(R.string.sheet_ungroup_rows)) }, leadingIcon = { Icon(Icons.Rounded.TableRows, null) }, onClick = { menu = false; groupSelection(rows = true, ungroup = true) })
-                            DropdownMenuItem(enabled = sheet?.sheetProtected != true, text = { Text(stringResource(R.string.sheet_group_cols)) }, leadingIcon = { Icon(Icons.Rounded.ViewColumn, null) }, onClick = { menu = false; groupSelection(rows = false, ungroup = false) })
-                            DropdownMenuItem(enabled = sheet?.sheetProtected != true, text = { Text(stringResource(R.string.sheet_ungroup_cols)) }, leadingIcon = { Icon(Icons.Rounded.ViewColumn, null) }, onClick = { menu = false; groupSelection(rows = false, ungroup = true) })
-                            HorizontalDivider()
-                            // View and sheet state. Labels without an existing string resource are short literals, noted for the strings owner.
-                            sheet?.let { sh ->
-                                DropdownMenuItem(text = { Text(stringResource(R.string.table_lines) + if (sh.showGridlines) " ✓" else "") }, leadingIcon = { Icon(Icons.Rounded.GridOn, null) }, onClick = { sh.showGridlines = !sh.showGridlines; dirty = true })
-                                DropdownMenuItem(text = { Text(stringResource(R.string.value_or_formula) + if (showFormulaBar) " ✓" else "") }, leadingIcon = { Icon(Icons.Rounded.Functions, null) }, onClick = { showFormulaBar = !showFormulaBar })
-                                DropdownMenuItem(text = { Text("Hide row " + (r1 + 1) + if (r2 > r1) "–" + (r2 + 1) else "") }, leadingIcon = { Icon(Icons.Rounded.VisibilityOff, null) }, onClick = {
-                                    menu = false; push(); sh.setRowsHidden(r1, r2, true)
-                                    var nr = r2 + 1; while (!sh.rowVisible(nr)) nr++; selR = nr; ancR = -1; ancC = -1; dirty = true })
-                                DropdownMenuItem(text = { Text("Hide column " + colName(c1) + if (c2 > c1) "–" + colName(c2) else "") }, leadingIcon = { Icon(Icons.Rounded.VisibilityOff, null) }, onClick = {
-                                    menu = false; push(); sh.setColsHidden(c1, c2, true)
-                                    var nc = c2 + 1; while (!sh.colVisible(nc)) nc++; selC = nc; ancR = -1; ancC = -1; dirty = true })
-                                if (sh.hiddenRows.isNotEmpty() || sh.hiddenCols.isNotEmpty())
-                                    DropdownMenuItem(text = { Text("Unhide all rows/columns") }, leadingIcon = { Icon(Icons.Rounded.Visibility, null) }, onClick = { menu = false; push(); sh.hiddenRows.clear(); sh.hiddenCols.clear(); dirty = true })
-                                DropdownMenuItem(text = { Text(stringResource(if (sh.sheetProtected) R.string.unlock else R.string.protect)) }, leadingIcon = { Icon(if (sh.sheetProtected) Icons.Rounded.LockOpen else Icons.Rounded.Lock, null) }, onClick = { menu = false; sh.sheetProtected = !sh.sheetProtected; dirty = true })
-                                DropdownMenuItem(enabled = !sh.sheetProtected, text = { Text(stringResource(R.string.remove_x, stringResource(R.string.duplicate).lowercase()) + "s") }, leadingIcon = { Icon(Icons.Rounded.FilterAlt, null) }, onClick = {
-                                    menu = false; push()
-                                    val (dr1, dc1, dr2, dc2) = if (ancR >= 0) listOf(r1, c1, r2, c2) else listOf(0, 0, maxOf(0, sh.rows - 1), maxOf(0, sh.cols - 1))
-                                    val n = removeDuplicates(sh, dr1, dc1, dr2, dc2, header)
-                                    if (n >= 0) { dirty = true; toast(ctx.resources.getQuantityString(R.plurals.files_removed, n, n)) } else toast(ctx.getString(R.string.unmerge_cells)) })
-                                DropdownMenuItem(enabled = !sh.sheetProtected, text = { Text(stringResource(R.string.split) + " → " + stringResource(R.string.columns).lowercase()) }, leadingIcon = { Icon(Icons.Rounded.ViewColumn, null) }, onClick = { menu = false; showTextCols = true })
-                                DropdownMenuItem(enabled = !sh.sheetProtected, text = { Text(stringResource(R.string.sort_by) + " " + stringResource(R.string.columns).lowercase() + "…") }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Sort, null) }, onClick = { menu = false; showMultiSort = true })
-                                DropdownMenuItem(text = { Text(stringResource(if (sh.commentAt(selR, selC).isEmpty()) R.string.add_comment else R.string.edit_comment)) }, leadingIcon = { Icon(Icons.Rounded.AddComment, null) }, onClick = { menu = false; commentCell = selR to selC })
-                                DropdownMenuItem(enabled = !sh.sheetProtected, text = { Text(stringResource(R.string.paste) + " " + stringResource(R.string.cond_value).lowercase()) }, leadingIcon = { Icon(Icons.Rounded.ContentPaste, null) }, onClick = { menu = false; pasteSpecial(0) })
-                                DropdownMenuItem(enabled = !sh.sheetProtected, text = { Text(stringResource(R.string.paste) + " ⇄") }, leadingIcon = { Icon(Icons.Rounded.SwapHoriz, null) }, onClick = { menu = false; pasteSpecial(1) })
-                                DropdownMenuItem(enabled = !sh.sheetProtected, text = { Text(stringResource(R.string.paste_formatting)) }, leadingIcon = { Icon(Icons.Rounded.FormatPaint, null) }, onClick = { menu = false; pasteSpecial(2) })
-                            }
-                            sheet?.let { sh ->
-                                if (sh.filter != null) DropdownMenuItem(text = { Text(stringResource(R.string.remove_filter)) }, leadingIcon = { Icon(Icons.Rounded.FilterAltOff, null) }, onClick = { menu = false; sh.filter = null; dirty = true })
-                                else DropdownMenuItem(text = { Text(stringResource(R.string.filter)) }, leadingIcon = { Icon(Icons.Rounded.FilterAlt, null) }, onClick = {
-                                    menu = false
-                                    // Header row: the selected row (or the top of the selected range); columns: the selected range, else every used column.
-                                    sh.filter = AutoFilter(r1, if (ancR >= 0) c1 else 0, if (ancR >= 0) c2 else maxOf(0, sh.cols - 1)); dirty = true
-                                })
-                            }
-                            sheet?.let { sh ->
-                                if (sh.mergeCovering(selR, selC) != null) DropdownMenuItem(text = { Text(stringResource(R.string.unmerge_cells)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.CallSplit, null) }, onClick = { menu = false; push(); sh.unmerge(selR, selC); dirty = true })
-                                else if (ancR >= 0 && (r1 != r2 || c1 != c2)) DropdownMenuItem(text = { Text(stringResource(R.string.merge_cells)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.CallMerge, null) }, onClick = {
-                                    menu = false; push(); sh.merge(r1, c1, r2, c2); selR = r1; selC = c1; ancR = -1; ancC = -1; dirty = true
-                                })
-                            }
-                            sheet?.let { sh ->
-                                if (sh.freezeRows > 0 || sh.freezeCols > 0) DropdownMenuItem(text = { Text(stringResource(R.string.unfreeze)) }, leadingIcon = { Icon(Icons.Rounded.LockOpen, null) }, onClick = { menu = false; sh.freezeRows = 0; sh.freezeCols = 0; dirty = true })
-                                else {
-                                    DropdownMenuItem(text = { Text(stringResource(R.string.freeze_top_row)) }, leadingIcon = { Icon(Icons.Rounded.VerticalAlignTop, null) }, onClick = { menu = false; sh.freezeRows = 1; dirty = true })
-                                    DropdownMenuItem(text = { Text(stringResource(R.string.freeze_first_column)) }, leadingIcon = { Icon(Icons.Rounded.ViewColumn, null) }, onClick = { menu = false; sh.freezeCols = 1; dirty = true })
-                                    if (selR > 0 || selC > 0) DropdownMenuItem(text = { Text(stringResource(R.string.freeze_at_cell, refName(selR, selC))) }, leadingIcon = { Icon(Icons.Rounded.Lock, null) }, onClick = { menu = false; sh.freezeRows = selR; sh.freezeCols = selC; dirty = true })
-                                }
-                            }
-                            DropdownMenuItem(text = { Text(stringResource(R.string.print)) }, leadingIcon = { Icon(Icons.Rounded.Print, null) }, onClick = { menu = false; printSheet() })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.export_as_pdf)) }, leadingIcon = { Icon(Icons.Rounded.PictureAsPdf, null) }, onClick = { menu = false; pdfOut.launch(title.substringBeforeLast('.') + ".pdf") })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.export_sheet_as_csv)) }, leadingIcon = { Icon(Icons.Rounded.Download, null) }, onClick = { menu = false; csvOut.launch(title.substringBeforeLast('.') + ".csv") })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.save_a_copy_xlsx)) }, leadingIcon = { Icon(Icons.Rounded.SaveAlt, null) }, onClick = { menu = false; xlsxOut.launch(title.substringBeforeLast('.') + ".xlsx") })
-                            docUri?.let { u -> DropdownMenuItem(text = { Text(stringResource(R.string.share)) }, leadingIcon = { Icon(Icons.Rounded.Share, null) }, onClick = { menu = false; ctx.share(u) }) }
+                            SheetMoreMenuItems(st, onPrint = { printSheet() },
+                                onExportPdf = { pdfOut.launch(title.substringBeforeLast('.') + ".pdf") },
+                                onExportCsv = { csvOut.launch(title.substringBeforeLast('.') + ".csv") },
+                                onSaveCopy = { xlsxOut.launch(title.substringBeforeLast('.') + ".xlsx") })
                         }
                     }
                 })
@@ -1146,39 +1076,9 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                 wb?.names?.put(q.trim(), sheetRefName(sh.name) + "!" + range); dirty = true; showGoTo = false
             })
     }
-    commentCell?.let { (cr, cc) -> sheet?.let { sh ->
-        var text by remember(cr, cc) { mutableStateOf(sh.commentAt(cr, cc)) }
-        AlertDialog(onDismissRequest = { commentCell = null }, title = { Text(stringResource(R.string.comments) + " · " + refName(cr, cc)) },
-            text = { OutlinedTextField(text, { text = it }, label = { Text(stringResource(R.string.add_comment)) }, minLines = 2) },
-            confirmButton = { ExTextButton(onClick = { push(); sh.setComment(cr, cc, text.trim()); dirty = true; commentCell = null }) { Text(stringResource(R.string.apply)) } },
-            dismissButton = { Row {
-                if (sh.commentAt(cr, cc).isNotEmpty()) ExTextButton(onClick = { push(); sh.setComment(cr, cc, ""); dirty = true; commentCell = null }) { Text(stringResource(R.string.delete)) }
-                ExTextButton(onClick = { commentCell = null }) { Text(stringResource(R.string.cancel)) }
-            } })
-    } }
-    customFmtText?.let { initial -> sheet?.let { sh ->
-        var text by remember(initial) { mutableStateOf(initial) }
-        AlertDialog(onDismissRequest = { customFmtText = null }, title = { Text(stringResource(R.string.sheet_num_custom)) },
-            text = { OutlinedTextField(text, { text = it }, singleLine = true, label = { Text(stringResource(R.string.sheet_num_custom_hint)) },
-                supportingText = { Text(fmtNumExt(1234.5, 16, text)) }) },
-            confirmButton = { ExTextButton(onClick = {
-                customFmtText = null
-                if (!blocked()) { push(); for (r in r1..r2) for (c in c1..c2) sh.setFmt(r, c, sh.fmtOf(r, c).copy(num = 16, numFmt = text.trim())); dirty = true }
-            }) { Text(stringResource(R.string.apply)) } },
-            dismissButton = { ExTextButton(onClick = { customFmtText = null }) { Text(stringResource(R.string.cancel)) } })
-    } }
-    if (showRowHeight) sheet?.let { sh ->
-        var text by remember { mutableStateOf(sh.rowHeights[selR]?.let { fmt(it.toDouble()) } ?: "") }
-        AlertDialog(onDismissRequest = { showRowHeight = false }, title = { Text(stringResource(R.string.sheet_row_height)) },
-            text = { OutlinedTextField(text, { text = it }, singleLine = true, label = { Text(stringResource(R.string.sheet_row_height_pt)) }) },
-            confirmButton = { ExTextButton(onClick = {
-                showRowHeight = false
-                if (!blocked()) { push(); val pt = text.trim().toFloatOrNull()
-                    for (r in r1..r2) if (pt == null || pt <= 0f) sh.rowHeights.remove(r) else sh.rowHeights[r] = pt.coerceIn(1f, 409f)
-                    dirty = true }
-            }) { Text(stringResource(R.string.apply)) } },
-            dismissButton = { ExTextButton(onClick = { showRowHeight = false }) { Text(stringResource(R.string.cancel)) } })
-    }
+    commentCell?.let { (cr, cc) -> sheet?.let { sh -> CommentDialog(st, sh, cr, cc) } }
+    customFmtText?.let { initial -> sheet?.let { sh -> CustomFormatDialog(st, sh, initial) } }
+    if (showRowHeight) sheet?.let { sh -> RowHeightDialog(st, sh) }
     if (showPivot) sheet?.let { sh ->
         // Fields from the selection's header row (or the used range's first row); result goes to a new sheet.
         val pr1 = if (ancR >= 0) r1 else 0; val pc1 = if (ancR >= 0) c1 else 0
@@ -1204,15 +1104,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
             if (!blocked()) { push(); val n = replaceCells(sh, q, rep); if (n > 0) dirty = true; showFind = false; toast(ctx.getString(R.string.replaced_n, n)) }
         }
     }
-    if (renaming >= 0) wb?.sheets?.getOrNull(renaming)?.let { sh ->
-        var name by remember { mutableStateOf(sh.name) }
-        val ok = name.trim() == sh.name || wb!!.nameOk(name, sh)
-        AlertDialog(onDismissRequest = { renaming = -1 }, title = { Text(stringResource(R.string.rename)) },
-            text = { OutlinedTextField(name, { name = it }, singleLine = true, isError = !ok, label = { Text(stringResource(R.string.sheet_name)) },
-                supportingText = { if (!ok) Text(stringResource(R.string.sheet_name_taken)) }) },
-            confirmButton = { ExTextButton(enabled = ok, onClick = { if (name.trim() != sh.name) { wb!!.renameSheet(sh, name); dirty = true }; renaming = -1 }) { Text(stringResource(R.string.rename)) } },
-            dismissButton = { ExTextButton(onClick = { renaming = -1 }) { Text(stringResource(R.string.cancel)) } })
-    }
+    if (renaming >= 0) wb?.sheets?.getOrNull(renaming)?.let { sh -> RenameSheetDialog(st, sh) }
     if (showName) {
         var name by remember { mutableStateOf(suggested ?: ctx.getString(R.string.name_spreadsheet)) }; var ext by remember { mutableIntStateOf(0) }
         AlertDialog(onDismissRequest = { showName = false }, title = { Text(stringResource(R.string.save_spreadsheet)) },
