@@ -364,7 +364,10 @@ fun HomeScreen(
                             }, Modifier.weight(1f))
                             var sortMenu by remember { mutableStateOf(false) }
                             Box {
-                                FilterChip(selected = settings.fileSort != FileSort.DATE_DESC, onClick = { sortMenu = true },
+                                // On a phone Sort is an icon button, so the three places keep labels that can be read ("On this" was cut).
+                                if (win.compact) ExIconToggle(checked = settings.fileSort != FileSort.DATE_DESC, onCheckedChange = { sortMenu = true }) {
+                                    Icon(Icons.AutoMirrored.Rounded.Sort, stringResource(R.string.sort_by)) }
+                                else FilterChip(selected = settings.fileSort != FileSort.DATE_DESC, onClick = { sortMenu = true },
                                     leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Sort, null, Modifier.size(FilterChipDefaults.IconSize)) },
                                     label = { Text(stringResource(R.string.sort_by)) })
                                 DropdownMenu(sortMenu, { sortMenu = false }) {
@@ -380,7 +383,8 @@ fun HomeScreen(
                                     }
                                 }
                             }
-                            if (settings.autoSave) FilterChip(selected = true, onClick = onSettings,
+                            if (settings.autoSave && win.compact) ExIconButton(onClick = onSettings) { Icon(Icons.Rounded.Save, stringResource(R.string.auto_save_on)) }
+                            else if (settings.autoSave) FilterChip(selected = true, onClick = onSettings,
                                 leadingIcon = { Icon(Icons.Rounded.Save, null, Modifier.size(FilterChipDefaults.IconSize)) },
                                 label = { Text(stringResource(R.string.auto_save_on)) })
                         }
