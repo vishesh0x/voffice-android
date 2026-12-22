@@ -41,7 +41,7 @@ object Docx {
                 if (p.table.isNotEmpty()) para.table = TableData(p.table).also { it.colAlign = p.tableAlign }
             }
         }
-        return DocModel(paras).also { m -> m.footnotes.addAll(r.footnotes); m.textForm = documents.core.textForm(bytes) }
+        return DocModel(paras).also { m -> m.footnotes.addAll(r.footnotes); m.endnotes.addAll(r.endnotes); m.textForm = documents.core.textForm(bytes) }
     }
 
     /** Inline Markdown: **bold** / __bold__, *italic* / _italic_, ~~strike~~, `code` and [links](url) become formatted runs. */
@@ -55,8 +55,9 @@ object Docx {
         )
     }
 
+    /** Endnotes are written as `[^e1]` references with their definitions after the footnotes' (Rust core). */
     fun toMarkdown(m0: DocModel): String =
-        documents.core.docToMarkdown(records(m0), m0.footnotes.toList())
+        documents.core.docToMarkdown(records(m0), m0.footnotes.toList(), m0.endnotes.toList())
 
     fun toPlain(m0: DocModel): String =
         documents.core.docToPlain(records(m0), m0.footnotes.toList())
