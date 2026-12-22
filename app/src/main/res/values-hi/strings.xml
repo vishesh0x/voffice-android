@@ -1644,4 +1644,8 @@
     <string name="capture_failed">फ़ोटो नहीं ली जा सकी। फिर से कोशिश करें।</string>
     <string name="scan_pdf_first_60">%1$d में से केवल पहले 60 पेज जोड़े गए।</string>
     <string name="page_between">1 से %1$d तक का पेज लिखें</string>
+    <string name="wait_less">कम इंतज़ार</string>
+    <string name="wait_more">ज़्यादा इंतज़ार</string>
+    <string name="stop_preview">रोकें</string>
+    <string name="play_preview">पूर्वावलोकन</string>
 </resources>

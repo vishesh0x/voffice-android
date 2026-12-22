@@ -337,9 +337,9 @@ private fun TransitionPicker(slide: SlideM, many: Boolean, set: (documents.core.
         if (adv != null) {
             val secs = (adv + 500) / 1000
             val at = AdvanceSteps.indexOfFirst { it >= secs }.let { if (it < 0) AdvanceSteps.lastIndex else it }
-            ExIconButton(enabled = at > 0 || secs > AdvanceSteps.first(), onClick = { put(after = AdvanceSteps[(if (AdvanceSteps[at] > secs) at else at - 1).coerceAtLeast(0)] * 1000) }) { Icon(Icons.Rounded.Remove, stringResource(R.string.smaller_text)) }
+            ExIconButton(enabled = at > 0 || secs > AdvanceSteps.first(), onClick = { put(after = AdvanceSteps[(if (AdvanceSteps[at] > secs) at else at - 1).coerceAtLeast(0)] * 1000) }) { Icon(Icons.Rounded.Remove, stringResource(R.string.wait_less)) }
             Text(seconds(adv), style = MaterialTheme.typography.titleSmall)
-            ExIconButton(enabled = secs < AdvanceSteps.last(), onClick = { put(after = AdvanceSteps[(if (AdvanceSteps[at] > secs) at else at + 1).coerceAtMost(AdvanceSteps.lastIndex)] * 1000) }) { Icon(Icons.Rounded.Add, stringResource(R.string.larger_text)) }
+            ExIconButton(enabled = secs < AdvanceSteps.last(), onClick = { put(after = AdvanceSteps[(if (AdvanceSteps[at] > secs) at else at + 1).coerceAtMost(AdvanceSteps.lastIndex)] * 1000) }) { Icon(Icons.Rounded.Add, stringResource(R.string.wait_more)) }
         }
         val advLabel = stringResource(R.string.tr_auto_advance)
         BoxSwitch(adv != null, { on -> put(after = if (on) 5000 else null) }, modifier = Modifier.semantics { contentDescription = advLabel })

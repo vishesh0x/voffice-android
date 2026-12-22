@@ -609,7 +609,7 @@ internal fun FxPreview(deck: Deck, current: Int) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ExTonalButton(onClick = { playing = !playing }) {
             Icon(if (playing) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, null); Spacer(Modifier.width(6.dp))
-            Text(if (playing) stringResource(R.string.close) else "Preview")
+            Text(if (playing) stringResource(R.string.stop_preview) else stringResource(R.string.play_preview))
         }
         if (phase == 2 && slide.clicks > 0) Text(pageOf(step.coerceAtLeast(1), slide.clicks),
             style = MaterialTheme.typography.labelMedium.counterDirection(), color = MaterialTheme.colorScheme.onSurfaceVariant)

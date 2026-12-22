@@ -1614,4 +1614,8 @@
     <string name="capture_failed">Tidak dapat mengambil foto. Coba lagi.</string>
     <string name="scan_pdf_first_60">Hanya 60 halaman pertama dari %1$d yang ditambahkan.</string>
     <string name="page_between">Masukkan halaman 1 sampai %1$d</string>
+    <string name="wait_less">Tunggu lebih singkat</string>
+    <string name="wait_more">Tunggu lebih lama</string>
+    <string name="stop_preview">Hentikan</string>
+    <string name="play_preview">Pratinjau</string>
 </resources>

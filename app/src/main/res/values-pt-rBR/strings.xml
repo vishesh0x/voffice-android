@@ -1654,4 +1654,8 @@
     <string name="capture_failed">Não foi possível tirar a foto. Tente de novo.</string>
     <string name="scan_pdf_first_60">Só as primeiras 60 de %1$d páginas foram adicionadas.</string>
     <string name="page_between">Digite uma página de 1 a %1$d</string>
+    <string name="wait_less">Esperar menos</string>
+    <string name="wait_more">Esperar mais</string>
+    <string name="stop_preview">Parar</string>
+    <string name="play_preview">Visualizar</string>
 </resources>
