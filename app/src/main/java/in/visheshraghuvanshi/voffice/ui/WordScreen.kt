@@ -97,6 +97,8 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
     var docUri by remember(uri) { mutableStateOf(uri) }
     var suggested by remember(uri) { mutableStateOf<String?>(null) }
     var dirty by remember(uri) { mutableStateOf(false) }
+    // Markdown, plain text and EPUB books have no printed page: they fit the screen width (readable text) instead of an A4 sheet.
+    var pageless by remember(uri) { mutableStateOf(false) }
     // Counts edits: undo history and the word count follow it, so a keystroke does not copy or read the whole document.
     var edits by remember(uri) { mutableIntStateOf(0) }
     fun changed() { dirty = true; edits++ }
@@ -175,6 +177,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
             // The name is read off the main thread too: a cloud provider can take a while to answer.
             val nm = withContext(Dispatchers.IO) { ctx.queryMeta(uri).name }
             val format = withContext(Dispatchers.IO) { Formats.detect(ctx, uri, nm) }
+            pageless = format in PAGELESS || nm.substringAfterLast('.', "").lowercase() in PAGELESS
             model = withContext(Dispatchers.IO) {
                 password?.let { p -> OfficePassword.open(ctx, uri, p).inputStream().use { Formats.readDoc(it, format, keepChanges = true) } }
                     ?: Formats.readDoc(ctx, uri, nm, format, keepChanges = true)
@@ -412,12 +415,16 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                     // width in the window (never larger than about its printed size on wide windows), so the lines break where they break
                     // on paper. Pinch, Ctrl + wheel or Ctrl +/- zoom from there; zoomed in past the window, the page scrolls sideways.
                     BoxWithConstraints(Modifier.fillMaxSize().padding(start = if (win.sidePanels) 260.dp else 0.dp).clipToBounds().zoomGestures(zoom, deferred = true), contentAlignment = Alignment.TopCenter) {
-                        val page = m.looks.page
                         val gutter = if (win.compact) 10.dp else 24.dp
+                        // A pageless file gets a "screen page": as wide as the window at 1.25 dp per point (11 pt text is about 14 dp),
+                        // never wider than A4, with small margins.
+                        val page = if (!pageless) m.looks.page else m.looks.page.copy(wPt = ((maxWidth - gutter * 2).value / 1.25f).coerceIn(200f, 595.3f),
+                            left = 16f, right = 16f, top = 24f, bottom = 24f, cols = 1)
+                        val looks = if (!pageless) m.looks else `in`.visheshraghuvanshi.voffice.office.DocLooks(m.looks.byStyle, m.looks.byId, page, m.looks.bullets)
                         val fit = ((maxWidth - gutter * 2) / page.wPt.dp).coerceAtMost(1.6f)   // dp per point for the real page width
                         val scale = fit * zoom.value
                         val paperW = (page.wPt * scale).dp
-                        val render = DocRender(m.looks, scale, (page.left * scale).dp.coerceAtLeast(0.dp), (page.right * scale).dp.coerceAtLeast(0.dp),
+                        val render = DocRender(looks, scale, (page.left * scale).dp.coerceAtLeast(0.dp), (page.right * scale).dp.coerceAtLeast(0.dp),
                             (page.top * scale).dp.coerceAtLeast(0.dp), (page.bottom * scale).dp.coerceAtLeast(0.dp), mode = readingMode)
                         val hScroll = androidx.compose.foundation.rememberScrollState()
                         // A pinch scales the pages as drawn (around the top middle, where the page stays) and lays them out once at the end.
@@ -766,3 +773,5 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
     }
 }
 
+/** Formats with no printed page (see `pageless` in [WordScreen]). */
+private val PAGELESS = setOf("md", "markdown", "txt", "text", "epub")
