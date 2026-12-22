@@ -124,7 +124,7 @@ object RustPdf : PdfBackend {
 
     override fun formFields(input: String): List<FormField> = pdfFormFields(input).map {
         val type = when (it.kind) { "check" -> FType.CHECK; "radio" -> FType.RADIO; "choice" -> FType.CHOICE; else -> FType.TEXT }
-        FormField(it.name, type, it.value, it.options, it.multiline, it.readOnly, it.page, it.width, it.height, it.dateFormat)
+        FormField(it.name, type, it.value, it.options, it.multiline, it.readOnly, it.page, it.width, it.height, it.dateFormat, it.altName)
     }
 
     override fun fillForm(input: String, values: Map<String, String>, flatten: Boolean, output: String, pictures: Map<String, FieldPicture>): List<String> =

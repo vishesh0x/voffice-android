@@ -98,9 +98,10 @@ fun FormScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
 
 @Composable
 private fun FieldRow(f: FormField, value: String, onChange: (String) -> Unit, modifier: Modifier) {
-    val label = f.name.substringAfterLast('.').replace(Regex("[_\\[\\]]+"), " ").trim().ifBlank { f.name }
+    // The file's own words for the field (its tooltip) first: real forms name fields with codes like "f1_01[0]".
+    val label = f.altName.ifBlank { f.name.substringAfterLast('.').replace(Regex("[_\\[\\]]+"), " ").trim().ifBlank { f.name } }
     when (f.type) {
-        FType.TEXT -> OutlinedTextField(value, onChange, modifier.fillMaxWidth(), label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        FType.TEXT -> OutlinedTextField(value, onChange, modifier.fillMaxWidth(), label = { Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis) },
             // A date field shows the form it wants ("dd/mm/yyyy"), so the value is typed in that form.
             supportingText = if (f.isDate) { { Text(f.dateFormat) } } else null,
             enabled = !f.readOnly, singleLine = !f.multiline, minLines = if (f.multiline) 3 else 1)

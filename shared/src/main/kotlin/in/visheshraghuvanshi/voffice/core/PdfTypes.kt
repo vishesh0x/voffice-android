@@ -13,7 +13,9 @@ data class FormField(val name: String, val type: FType, val value: String, val o
                      /** Size of the field on the page, in points (0 when unknown). */
                      val width: Float = 0f, val height: Float = 0f,
                      /** Acrobat date/time format (e.g. "dd/mm/yyyy") when this is a date field; empty otherwise. */
-                     val dateFormat: String = "") {
+                     val dateFormat: String = "",
+                     /** The field's name for people (the PDF tooltip, /TU), such as "Your first name"; empty when the file has none. */
+                     val altName: String = "") {
     val isDate: Boolean get() = dateFormat.isNotEmpty()
 }
 
