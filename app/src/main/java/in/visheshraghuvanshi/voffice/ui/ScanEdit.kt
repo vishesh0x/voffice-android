@@ -137,7 +137,9 @@ fun ScanEditScreen(vm: ScanViewModel, onAddMore: () -> Unit, onBack: () -> Unit,
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (OCR_AVAILABLE) ExOutlinedButton(enabled = !ocrBusy, onClick = { scope.launch {
                     ocrBusy = true
-                    ocrText = withContext(Dispatchers.Default) { ocr(ImageProc.process(cur.base(), cur.rotation, cur.corners, ScanFilter.ORIGINAL, cur.brightness, cur.contrast, cur.sharpness, cur.removeGlare, cur.removeShadows, cur.deskew), ctx.prefs.settings.first().ocrScript) }.ifBlank { ctx.getString(R.string.no_text_page) }
+                    val found = withContext(Dispatchers.Default) { ocr(ImageProc.process(cur.base(), cur.rotation, cur.corners, ScanFilter.ORIGINAL, cur.brightness, cur.contrast, cur.sharpness, cur.removeGlare, cur.removeShadows, cur.deskew), ctx.prefs.settings.first().ocrScript) }
+                    // No text: a short message, not a dialog whose Copy put that message on the clipboard.
+                    if (found.isBlank()) android.widget.Toast.makeText(ctx, R.string.no_text_page, android.widget.Toast.LENGTH_LONG).show() else ocrText = found
                     ocrBusy = false } }) { Icon(Icons.Rounded.TextFields, null); Spacer(Modifier.width(6.dp)); Text(if (ocrBusy) stringResource(R.string.reading_ellipsis) else stringResource(R.string.copy_text)) }
                 ExOutlinedButton(onClick = { val i = pager.currentPage; pages.removeAt(i).file.delete() }) { Icon(Icons.Rounded.Delete, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.delete_page)) }
                 // Batch reorder: move this page earlier/later in the scan.
@@ -331,7 +333,8 @@ fun ScanEditScreen(vm: ScanViewModel, onAddMore: () -> Unit, onBack: () -> Unit,
     }
     ocrText?.let { t ->
         AlertDialog(onDismissRequest = { ocrText = null }, title = { Text(stringResource(R.string.recognised_text)) },
-            text = { Text(t, Modifier.verticalScroll(rememberScrollState()).heightIn(max = 360.dp)) },
+            // Selectable, so one line can be copied and not only all of it.
+            text = { androidx.compose.foundation.text.selection.SelectionContainer { Text(t, Modifier.verticalScroll(rememberScrollState()).heightIn(max = 360.dp)) } },
             confirmButton = { ExTextButton(onClick = { scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("scan text", t))) }; ocrText = null }) { Text(stringResource(R.string.copy)) } },
             dismissButton = { ExTextButton(onClick = { ocrText = null }) { Text(stringResource(R.string.close)) } })
     }
