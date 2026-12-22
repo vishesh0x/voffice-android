@@ -536,11 +536,13 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
     if (showNotesPage) deck?.let { NotesPageDialog(it, current) { showNotesPage = false } }
     if (showPreview) deck?.let { SlidePreviewDialog(it, current) { showPreview = false } }
     if (showName) {
-        var name by remember { mutableStateOf(outline.firstOrNull()?.title?.take(40)?.trim().orEmpty().ifBlank { ctx.getString(R.string.name_presentation) }) }
+        var name by remember { mutableStateOf(sourceName?.substringBeforeLast('.') ?: outline.firstOrNull()?.title?.take(40)?.trim().orEmpty().ifBlank { ctx.getString(R.string.name_presentation) }) }
+        val ext = if (doc is OdpDoc && !outlineMode) ".odp" else ".pptx"
         AlertDialog(onDismissRequest = { showName = false }, title = { Text(stringResource(R.string.save_presentation)) },
-            text = { OutlinedTextField(name, { name = it }, singleLine = true, suffix = { Text(stringResource(R.string.pptx)) }, label = { Text(stringResource(R.string.file_name)) }) },
+            // An OpenDocument deck (a copy of an .otp / .fodp) is written as ODP, so its name must end in .odp, not .pptx.
+            text = { OutlinedTextField(name, { name = it }, singleLine = true, suffix = { Text(ext) }, label = { Text(stringResource(R.string.file_name)) }) },
             confirmButton = { ExTextButton(enabled = name.isNotBlank(), onClick = {
-                val fname = name.trim().replace('/', '-') + ".pptx"; showName = false
+                val fname = name.trim().replace('/', '-') + ext; showName = false
                 scope.launch { docUri = withContext(Dispatchers.IO) { ctx.saveToLibrary(fname) { val pd = doc; if (pd != null && !outlineMode) pd.write(it) else Pptx.write(deck!!, it) } }; dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(R.string.saved_to_folder, APP_FOLDER)) }
             }) { Text(stringResource(R.string.save)) } }, dismissButton = { ExTextButton(onClick = { showName = false }) { Text(stringResource(R.string.cancel)) } })
     }
