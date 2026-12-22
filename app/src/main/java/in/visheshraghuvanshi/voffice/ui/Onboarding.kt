@@ -16,6 +16,7 @@ import androidx.compose.material.icons.automirrored.rounded.CallMerge
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -98,9 +99,11 @@ fun OnboardingScreen(onDone: () -> Unit) {
                 // Side by side only when the window is wider than tall: a foldable or tablet held upright keeps the picture above the
                 // text, so the picture has room and is not cut at its sides.
                 if (win.compact || win.widthDp <= win.heightDp) Column(Modifier.fillMaxSize().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-                    stage(Modifier.fillMaxWidth().weight(1f).heightIn(min = 200.dp)); text(Modifier.padding(horizontal = 4.dp))
+                    // The text scrolls when it does not fit (largest font, a short window), so "Allow camera" can always be reached.
+                    stage(Modifier.fillMaxWidth().weight(1f).heightIn(min = 120.dp))
+                    text(Modifier.weight(1f, fill = false).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 4.dp))
                 } else Row(Modifier.fillMaxSize().padding(vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(40.dp), verticalAlignment = Alignment.CenterVertically) {
-                    stage(Modifier.weight(1f).fillMaxHeight()); text(Modifier.weight(1f))
+                    stage(Modifier.weight(1f).fillMaxHeight()); text(Modifier.weight(1f).verticalScroll(androidx.compose.foundation.rememberScrollState()))
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
