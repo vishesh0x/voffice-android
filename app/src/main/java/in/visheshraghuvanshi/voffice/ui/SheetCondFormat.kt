@@ -2,6 +2,9 @@ package `in`.visheshraghuvanshi.voffice.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -139,17 +142,20 @@ fun CondFormatSheet(sheet: Sheet, initialRange: String, beforeChange: () -> Unit
                     }
                     if (kind == 1) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         condBarColors.forEachIndexed { k, col ->
-                            Box(Modifier.size(width = 52.dp, height = 32.dp).clip(MaterialTheme.shapes.small)
+                            // Each colour choice is said by name and as selected (TalkBack heard nothing useful).
+                            val name = colourName(col)
+                            Box(Modifier.size(width = 52.dp, height = 48.dp).semantics { contentDescription = name; selected = look == k }.clip(MaterialTheme.shapes.small)
                                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
                                 .then(if (look == k) Modifier.background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)) else Modifier)
-                                .clickable { look = k }, contentAlignment = Alignment.CenterStart) {
+                                .clickable(role = androidx.compose.ui.semantics.Role.RadioButton) { look = k }, contentAlignment = Alignment.CenterStart) {
                                 Box(Modifier.fillMaxWidth(0.65f).height(18.dp).background(Color(col)))
                             }
                         }
                     }
                     if (kind == 2) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         condScales.forEachIndexed { k, (lo, mid, hi) ->
-                            FilterChip(selected = look == k, onClick = { look = k }, label = { Text("") }, leadingIcon = {
+                            val names = listOf(lo, mid, hi).filter { it != 0 }.map { colourName(it) }.joinToString(" – ")
+                            FilterChip(selected = look == k, onClick = { look = k }, label = { Text("") }, modifier = Modifier.semantics { contentDescription = names }, leadingIcon = {
                                 Row { listOf(lo, mid, hi).filter { it != 0 }.forEach { col -> Box(Modifier.size(width = 16.dp, height = 20.dp).background(Color(col))) } }
                             })
                         }
