@@ -1633,4 +1633,5 @@
     <string name="camera_blocked_hint">Der Kamerazugriff für Voffice ist aus. Schalten Sie ihn unter Einstellungen > Berechtigungen > Kamera ein.</string>
     <string name="capture_failed">Das Foto konnte nicht aufgenommen werden. Versuchen Sie es noch einmal.</string>
     <string name="scan_pdf_first_60">Nur die ersten 60 von %1$d Seiten wurden hinzugefügt.</string>
+    <string name="page_between">Geben Sie eine Seite von 1 bis %1$d ein</string>
 </resources>

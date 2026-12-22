@@ -1653,4 +1653,5 @@
     <string name="camera_blocked_hint">L’accès à l’appareil photo est désactivé pour Voffice. Activez-le dans Paramètres > Autorisations > Appareil photo.</string>
     <string name="capture_failed">Impossible de prendre la photo. Réessayez.</string>
     <string name="scan_pdf_first_60">Seules les 60 premières pages sur %1$d ont été ajoutées.</string>
+    <string name="page_between">Saisissez une page de 1 à %1$d</string>
 </resources>

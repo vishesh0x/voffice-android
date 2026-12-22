@@ -1653,4 +1653,5 @@
     <string name="camera_blocked_hint">El acceso a la cámara está desactivado para Voffice. Actívalo en Ajustes > Permisos > Cámara.</string>
     <string name="capture_failed">No se pudo tomar la foto. Inténtalo de nuevo.</string>
     <string name="scan_pdf_first_60">Solo se añadieron las primeras 60 de %1$d páginas.</string>
+    <string name="page_between">Escribe una página del 1 al %1$d</string>
 </resources>
