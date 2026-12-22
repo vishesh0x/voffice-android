@@ -152,7 +152,17 @@ internal fun SheetFormatBar(st: SheetState, s: Sheet, m: Modifier) {
     val scroll = rememberScrollState()
     // The row fades at an edge with more tools that way (on a tablet "Vertical align" looked cut off).
     Row(m.scrollFade(scroll).horizontalScroll(scroll).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        FilterChip(selected = fmtScope != 0, onClick = { fmtScope = (fmtScope + 1) % 3 }, label = { Text(listOf(stringResource(R.string.cell), stringResource(R.string.column), stringResource(R.string.row))[fmtScope]) })
+        // What the format applies to: a menu with the three choices (a tap used to cycle them with no sign that there were three).
+        Box {
+            var scopeMenu by remember { mutableStateOf(false) }
+            val scopes = listOf(stringResource(R.string.cell), stringResource(R.string.column), stringResource(R.string.row))
+            FilterChip(selected = fmtScope != 0, onClick = { scopeMenu = true }, label = { Text(scopes[fmtScope]) },
+                trailingIcon = { Icon(Icons.Rounded.ArrowDropDown, null, Modifier.size(18.dp)) })
+            DropdownMenu(scopeMenu, { scopeMenu = false }) {
+                scopes.forEachIndexed { k, nm -> DropdownMenuItem(text = { Text(nm) }, onClick = { scopeMenu = false; fmtScope = k },
+                    trailingIcon = { if (k == fmtScope) Icon(Icons.Rounded.Check, null) }) }
+            }
+        }
         ExIconToggle(checked = cf.bold, onCheckedChange = { applyFmt { c -> c.copy(bold = !cf.bold) } }) { Icon(Icons.Rounded.FormatBold, stringResource(R.string.bold)) }
         ExIconToggle(checked = cf.italic, onCheckedChange = { applyFmt { c -> c.copy(italic = !cf.italic) } }) { Icon(Icons.Rounded.FormatItalic, stringResource(R.string.italic)) }
         ExIconToggle(checked = cf.underline, onCheckedChange = { applyFmt { c -> c.copy(underline = !cf.underline) } }) { Icon(Icons.Rounded.FormatUnderlined, stringResource(R.string.underline)) }
