@@ -1,6 +1,6 @@
 package `in`.visheshraghuvanshi.voffice.shots
 
-import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.*
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performTextInput
@@ -22,19 +22,22 @@ class LargeFilesTest : ScreenTestBase() {
         throw AssertionError("'$text' did not show; seen $seen")
     }
 
-    /** A 100,000-line text file opens, shows its first lines and its word count, and typing in it stays quick. */
+    /** A 100,000-line text file opens, shows its first lines and its word count, and typing in it stays quick.
+     *  On a phone the word count is in More > Word count, not in the bar (since 2026-12-22), so it is read there. */
     @Test fun aLargeTextFileOpensAndTyping() {
         val u = file("log.txt", buildString { for (i in 0 until 100_000) append("Entry ").append(i).append(" in a long text file.\n") })
         shot("large-txt") { WordScreen(u, onBack = {}, onOpenSaved = {}) }
         waitFor("Entry 0 in a long text file.")
-        waitFor("700000 words")
         val start = System.nanoTime()
         val field = rule.onAllNodes(hasSetTextAction()).onFirst()
         field.performTextInput(" new "); repeat(19) { field.performTextInput("x"); rule.waitForIdle(); rule.mainClock.advanceTimeBy(50) }
         settle(10)
         val ms = (System.nanoTime() - start) / 1_000_000
         assertTrue("20 keys took $ms ms", ms < 20_000)
-        waitFor("700001 words")
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        rule.onNodeWithContentDescription(ctx.getString(`in`.visheshraghuvanshi.voffice.R.string.more_actions)).performClick(); settle(5)
+        rule.onNodeWithText(ctx.getString(`in`.visheshraghuvanshi.voffice.R.string.word_count)).performScrollTo().performClick(); settle(5)
+        waitFor("700,001")
     }
 
     /** A text file that is one 2 MB line opens as many short paragraphs instead of one huge field. */

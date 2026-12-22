@@ -440,8 +440,9 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                         val gutter = if (win.compact) 10.dp else 24.dp
                         // A pageless file gets a "screen page": as wide as the window at 1.25 dp per point (11 pt text is about 14 dp),
                         // never wider than A4, with small margins.
+                        // One long page (no page gaps to work out while typing in a 100,000-line text file).
                         val page = if (!pageless) m.looks.page else m.looks.page.copy(wPt = ((maxWidth - gutter * 2).value / 1.25f).coerceIn(200f, 595.3f),
-                            left = 16f, right = 16f, top = 24f, bottom = 24f, cols = 1)
+                            hPt = 50_000f, left = 16f, right = 16f, top = 24f, bottom = 24f, cols = 1)
                         val looks = if (!pageless) m.looks else `in`.visheshraghuvanshi.voffice.office.DocLooks(m.looks.byStyle, m.looks.byId, page, m.looks.bullets)
                         val fit = ((maxWidth - gutter * 2) / page.wPt.dp).coerceAtMost(1.6f)   // dp per point for the real page width
                         val scale = fit * zoom.value
