@@ -759,7 +759,7 @@ private fun SignPanel(opts: PdfToolOptions, bump: () -> Unit) {
                                 identities = withContext(Dispatchers.IO) { SignIdentityStore.list(ctx) }
                                 opts.identity = identities.firstOrNull { it.id == made.id } ?: made
                                 creating = false; error = null; bump()
-                            } catch (e: Throwable) { error = e.message }
+                            } catch (e: Throwable) { error = ctx.failureText(e, ctx.getString(R.string.something_went_wrong)) }   // the raw exception text showed, or nothing
                         }
                     }) { Text(stringResource(R.string.create_identity)) }
                     ExTextButton(onClick = { creating = false }) { Text(stringResource(R.string.cancel)) }
