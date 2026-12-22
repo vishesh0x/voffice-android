@@ -1053,11 +1053,12 @@ private fun AudienceOnDevice(d: Deck, page: Int, step: Int, st: ShowState, next:
         MediaLayer(d, page, step, st, Modifier.fillMaxSize(), interactive = true)
         InkLayer(st, page, d.wPt / d.hPt, interactive = true, Modifier.fillMaxSize())
         st.blank?.let { c -> Box(Modifier.fillMaxSize().background(c).pointerInput(Unit) { detectTapGestures { st.blank = null } }) }
-        Column(Modifier.align(Alignment.TopEnd).padding(12.dp), horizontalAlignment = Alignment.End) {
-            Row {
+        // Exit sits alone at the top start, so it is never pushed off a narrow screen; the tools wrap to a second line on a phone.
+        ExIconButton(onClick = onExit, modifier = Modifier.align(Alignment.TopStart).padding(12.dp)) { Icon(Icons.Rounded.Close, stringResource(R.string.exit_presentation), tint = Color.White) }
+        Column(Modifier.align(Alignment.TopEnd).padding(start = 72.dp, top = 12.dp, end = 12.dp), horizontalAlignment = Alignment.End) {
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.End) {
                 ShowTools(st, if (st.blank == Color.White) Color.Black else Color.White, onPreview, onSaveInkPdf, onSaveInkPng)
                 ExIconButton(onClick = onPresenter) { Icon(Icons.AutoMirrored.Rounded.SpeakerNotes, stringResource(R.string.presenter_view), tint = Color.White) }
-                ExIconButton(onClick = onExit) { Icon(Icons.Rounded.Close, stringResource(R.string.exit_presentation), tint = Color.White) }
             }
             InkBar(st, page, Color.White)
         }
@@ -1131,13 +1132,16 @@ private fun PresenterView(d: Deck, page: Int, step: Int, st: ShowState, next: ()
                 }
                 val side: @Composable (Modifier) -> Unit = { m ->
                     Column(m, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        // End show first in the header line, so it stays on screen; the tools wrap below it when the side is narrow.
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(screen?.let { stringResource(R.string.showing_on, it) } ?: stringResource(R.string.presenter_view), Modifier.weight(1f),
                                 style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            ExIconButton(onClick = onExit) { Icon(Icons.Rounded.Close, stringResource(R.string.end_show)) }
+                        }
+                        androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                             ShowTools(st, Color.White, onPreview, onSaveInkPdf, onSaveInkPng)
                             ExIconButton(onClick = { showNotesPage = true }) { Icon(Icons.Rounded.EditNote, stringResource(R.string.notes_page)) }
                             onAudience?.let { ExIconButton(onClick = it) { Icon(Icons.Rounded.Slideshow, stringResource(R.string.audience_view)) } }
-                            ExIconButton(onClick = onExit) { Icon(Icons.Rounded.Close, stringResource(R.string.end_show)) }
                         }
                         Text(stringResource(R.string.next_slide_label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (page < d.slides.lastIndex) SlideCanvas(d.slides[page + 1], d, Modifier.width(220.dp), border = false)
