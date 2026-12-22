@@ -345,9 +345,11 @@ fun SidePanel(src: PdfSource, current: Int, onGo: (Int) -> Unit, onEdit: ((PdfEd
                     items(src.pageCount) { i ->
                         val b by produceState<Bitmap?>(null, src, i) { value = withContext(Dispatchers.IO) { runCatching { src.render(i, 240) }.getOrNull() } }
                         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable(onClickLabel = stringResource(R.string.go_to_page_2)) { onGo(i) }) {
-                            Box(Modifier.width(132.dp).aspectRatio(0.707f).clip(RoundedCornerShape(6.dp)).background(Color.White)
+                            // The tile takes the page's own shape (a fixed A4 shape squashed landscape pages and slides).
+                            val ratio = b?.let { (it.width.toFloat() / it.height.coerceAtLeast(1)).coerceIn(0.3f, 3f) } ?: 0.707f
+                            Box(Modifier.width(132.dp).aspectRatio(ratio).clip(RoundedCornerShape(6.dp)).background(Color.White)
                                 .border(if (i == current) 3.dp else 1.dp, if (i == current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(6.dp))) {
-                                b?.let { Image(it.asImageBitmap(), stringResource(R.string.page_n_thumbnail, i + 1), Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) }
+                                b?.let { Image(it.asImageBitmap(), stringResource(R.string.page_n_thumbnail, i + 1), Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
                             }
                             Text("${i + 1}", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp))
                         }
