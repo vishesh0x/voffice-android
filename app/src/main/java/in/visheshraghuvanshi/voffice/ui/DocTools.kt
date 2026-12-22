@@ -433,13 +433,14 @@ fun BookmarksDialog(m: DocModel, onGo: (Int) -> Unit, onChanged: () -> Unit, onD
 fun CaptionDialog(onInsert: (kind: String, text: String) -> Unit, onDismiss: () -> Unit) {
     var kind by remember { mutableIntStateOf(0) }
     var text by remember { mutableStateOf("") }
+    // The label written into the document is the one the user picked, in their language ("चित्र 1", not "Figure 1").
+    val kinds = listOf(stringResource(R.string.caption_kind_figure), stringResource(R.string.caption_kind_table), stringResource(R.string.caption_kind_equation))
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.insert_caption)) },
         text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            ConnectedChoice(listOf(stringResource(R.string.caption_kind_figure), stringResource(R.string.caption_kind_table),
-                stringResource(R.string.caption_kind_equation)), kind, { kind = it })
+            ConnectedChoice(kinds, kind, { kind = it })
             OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.caption_text)) })
         } },
-        confirmButton = { ExTextButton(onClick = { onInsert(listOf("Figure", "Table", "Equation")[kind], text.trim()) }) { Text(stringResource(R.string.insert)) } },
+        confirmButton = { ExTextButton(onClick = { onInsert(kinds[kind], text.trim()) }) { Text(stringResource(R.string.insert)) } },
         dismissButton = { ExTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
 }
 
