@@ -1738,4 +1738,5 @@
     <string name="unhide_all_rows_cols">सभी पंक्तियाँ और कॉलम दिखाएँ</string>
     <string name="hide_sheet">शीट छिपाएँ</string>
     <string name="unhide_x">%1$s दिखाएँ</string>
+    <string name="chart_desc">चार्ट, %1$d श्रेणियाँ: %2$s</string>
 </resources>

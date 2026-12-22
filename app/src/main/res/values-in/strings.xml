@@ -1707,4 +1707,5 @@
     <string name="unhide_all_rows_cols">Tampilkan semua baris dan kolom</string>
     <string name="hide_sheet">Sembunyikan lembar</string>
     <string name="unhide_x">Tampilkan %1$s</string>
+    <string name="chart_desc">Diagram, %1$d kategori: %2$s</string>
 </resources>

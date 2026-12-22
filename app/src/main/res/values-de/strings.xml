@@ -1728,4 +1728,5 @@
     <string name="unhide_all_rows_cols">Alle Zeilen und Spalten einblenden</string>
     <string name="hide_sheet">Blatt ausblenden</string>
     <string name="unhide_x">%1$s einblenden</string>
+    <string name="chart_desc">Diagramm, %1$d Kategorien: %2$s</string>
 </resources>

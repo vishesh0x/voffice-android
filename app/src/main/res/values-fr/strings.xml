@@ -1749,4 +1749,5 @@
     <string name="unhide_all_rows_cols">Afficher toutes les lignes et colonnes</string>
     <string name="hide_sheet">Masquer la feuille</string>
     <string name="unhide_x">Afficher %1$s</string>
+    <string name="chart_desc">Graphique, %1$d catégories : %2$s</string>
 </resources>

@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import `in`.visheshraghuvanshi.voffice.R
 import androidx.compose.ui.text.drawText
 
@@ -48,8 +50,12 @@ fun ChartCanvas(type: Int, data: ChartData, modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer()
     val axis = MaterialTheme.colorScheme.outline
     val label = MaterialTheme.colorScheme.onSurfaceVariant
+    // What the chart shows, in words, for TalkBack (the drawing had no text): the categories and the first series' values.
+    val fmtV: (Double) -> String = { v -> if (v == kotlin.math.floor(v) && kotlin.math.abs(v) < 1e15) v.toLong().toString() else "%.2f".format(v) }
+    val desc = stringResource(R.string.chart_desc, data.categories.size,
+        data.categories.take(10).mapIndexed { i, c -> c + " " + (data.series.firstOrNull()?.second?.getOrNull(i)?.let(fmtV) ?: "") }.joinToString(", "))
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Canvas(Modifier.fillMaxWidth().height(200.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(200.dp).semantics { contentDescription = desc }) {
             val n = data.categories.size
             if (n == 0 || data.series.isEmpty()) return@Canvas
             if (type == 2 || type == 5) {

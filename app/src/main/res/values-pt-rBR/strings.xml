@@ -1749,4 +1749,5 @@
     <string name="unhide_all_rows_cols">Reexibir todas as linhas e colunas</string>
     <string name="hide_sheet">Ocultar planilha</string>
     <string name="unhide_x">Reexibir %1$s</string>
+    <string name="chart_desc">Gráfico, %1$d categorias: %2$s</string>
 </resources>
