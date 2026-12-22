@@ -1703,4 +1703,6 @@
     <string name="delim_bar">Bar (|)</string>
     <string name="split_column_title">Split column %1$s into columns</string>
     <string name="split_at">Split at:</string>
+    <string name="delete_chart_q">Delete this chart?</string>
+    <string name="chart_delete_body">Undo can’t bring a chart back.</string>
 </resources>

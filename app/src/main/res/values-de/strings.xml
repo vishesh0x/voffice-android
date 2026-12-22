@@ -1691,4 +1691,6 @@
     <string name="delim_bar">Senkrechter Strich (|)</string>
     <string name="split_column_title">Spalte %1$s in Spalten aufteilen</string>
     <string name="split_at">Aufteilen bei:</string>
+    <string name="delete_chart_q">Dieses Diagramm löschen?</string>
+    <string name="chart_delete_body">Rückgängig kann ein Diagramm nicht zurückholen.</string>
 </resources>

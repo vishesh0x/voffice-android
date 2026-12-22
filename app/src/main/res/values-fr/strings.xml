@@ -1712,4 +1712,6 @@
     <string name="delim_bar">Barre verticale (|)</string>
     <string name="split_column_title">Scinder la colonne %1$s en colonnes</string>
     <string name="split_at">Scinder à :</string>
+    <string name="delete_chart_q">Supprimer ce graphique ?</string>
+    <string name="chart_delete_body">Annuler ne peut pas rétablir un graphique.</string>
 </resources>

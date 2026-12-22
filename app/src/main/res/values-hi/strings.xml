@@ -1701,4 +1701,6 @@
     <string name="delim_bar">बार (|)</string>
     <string name="split_column_title">कॉलम %1$s को कॉलमों में बाँटें</string>
     <string name="split_at">यहाँ बाँटें:</string>
+    <string name="delete_chart_q">यह चार्ट हटाएँ?</string>
+    <string name="chart_delete_body">पूर्ववत करने से चार्ट वापस नहीं आता।</string>
 </resources>

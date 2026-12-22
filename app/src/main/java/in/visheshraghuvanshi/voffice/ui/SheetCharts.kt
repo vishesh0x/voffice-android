@@ -136,6 +136,7 @@ fun ChartCanvas(type: Int, data: ChartData, modifier: Modifier = Modifier) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ChartsSheet(sheet: Sheet, onChanged: () -> Unit, onDismiss: () -> Unit) {
+    val confirm = rememberConfirmDelete(R.string.chart_delete_body)   // one tap deleted a chart for good (undo does not keep charts)
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var range by remember { mutableStateOf(if (sheet.rows > 0 && sheet.cols > 0) "A1:${refName(sheet.rows - 1, sheet.cols - 1)}" else "A1:B5") }
     var type by remember { mutableIntStateOf(0) }
@@ -172,7 +173,7 @@ fun ChartsSheet(sheet: Sheet, onChanged: () -> Unit, onDismiss: () -> Unit) {
                                 Text(spec.title.ifBlank { listOf(stringResource(R.string.column_chart), stringResource(R.string.line_chart), stringResource(R.string.pie_chart), stringResource(R.string.bar_chart), stringResource(R.string.area_chart), stringResource(R.string.doughnut_chart)).getOrElse(spec.type) { "" } }, style = MaterialTheme.typography.titleSmall)
                                 Text(spec.range, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            ExIconButton(onClick = { sheet.charts.remove(spec); onChanged() }) { Icon(Icons.Rounded.Delete, stringResource(R.string.delete_chart)) }
+                            ExIconButton(onClick = { confirm.ask = R.string.delete_chart_q to { sheet.charts.remove(spec); onChanged() } }) { Icon(Icons.Rounded.Delete, stringResource(R.string.delete_chart)) }
                         }
                         ChartCanvas(spec.type, sheet.chartData(spec))
                     }

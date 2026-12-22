@@ -1670,4 +1670,6 @@
     <string name="delim_bar">Garis tegak (|)</string>
     <string name="split_column_title">Pisahkan kolom %1$s menjadi beberapa kolom</string>
     <string name="split_at">Pisahkan di:</string>
+    <string name="delete_chart_q">Hapus diagram ini?</string>
+    <string name="chart_delete_body">Urungkan tidak dapat mengembalikan diagram.</string>
 </resources>

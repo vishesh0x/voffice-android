@@ -1712,4 +1712,6 @@
     <string name="delim_bar">Barra vertical (|)</string>
     <string name="split_column_title">Dividir la columna %1$s en columnas</string>
     <string name="split_at">Dividir en:</string>
+    <string name="delete_chart_q">¿Eliminar este gráfico?</string>
+    <string name="chart_delete_body">Deshacer no puede recuperar un gráfico.</string>
 </resources>

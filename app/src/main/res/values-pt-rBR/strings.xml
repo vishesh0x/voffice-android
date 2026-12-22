@@ -1712,4 +1712,6 @@
     <string name="delim_bar">Barra vertical (|)</string>
     <string name="split_column_title">Dividir a coluna %1$s em colunas</string>
     <string name="split_at">Dividir em:</string>
+    <string name="delete_chart_q">Excluir este gráfico?</string>
+    <string name="chart_delete_body">Desfazer não traz um gráfico de volta.</string>
 </resources>
