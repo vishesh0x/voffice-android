@@ -108,7 +108,11 @@ fun ScanEditScreen(vm: ScanViewModel, onAddMore: () -> Unit, onBack: () -> Unit,
             } else Text(stringResource(R.string.drag_the_four_corners_onto), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ExOutlinedButton(onClick = { scope.launch { withContext(Dispatchers.Default) { cur.autoCrop() } } }) { Icon(Icons.Rounded.AutoAwesome, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.auto_crop)) }
-                ExOutlinedButton(onClick = { cur.rotation = (cur.rotation + 90) % 360; cur.corners = FullCorners }) { Icon(Icons.AutoMirrored.Rounded.RotateRight, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.rotate)) }
+                ExOutlinedButton(onClick = {
+                    // The crop turns with the picture (it was thrown away): a quarter turn right maps (x, y) to (1 - y, x), and the
+                    // old bottom-left corner becomes the new top-left.
+                    val c = cur.corners.map { Pt(1f - it.y, it.x) }
+                    cur.rotation = (cur.rotation + 90) % 360; cur.corners = listOf(c[3], c[0], c[1], c[2]) }) { Icon(Icons.AutoMirrored.Rounded.RotateRight, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.rotate)) }
                 ExOutlinedButton(onClick = { cur.corners = FullCorners }) { Icon(Icons.Rounded.CropFree, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.reset_crop)) }
                 // Book mode: an open book in one photo becomes its two pages, cut through the spine.
                 ExOutlinedButton(onClick = { val page = cur; scope.launch {
