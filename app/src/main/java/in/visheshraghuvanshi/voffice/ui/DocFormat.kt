@@ -64,6 +64,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import `in`.visheshraghuvanshi.voffice.R
@@ -125,7 +126,9 @@ fun FormatPanel(p: Para, look: Look, onChange: () -> Unit, onLink: () -> Unit, m
                 ExIconButton(onClick = { set { it.plainFmt() } }) { Icon(Icons.Rounded.FormatClear, stringResource(R.string.clear_formatting)) }
                 var cases by remember { mutableStateOf(false) }
                 Box {
-                    ExIconButton(onClick = { cases = true }) { Text("Aa", style = MaterialTheme.typography.titleMedium) }
+                    val caseLabel = stringResource(R.string.change_case)
+                    ExIconButton(onClick = { cases = true }, modifier = Modifier.semantics { contentDescription = caseLabel }) {   // TalkBack read "A a"
+                        Text("Aa", Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.titleMedium) }
                     DropdownMenu(cases, { cases = false }) {
                         ChangeCaseItems { c ->
                             cases = false
@@ -172,9 +175,11 @@ fun FormatPanel(p: Para, look: Look, onChange: () -> Unit, onLink: () -> Unit, m
                 ExIconButton(onClick = { set { it.copy(spacing = (it.spacing + 0.5f).coerceAtMost(20f)) } }) {
                     Icon(Icons.Rounded.Add, stringResource(R.string.increase_character_spacing)) }
                 Divider()
-                ExIconToggle(here.smallCaps, { v -> set { it.copy(smallCaps = v) } }) {
-                    Text("AB", style = MaterialTheme.typography.labelLarge) }
-                Text(stringResource(R.string.small_caps), style = MaterialTheme.typography.labelMedium,
+                // The toggle carries its name (TalkBack read "A B"); the label beside it is for the eye only.
+                val capsLabel = stringResource(R.string.small_caps)
+                ExIconToggle(here.smallCaps, { v -> set { it.copy(smallCaps = v) } }, Modifier.semantics { contentDescription = capsLabel }) {
+                    Text("AB", Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.labelLarge) }
+                Text(capsLabel, Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 2.dp), color = MaterialTheme.colorScheme.outlineVariant)

@@ -1668,4 +1668,6 @@
     <string name="delete_annot_q">¿Eliminar esta anotación?</string>
     <string name="delete_bookmark_q">¿Eliminar este marcador?</string>
     <string name="pdf_delete_saves_body">El PDF se guarda sin él al momento.</string>
+    <string name="change_case">Cambiar mayúsculas y minúsculas</string>
+    <string name="cell_row_col">Fila %1$d, columna %2$d</string>
 </resources>

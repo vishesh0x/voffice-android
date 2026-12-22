@@ -272,7 +272,7 @@ class ScreenFlowsTest : ScreenTestBase() {
         field.performClick(); settle()
         field.performTextInputSelection(androidx.compose.ui.text.TextRange(0, 6)); settle()    // "Second"
         rule.onNodeWithContentDescription(str(R.string.text_format)).performClick(); settle()
-        rule.onNodeWithText("Aa").performScrollTo().performClick(); settle()
+        rule.onNodeWithContentDescription(str(R.string.change_case)).performScrollTo().performClick(); settle()
         rule.onNodeWithText(str(R.string.case_upper)).performClick(); settle()
         rule.onNodeWithContentDescription(str(R.string.strikethrough)).performClick(); settle()
         rule.onNodeWithContentDescription(str(R.string.copy_formatting)).performScrollTo().performClick(); settle()
