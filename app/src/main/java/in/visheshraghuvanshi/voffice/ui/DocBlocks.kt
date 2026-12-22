@@ -326,16 +326,16 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                 AssistChip(onClick = {
                     val k = TableData.richKey(cell.first, cell.second)
                     if (dir == 2) t.textDir.remove(k) else t.textDir[k] = dir + 1; bump()
-                }, label = { Text(stringResource(R.string.text_direction) + ": " + stringResource(
-                    listOf(R.string.text_horizontal, R.string.text_bottom_to_top, R.string.text_top_to_bottom)[dir])) },
+                }, label = { Text(stringResource(R.string.label_value, stringResource(R.string.text_direction), stringResource(
+                    listOf(R.string.text_horizontal, R.string.text_bottom_to_top, R.string.text_top_to_bottom)[dir]))) },
                     leadingIcon = { Icon(Icons.Rounded.TextRotateVertical, null, Modifier.size(18.dp)) })
                 // Where the text sits in the cell, top to bottom: top, centre, bottom in turn.
                 val va = t.vAlign[TableData.richKey(cell.first, cell.second)] ?: 0
                 AssistChip(onClick = {
                     val k = TableData.richKey(cell.first, cell.second)
                     if (va == 2) t.vAlign.remove(k) else t.vAlign[k] = va + 1; bump()
-                }, label = { Text(stringResource(R.string.sheet_valign) + ": " + stringResource(
-                    listOf(R.string.sheet_valign_top, R.string.sheet_valign_middle, R.string.sheet_valign_bottom)[va.coerceIn(0, 2)])) },
+                }, label = { Text(stringResource(R.string.label_value, stringResource(R.string.sheet_valign), stringResource(
+                    listOf(R.string.sheet_valign_top, R.string.sheet_valign_middle, R.string.sheet_valign_bottom)[va.coerceIn(0, 2)]))) },
                     leadingIcon = { Icon(Icons.Rounded.VerticalAlignCenter, null, Modifier.size(18.dp)) })
             }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -355,7 +355,7 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                 Text(stringResource(R.string.cell_padding), style = MaterialTheme.typography.labelMedium)
                 ExIconButton(onClick = { t.cellPad = (t.cellPad - 1f).coerceAtLeast(0f); bump() }) {
                     Icon(Icons.Rounded.Remove, stringResource(R.string.decrease_cell_padding)) }
-                Text("${t.cellPad.toInt()} pt", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.points_n, t.cellPad.toInt().toString()), style = MaterialTheme.typography.labelLarge)
                 ExIconButton(onClick = { t.cellPad = (t.cellPad + 1f).coerceAtMost(36f); bump() }) {
                     Icon(Icons.Rounded.Add, stringResource(R.string.increase_cell_padding)) }
             }

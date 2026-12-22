@@ -115,7 +115,8 @@ fun FormatPanel(p: Para, look: Look, onChange: () -> Unit, onLink: () -> Unit, m
                 }
                 val size = if (here.size > 0f) here.size else look.sizePt
                 ExIconButton(onClick = { set { it.copy(size = stepSize(size, -1)) } }) { Icon(Icons.Rounded.Remove, stringResource(R.string.smaller_text)) }
-                Text(fmtNum(size), style = MaterialTheme.typography.titleMedium, modifier = Modifier.widthIn(min = 36.dp).semantics { contentDescription = "${fmtNum(size)} pt" },
+                val ptLabel = stringResource(R.string.points_n, fmtNum(size))
+                Text(fmtNum(size), style = MaterialTheme.typography.titleMedium, modifier = Modifier.widthIn(min = 36.dp).semantics { contentDescription = ptLabel },
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 ExIconButton(onClick = { set { it.copy(size = stepSize(size, 1)) } }) { Icon(Icons.Rounded.Add, stringResource(R.string.larger_text)) }
                 Divider()

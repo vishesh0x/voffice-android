@@ -78,7 +78,7 @@ fun CommentsSheet(m: DocModel, focused: Int, onGo: (Int) -> Unit, onChange: () -
                     modifier = Modifier.fillMaxWidth().padding(start = if (depth > 0) 24.dp else 0.dp).alpha(if (faint) 0.6f else 1f)) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         val about = c.quote.ifBlank { c.para?.text.orEmpty() }
-                        if (depth == 0 && about.isNotBlank()) Text("“$about”", style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (depth == 0 && about.isNotBlank()) Text(stringResource(R.string.quoted, about), style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         if (depth == 0 && c.done) Text(stringResource(R.string.resolved), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                         Text(c.text, style = MaterialTheme.typography.bodyMedium)
                         Text(listOf(c.author, commentDate(c.date)).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -1787,4 +1787,7 @@
     <string name="thesaurus_word">Palabra que buscar</string>
     <string name="sheet_rotate_vertical">Vertical (apilado)</string>
     <string name="go_to_cell">Ir a celda o rango</string>
+    <string name="points_n">%1$s pt</string>
+    <string name="label_value">%1$s: %2$s</string>
+    <string name="quoted">«%1$s»</string>
 </resources>

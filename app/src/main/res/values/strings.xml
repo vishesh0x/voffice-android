@@ -1778,4 +1778,7 @@
     <string name="thesaurus_word">Word to look up</string>
     <string name="sheet_rotate_vertical">Vertical (stacked)</string>
     <string name="go_to_cell">Go to cell or range</string>
+    <string name="points_n">%1$s pt</string>
+    <string name="label_value">%1$s: %2$s</string>
+    <string name="quoted">“%1$s”</string>
 </resources>

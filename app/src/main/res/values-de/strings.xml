@@ -1766,4 +1766,7 @@
     <string name="thesaurus_word">Nachzuschlagendes Wort</string>
     <string name="sheet_rotate_vertical">Vertikal (gestapelt)</string>
     <string name="go_to_cell">Zu Zelle oder Bereich gehen</string>
+    <string name="points_n">%1$s pt</string>
+    <string name="label_value">%1$s: %2$s</string>
+    <string name="quoted">„%1$s“</string>
 </resources>
