@@ -789,4 +789,13 @@ class ScreenFlowsTest : ScreenTestBase() {
         rule.onNodeWithText(str(R.string.skip)).performClick(); settle()
         assertTrue(done)
     }
+
+    /** Bates numbering: of the six places for the stamp, only the chosen one shows as selected. */
+    @Test fun stampPlaceShowsOneChoice() {
+        val f = copyOf("letter.pdf")
+        shot("bates-place") { ToolScreen(Tool.BATES, android.net.Uri.fromFile(f), onBack = {}, onOpen = {}) }
+        val places = listOf(R.string.place_top_left, R.string.place_top_centre, R.string.place_top_right,
+            R.string.place_bottom_left, R.string.place_bottom_centre, R.string.place_bottom_right)
+        rule.onAllNodes(isOn() and places.map { hasText(str(it)) }.reduce { a, b -> a or b }, useUnmergedTree = false).assertCountEquals(1)
+    }
 }

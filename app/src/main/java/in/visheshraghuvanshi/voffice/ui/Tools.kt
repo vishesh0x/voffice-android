@@ -586,8 +586,8 @@ private fun placeLabels() = listOf(
 private fun PlaceChoice(selected: Int, onSelect: (Int) -> Unit) {
     val labels = placeLabels()
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        ConnectedChoice(labels.take(3), selected.coerceIn(0, 2), { onSelect(it) })
-        ConnectedChoice(labels.drop(3), (selected - 3).coerceIn(0, 2), { onSelect(it + 3) })
+        ConnectedChoice(labels.take(3), if (selected < 3) selected else -1, { onSelect(it) })
+        ConnectedChoice(labels.drop(3), if (selected >= 3) selected - 3 else -1, { onSelect(it + 3) })
     }
 }
 
