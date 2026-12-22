@@ -1028,6 +1028,13 @@ private fun AudienceOnDevice(d: Deck, page: Int, step: Int, st: ShowState, next:
     val drawing = st.tool != ShowState.NONE
     val ctx = LocalContext.current
     var hoverLink by remember { mutableStateOf(false) }
+    // The tools hide after 3 s with no touch, so they do not sit over the slide's corner for the audience. A tap in the top band or a
+    // mouse move brings them back. They stay while a pen or laser is on, and always with TalkBack (it cannot find what it cannot see).
+    var toolsShown by remember { mutableStateOf(true) }
+    var poke by remember { mutableIntStateOf(0) }
+    val explore = remember { (ctx.getSystemService(android.content.Context.ACCESSIBILITY_SERVICE) as? android.view.accessibility.AccessibilityManager)?.isTouchExplorationEnabled == true }
+    LaunchedEffect(poke, drawing, explore) { toolsShown = true; if (!drawing && !explore) { kotlinx.coroutines.delay(3000); toolsShown = false } }
+    val topBand = with(androidx.compose.ui.platform.LocalDensity.current) { 96.dp.toPx() }
     fun frac(o: Offset, w: Int, h: Int): Offset {
         val r = fit(w.toFloat(), h.toFloat(), d.wPt / d.hPt)
         return Offset((o.x - r[0]) / r[2], (o.y - r[1]) / r[3])
@@ -1040,6 +1047,7 @@ private fun AudienceOnDevice(d: Deck, page: Int, step: Int, st: ShowState, next:
                 while (true) {
                     val e = awaitPointerEvent()
                     val change = e.changes.firstOrNull() ?: continue
+                    if (e.type == PointerEventType.Move && change.type == androidx.compose.ui.input.pointer.PointerType.Mouse) poke++
                     hoverLink = when (e.type) {
                         PointerEventType.Move, PointerEventType.Enter ->
                             linkAt(d.slides[page], frac(change.position, size.width, size.height), step) != null
@@ -1053,6 +1061,7 @@ private fun AudienceOnDevice(d: Deck, page: Int, step: Int, st: ShowState, next:
             val link = if (st.blank == null) linkAt(d.slides[page], frac(o, size.width, size.height), step) else null
             when {
                 st.blank != null -> st.blank = null
+                !toolsShown && o.y < topBand -> poke++
                 link != null -> if (!openLink(ctx, link))
                     android.widget.Toast.makeText(ctx, R.string.link_no_app, android.widget.Toast.LENGTH_SHORT).show()
                 o.x < size.width / 3f -> prev()
@@ -1069,12 +1078,15 @@ private fun AudienceOnDevice(d: Deck, page: Int, step: Int, st: ShowState, next:
         st.blank?.let { c -> Box(Modifier.fillMaxSize().background(c).pointerInput(Unit) { detectTapGestures { st.blank = null } }) }
         // Exit sits alone at the top start, so it is never pushed off a narrow screen; the tools wrap to a second line on a phone.
         ExIconButton(onClick = onExit, modifier = Modifier.align(Alignment.TopStart).padding(12.dp)) { Icon(Icons.Rounded.Close, stringResource(R.string.exit_presentation), tint = Color.White) }
-        Column(Modifier.align(Alignment.TopEnd).padding(start = 72.dp, top = 12.dp, end = 12.dp), horizontalAlignment = Alignment.End) {
+        androidx.compose.animation.AnimatedVisibility(toolsShown, Modifier.align(Alignment.TopEnd), enter = androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.fadeOut()) {
+        Column(Modifier.padding(start = 72.dp, top = 12.dp, end = 12.dp).pointerInput(Unit) { awaitPointerEventScope { while (true) { awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial); poke++ } } },
+            horizontalAlignment = Alignment.End) {
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.End) {
                 ShowTools(st, if (st.blank == Color.White) Color.Black else Color.White, onPreview, onSaveInkPdf, onSaveInkPng)
                 ExIconButton(onClick = onPresenter) { Icon(Icons.AutoMirrored.Rounded.SpeakerNotes, stringResource(R.string.presenter_view), tint = Color.White) }
             }
             InkBar(st, page, Color.White)
+        }
         }
         // A live region: TalkBack says the new slide number on each change (the show announced nothing).
         Text(pageOf(page + 1, d.slides.size), Modifier.align(Alignment.BottomCenter).padding(12.dp).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }, color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall.counterDirection())
