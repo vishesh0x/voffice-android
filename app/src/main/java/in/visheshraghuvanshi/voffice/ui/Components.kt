@@ -223,11 +223,11 @@ fun EmptyState(icon: ImageVector, title: String, body: String, modifier: Modifie
  * cropped to a rounded square. The family badge shows while it loads and when the file cannot be read.
  */
 @Composable
-fun DocThumb(uri: Uri, kind: Kind, size: Dp = 56.dp) {
+fun DocThumb(uri: Uri, kind: Kind, size: Dp = 56.dp, version: Long = 0) {
     val ctx = LocalContext.current
     val st = kind.style()
     val px = with(androidx.compose.ui.platform.LocalDensity.current) { (size * 2.4f).roundToPx() }
-    val bmp by produceState(Previews.cached(uri, px), uri) { if (value == null) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Previews.render(ctx, uri, kind, px) } }
+    val bmp by produceState(Previews.cached(uri, px, version), uri, version) { value = Previews.cached(uri, px, version) ?: kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Previews.render(ctx, uri, kind, px, version) } }
     val cs = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(size * 0.14f)
     val b = bmp

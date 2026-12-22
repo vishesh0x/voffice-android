@@ -33,10 +33,11 @@ object Previews {
     /** Aspect (width / height) previews of this family are drawn at, so placeholders can reserve the right space. */
     fun aspect(kind: Kind): Float = when (kind) { Kind.SLIDES -> 16f / 9f; Kind.SHEET -> 4f / 3f; Kind.IMAGE -> 1f; else -> 0.75f }
 
-    fun cached(uri: Uri, width: Int): Bitmap? = cache.get("$uri@$width")
+    // [version] is the file's modified time and size: a file saved again gets a new preview (the old page stayed until a restart).
+    fun cached(uri: Uri, width: Int, version: Long = 0): Bitmap? = cache.get("$uri@$width@$version")
 
-    fun render(ctx: Context, uri: Uri, kind: Kind, width: Int): Bitmap? {
-        val key = "$uri@$width"
+    fun render(ctx: Context, uri: Uri, kind: Kind, width: Int, version: Long = 0): Bitmap? {
+        val key = "$uri@$width@$version"
         cache.get(key)?.let { return it }
         synchronized(failed) { if (key in failed) return null }
         val bmp = runCatching {

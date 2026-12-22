@@ -111,7 +111,7 @@ internal fun DocRow(
         color = if (hi) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
         border = androidx.compose.foundation.BorderStroke(1.dp, if (hi) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant)) {
         Row(Modifier.padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            DocThumb(Uri.parse(e.uri), e.kind, 52.dp)
+            DocThumb(Uri.parse(e.uri), e.kind, 52.dp, version = e.time xor e.size)
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(e.name, Modifier.weight(1f, fill = false), style = (if (selected) MaterialTheme.typography.titleMediumEmphasized else MaterialTheme.typography.titleMedium).asName(), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -276,7 +276,7 @@ internal fun StarredStrip(entries: List<DocEntry>, onOpen: (DocEntry) -> Unit, o
                     border = androidx.compose.foundation.BorderStroke(1.dp, cs.outlineVariant),
                     modifier = Modifier.width(208.dp).originBounds("starred", e.uri, MaterialTheme.shapes.large).bouncy(src, 0.97f).onSecondaryClick { menu = true }) {
                     Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        DocThumb(uri, e.kind, 40.dp)
+                        DocThumb(uri, e.kind, 40.dp, version = e.time xor e.size)
                         Column(Modifier.weight(1f)) {
                             Text(e.name, style = MaterialTheme.typography.titleSmall.asName(), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(stringResource(e.kind.label), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -306,7 +306,8 @@ internal fun JumpBackIn(entries: List<DocEntry>, starred: Set<String>, onOpen: (
             val e = entries[i]
             val uri = Uri.parse(e.uri)
             val px = with(androidx.compose.ui.platform.LocalDensity.current) { 220.dp.roundToPx() }
-            val bmp by produceState(Previews.cached(uri, px), uri) { if (value == null) value = withContext(Dispatchers.IO) { Previews.render(ctx, uri, e.kind, px) } }
+            val ver = e.time xor e.size
+            val bmp by produceState(Previews.cached(uri, px, ver), uri, ver) { value = Previews.cached(uri, px, ver) ?: withContext(Dispatchers.IO) { Previews.render(ctx, uri, e.kind, px, ver) } }
             val st = e.kind.style()
             val label = stringResource(R.string.open_named, e.name)
             var menu by remember { mutableStateOf(false) }
