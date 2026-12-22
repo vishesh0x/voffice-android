@@ -906,7 +906,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                         }
                         s.filter?.let { f -> val total = (f.row + 1 until s.rows).count(); val shownN = (f.row + 1 until s.rows).count { s.rowVisible(it) }
                             if (shownN < total) Text(stringResource(R.string.rows_shown, shownN, total), Modifier.padding(end = 8.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary) }
-                        if (nums.isNotEmpty()) Text(if (ancR >= 0) stringResource(R.string.range_stats, refName(r1, c1) + ":" + refName(r2, c2), nums.size, fmt(nums.sum()), fmt(nums.average())) else stringResource(R.string.col_stats, colName(selC), nums.size, fmt(nums.sum()), fmt(nums.average())), style = MaterialTheme.typography.labelSmall.copy(fontFamily = Mono), maxLines = 1)
+                        if (nums.isNotEmpty()) Text(if (ancR >= 0) stringResource(R.string.range_stats, refName(r1, c1) + ":" + refName(r2, c2), nums.size, fmt(nums.sum()), fmt(nums.average())) else stringResource(R.string.col_stats, colName(selC), nums.size, fmt(nums.sum()), fmt(nums.average())), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelSmall.copy(fontFamily = Mono), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)   // ends in … so the tabs keep room
                     }
                 }
             }

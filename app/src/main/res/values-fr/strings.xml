@@ -188,7 +188,7 @@
     <string name="saved_xlsx_only">Enregistré. La mise en forme des cellules et les graphiques ne sont conservés que dans les fichiers .xlsx.</string>
     <string name="read_only_use_copy">Cet emplacement est en lecture seule : utilisez Enregistrer une copie</string>
     <string name="csv_exported">CSV exporté</string>
-    <string name="col_stats">Col %1$s · n=%2$d · Σ %3$s · μ %4$s</string>
+    <string name="col_stats">Colonne %1$s · Nombre %2$d · Somme %3$s · Moyenne %4$s</string>
     <string name="cell">Cellule</string>
     <string name="column">Colonne</string>
     <string name="row">Ligne</string>
@@ -511,7 +511,7 @@
     <string name="previous_slide">Diapositive précédente</string>
     <string name="print_preparing">Préparation de l\'impression…</string>
     <string name="cant_print">Impossible d\'imprimer ce fichier</string>
-    <string name="range_stats">%1$s · n=%2$d · Σ %3$s · μ %4$s</string>
+    <string name="range_stats">%1$s · Nombre %2$d · Somme %3$s · Moyenne %4$s</string>
     <string name="date_format">Date</string>
     <string name="choose_template">Choisir un modèle</string>
     <string name="template_blank">Vide</string>

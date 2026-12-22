@@ -188,7 +188,7 @@
     <string name="saved_xlsx_only">Guardado. El formato de celdas y los gráficos solo se conservan en archivos .xlsx.</string>
     <string name="read_only_use_copy">Esta ubicación es de solo lectura: usa Guardar una copia</string>
     <string name="csv_exported">CSV exportado</string>
-    <string name="col_stats">Col %1$s · n=%2$d · Σ %3$s · μ %4$s</string>
+    <string name="col_stats">Columna %1$s · Recuento %2$d · Suma %3$s · Promedio %4$s</string>
     <string name="cell">Celda</string>
     <string name="column">Columna</string>
     <string name="row">Fila</string>
@@ -511,7 +511,7 @@
     <string name="previous_slide">Diapositiva anterior</string>
     <string name="print_preparing">Preparando la impresión…</string>
     <string name="cant_print">No se puede imprimir este archivo</string>
-    <string name="range_stats">%1$s · n=%2$d · Σ %3$s · μ %4$s</string>
+    <string name="range_stats">%1$s · Recuento %2$d · Suma %3$s · Promedio %4$s</string>
     <string name="date_format">Fecha</string>
     <string name="choose_template">Elige una plantilla</string>
     <string name="template_blank">En blanco</string>

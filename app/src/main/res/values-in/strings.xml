@@ -188,7 +188,7 @@
     <string name="saved_xlsx_only">Tersimpan. Format sel dan diagram hanya dipertahankan di file .xlsx.</string>
     <string name="read_only_use_copy">Lokasi ini hanya-baca: gunakan Simpan salinan</string>
     <string name="csv_exported">CSV diekspor</string>
-    <string name="col_stats">Kol %1$s · n=%2$d · Σ %3$s · μ %4$s</string>
+    <string name="col_stats">Kolom %1$s · Jumlah data %2$d · Total %3$s · Rata-rata %4$s</string>
     <string name="cell">Sel</string>
     <string name="column">Kolom</string>
     <string name="row">Baris</string>
@@ -491,7 +491,7 @@
     <string name="previous_slide">Slide sebelumnya</string>
     <string name="print_preparing">Menyiapkan cetakan…</string>
     <string name="cant_print">Tidak dapat mencetak file ini</string>
-    <string name="range_stats">%1$s · n=%2$d · Σ %3$s · μ %4$s</string>
+    <string name="range_stats">%1$s · Jumlah data %2$d · Total %3$s · Rata-rata %4$s</string>
     <string name="date_format">Tanggal</string>
     <string name="choose_template">Pilih template</string>
     <string name="template_blank">Kosong</string>

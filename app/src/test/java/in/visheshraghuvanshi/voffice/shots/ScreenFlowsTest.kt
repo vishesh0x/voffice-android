@@ -503,7 +503,7 @@ class ScreenFlowsTest : ScreenTestBase() {
         shot("flow-sheet-select") { SheetScreen(Uri.fromFile(f), onBack = {}) }
         // Column header: the whole column (B2..B5 and the sum in B6).
         rule.onNodeWithText("B", useUnmergedTree = true).performClick(); settle()
-        rule.onNodeWithText("B1:B6 · n=5 · Σ 102", substring = true).assertExists()
+        rule.onNodeWithText("B1:B6 · Count 5 · Sum 102", substring = true).assertExists()
         // Long-press another header extends to several columns.
         rule.onNodeWithText("C", useUnmergedTree = true).performTouchInput { longClick() }; settle()
         rule.onNodeWithText("B1:C6 · n=10", substring = true).assertExists()

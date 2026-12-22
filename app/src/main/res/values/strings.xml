@@ -191,7 +191,7 @@
     <string name="saved_xlsx_only">Saved. Cell formatting and charts are only kept in .xlsx files.</string>
     <string name="read_only_use_copy">This location is read-only — use Save a copy</string>
     <string name="csv_exported">CSV exported</string>
-    <string name="col_stats">Col %1$s · n=%2$d · Σ %3$s · μ %4$s</string>
+    <string name="col_stats">Column %1$s · Count %2$d · Sum %3$s · Average %4$s</string>
     <string name="cell">Cell</string>
     <string name="column">Column</string>
     <string name="row">Row</string>
@@ -506,7 +506,7 @@
     <string name="previous_slide">Previous slide</string>
     <string name="print_preparing">Preparing to print…</string>
     <string name="cant_print">Can’t print this file</string>
-    <string name="range_stats">%1$s · n=%2$d · Σ %3$s · μ %4$s</string>
+    <string name="range_stats">%1$s · Count %2$d · Sum %3$s · Average %4$s</string>
     <string name="date_format">Date</string>
     <!-- Templates -->
     <string name="choose_template">Choose a template</string>

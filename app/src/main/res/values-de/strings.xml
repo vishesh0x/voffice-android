@@ -188,7 +188,7 @@
     <string name="saved_xlsx_only">Gespeichert. Zellformatierung und Diagramme bleiben nur in .xlsx-Dateien erhalten.</string>
     <string name="read_only_use_copy">Dieser Ort ist schreibgeschützt: Verwenden Sie „Kopie speichern“</string>
     <string name="csv_exported">CSV exportiert</string>
-    <string name="col_stats">Spalte %1$s · n=%2$d · Σ %3$s · μ %4$s</string>
+    <string name="col_stats">Spalte %1$s · Anzahl %2$d · Summe %3$s · Mittelwert %4$s</string>
     <string name="cell">Zelle</string>
     <string name="column">Spalte</string>
     <string name="row">Zeile</string>
@@ -501,7 +501,7 @@
     <string name="previous_slide">Vorherige Folie</string>
     <string name="print_preparing">Druck wird vorbereitet…</string>
     <string name="cant_print">Diese Datei kann nicht gedruckt werden</string>
-    <string name="range_stats">%1$s · n=%2$d · Σ %3$s · μ %4$s</string>
+    <string name="range_stats">%1$s · Anzahl %2$d · Summe %3$s · Mittelwert %4$s</string>
     <string name="date_format">Datum</string>
     <string name="choose_template">Vorlage auswählen</string>
     <string name="template_blank">Leer</string>

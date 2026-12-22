@@ -188,7 +188,7 @@
     <string name="saved_xlsx_only">सहेजा गया। सेल फ़ॉर्मेटिंग और चार्ट केवल .xlsx फ़ाइलों में रखे जाते हैं।</string>
     <string name="read_only_use_copy">यह स्थान केवल-पढ़ने योग्य है — प्रति सहेजें चुनें</string>
     <string name="csv_exported">CSV निर्यात हो गई</string>
-    <string name="col_stats">कॉलम %1$s · n=%2$d · Σ %3$s · μ %4$s</string>
+    <string name="col_stats">कॉलम %1$s · गिनती %2$d · योग %3$s · औसत %4$s</string>
     <string name="cell">सेल</string>
     <string name="column">कॉलम</string>
     <string name="row">पंक्ति</string>
@@ -503,7 +503,7 @@
     <string name="previous_slide">पिछली स्लाइड</string>
     <string name="print_preparing">प्रिंट की तैयारी हो रही है…</string>
     <string name="cant_print">यह फ़ाइल प्रिंट नहीं हो सकती</string>
-    <string name="range_stats">%1$s · n=%2$d · Σ %3$s · μ %4$s</string>
+    <string name="range_stats">%1$s · गिनती %2$d · योग %3$s · औसत %4$s</string>
     <string name="date_format">तारीख</string>
     <!-- Templates -->
     <string name="choose_template">टेम्पलेट चुनें</string>
