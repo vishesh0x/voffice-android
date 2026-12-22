@@ -76,3 +76,20 @@ fun rememberReducedMotion(): Boolean {
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { reduce = read(); onPauseOrDispose { } }
     return reduce
 }
+
+/**
+ * A phone held sideways has little height (a Galaxy S24 is about 780 x 360 dp): while [on], the status and navigation bars of the
+ * app's window are hidden, so an editor gets their height back. A swipe from the edge shows them for a moment. They come back when
+ * the screen leaves or the window gets taller.
+ */
+@Composable
+fun HideSystemBarsWhen(on: Boolean) {
+    val view = androidx.compose.ui.platform.LocalView.current
+    DisposableEffect(view, on) {
+        val window = view.context.findActivity()?.window
+        val bars = if (on) window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) } else null
+        bars?.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        bars?.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        onDispose { bars?.show(androidx.core.view.WindowInsetsCompat.Type.systemBars()) }
+    }
+}

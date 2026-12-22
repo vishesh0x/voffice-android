@@ -57,6 +57,9 @@ class LandscapeFixesTest : ScreenTestBase() {
 
     @Test fun slideFitsTheStageSideways() = openAs("slide-sideways", "launch.pptx")
     @Test fun sheetSideways() = openAs("sheet-sideways", "sales.xlsx")
+    // A Galaxy S24 held sideways at the normal display size is about 780 x 360 dp.
+    @Config(qualifiers = "w780dp-h360dp-land-xxhdpi")
+    @Test fun sheetSidewaysOnAShortPhone() = openAs("sheet-sideways-short", "sales.xlsx")
     @Test fun documentSideways() = openAs("document-sideways", "report.docx")
     @Test fun settingsSideways() = shot("settings-sideways") { `in`.visheshraghuvanshi.voffice.ui.SettingsScreen() }
     @Test fun toolsSideways() = shot("tools-sideways") { `in`.visheshraghuvanshi.voffice.ui.ToolsScreen({ _, _ -> }, {}) }

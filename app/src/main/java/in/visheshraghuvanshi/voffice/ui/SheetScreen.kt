@@ -317,7 +317,10 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
         },
         snackbarHost = { SnackbarHost(snack) },
         topBar = {
+            // A phone held sideways: no system bars and a 48dp app bar, so the grid shows more rows.
+            HideSystemBarsWhen(win.shortH)
             TopAppBar(
+                expandedHeight = if (win.shortH) 48.dp else TopAppBarDefaults.TopAppBarExpandedHeight,
                 navigationIcon = { ExIconButton(onClick = { if (dirty) showDiscard = true else onBack() }) { Icon(if (closeIcon) Icons.Rounded.Close else Icons.AutoMirrored.Rounded.ArrowBack, stringResource(if (closeIcon) R.string.close else R.string.back)) } },
                 title = { Text((if (dirty) "● " else "") + title, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLarge.asName()) },
                 actions = {
@@ -414,7 +417,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                 else -> {
                     // Formula bar, with the Name Box on its left: tapping the reference opens go-to (a cell, a range,
                     // Sheet!A1, or a named range). The bar itself can be hidden from the overflow menu.
-                    val formulaBar: @Composable (Modifier) -> Unit = { m -> Row(m.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val formulaBar: @Composable (Modifier) -> Unit = { m -> Row(m.padding(horizontal = 12.dp, vertical = if (win.shortH) 2.dp else 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primaryContainer,
                             modifier = Modifier.clickable(onClickLabel = stringResource(R.string.go_to_page_2)) { showGoTo = true }) {
                             Text(refName(selR, selC) + if (s.sheetProtected) " 🔒" else "", Modifier.padding(horizontal = 12.dp, vertical = 10.dp), style = MaterialTheme.typography.labelLarge.copy(fontFamily = Mono))
@@ -1045,7 +1048,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                     // Status: column stats + sheet tabs
                     val nums = if (ancR >= 0) (r1..r2).flatMap { r -> (c1..c2).mapNotNull { c -> s.value(r, c) as? Double } } else (0 until s.rows).mapNotNull { r -> s.value(r, selC) as? Double }
                     HorizontalDivider()
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = if (win.shortH) 0.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             // Tapping the current sheet's tab opens its menu: rename, duplicate, move, hide, tab colour, delete.
                             // Hidden sheets are left out of the bar; the menu of any visible tab can bring them back.
