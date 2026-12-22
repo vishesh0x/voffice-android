@@ -206,14 +206,19 @@ fun HeaderFooterStrip(text: String, art: `in`.visheshraghuvanshi.voffice.office.
         // Each line puts its text at the tab stops: left, centre and right, as in Word; the logo starts its tab place.
         val lines = notes.fields(text, 1, 1).split("\n")
         lines.forEachIndexed { i, line ->
-            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {
+            // Each part has its own cell, so long left and right texts are cut with "…" and no longer overlap. With a centre
+            // part the three cells are equal, so the centre stays in the middle of the page.
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 val parts = notes.tabParts(line)
                 val aligns = listOf(androidx.compose.ui.Alignment.CenterStart, androidx.compose.ui.Alignment.Center, androidx.compose.ui.Alignment.CenterEnd)
+                fun hasPic(k: Int) = i == 0 && pic != null && picW != null && art.slot.coerceIn(0, 2) == k
+                val centre = parts[1].isNotEmpty() || hasPic(1)
                 for (k in 0..2) {
                     val t = parts[k]
                     val withPic = i == 0 && pic != null && picW != null && art.slot.coerceIn(0, 2) == k
-                    if (t.isEmpty() && !withPic) continue
-                    androidx.compose.foundation.layout.Row(Modifier.align(aligns[k]), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    if (t.isEmpty() && !withPic) { if (centre) Spacer(Modifier.weight(1f)); continue }
+                    androidx.compose.foundation.layout.Box(Modifier.weight(1f), contentAlignment = aligns[k]) {
+                    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         if (withPic) {
                             val h = picW / pic.aspect.coerceIn(0.1f, 20f)
                             if (bmp != null) androidx.compose.foundation.Image(bmp, null, Modifier.width(picW).height(h), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
@@ -222,7 +227,9 @@ fun HeaderFooterStrip(text: String, art: `in`.visheshraghuvanshi.voffice.office.
                         }
                         if (t.isNotEmpty()) androidx.compose.material3.Text(t, color = art.textColor?.let { r.readable(it) } ?: r.muted,
                             fontSize = ((if (art.size > 0f) art.size else 9f) * r.scale).coerceAtLeast(9f).sp, maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             fontFamily = art.font.takeIf { it.isNotEmpty() }?.let { fontFamilyOf(it) })
+                    }
                     }
                 }
             }
