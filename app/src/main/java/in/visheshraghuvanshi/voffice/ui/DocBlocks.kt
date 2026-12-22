@@ -292,8 +292,12 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
             }
         }
         }
-        if (selected) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // The tools follow the app's own direction (the page is always laid out left to right), each row fades at its end when it
+        // scrolls, and Delete table sits alone at the end in the error colour (it was one tap from Row below, in the same style).
+        if (selected) androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides
+            (if (androidx.compose.ui.platform.LocalConfiguration.current.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr)) {
+            val rowsScroll = rememberScrollState()
+            Row(Modifier.scrollFade(rowsScroll).horizontalScroll(rowsScroll), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AssistChip(onClick = { t.addRow(cell.first + 1); bump() }, label = { Text(stringResource(R.string.row_below)) }, leadingIcon = { Icon(Icons.Rounded.Add, null, Modifier.size(18.dp)) })
                 AssistChip(onClick = { t.addCol(cell.second + 1); bump() }, label = { Text(stringResource(R.string.column_right)) }, leadingIcon = { Icon(Icons.Rounded.Add, null, Modifier.size(18.dp)) })
                 AssistChip(onClick = { t.delRow(cell.first); bump() }, enabled = t.rowCount > 1, label = { Text(stringResource(R.string.delete_row)) }, leadingIcon = { Icon(Icons.Rounded.Remove, null, Modifier.size(18.dp)) })
@@ -302,10 +306,10 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                 AssistChip(onClick = { t.sortBy(cell.second); bump() }, label = { Text(stringResource(R.string.sort_column_a_z)) }, leadingIcon = { Icon(Icons.Rounded.SortByAlpha, null, Modifier.size(18.dp)) })
                 AssistChip(onClick = { t.transpose(); cell = 0 to 0; bump() }, label = { Text(stringResource(R.string.transpose_table)) }, leadingIcon = { Icon(Icons.Rounded.SwapHoriz, null, Modifier.size(18.dp)) })
                 AssistChip(onClick = { t.autoFitWidths(); bump() }, label = { Text(stringResource(R.string.auto_fit_columns)) }, leadingIcon = { Icon(Icons.Rounded.FitScreen, null, Modifier.size(18.dp)) })
-                AssistChip(onClick = onDelete, label = { Text(stringResource(R.string.delete_table)) }, leadingIcon = { Icon(Icons.Rounded.Delete, null, Modifier.size(18.dp)) })
             }
             // Merge / split, shading, padding, borders, header row and text direction for the selected cell / table.
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp),
+            val cellScroll = rememberScrollState()
+            Row(Modifier.scrollFade(cellScroll).horizontalScroll(cellScroll), horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 AssistChip(onClick = { t.mergeCells(cell.first, cell.second, 1, 2); bump() },
                     enabled = cell.second + 1 < t.colCount, label = { Text(stringResource(R.string.merge_right)) },
@@ -361,6 +365,9 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                         FilterChip(selected = t.borderStyle == v, onClick = { t.borderStyle = v; t.lines = emptyList(); bump() }, label = { Text(stringResource(id)) })
                     }
             }
+            HorizontalDivider()
+            AssistChip(onClick = onDelete, label = { Text(stringResource(R.string.delete_table)) }, leadingIcon = { Icon(Icons.Rounded.Delete, null, Modifier.size(18.dp)) },
+                colors = AssistChipDefaults.assistChipColors(labelColor = MaterialTheme.colorScheme.error, leadingIconContentColor = MaterialTheme.colorScheme.error))
         }
     }
 }
