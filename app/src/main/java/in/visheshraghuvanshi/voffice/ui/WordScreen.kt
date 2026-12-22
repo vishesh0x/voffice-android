@@ -313,6 +313,13 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
     val readingAt = reader?.at ?: -1
     LaunchedEffect(readingAt) { if (readingAt >= 0) { focused = readingAt; quietly { listState.animateScrollToItem(itemOf(readingAt)) } } }
     LaunchedEffect(showFormat) { if (showFormat && model != null) quietly { listState.animateScrollToItem(itemOf(focused)) } }
+    // On a phone the format panel takes the keyboard's place (as in Google Docs): keyboard, toolbar and panel together covered the
+    // whole page. Tapping the text brings the keyboard back and closes the panel.
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    val imeOpen = androidx.compose.foundation.layout.WindowInsets.isImeVisible
+    LaunchedEffect(showFormat) { if (showFormat && win.compact) keyboard?.hide() }
+    LaunchedEffect(imeOpen) { if (imeOpen && showFormat && win.compact) showFormat = false }
     LaunchedEffect(model) { if (model != null) Handoff.takePending()?.let { quietly { listState.scrollToItem(it.first) } } }
     fun fmt(attr: Int) { cur?.let { it.toggle(attr); changed() } }
 
@@ -528,7 +535,9 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                     androidx.compose.animation.AnimatedVisibility(showFormat && fp != null && !fp.isBlock,
                         enter = androidx.compose.animation.expandVertically(Motion.enter(), expandFrom = Alignment.Bottom) + androidx.compose.animation.fadeIn(Motion.enter()),
                         exit = androidx.compose.animation.shrinkVertically(Motion.exit(), shrinkTowards = Alignment.Bottom) + androidx.compose.animation.fadeOut(Motion.exit())) {
-                        if (fp != null) FormatPanel(fp, (model?.looks ?: DocLooks.Default).of(fp), onChange = { changed() }, onLink = { showLink = true }, paragraphTools = win.compact)
+                        // At most 45 % of the window, and it scrolls, so a phone held sideways shows the page and the whole panel.
+                        if (fp != null) FormatPanel(fp, (model?.looks ?: DocLooks.Default).of(fp), onChange = { changed() }, onLink = { showLink = true }, paragraphTools = win.compact,
+                            modifier = Modifier.heightIn(max = (win.heightDp * 0.45f).dp).verticalScroll(androidx.compose.foundation.rememberScrollState()))
                     }
                     HorizontalFloatingToolbar(expanded = true, shape = `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.toolbar,
                         leadingContent = {
