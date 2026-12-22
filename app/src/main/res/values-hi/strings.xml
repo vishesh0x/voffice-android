@@ -1780,4 +1780,8 @@
     <string name="label_value">%1$s: %2$s</string>
     <string name="quoted">“%1$s”</string>
     <string name="value_out_of_range">इस पेज के लिए संभव नहीं</string>
+    <string name="sort_a_z">A से Z</string>
+    <string name="sort_z_a">Z से A</string>
+    <string name="pivot_create">नई शीट पर बनाएँ</string>
+    <string name="sort_column_n">कॉलम %1$d</string>
 </resources>

@@ -1749,4 +1749,8 @@
     <string name="label_value">%1$s: %2$s</string>
     <string name="quoted">“%1$s”</string>
     <string name="value_out_of_range">Tidak mungkin untuk halaman ini</string>
+    <string name="sort_a_z">A ke Z</string>
+    <string name="sort_z_a">Z ke A</string>
+    <string name="pivot_create">Buat di lembar baru</string>
+    <string name="sort_column_n">Kolom %1$d</string>
 </resources>

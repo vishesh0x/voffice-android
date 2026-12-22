@@ -1782,4 +1782,8 @@
     <string name="label_value">%1$s: %2$s</string>
     <string name="quoted">“%1$s”</string>
     <string name="value_out_of_range">Not possible for this page</string>
+    <string name="sort_a_z">A to Z</string>
+    <string name="sort_z_a">Z to A</string>
+    <string name="pivot_create">Create on a new sheet</string>
+    <string name="sort_column_n">Column %1$d</string>
 </resources>

@@ -1791,4 +1791,8 @@
     <string name="label_value">%1$s: %2$s</string>
     <string name="quoted">«%1$s»</string>
     <string name="value_out_of_range">No es posible en esta página</string>
+    <string name="sort_a_z">De la A a la Z</string>
+    <string name="sort_z_a">De la Z a la A</string>
+    <string name="pivot_create">Crear en una hoja nueva</string>
+    <string name="sort_column_n">Columna %1$d</string>
 </resources>

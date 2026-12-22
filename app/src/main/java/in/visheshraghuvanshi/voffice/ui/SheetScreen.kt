@@ -970,7 +970,9 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
         }
     }
     if (showMultiSort) sheet?.let { sh ->
-        MultiSortDialog(selC, onDismiss = { showMultiSort = false }) { keys ->
+        val headerRow = if (header) 0 else -1
+        MultiSortDialog(selC, colCount = maxOf(sh.cols, selC + 1), labelOf = { c -> val h = if (headerRow == 0) sh.display(0, c) else ""; if (h.isBlank()) colName(c) else colName(c) + " · " + h },
+            onDismiss = { showMultiSort = false }) { keys ->
             if (keys.isNotEmpty() && !blocked()) { push(); if (sortRowsBy(sh, keys, header)) dirty = true }
         }
     }

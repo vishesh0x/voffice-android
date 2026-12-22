@@ -15,6 +15,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
+import androidx.compose.material3.*
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -122,7 +129,7 @@ internal fun PivotDialog(sh: Sheet, pr1: Int, pc1: Int, pr2: Int, pc2: Int, name
             val width = grid.maxOfOrNull { it.size } ?: 0
             for (c in 0 until width) { out.setFmt(0, c, CellFmt(bold = true)); out.setFmt(grid.lastIndex, c, CellFmt(bold = true)) }
             onCreate(out)
-        }) { Text(stringResource(R.string.apply)) } },
+        }) { Text(stringResource(R.string.pivot_create)) } },
         dismissButton = { ExTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
 }
 
@@ -144,21 +151,31 @@ internal fun TextToColumnsDialog(column: String, onDismiss: () -> Unit, onSplit:
 }
 
 /** Sort by up to three columns, each with a direction; [onSort] gets the keys (column index, ascending), blank keys left out. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun MultiSortDialog(firstCol: Int, onDismiss: () -> Unit, onSort: (List<Pair<Int, Boolean>>) -> Unit) {
-    val cols = remember { mutableStateListOf(colName(firstCol), "", "") }
+internal fun MultiSortDialog(firstCol: Int, colCount: Int = firstCol + 1, labelOf: (Int) -> String = { colName(it) }, onDismiss: () -> Unit, onSort: (List<Pair<Int, Boolean>>) -> Unit) {
+    // Each key is picked from a list of the columns with their header text ("B · Q1"): typing a letter was the only way before.
+    val cols = remember { mutableStateListOf(firstCol, -1, -1) }
     val dirs = remember { mutableStateListOf(true, true, true) }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.sort_by_columns)) },
         text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             for (k in 0..2) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(cols[k], { cols[k] = it.uppercase().filter { ch -> ch in 'A'..'Z' }.take(3) }, Modifier.weight(1f), singleLine = true,
-                    label = { Text(stringResource(R.string.column) + " " + (k + 1)) })
-                FilterChip(selected = dirs[k], onClick = { dirs[k] = !dirs[k] }, label = { Text(if (dirs[k]) "A → Z" else "Z → A") })
+                var open by remember { mutableStateOf(false) }
+                ExposedDropdownMenuBox(open, { open = it }, Modifier.weight(1f)) {
+                    OutlinedTextField(if (cols[k] < 0) stringResource(R.string.none) else labelOf(cols[k]), {}, readOnly = true, singleLine = true,
+                        modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+                        label = { Text(stringResource(R.string.sort_column_n, k + 1)) }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(open) })
+                    ExposedDropdownMenu(open, { open = false }) {
+                        if (k > 0) DropdownMenuItem(text = { Text(stringResource(R.string.none)) }, onClick = { cols[k] = -1; open = false })
+                        for (c in 0 until colCount.coerceAtLeast(1)) DropdownMenuItem(text = { Text(labelOf(c)) }, onClick = { cols[k] = c; open = false })
+                    }
+                }
+                FilterChip(selected = dirs[k], onClick = { dirs[k] = !dirs[k] }, label = { Text(stringResource(if (dirs[k]) R.string.sort_a_z else R.string.sort_z_a)) })
             }
         } },
         confirmButton = { ExTextButton(onClick = {
             onDismiss()
-            onSort(cols.mapIndexedNotNull { k, v -> if (v.isEmpty()) null else colIndex(v) to dirs[k] })
+            onSort(cols.mapIndexedNotNull { k, c -> if (c < 0) null else c to dirs[k] })
         }) { Text(stringResource(R.string.apply)) } },
         dismissButton = { ExTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
 }

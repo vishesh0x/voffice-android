@@ -1770,4 +1770,8 @@
     <string name="label_value">%1$s: %2$s</string>
     <string name="quoted">„%1$s“</string>
     <string name="value_out_of_range">Für diese Seite nicht möglich</string>
+    <string name="sort_a_z">A bis Z</string>
+    <string name="sort_z_a">Z bis A</string>
+    <string name="pivot_create">Auf neuem Blatt erstellen</string>
+    <string name="sort_column_n">Spalte %1$d</string>
 </resources>
