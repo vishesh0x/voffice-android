@@ -41,6 +41,8 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.automirrored.rounded.Redo
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -340,8 +342,8 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ExOutlinedButton(onClick = { outline.add(current + 1, BSlide(ctx.getString(R.string.new_slide), "")); current += 1; dirty = true }) { Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.add)) }
                 ExOutlinedButton(onClick = { outline.getOrNull(current)?.let { outline.add(current + 1, BSlide(it.title, it.body, it.notes)); current += 1; dirty = true } }) { Icon(Icons.Rounded.ContentCopy, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.duplicate)) }
-                ExOutlinedButton(enabled = current > 0, onClick = { outline.add(current - 1, outline.removeAt(current)); current -= 1; dirty = true }) { Icon(Icons.Rounded.ArrowUpward, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.up)) }
-                ExOutlinedButton(enabled = current < outline.lastIndex, onClick = { outline.add(current + 1, outline.removeAt(current)); current += 1; dirty = true }) { Icon(Icons.Rounded.ArrowDownward, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.down)) }
+                ExOutlinedButton(enabled = current > 0, onClick = { outline.add(current - 1, outline.removeAt(current)); current -= 1; dirty = true }) { Icon(Icons.Rounded.ArrowUpward, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.move_earlier)) }
+                ExOutlinedButton(enabled = current < outline.lastIndex, onClick = { outline.add(current + 1, outline.removeAt(current)); current += 1; dirty = true }) { Icon(Icons.Rounded.ArrowDownward, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.move_later)) }
                 ExOutlinedButton(enabled = outline.size > 1, onClick = { outline.removeAt(current); current = current.coerceAtMost(outline.lastIndex); dirty = true }) { Icon(Icons.Rounded.Delete, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.delete)) }
             }
         }
@@ -375,7 +377,7 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
         topBar = {
             TopAppBar(
                 navigationIcon = { ExIconButton(onClick = { if (dirty) showDiscard = true else onBack() }) { Icon(if (closeIcon) Icons.Rounded.Close else Icons.AutoMirrored.Rounded.ArrowBack, stringResource(if (closeIcon) R.string.close else R.string.back)) } },
-                title = { Text((if (dirty) "● " else "") + title, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLarge.asName()) },
+                title = { Text((if (dirty) "● " else "") + title, Modifier.unsavedTitle(title, dirty), maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLarge.asName()) },
                 actions = {
                     if (outlineMode) {
                         val canUndo = outlineUndo.isNotEmpty() || outlineLast.let { it != null && it != snapOutline() }
@@ -385,7 +387,7 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                     if (editing && !outlineMode) {
                         val h = historyVer
                         ExIconButton(onClick = { undoStep() }, enabled = h >= 0 && undo.isNotEmpty()) { Icon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.undo)) }
-                        if (!win.compact) ExIconButton(onClick = { redoStep() }, enabled = h >= 0 && redo.isNotEmpty()) { Icon(Icons.AutoMirrored.Rounded.Redo, stringResource(R.string.redo)) }
+                        if (!win.compact || redo.isNotEmpty()) ExIconButton(onClick = { redoStep() }, enabled = h >= 0 && redo.isNotEmpty()) { Icon(Icons.AutoMirrored.Rounded.Redo, stringResource(R.string.redo)) }
                     }
                     if ((outlineMode || editing) && win.compact) ExIconButton(onClick = { showEditor = true }) { Icon(Icons.Rounded.Edit, stringResource(R.string.edit_slide)) }
                     // Editing has its own button in the bar (it was an item in More, and a phone then needed a second tap on Edit).
@@ -427,7 +429,7 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
             val d = deck
             when {
                 error != null -> EmptyState(Icons.Rounded.ErrorOutline, stringResource(R.string.cant_open_presentation), error!!, Modifier.align(Alignment.Center))
-                d == null -> LoadingIndicator(Modifier.align(Alignment.Center).size(64.dp))
+                d == null -> LoadingWithText(stringResource(R.string.opening_ellipsis), Modifier.align(Alignment.Center))
                 else -> {
                     // The slide menu (a long press or a right-click on a slide or its thumbnail): copy its text and present from it;
                     // while editing, also duplicate, move, hide and delete it.
@@ -439,8 +441,8 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                         if (editing && !outlineMode && dd != null) {
                             HorizontalDivider()
                             MenuRow(R.string.duplicate, Icons.Rounded.ContentCopy) { close(); edit(false) { it.duplicate(i) }; current = i + 1 }
-                            MenuRow(R.string.move_up, Icons.Rounded.ArrowUpward, enabled = i > 0) { close(); edit(false) { it.move(i, i - 1) }; current = i - 1 }
-                            MenuRow(R.string.down, Icons.Rounded.ArrowDownward, enabled = i < count - 1) { close(); edit(false) { it.move(i, i + 1) }; current = i + 1 }
+                            MenuRow(R.string.move_earlier, Icons.Rounded.ArrowUpward, enabled = i > 0) { close(); edit(false) { it.move(i, i - 1) }; current = i - 1 }
+                            MenuRow(R.string.move_later, Icons.Rounded.ArrowDownward, enabled = i < count - 1) { close(); edit(false) { it.move(i, i + 1) }; current = i + 1 }
                             if (sl != null) MenuRow(R.string.hide_slide, if (sl.hidden) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff) { close(); edit(false) { it.setHidden(i, !sl.hidden) } }
                             MenuRow(R.string.delete, Icons.Rounded.Delete, enabled = count > 1) { close(); edit(false) { it.delete(i) }; current = i.coerceAtMost(count - 2).coerceAtLeast(0) }
                         }
@@ -568,11 +570,11 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     if ((editing && !outlineMode && doc != null) || outlineMode) {
-                                        ExIconButton(onClick = { if (outlineMode) { outline.add(i - 1, outline.removeAt(i)); dirty = true } else edit(false) { it.move(i, i - 1) }; current = i - 1 }, enabled = i > 0) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.move_up)) }
+                                        ExIconButton(onClick = { if (outlineMode) { outline.add(i - 1, outline.removeAt(i)); dirty = true } else edit(false) { it.move(i, i - 1) }; current = i - 1 }, enabled = i > 0) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, stringResource(R.string.move_earlier)) }
                                     }
                                     Text("${i + 1}", style = MaterialTheme.typography.labelMedium)
                                     if ((editing && !outlineMode && doc != null) || outlineMode) {
-                                        ExIconButton(onClick = { if (outlineMode) { outline.add(i + 1, outline.removeAt(i)); dirty = true } else edit(false) { it.move(i, i + 1) }; current = i + 1 }, enabled = i < count - 1) { Icon(Icons.AutoMirrored.Rounded.ArrowForward, stringResource(R.string.down)) }
+                                        ExIconButton(onClick = { if (outlineMode) { outline.add(i + 1, outline.removeAt(i)); dirty = true } else edit(false) { it.move(i, i + 1) }; current = i + 1 }, enabled = i < count - 1) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, stringResource(R.string.move_later)) }
                                     }
                                 }
                             }

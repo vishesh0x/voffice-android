@@ -249,7 +249,7 @@ fun SlideEditPanel(d: DeckDoc, deck: Deck, current: Int, modifier: Modifier, edi
         HorizontalDivider(Modifier.part(2))
         Text(stringResource(R.string.background), style = MaterialTheme.typography.titleSmall)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            FilterChip(false, { edit(false) { it.setBackground(current, null) } }, label = { Text(stringResource(R.string.default_bg)) })
+            FilterChip(slide.bg == null, { edit(false) { it.setBackground(current, null) } }, label = { Text(stringResource(R.string.default_bg)) })
             (swatches.take(10) + SlideBgColors).distinct().forEach { c -> Swatch(c, slide.bg == c, stringResource(R.string.background)) { edit(false) { it.setBackground(current, c) } } }
         }
         if (d.supportsStyles) BackgroundLookRow(theme, { f -> edit(false) { it.setBackgroundFill(current, f) } }, onBgPicture)
@@ -292,8 +292,8 @@ fun SlideEditPanel(d: DeckDoc, deck: Deck, current: Int, modifier: Modifier, edi
         HorizontalDivider()
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ExOutlinedButton(onClick = { edit(false) { it.duplicate(current) }; go(current + 1) }) { Icon(Icons.Rounded.ContentCopy, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.duplicate)) }
-            ExOutlinedButton(enabled = current > 0, onClick = { edit(false) { it.move(current, current - 1) }; go(current - 1) }) { Icon(Icons.Rounded.ArrowUpward, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.up)) }
-            ExOutlinedButton(enabled = current < count - 1, onClick = { edit(false) { it.move(current, current + 1) }; go(current + 1) }) { Icon(Icons.Rounded.ArrowDownward, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.down)) }
+            ExOutlinedButton(enabled = current > 0, onClick = { edit(false) { it.move(current, current - 1) }; go(current - 1) }) { Icon(Icons.Rounded.ArrowUpward, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.move_earlier)) }
+            ExOutlinedButton(enabled = current < count - 1, onClick = { edit(false) { it.move(current, current + 1) }; go(current + 1) }) { Icon(Icons.Rounded.ArrowDownward, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.move_later)) }
             ExOutlinedButton(enabled = count > 1, onClick = { edit(false) { it.delete(current) }; go((current).coerceAtMost(count - 2).coerceAtLeast(0)) }) { Icon(Icons.Rounded.Delete, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.delete)) }
         }
     }
