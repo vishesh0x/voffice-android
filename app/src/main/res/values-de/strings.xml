@@ -1587,4 +1587,11 @@
     <string name="delete_sheet_body">Ihre Zellen und Diagramme werden entfernt. Das lässt sich nicht rückgängig machen.</string>
     <string name="reject_reload_title">Alle ablehnen und Ihre Änderungen verlieren?</string>
     <string name="reject_reload_body">Zum Ablehnen öffnet Voffice die Datei neu. Ihre Änderungen seit dem Öffnen gehen verloren.</string>
+    <string name="remove_duplicates">Duplikate entfernen</string>
+    <plurals name="dup_rows_removed">
+        <item quantity="one">%d doppelte Zeile entfernt</item>
+        <item quantity="other">%d doppelte Zeilen entfernt</item>
+    </plurals>
+    <string name="dup_none">Keine doppelten Zeilen gefunden</string>
+    <string name="dup_merged">Dieser Bereich hat verbundene Zellen. Heben Sie die Verbindung zuerst auf.</string>
 </resources>

@@ -1605,4 +1605,12 @@
     <string name="delete_sheet_body">Se quitan sus celdas y gráficos. No se puede deshacer.</string>
     <string name="reject_reload_title">¿Rechazar todo y perder tus ediciones?</string>
     <string name="reject_reload_body">Para rechazar los cambios, Voffice vuelve a abrir el archivo. Se pierden las ediciones que hiciste desde que lo abriste.</string>
+    <string name="remove_duplicates">Quitar duplicados</string>
+    <plurals name="dup_rows_removed">
+        <item quantity="one">Se quitó %d fila duplicada</item>
+        <item quantity="many">Se quitaron %d filas duplicadas</item>
+        <item quantity="other">Se quitaron %d filas duplicadas</item>
+    </plurals>
+    <string name="dup_none">No se encontraron filas duplicadas</string>
+    <string name="dup_merged">Este rango tiene celdas combinadas. Sepáralas primero y luego quita los duplicados.</string>
 </resources>

@@ -1605,4 +1605,12 @@
     <string name="delete_sheet_body">As células e os gráficos dela são removidos. Não é possível desfazer.</string>
     <string name="reject_reload_title">Rejeitar tudo e perder suas edições?</string>
     <string name="reject_reload_body">Para rejeitar as alterações, o Voffice abre o arquivo de novo. As edições feitas desde que você o abriu são perdidas.</string>
+    <string name="remove_duplicates">Remover duplicatas</string>
+    <plurals name="dup_rows_removed">
+        <item quantity="one">%d linha duplicada removida</item>
+        <item quantity="many">%d linhas duplicadas removidas</item>
+        <item quantity="other">%d linhas duplicadas removidas</item>
+    </plurals>
+    <string name="dup_none">Nenhuma linha duplicada encontrada</string>
+    <string name="dup_merged">Este intervalo tem células mescladas. Desfaça a mesclagem primeiro e depois remova as duplicatas.</string>
 </resources>

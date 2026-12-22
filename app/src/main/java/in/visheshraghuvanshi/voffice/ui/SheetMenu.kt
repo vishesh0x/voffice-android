@@ -167,11 +167,14 @@ internal fun ColumnScope.SheetMoreMenuItems(st: SheetState, onPrint: () -> Unit,
         if (sh.hiddenRows.isNotEmpty() || sh.hiddenCols.isNotEmpty())
             DropdownMenuItem(text = { Text("Unhide all rows/columns") }, leadingIcon = { Icon(Icons.Rounded.Visibility, null) }, onClick = { menu = false; push(); sh.hiddenRows.clear(); sh.hiddenCols.clear(); dirty = true })
         DropdownMenuItem(text = { Text(stringResource(if (sh.sheetProtected) R.string.unlock else R.string.protect)) }, leadingIcon = { Icon(if (sh.sheetProtected) Icons.Rounded.LockOpen else Icons.Rounded.Lock, null) }, onClick = { menu = false; sh.sheetProtected = !sh.sheetProtected; dirty = true })
-        DropdownMenuItem(enabled = !sh.sheetProtected, text = { Text(stringResource(R.string.remove_x, stringResource(R.string.duplicate).lowercase()) + "s") }, leadingIcon = { Icon(Icons.Rounded.FilterAlt, null) }, onClick = {
+        DropdownMenuItem(enabled = !sh.sheetProtected, text = { Text(stringResource(R.string.remove_duplicates)) }, leadingIcon = { Icon(Icons.Rounded.FilterAlt, null) }, onClick = {
             menu = false; push()
             val (dr1, dc1, dr2, dc2) = if (ancR >= 0) listOf(r1, c1, r2, c2) else listOf(0, 0, maxOf(0, sh.rows - 1), maxOf(0, sh.cols - 1))
             val n = removeDuplicates(sh, dr1, dc1, dr2, dc2, header)
-            if (n >= 0) { dirty = true; toast(ctx.resources.getQuantityString(R.plurals.files_removed, n, n)) } else toast(ctx.getString(R.string.unmerge_cells)) })
+            // The messages used to say "N files removed" and, on failure, "Unmerge cells" (the name of a menu item).
+            when { n > 0 -> { dirty = true; toast(ctx.resources.getQuantityString(R.plurals.dup_rows_removed, n, n)) }
+                n == 0 -> toast(ctx.getString(R.string.dup_none))
+                else -> toast(ctx.getString(R.string.dup_merged)) } })
         DropdownMenuItem(enabled = !sh.sheetProtected, text = { Text(stringResource(R.string.split) + " → " + stringResource(R.string.columns).lowercase()) }, leadingIcon = { Icon(Icons.Rounded.ViewColumn, null) }, onClick = { menu = false; showTextCols = true })
         DropdownMenuItem(enabled = !sh.sheetProtected, text = { Text(stringResource(R.string.sort_by) + " " + stringResource(R.string.columns).lowercase() + "…") }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Sort, null) }, onClick = { menu = false; showMultiSort = true })
         DropdownMenuItem(text = { Text(stringResource(if (sh.commentAt(selR, selC).isEmpty()) R.string.add_comment else R.string.edit_comment)) }, leadingIcon = { Icon(Icons.Rounded.AddComment, null) }, onClick = { menu = false; commentCell = selR to selC })

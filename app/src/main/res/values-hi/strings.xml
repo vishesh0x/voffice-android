@@ -1597,4 +1597,11 @@
     <string name="delete_sheet_body">इसके सेल और चार्ट हट जाएँगे। इसे वापस नहीं किया जा सकता।</string>
     <string name="reject_reload_title">सब अस्वीकार करें और अपने बदलाव खोएँ?</string>
     <string name="reject_reload_body">बदलाव अस्वीकार करने के लिए Voffice फ़ाइल को फिर से खोलता है। खोलने के बाद किए गए आपके बदलाव खो जाएँगे।</string>
+    <string name="remove_duplicates">डुप्लिकेट हटाएँ</string>
+    <plurals name="dup_rows_removed">
+        <item quantity="one">%d डुप्लिकेट पंक्ति हटाई गई</item>
+        <item quantity="other">%d डुप्लिकेट पंक्तियाँ हटाई गईं</item>
+    </plurals>
+    <string name="dup_none">कोई डुप्लिकेट पंक्ति नहीं मिली</string>
+    <string name="dup_merged">इस रेंज में मर्ज किए गए सेल हैं। पहले उन्हें अनमर्ज करें, फिर डुप्लिकेट हटाएँ।</string>
 </resources>

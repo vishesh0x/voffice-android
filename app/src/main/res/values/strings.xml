@@ -1599,4 +1599,11 @@
     <string name="delete_sheet_body">Its cells and charts are removed. You cannot undo this.</string>
     <string name="reject_reload_title">Reject all and lose your edits?</string>
     <string name="reject_reload_body">To reject the changes, Voffice opens the file again. The edits you made since you opened it are lost.</string>
+    <string name="remove_duplicates">Remove duplicates</string>
+    <plurals name="dup_rows_removed">
+        <item quantity="one">%d duplicate row removed</item>
+        <item quantity="other">%d duplicate rows removed</item>
+    </plurals>
+    <string name="dup_none">No duplicate rows found</string>
+    <string name="dup_merged">This range has merged cells. Unmerge them first, then remove duplicates.</string>
 </resources>

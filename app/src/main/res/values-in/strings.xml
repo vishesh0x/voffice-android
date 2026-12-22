@@ -1569,4 +1569,10 @@
     <string name="delete_sheet_body">Sel dan diagramnya dihapus. Ini tidak dapat diurungkan.</string>
     <string name="reject_reload_title">Tolak semua dan buang suntingan Anda?</string>
     <string name="reject_reload_body">Untuk menolak perubahan, Voffice membuka file lagi. Suntingan sejak Anda membukanya akan hilang.</string>
+    <string name="remove_duplicates">Hapus duplikat</string>
+    <plurals name="dup_rows_removed">
+        <item quantity="other">%d baris duplikat dihapus</item>
+    </plurals>
+    <string name="dup_none">Tidak ada baris duplikat</string>
+    <string name="dup_merged">Rentang ini memiliki sel gabungan. Pisahkan dulu, lalu hapus duplikat.</string>
 </resources>

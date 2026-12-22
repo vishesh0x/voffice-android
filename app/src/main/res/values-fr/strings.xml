@@ -1605,4 +1605,12 @@
     <string name="delete_sheet_body">Ses cellules et graphiques sont supprimés. Cette action est définitive.</string>
     <string name="reject_reload_title">Tout refuser et perdre vos modifications ?</string>
     <string name="reject_reload_body">Pour refuser les modifications, Voffice rouvre le fichier. Vos modifications depuis l\'ouverture sont perdues.</string>
+    <string name="remove_duplicates">Supprimer les doublons</string>
+    <plurals name="dup_rows_removed">
+        <item quantity="one">%d ligne en double supprimée</item>
+        <item quantity="many">%d lignes en double supprimées</item>
+        <item quantity="other">%d lignes en double supprimées</item>
+    </plurals>
+    <string name="dup_none">Aucune ligne en double</string>
+    <string name="dup_merged">Cette plage contient des cellules fusionnées. Annulez la fusion d\'abord.</string>
 </resources>
