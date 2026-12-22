@@ -354,7 +354,7 @@ fun ScanScreen(vm: ScanViewModel, onBack: () -> Unit, onReview: () -> Unit) {
                     Icon(when (flashMode) { 1 -> Icons.Rounded.FlashAuto; 2 -> Icons.Rounded.FlashOn; 3 -> Icons.Rounded.FlashlightOn; else -> Icons.Rounded.FlashOff },
                         stringResource(when (flashMode) { 1 -> R.string.scan_flash_auto; 2 -> R.string.scan_flash_on; 3 -> R.string.scan_flash_torch; else -> R.string.scan_flash_off }))
                 }
-                ExIconButton(onClick = { grid = !grid }, enabled = granted) { Icon(if (grid) Icons.Rounded.GridOn else Icons.Rounded.GridOff, stringResource(R.string.scan_grid)) }
+                ExIconButton(onClick = { grid = !grid }, enabled = granted, modifier = Modifier.toggleState(grid)) { Icon(if (grid) Icons.Rounded.GridOn else Icons.Rounded.GridOff, stringResource(R.string.scan_grid)) }   // TalkBack says on or off
             })
     }) { pad ->
         val controls: @Composable (Modifier) -> Unit = { m ->
