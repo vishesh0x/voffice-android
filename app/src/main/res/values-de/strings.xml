@@ -1624,4 +1624,8 @@
     <string name="no_files_filter_body">Wählen Sie „Alle“, um alle Dateien wieder zu sehen.</string>
     <string name="show_all">Alle zeigen</string>
     <string name="no_match_body">Prüfen Sie die Schreibweise oder suchen Sie ein Wort aus der Datei.</string>
+    <plurals name="images_not_read">
+        <item quantity="one">%1$d von %2$d Bildern konnte nicht gelesen werden</item>
+        <item quantity="other">%1$d von %2$d Bildern konnten nicht gelesen werden</item>
+    </plurals>
 </resources>

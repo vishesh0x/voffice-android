@@ -92,7 +92,20 @@ fun AppNav(external: Uri?, onExternalConsumed: () -> Unit, note: String? = null,
     }
     fun top(d: Dest) { nav.navigate(d.route) { popUpTo("home") { saveState = true }; launchSingleTop = true; restoreState = true } }
     fun newScan() = nav.navigate("camera")
-    fun scanImage(u: Uri) { scope.launch { withContext(Dispatchers.IO) { runCatching { scan.importImage(ctx, u) } }; nav.navigate("scanedit") } }
+    // Images to scan pages: a picture that cannot be read is said, and with none read the editor does not open empty.
+    fun importImages(uris: List<Uri>) {
+        scope.launch {
+            val failed = withContext(Dispatchers.IO) { uris.count { u -> runCatching { scan.importImage(ctx, u) }.isFailure } }
+            when {
+                failed == uris.size -> android.widget.Toast.makeText(ctx, R.string.cant_read_image, android.widget.Toast.LENGTH_LONG).show()
+                else -> {
+                    if (failed > 0) android.widget.Toast.makeText(ctx, ctx.resources.getQuantityString(R.plurals.images_not_read, failed, failed, uris.size), android.widget.Toast.LENGTH_LONG).show()
+                    nav.navigate("scanedit")
+                }
+            }
+        }
+    }
+    fun scanImage(u: Uri) = importImages(listOf(u))
     fun opened(u: Uri) { scope.launch { val r = routeOf(u); nav.navigate(r) { popUpTo("home") } } }
 
     // The file another app opened us for: closing it (back, or the X in its bar) returns to that app instead of to Home.
@@ -190,7 +203,7 @@ fun AppNav(external: Uri?, onExternalConsumed: () -> Unit, note: String? = null,
                 screen("tools") { ToolsScreen(onTool = ::goTool, onScan = ::newScan) }
                 screen("scans") {
                     ScansScreen(onOpen = ::openDoc, onNewScan = ::newScan, onImport = { uris ->
-                        scope.launch { withContext(Dispatchers.IO) { uris.forEach { u -> quietly { scan.importImage(ctx, u) } } }; nav.navigate("scanedit") }
+                        if (uris.isNotEmpty()) importImages(uris)
                     })
                 }
                 screen("settings") { SettingsScreen() }

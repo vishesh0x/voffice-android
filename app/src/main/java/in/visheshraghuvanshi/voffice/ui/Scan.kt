@@ -130,7 +130,12 @@ class ScanViewModel : ViewModel() {
     fun clear() { pages.forEach { it.file.delete() }; pages.clear() }
 
     fun importImage(ctx: android.content.Context, uri: Uri) {
-        val p = ScanPage(ctx.copyToCache(uri, "scan_${System.nanoTime()}.jpg"))
+        val f = ctx.copyToCache(uri, "scan_${System.nanoTime()}.jpg")
+        // A file that is not a picture would become an empty page (prepare() hides decode errors), so it is refused here.
+        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeFile(f.path, o)
+        if (o.outWidth <= 0 || o.outHeight <= 0) { f.delete(); throw java.io.IOException("not an image") }
+        val p = ScanPage(f)
         p.prepare()
         pages.add(p)
     }

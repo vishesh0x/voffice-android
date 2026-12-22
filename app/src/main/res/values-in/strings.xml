@@ -1605,4 +1605,7 @@
     <string name="no_files_filter_body">Pilih Semua untuk melihat semua file lagi.</string>
     <string name="show_all">Tampilkan semua</string>
     <string name="no_match_body">Periksa ejaan, atau cari kata di dalam file.</string>
+    <plurals name="images_not_read">
+        <item quantity="other">%1$d dari %2$d gambar tidak dapat dibaca</item>
+    </plurals>
 </resources>

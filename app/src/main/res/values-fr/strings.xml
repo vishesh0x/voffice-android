@@ -1643,4 +1643,9 @@
     <string name="no_files_filter_body">Choisissez Tous pour revoir tous les fichiers.</string>
     <string name="show_all">Tout afficher</string>
     <string name="no_match_body">Vérifiez l\'orthographe ou cherchez un mot du fichier.</string>
+    <plurals name="images_not_read">
+        <item quantity="one">%1$d image sur %2$d n’a pas pu être lue</item>
+        <item quantity="many">%1$d images sur %2$d n’ont pas pu être lues</item>
+        <item quantity="other">%1$d images sur %2$d n’ont pas pu être lues</item>
+    </plurals>
 </resources>

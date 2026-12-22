@@ -1636,4 +1636,8 @@
     <string name="no_files_filter_body">Pick All to see every file again.</string>
     <string name="show_all">Show all</string>
     <string name="no_match_body">Check the spelling, or search for a word inside the file.</string>
+    <plurals name="images_not_read">
+        <item quantity="one">%1$d of %2$d images could not be read</item>
+        <item quantity="other">%1$d of %2$d images could not be read</item>
+    </plurals>
 </resources>

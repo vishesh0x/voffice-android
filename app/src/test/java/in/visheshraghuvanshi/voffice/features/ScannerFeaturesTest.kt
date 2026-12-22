@@ -69,6 +69,14 @@ class ScannerFeaturesTest {
         assertEquals("black text on white paper gets Clean paper", ScanFilter.WHITEPAPER, page.filter)
     }
 
+    /** A file that is not a picture is refused, so the editor does not get an empty page. */
+    @Test fun aFileThatIsNotAPictureAddsNoPage() {
+        val vm = ScanViewModel()
+        val f = java.io.File(ctx.cacheDir, "notes.jpg").apply { writeText("not a picture") }
+        assertTrue(runCatching { vm.importImage(ctx, Uri.fromFile(f)) }.isFailure)
+        assertEquals(0, vm.pages.size)
+    }
+
     @Test fun noPageKeepsTheWholePhoto() {
         val vm = ScanViewModel()
         vm.importImage(ctx, Uri.fromFile(photo(withPage = false)))
