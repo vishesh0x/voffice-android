@@ -12,6 +12,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Checkbox
@@ -117,19 +126,28 @@ fun FilterSheet(s: Sheet, col: Int, onChange: () -> Unit, onDismiss: () -> Unit)
                         if (colourPick != null) ExTextButton(onClick = { pickColour(null, false) }) { Text(stringResource(R.string.filter_clear_colour)) }
                     }
                     listOf(false to fillColours, true to fontColours).forEach { (isFont, colours) ->
-                        if (colours.size > 1) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // The label grows with the text (a fixed 44 x 20dp box cut it), the swatches scroll sideways, each has a 48dp
+                        // touch area, a spoken name with its row count, and the selected state (they had no name).
+                        if (colours.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(stringResource(if (isFont) R.string.filter_font_colour else R.string.filter_fill_colour),
-                                Modifier.size(width = 44.dp, height = 20.dp), style = MaterialTheme.typography.labelMedium)
+                                Modifier.widthIn(min = 44.dp), style = MaterialTheme.typography.labelMedium)
                             colours.take(10).forEach { (argb, n) ->
                                 val on = colourPick == (argb to isFont)
-                                Box(Modifier.size(32.dp).clip(MaterialTheme.shapes.small)
-                                    .background(if (argb == 0) Color.Transparent else Color(argb))
-                                    .border(if (on) 3.dp else 1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small)
-                                    .clickable { pickColour(argb, isFont) }, contentAlignment = Alignment.Center) {
-                                    if (argb == 0) Text("∅", style = MaterialTheme.typography.labelMedium)
-                                    else if (isFont) Text("A", color = Color(argb), style = MaterialTheme.typography.labelLarge)
+                                val name = if (argb == 0) stringResource(R.string.no_colour) else colourName(argb)
+                                val desc = pluralStringResource(R.plurals.colour_rows, n, name, n)
+                                Row(Modifier.heightIn(min = 48.dp).clip(MaterialTheme.shapes.small)
+                                    .semantics(mergeDescendants = true) { contentDescription = desc; selected = on }
+                                    .clickable(role = androidx.compose.ui.semantics.Role.RadioButton) { pickColour(argb, isFont) }.padding(horizontal = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Box(Modifier.size(32.dp).clip(MaterialTheme.shapes.small)
+                                        .background(if (argb == 0) Color.Transparent else Color(argb))
+                                        .border(if (on) 3.dp else 1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small)
+                                        .clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
+                                        if (argb == 0) Text("∅", style = MaterialTheme.typography.labelMedium)
+                                        else if (isFont) Text("A", color = Color(argb), style = MaterialTheme.typography.labelLarge)
+                                    }
+                                    Text("$n", Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                Text("$n", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }

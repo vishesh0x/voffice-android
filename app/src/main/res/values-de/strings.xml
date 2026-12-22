@@ -1674,4 +1674,9 @@
     <string name="compare_result">%1$d hinzugefügt, %2$d entfernt, in %3$d Absätzen</string>
     <string name="compare_same">Die beiden Dokumente haben denselben Text.</string>
     <string name="compare_file_name">%1$s (verglichen).docx</string>
+    <string name="no_colour">Keine Farbe</string>
+    <plurals name="colour_rows">
+        <item quantity="one">%1$s, %2$d Zeile</item>
+        <item quantity="other">%1$s, %2$d Zeilen</item>
+    </plurals>
 </resources>

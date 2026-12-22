@@ -1654,4 +1654,8 @@
     <string name="compare_result">%1$d ditambahkan, %2$d dihapus, dalam %3$d paragraf</string>
     <string name="compare_same">Kedua dokumen memiliki teks yang sama.</string>
     <string name="compare_file_name">%1$s (dibandingkan).docx</string>
+    <string name="no_colour">Tanpa warna</string>
+    <plurals name="colour_rows">
+        <item quantity="other">%1$s, %2$d baris</item>
+    </plurals>
 </resources>
