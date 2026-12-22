@@ -437,7 +437,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                                 trailingIcon = { if (rulerOn) Icon(Icons.Rounded.Check, stringResource(R.string.on)) }, onClick = { menu = false; rulerOn = !rulerOn })
                             DropdownMenuItem(modifier = Modifier.toggleState(gridOn), text = { Text(stringResource(R.string.gridlines)) }, leadingIcon = { Icon(Icons.Rounded.GridOn, null) },
                                 trailingIcon = { if (gridOn) Icon(Icons.Rounded.Check, stringResource(R.string.on)) }, onClick = { menu = false; gridOn = !gridOn })
-                            if (!pageless) DropdownMenuItem(text = { Text(stringResource(R.string.web_layout)) }, leadingIcon = { Icon(Icons.Rounded.Web, null) },
+                            if (!pageless) DropdownMenuItem(modifier = Modifier.toggleState(webLayout), text = { Text(stringResource(R.string.web_layout)) }, leadingIcon = { Icon(Icons.Rounded.Web, null) },
                                 trailingIcon = { if (webLayout) Icon(Icons.Rounded.Check, stringResource(R.string.on)) }, onClick = { menu = false; webLayout = !webLayout })
                             DropdownMenuItem(text = { Text(stringResource(R.string.watermark)) }, leadingIcon = { Icon(Icons.Rounded.WaterDrop, null) }, onClick = { menu = false; showWatermark = true })
                             DropdownMenuItem(text = { Text(stringResource(R.string.mail_merge)) }, leadingIcon = { Icon(Icons.Rounded.Contacts, null) }, onClick = { menu = false; showMerge = true })
