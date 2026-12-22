@@ -33,6 +33,8 @@ typealias PdfEdit = (Uri, File) -> Unit
 /** Bookmarks of the open PDF, with adding (for the current page), renaming, moving, nesting and deleting. Each change is saved at once. */
 @Composable
 fun BookmarksEditor(outline: List<OutlineItem>, current: Int, onGo: (Int) -> Unit, onEdit: ((PdfEdit) -> Unit)?) {
+    // One tap on the bin deleted the item and saved the PDF at once (a wrong tap lost someone's comment): it asks first.
+    val confirm = rememberConfirmDelete(R.string.pdf_delete_saves_body)
     val ctx = LocalContext.current
     var naming by remember { mutableStateOf<Int?>(null) }   // index being renamed, -1 = a new bookmark
     fun save(list: List<OutlineItem>) = onEdit?.invoke { src, out -> PdfOps.setOutline(ctx, src, list, out) }
@@ -68,7 +70,7 @@ fun BookmarksEditor(outline: List<OutlineItem>, current: Int, onGo: (Int) -> Uni
                                 DropdownMenuItem(text = { Text(stringResource(R.string.move_to_page_n, current + 1)) }, leadingIcon = { Icon(Icons.Rounded.Pin, null) }, enabled = o.page != current,
                                     onClick = { menu = false; save(outline.toMutableList().also { it[i] = o.copy(page = current) }) })
                                 DropdownMenuItem(text = { Text(stringResource(R.string.delete)) }, leadingIcon = { Icon(Icons.Rounded.Delete, null) },
-                                    onClick = { menu = false; save(outlevel(outline.filterIndexed { k, _ -> k != i }, -1, 0)) })
+                                    onClick = { menu = false; confirm.ask = R.string.delete_bookmark_q to { save(outlevel(outline.filterIndexed { k, _ -> k != i }, -1, 0)) } })
                             }
                         }
                     }
@@ -102,6 +104,8 @@ internal fun outlevel(list: List<OutlineItem>, i: Int, delta: Int): List<Outline
 /** Comments in the open PDF (notes, highlights, shapes…): go to one, change its text, delete it, or add a note to the current page. */
 @Composable
 fun CommentsPane(comments: List<PdfComment>, current: Int, onGo: (Int) -> Unit, onEdit: ((PdfEdit) -> Unit)?) {
+    // One tap on the bin deleted the item and saved the PDF at once (a wrong tap lost someone's comment): it asks first.
+    val confirm = rememberConfirmDelete(R.string.pdf_delete_saves_body)
     val ctx = LocalContext.current
     var writing by remember { mutableStateOf<PdfComment?>(null) }
     var adding by remember { mutableStateOf(false) }
@@ -120,7 +124,7 @@ fun CommentsPane(comments: List<PdfComment>, current: Int, onGo: (Int) -> Unit, 
                     }
                     if (onEdit != null) {
                         ExIconButton(onClick = { writing = c }) { Icon(Icons.Rounded.Edit, stringResource(R.string.edit)) }
-                        ExIconButton(onClick = { onEdit { src, out -> PdfOps.editComment(ctx, src, c.page, c.index, null, out) } }) { Icon(Icons.Rounded.Delete, stringResource(R.string.delete)) }
+                        ExIconButton(onClick = { confirm.ask = R.string.delete_comment_q to { onEdit { src, out -> PdfOps.editComment(ctx, src, c.page, c.index, null, out) } } }) { Icon(Icons.Rounded.Delete, stringResource(R.string.delete)) }
                     }
                 }
             }
@@ -162,6 +166,8 @@ fun TextPrompt(title: String, initial: String, multiline: Boolean = false, onDon
  */
 @Composable
 fun AnnotListPane(annots: List<AnnotInfoRec>, onGo: (Int) -> Unit, onEdit: ((PdfEdit) -> Unit)?) {
+    // One tap on the bin deleted the item and saved the PDF at once (a wrong tap lost someone's comment): it asks first.
+    val confirm = rememberConfirmDelete(R.string.pdf_delete_saves_body)
     val ctx = LocalContext.current
     var filter by remember { mutableStateOf<AnnotGroup?>(null) }
     val shown = annots.filter { filter == null || annotGroup(it.kind) == filter }
@@ -199,7 +205,7 @@ fun AnnotListPane(annots: List<AnnotInfoRec>, onGo: (Int) -> Unit, onEdit: ((Pdf
                             style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     }
                     if (onEdit != null) ExIconButton(onClick = {
-                        onEdit { src, out -> PdfAnnotOps.delete(ctx, src, listOf(a.page.toInt() to a.index.toInt()), out) }
+                        confirm.ask = R.string.delete_annot_q to { onEdit { src, out -> PdfAnnotOps.delete(ctx, src, listOf(a.page.toInt() to a.index.toInt()), out) } }
                     }) { Icon(Icons.Rounded.Delete, stringResource(R.string.delete)) }
                 }
             }

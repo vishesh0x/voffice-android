@@ -1624,4 +1624,8 @@
     <string name="formula_bar">Bilah rumus</string>
     <string name="sheet_protected_msg">Lembar ini dilindungi. Untuk mengeditnya, buka %1$s > %2$s.</string>
     <string name="page_deleted">Halaman dihapus</string>
+    <string name="delete_comment_q">Hapus komentar ini?</string>
+    <string name="delete_annot_q">Hapus anotasi ini?</string>
+    <string name="delete_bookmark_q">Hapus bookmark ini?</string>
+    <string name="pdf_delete_saves_body">PDF langsung disimpan tanpa item ini.</string>
 </resources>

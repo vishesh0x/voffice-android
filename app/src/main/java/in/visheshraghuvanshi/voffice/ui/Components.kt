@@ -517,3 +517,17 @@ fun colourName(argb: Int): String {
 fun Modifier.toggleState(on: Boolean): Modifier = semantics {
     toggleableState = androidx.compose.ui.state.ToggleableState(on); role = Role.Switch
 }
+
+/** A delete that cannot be undone asks first: [ask] holds the question and the act until the person answers. */
+class ConfirmDelete { var ask by mutableStateOf<Pair<Int, () -> Unit>?>(null) }
+
+@Composable
+fun rememberConfirmDelete(body: Int): ConfirmDelete {
+    val st = remember { ConfirmDelete() }
+    st.ask?.let { (title, act) ->
+        AlertDialog(onDismissRequest = { st.ask = null }, title = { Text(stringResource(title)) }, text = { Text(stringResource(body)) },
+            confirmButton = { ExTextButton(onClick = { st.ask = null; act() }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { ExTextButton(onClick = { st.ask = null }) { Text(stringResource(R.string.cancel)) } })
+    }
+    return st
+}

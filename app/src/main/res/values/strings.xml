@@ -1656,4 +1656,8 @@
     <string name="formula_bar">Formula bar</string>
     <string name="sheet_protected_msg">This sheet is protected. To edit it, open %1$s > %2$s.</string>
     <string name="page_deleted">Page deleted</string>
+    <string name="delete_comment_q">Delete this comment?</string>
+    <string name="delete_annot_q">Delete this annotation?</string>
+    <string name="delete_bookmark_q">Delete this bookmark?</string>
+    <string name="pdf_delete_saves_body">The PDF is saved without it at once.</string>
 </resources>

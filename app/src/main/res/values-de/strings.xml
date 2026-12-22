@@ -1644,4 +1644,8 @@
     <string name="formula_bar">Bearbeitungsleiste</string>
     <string name="sheet_protected_msg">Dieses Blatt ist geschützt. Zum Bearbeiten öffnen Sie %1$s > %2$s.</string>
     <string name="page_deleted">Seite gelöscht</string>
+    <string name="delete_comment_q">Diesen Kommentar löschen?</string>
+    <string name="delete_annot_q">Diese Anmerkung löschen?</string>
+    <string name="delete_bookmark_q">Dieses Lesezeichen löschen?</string>
+    <string name="pdf_delete_saves_body">Das PDF wird sofort ohne dieses Element gespeichert.</string>
 </resources>

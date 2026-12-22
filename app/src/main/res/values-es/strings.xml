@@ -1664,4 +1664,8 @@
     <string name="formula_bar">Barra de fórmulas</string>
     <string name="sheet_protected_msg">Esta hoja está protegida. Para editarla, abre %1$s > %2$s.</string>
     <string name="page_deleted">Página eliminada</string>
+    <string name="delete_comment_q">¿Eliminar este comentario?</string>
+    <string name="delete_annot_q">¿Eliminar esta anotación?</string>
+    <string name="delete_bookmark_q">¿Eliminar este marcador?</string>
+    <string name="pdf_delete_saves_body">El PDF se guarda sin él al momento.</string>
 </resources>

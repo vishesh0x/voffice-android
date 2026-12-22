@@ -51,6 +51,7 @@ private fun annotKindLabel(kind: String) = stringResource(when (kind) {
  */
 @Composable
 fun AnnotListSheet(path: String, onGo: (Int) -> Unit, onEdit: (PdfEdit) -> Unit, onDismiss: () -> Unit) {
+    val confirm = rememberConfirmDelete(R.string.pdf_delete_saves_body)   // one tap deleted the annotation and saved the PDF
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val all by produceState<List<AnnotInfoRec>?>(null, path) { value = withContext(Dispatchers.IO) { runCatching { PdfAnnotOps.list(path) }.getOrDefault(emptyList()) } }
     var group by remember { mutableStateOf<AnnotGroup?>(null) }
@@ -87,7 +88,7 @@ fun AnnotListSheet(path: String, onGo: (Int) -> Unit, onEdit: (PdfEdit) -> Unit,
                             }
                             ExIconButton(onClick = {
                                 val pg = a.page.toInt(); val ix = a.index.toInt()
-                                onEdit { src, out -> PdfAnnotOps.delete(ctx, src, listOf(pg to ix), out) }
+                                confirm.ask = R.string.delete_annot_q to { onEdit { src, out -> PdfAnnotOps.delete(ctx, src, listOf(pg to ix), out) } }
                             }) { Icon(Icons.Rounded.Delete, stringResource(R.string.delete)) }
                         }
                     }

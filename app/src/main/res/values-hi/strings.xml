@@ -1654,4 +1654,8 @@
     <string name="formula_bar">फ़ॉर्मूला बार</string>
     <string name="sheet_protected_msg">यह शीट सुरक्षित है। इसे बदलने के लिए %1$s > %2$s खोलें।</string>
     <string name="page_deleted">पेज हटाया गया</string>
+    <string name="delete_comment_q">यह टिप्पणी हटाएँ?</string>
+    <string name="delete_annot_q">यह एनोटेशन हटाएँ?</string>
+    <string name="delete_bookmark_q">यह बुकमार्क हटाएँ?</string>
+    <string name="pdf_delete_saves_body">PDF इसके बिना तुरंत सेव हो जाता है।</string>
 </resources>
