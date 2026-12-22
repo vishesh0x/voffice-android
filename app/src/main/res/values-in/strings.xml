@@ -1598,4 +1598,6 @@
     <string name="col_white">Putih</string>
     <string name="col_light">%1$s muda</string>
     <string name="col_dark">%1$s tua</string>
+    <string name="filter_pick_one">Centang minimal satu nilai</string>
+    <string name="tick_matches">Centang yang cocok</string>
 </resources>

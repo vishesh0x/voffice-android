@@ -1627,4 +1627,6 @@
     <string name="col_white">सफ़ेद</string>
     <string name="col_light">हल्का %1$s</string>
     <string name="col_dark">गहरा %1$s</string>
+    <string name="filter_pick_one">कम से कम एक मान चुनें</string>
+    <string name="tick_matches">मिलान वाले चुनें</string>
 </resources>

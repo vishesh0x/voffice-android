@@ -89,7 +89,8 @@ fun FilterSheet(s: Sheet, col: Int, onChange: () -> Unit, onDismiss: () -> Unit)
         picked.clear(); picked.addAll(counts.map { it.key })
         s.filter = f.copy(cols = f.cols - col, colorCols = next); onChange()
     }
-    ModalBottomSheet(onDismissRequest = { apply(); onDismiss() }) {
+    // A swipe down or Back cancels, as everywhere else (it applied the ticks, and after Clear it hid every row).
+    ModalBottomSheet(onDismissRequest = onDismiss) {
         LazyColumn(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
             item {
                 Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -106,7 +107,7 @@ fun FilterSheet(s: Sheet, col: Int, onChange: () -> Unit, onDismiss: () -> Unit)
                 }
                 Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(condVal, { condVal = it }, Modifier.weight(1f), singleLine = true, label = { Text(stringResource(R.string.cond_value)) })
-                    ExTextButton(onClick = { applyCondition() }) { Text(stringResource(R.string.apply)) }
+                    ExTextButton(onClick = { applyCondition() }) { Text(stringResource(R.string.tick_matches)) }
                 }
             }
             if (fillColours.size > 1 || fontColours.size > 1 || colourPick != null) item {
@@ -142,7 +143,11 @@ fun FilterSheet(s: Sheet, col: Int, onChange: () -> Unit, onDismiss: () -> Unit)
                     Text("$n", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            item { ExButton(onClick = { apply(); onDismiss() }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) { Text(stringResource(R.string.apply)) } }
+            item {
+                // With nothing ticked the filter would hide every data row: say so and keep Apply off.
+                if (picked.isEmpty()) Text(stringResource(R.string.filter_pick_one), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                ExButton(onClick = { apply(); onDismiss() }, enabled = picked.isNotEmpty(), modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) { Text(stringResource(R.string.apply)) }
+            }
         }
     }
 }

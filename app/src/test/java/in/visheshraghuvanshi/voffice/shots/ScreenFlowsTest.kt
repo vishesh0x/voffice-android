@@ -131,6 +131,18 @@ class ScreenFlowsTest : ScreenTestBase() {
         rule.onNodeWithText("Dark blue").assertExists(); rule.onNodeWithText("Light grey").assertExists()
     }
 
+    @Test fun filterSheetCancelsOnDismissAndNeedsATick() {
+        val sh = Sheet("S"); sh.set(0, 0, "Item"); sh.set(1, 0, "Pens"); sh.set(2, 0, "Ink")
+        sh.filter = AutoFilter(0, 0, 0)
+        var open by androidx.compose.runtime.mutableStateOf(true)
+        shot("filter-sheet") { if (open) FilterSheet(sh, 0, onChange = {}, onDismiss = { open = false }) }
+        rule.onNodeWithText(str(R.string.clear)).performClick(); settle(5)
+        rule.onNodeWithText(str(R.string.filter_pick_one)).assertExists()
+        rule.onNode(hasText(str(R.string.apply)) and hasClickAction()).assertIsNotEnabled()
+        Espresso.pressBack(); settle(10)
+        assertTrue("Back keeps the filter as it was", sh.filter!!.cols.isEmpty())
+    }
+
     // ---------------------------------------------------------------- Navigation
 
     @Test fun tabsCreateSheetAndTools() {

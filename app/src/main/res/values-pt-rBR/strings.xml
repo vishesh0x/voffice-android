@@ -1636,4 +1636,6 @@
     <string name="col_white">Branco</string>
     <string name="col_light">%1$s claro</string>
     <string name="col_dark">%1$s escuro</string>
+    <string name="filter_pick_one">Marque pelo menos um valor</string>
+    <string name="tick_matches">Marcar correspondências</string>
 </resources>
