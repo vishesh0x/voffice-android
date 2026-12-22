@@ -1631,4 +1631,6 @@
     <string name="reading_view_failed">Die Leseansicht kann den Text dieses PDFs nicht lesen. Die Seiten öffnen sich weiter im Viewer.</string>
     <string name="open_app_settings">Einstellungen öffnen</string>
     <string name="camera_blocked_hint">Der Kamerazugriff für Voffice ist aus. Schalten Sie ihn unter Einstellungen > Berechtigungen > Kamera ein.</string>
+    <string name="capture_failed">Das Foto konnte nicht aufgenommen werden. Versuchen Sie es noch einmal.</string>
+    <string name="scan_pdf_first_60">Nur die ersten 60 von %1$d Seiten wurden hinzugefügt.</string>
 </resources>

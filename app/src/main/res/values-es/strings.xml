@@ -1651,4 +1651,6 @@
     <string name="reading_view_failed">La vista de lectura no puede obtener el texto de este PDF. Las páginas siguen abriéndose en el visor.</string>
     <string name="open_app_settings">Abrir ajustes</string>
     <string name="camera_blocked_hint">El acceso a la cámara está desactivado para Voffice. Actívalo en Ajustes > Permisos > Cámara.</string>
+    <string name="capture_failed">No se pudo tomar la foto. Inténtalo de nuevo.</string>
+    <string name="scan_pdf_first_60">Solo se añadieron las primeras 60 de %1$d páginas.</string>
 </resources>

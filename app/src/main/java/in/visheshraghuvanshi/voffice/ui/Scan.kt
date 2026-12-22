@@ -140,15 +140,16 @@ class ScanViewModel : ViewModel() {
         pages.add(p)
     }
     /** Each PDF page becomes a scan page (re-filter, re-crop, re-export). */
-    fun importPdf(ctx: android.content.Context, uri: Uri) {
+    /** Adds the PDF's pages (the first 60) and returns how many pages the PDF has. */
+    fun importPdf(ctx: android.content.Context, uri: Uri): Int =
         PdfSource.open(ctx, uri).use { s ->
             for (i in 0 until minOf(s.pageCount, 60)) {
                 val f = File(ctx.cacheDir, "scan_${System.nanoTime()}.jpg")
                 f.outputStream().use { s.render(i, 1600).compress(Bitmap.CompressFormat.JPEG, 92, it) }
                 pages.add(ScanPage(f).also { it.filter = ScanFilter.ORIGINAL })
             }
+            s.pageCount
         }
-    }
 }
 
 @Composable
@@ -159,6 +160,7 @@ fun ScanScreen(vm: ScanViewModel, onBack: () -> Unit, onReview: () -> Unit) {
     var granted by remember { mutableStateOf(ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
     // After two "Don't allow" answers Android shows no request any more, and "Allow camera" did nothing: then the button
     // opens the app's settings, and the access is read again when the user comes back.
+    fun toast(t: String) = android.widget.Toast.makeText(ctx, t, android.widget.Toast.LENGTH_LONG).show()
     var blocked by remember { mutableStateOf(false) }
     val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         granted = it
@@ -248,7 +250,7 @@ fun ScanScreen(vm: ScanViewModel, onBack: () -> Unit, onReview: () -> Unit) {
                     added = vm.pages.size
                 }
             }
-            override fun onError(e: ImageCaptureException) { capturing = false; haptic.performHapticFeedback(HapticFeedbackType.Reject) }
+            override fun onError(e: ImageCaptureException) { capturing = false; haptic.performHapticFeedback(HapticFeedbackType.Reject); toast(ctx.getString(R.string.capture_failed)) }
         })
     }
 
@@ -309,10 +311,23 @@ fun ScanScreen(vm: ScanViewModel, onBack: () -> Unit, onReview: () -> Unit) {
     LaunchedEffect(added) { if (added > 0) { kotlinx.coroutines.delay(1600); added = 0 } }
 
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
-        if (uris.isNotEmpty()) scope.launch { busy = true; withContext(Dispatchers.IO) { uris.forEach { quietly { vm.importImage(ctx, it) } } }; busy = false }
+        if (uris.isNotEmpty()) scope.launch {
+            busy = true
+            val failed = withContext(Dispatchers.IO) { uris.count { runCatching { vm.importImage(ctx, it) }.isFailure } }
+            busy = false
+            // A photo that cannot be read is said; it was skipped with no word.
+            if (failed == uris.size) toast(ctx.getString(R.string.cant_read_image))
+            else if (failed > 0) toast(ctx.resources.getQuantityString(R.plurals.images_not_read, failed, failed, uris.size))
+        }
     }
     val pdfPick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u ->
-        if (u != null) scope.launch { busy = true; withContext(Dispatchers.IO) { runCatching { vm.importPdf(ctx, u) } }; busy = false }
+        if (u != null) scope.launch {
+            busy = true
+            val r = withContext(Dispatchers.IO) { runCatching { vm.importPdf(ctx, u) } }
+            busy = false
+            r.onSuccess { n -> if (n > 60) toast(ctx.getString(R.string.scan_pdf_first_60, n)) }
+            r.onFailure { e -> toast(if (e is `in`.visheshraghuvanshi.voffice.core.PasswordRequired || e.message?.contains("password", ignoreCase = true) == true) ctx.getString(R.string.pdf_password_protected) else ctx.getString(R.string.cant_read_pdf_msg)) }
+        }
     }
 
     // The X throws the captured pages away, so it asks first when there are any (system Back keeps them, as before).

@@ -1651,4 +1651,6 @@
     <string name="reading_view_failed">Le mode lecture ne peut pas obtenir le texte de ce PDF. Les pages s’ouvrent toujours dans la visionneuse.</string>
     <string name="open_app_settings">Ouvrir les paramètres</string>
     <string name="camera_blocked_hint">L’accès à l’appareil photo est désactivé pour Voffice. Activez-le dans Paramètres > Autorisations > Appareil photo.</string>
+    <string name="capture_failed">Impossible de prendre la photo. Réessayez.</string>
+    <string name="scan_pdf_first_60">Seules les 60 premières pages sur %1$d ont été ajoutées.</string>
 </resources>

@@ -1651,4 +1651,6 @@
     <string name="reading_view_failed">A visualização de leitura não consegue obter o texto deste PDF. As páginas continuam abrindo no visualizador.</string>
     <string name="open_app_settings">Abrir configurações</string>
     <string name="camera_blocked_hint">O acesso à câmera está desativado para o Voffice. Ative em Configurações > Permissões > Câmera.</string>
+    <string name="capture_failed">Não foi possível tirar a foto. Tente de novo.</string>
+    <string name="scan_pdf_first_60">Só as primeiras 60 de %1$d páginas foram adicionadas.</string>
 </resources>

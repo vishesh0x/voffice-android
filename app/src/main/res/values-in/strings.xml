@@ -1611,4 +1611,6 @@
     <string name="reading_view_failed">Tampilan baca tidak dapat mengambil teks PDF ini. Halaman tetap terbuka di penampil.</string>
     <string name="open_app_settings">Buka setelan</string>
     <string name="camera_blocked_hint">Akses kamera nonaktif untuk Voffice. Aktifkan di Setelan > Izin > Kamera.</string>
+    <string name="capture_failed">Tidak dapat mengambil foto. Coba lagi.</string>
+    <string name="scan_pdf_first_60">Hanya 60 halaman pertama dari %1$d yang ditambahkan.</string>
 </resources>
