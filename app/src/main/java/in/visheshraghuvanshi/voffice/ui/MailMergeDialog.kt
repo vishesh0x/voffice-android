@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.TableView
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -43,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import `in`.visheshraghuvanshi.voffice.R
 import `in`.visheshraghuvanshi.voffice.core.queryMeta
+import `in`.visheshraghuvanshi.voffice.core.failureText
 import `in`.visheshraghuvanshi.voffice.office.DocModel
 import `in`.visheshraghuvanshi.voffice.office.Formats
 import `in`.visheshraghuvanshi.voffice.office.MailMerge
@@ -84,15 +86,20 @@ fun MailMergeDialog(m: DocModel, title: String, data: MergeData?, onData: (Merge
         val f = format; val d = data
         if (dst != null && f != null && d != null) scope.launch {
             val recs = if (whole) d.records else listOfNotNull(d.records.getOrNull(record))
-            val ok = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openOutputStream(dst)!!.use { f.write(MailMerge.merge(m, recs), title, it) } }.isSuccess }
-            Toast.makeText(ctx, if (ok) ctx.getString(R.string.merge_saved, recs.size) else ctx.getString(R.string.couldnt_save_reason, f.ext), Toast.LENGTH_LONG).show()
-            if (ok) onDismiss()
+            // Busy while it merges: the buttons cannot start a second merge, and a bar shows that work goes on.
+            busy = true
+            val r = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openOutputStream(dst)!!.use { f.write(MailMerge.merge(m, recs), title, it) } } }
+            busy = false
+            // A failure gives its reason (it said "Couldn't save: docx").
+            Toast.makeText(ctx, r.fold({ ctx.getString(R.string.merge_saved, recs.size) }, { e -> ctx.failureText(e, ctx.getString(R.string.export_failed)) }), Toast.LENGTH_LONG).show()
+            if (r.isSuccess) onDismiss()
         }
     }
     val used = MailMerge.fields(m)
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.mail_merge)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (busy) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
                 Text(stringResource(R.string.mail_merge_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 // 1. Data source
                 ExTonalButton(onClick = { pick.launch(arrayOf("text/csv", "text/comma-separated-values", "text/plain", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -136,12 +143,16 @@ fun MailMergeDialog(m: DocModel, title: String, data: MergeData?, onData: (Merge
             val ready = data != null && data.records.isNotEmpty() && used.isNotEmpty()
             // Wraps on narrow windows and with long labels (Hindi) instead of pushing a button off the dialog.
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                ExTextButton(onClick = { whole = false; format = CopyFormat.DOCX; save.launch(CopyFormat.DOCX.mime to "${title}-${record.coerceIn(0, (data?.records?.size ?: 1) - 1) + 1}.docx") }, enabled = ready) { Text(stringResource(R.string.merge_this_one)) }
-                ExButton(onClick = { whole = true; format = CopyFormat.DOCX; save.launch(CopyFormat.DOCX.mime to "$title-merged.docx") }, enabled = ready) { Text(stringResource(R.string.merge_all)) }
+                ExTextButton(onClick = { whole = false; format = CopyFormat.DOCX; save.launch(CopyFormat.DOCX.mime to "${title}-${record.coerceIn(0, (data?.records?.size ?: 1) - 1) + 1}.docx") }, enabled = ready && !busy) { Text(stringResource(R.string.merge_this_one)) }
+                ExButton(onClick = { whole = true; format = CopyFormat.DOCX; save.launch(CopyFormat.DOCX.mime to "$title-merged.docx") }, enabled = ready && !busy) { Text(stringResource(R.string.merge_all)) }
             }
         },
         dismissButton = {
             val ready = data != null && data.records.isNotEmpty() && used.isNotEmpty()
-            ExTextButton(onClick = { whole = true; format = CopyFormat.PDF; save.launch(CopyFormat.PDF.mime to "$title-merged.pdf") }, enabled = ready) { Text(stringResource(R.string.merge_all_pdf)) }
+            // Close: the dialog had no way out but Back.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ExTextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
+                ExTextButton(onClick = { whole = true; format = CopyFormat.PDF; save.launch(CopyFormat.PDF.mime to "$title-merged.pdf") }, enabled = ready && !busy) { Text(stringResource(R.string.merge_all_pdf)) }
+            }
         })
 }
