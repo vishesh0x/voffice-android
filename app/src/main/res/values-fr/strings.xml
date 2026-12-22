@@ -1663,4 +1663,5 @@
     <string name="cant_add_media">Impossible d’ajouter ce fichier. Choisissez un audio ou une vidéo de moins de 100 Mo.</string>
     <string name="formula_bar">Barre de formule</string>
     <string name="sheet_protected_msg">Cette feuille est protégée. Pour la modifier, ouvrez %1$s > %2$s.</string>
+    <string name="page_deleted">Page supprimée</string>
 </resources>

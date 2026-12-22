@@ -1623,4 +1623,5 @@
     <string name="cant_add_media">Tidak dapat menambahkan file itu. Pilih audio atau video di bawah 100 MB.</string>
     <string name="formula_bar">Bilah rumus</string>
     <string name="sheet_protected_msg">Lembar ini dilindungi. Untuk mengeditnya, buka %1$s > %2$s.</string>
+    <string name="page_deleted">Halaman dihapus</string>
 </resources>

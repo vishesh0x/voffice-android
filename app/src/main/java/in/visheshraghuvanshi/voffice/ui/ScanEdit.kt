@@ -64,6 +64,7 @@ import `in`.visheshraghuvanshi.voffice.prefs
 fun ScanEditScreen(vm: ScanViewModel, onAddMore: () -> Unit, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
+    val snack = remember { SnackbarHostState() }
     val clipboard = LocalClipboard.current
     val win = LocalWin.current
     val pages = vm.pages
@@ -141,7 +142,15 @@ fun ScanEditScreen(vm: ScanViewModel, onAddMore: () -> Unit, onBack: () -> Unit,
                     // No text: a short message, not a dialog whose Copy put that message on the clipboard.
                     if (found.isBlank()) android.widget.Toast.makeText(ctx, R.string.no_text_page, android.widget.Toast.LENGTH_LONG).show() else ocrText = found
                     ocrBusy = false } }) { Icon(Icons.Rounded.TextFields, null); Spacer(Modifier.width(6.dp)); Text(if (ocrBusy) stringResource(R.string.reading_ellipsis) else stringResource(R.string.copy_text)) }
-                ExOutlinedButton(onClick = { val i = pager.currentPage; pages.removeAt(i).file.delete() }) { Icon(Icons.Rounded.Delete, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.delete_page)) }
+                ExOutlinedButton(onClick = {
+                    // Undo in the snackbar puts the page back where it was; its file is deleted only when the message goes.
+                    val i = pager.currentPage; val gone = pages.removeAt(i)
+                    scope.launch {
+                        snack.currentSnackbarData?.dismiss()
+                        val r = snack.showSnackbar(ctx.getString(R.string.page_deleted), ctx.getString(R.string.undo), withDismissAction = true, duration = SnackbarDuration.Long)
+                        if (r == SnackbarResult.ActionPerformed) pages.add(i.coerceAtMost(pages.size), gone) else gone.file.delete()
+                    }
+                }) { Icon(Icons.Rounded.Delete, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.delete_page)) }
                 // Batch reorder: move this page earlier/later in the scan.
                 if (pages.size > 1) {
                     ExOutlinedButton(enabled = pager.currentPage > 0, onClick = {
@@ -165,7 +174,7 @@ fun ScanEditScreen(vm: ScanViewModel, onAddMore: () -> Unit, onBack: () -> Unit,
         }
     }
 
-    Scaffold(topBar = {
+    Scaffold(snackbarHost = { SnackbarHost(snack) }, topBar = {
         TopAppBar(title = { Text(stringResource(R.string.review_scan), Modifier.screenTitle(), style = MaterialTheme.typography.titleLarge) },
             navigationIcon = { ExIconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back_to_camera)) } })
     }, bottomBar = {
