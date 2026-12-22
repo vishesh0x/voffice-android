@@ -634,7 +634,8 @@ private fun PdfOptionsDialog(count: Int, initial: SlidePdfOptions, onDismiss: ()
     val pages = DeckExport.parsePageRange(range, count)
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.pdf_export_options)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Scrolls: on a phone held sideways or with large text the last rows and the buttons were cut off.
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.pdf_layout), style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = !notesPages && perPage == 1, onClick = { notesPages = false; perPage = 1 },
@@ -654,10 +655,14 @@ private fun PdfOptionsDialog(count: Int, initial: SlidePdfOptions, onDismiss: ()
                     Text(stringResource(R.string.pdf_grayscale), Modifier.weight(1f))
                     Switch(grayscale, { grayscale = it })
                 }
+                val linesOk = !notesPages && perPage == 3
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.pdf_notes_lines), Modifier.weight(1f),
-                        color = if (!notesPages && perPage == 3) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
-                    Switch(notesLines, { notesLines = it }, enabled = !notesPages && perPage == 3)
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.pdf_notes_lines), color = if (linesOk) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                        // Says why the switch is grey.
+                        if (!linesOk) Text(stringResource(R.string.notes_lines_only_3), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(notesLines, { notesLines = it }, enabled = linesOk)
                 }
             }
         },

@@ -1658,4 +1658,5 @@
     <string name="wait_more">Attendre plus</string>
     <string name="stop_preview">Arrêter</string>
     <string name="play_preview">Aperçu</string>
+    <string name="notes_lines_only_3">Seulement avec 3 diapositives par page</string>
 </resources>

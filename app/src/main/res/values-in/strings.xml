@@ -1618,4 +1618,5 @@
     <string name="wait_more">Tunggu lebih lama</string>
     <string name="stop_preview">Hentikan</string>
     <string name="play_preview">Pratinjau</string>
+    <string name="notes_lines_only_3">Hanya dengan 3 slide per halaman</string>
 </resources>

@@ -1650,4 +1650,5 @@
     <string name="wait_more">Wait more</string>
     <string name="stop_preview">Stop</string>
     <string name="play_preview">Preview</string>
+    <string name="notes_lines_only_3">Only with 3 slides per page</string>
 </resources>
