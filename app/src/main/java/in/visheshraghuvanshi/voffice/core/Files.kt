@@ -22,7 +22,7 @@ import `in`.visheshraghuvanshi.voffice.prefs
 /** The document families Documents understands. */
 enum class Kind(@StringRes val label: Int, val exts: Set<String>) {
     PDF(R.string.kind_pdf, setOf("pdf")),
-    DOC(R.string.kind_document, setOf("docx", "doc", "odt", "rtf", "txt", "md", "docm", "dotx", "dotm", "dot", "ott", "fodt", "markdown", "text", "epub")),
+    DOC(R.string.kind_document, setOf("docx", "doc", "odt", "rtf", "txt", "md", "docm", "dotx", "dotm", "dot", "ott", "fodt", "markdown", "text", "epub", "wps", "html", "htm")),
     SLIDES(R.string.slides, setOf("pptx", "ppt", "odp", "pptm", "ppsx", "ppsm", "potx", "potm", "pps", "pot", "otp", "fodp")),
     SHEET(R.string.kind_sheet, setOf("xlsx", "xls", "ods", "csv", "xlsm", "xltx", "xltm", "xlt", "ots", "fods", "tsv")),
     IMAGE(R.string.kind_image, setOf("jpg", "jpeg", "png", "webp", "heic", "heif", "gif", "bmp", "avif"));
@@ -74,6 +74,7 @@ fun mimeFor(name: String): String = when (name.substringAfterLast('.', "").lower
     "jpg", "jpeg" -> "image/jpeg"; "png" -> "image/png"; "webp" -> "image/webp"; "heic" -> "image/heic"; "heif" -> "image/heif"
     "gif" -> "image/gif"; "bmp" -> "image/bmp"; "avif" -> "image/avif"
     "csv" -> "text/csv"; "md" -> "text/markdown"; "txt" -> "text/plain"; "epub" -> "application/epub+zip"
+    "html", "htm" -> "text/html"; "wps" -> "application/vnd.ms-works"
     else -> "application/octet-stream"
 }
 

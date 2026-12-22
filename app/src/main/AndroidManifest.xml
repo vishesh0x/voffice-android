@@ -94,6 +94,9 @@
                 <data android:mimeType="application/x-excel" />
                 <data android:mimeType="application/x-msexcel" />
                 <data android:mimeType="application/x-msword" />
+                <!-- WPS Writer documents (.wps, the Word binary format) and web pages saved as files. -->
+                <data android:mimeType="application/vnd.ms-works" />
+                <data android:mimeType="text/html" />
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
             <!-- "Share to Documents" from any app: the shared file opens in the right viewer. -->
