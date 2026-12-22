@@ -1615,4 +1615,8 @@
     <string name="dup_merged">Este intervalo tem células mescladas. Desfaça a mesclagem primeiro e depois remova as duplicatas.</string>
     <string name="watermark_default">CONFIDENCIAL</string>
     <string name="header_text">Texto do cabeçalho</string>
+    <string name="clear_ink_title">Apagar a tinta de todos os slides?</string>
+    <string name="clear_ink_body">Seus desenhos em todos os slides são apagados, também para a próxima apresentação. Não é possível desfazer.</string>
+    <string name="delete_identity_title">Excluir a identidade de assinatura “%1$s”?</string>
+    <string name="delete_identity_body">A chave privada é excluída deste aparelho para sempre. Os PDFs que você assinou continuam assinados.</string>
 </resources>

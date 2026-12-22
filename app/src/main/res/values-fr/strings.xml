@@ -1615,4 +1615,8 @@
     <string name="dup_merged">Cette plage contient des cellules fusionnées. Annulez la fusion d\'abord.</string>
     <string name="watermark_default">CONFIDENTIEL</string>
     <string name="header_text">Texte de l\'en-tête</string>
+    <string name="clear_ink_title">Effacer l\'encre de toutes les diapositives ?</string>
+    <string name="clear_ink_body">Vos dessins sur toutes les diapositives sont effacés, aussi pour la prochaine présentation. Cette action est définitive.</string>
+    <string name="delete_identity_title">Supprimer l\'identité de signature « %1$s » ?</string>
+    <string name="delete_identity_body">Sa clé privée est supprimée de cet appareil pour toujours. Les PDF déjà signés restent signés.</string>
 </resources>

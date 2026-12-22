@@ -1606,4 +1606,8 @@
     <string name="dup_merged">इस रेंज में मर्ज किए गए सेल हैं। पहले उन्हें अनमर्ज करें, फिर डुप्लिकेट हटाएँ।</string>
     <string name="watermark_default">गोपनीय</string>
     <string name="header_text">हेडर का टेक्स्ट</string>
+    <string name="clear_ink_title">सभी स्लाइड की स्याही मिटाएँ?</string>
+    <string name="clear_ink_body">सभी स्लाइड पर आपकी ड्रॉइंग मिट जाएगी, अगले शो के लिए भी। इसे वापस नहीं किया जा सकता।</string>
+    <string name="delete_identity_title">हस्ताक्षर पहचान “%1$s” हटाएँ?</string>
+    <string name="delete_identity_body">इसकी प्राइवेट कुंजी इस डिवाइस से हमेशा के लिए हट जाएगी। जिन PDF पर आपने हस्ताक्षर किए हैं वे हस्ताक्षरित रहेंगी।</string>
 </resources>

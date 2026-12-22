@@ -719,14 +719,21 @@ private fun SignPanel(opts: PdfToolOptions, bump: () -> Unit) {
                                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                    ExIconButton(onClick = {
-                        scope.launch {
-                            withContext(Dispatchers.IO) { SignIdentityStore.delete(ctx, id.id) }
-                            identities = withContext(Dispatchers.IO) { SignIdentityStore.list(ctx) }
-                            if (opts.identity?.id == id.id) opts.identity = identities.firstOrNull()
-                            bump()
-                        }
-                    }) { Icon(Icons.Rounded.Delete, stringResource(R.string.delete_identity)) }
+                    // The private key cannot come back, so Delete asks first.
+                    var askDelete by remember(id.id) { mutableStateOf(false) }
+                    ExIconButton(onClick = { askDelete = true }) { Icon(Icons.Rounded.Delete, stringResource(R.string.delete_identity)) }
+                    if (askDelete) AlertDialog(onDismissRequest = { askDelete = false },
+                        title = { Text(stringResource(R.string.delete_identity_title, id.name)) }, text = { Text(stringResource(R.string.delete_identity_body)) },
+                        confirmButton = { TextButton(onClick = {
+                            askDelete = false
+                            scope.launch {
+                                withContext(Dispatchers.IO) { SignIdentityStore.delete(ctx, id.id) }
+                                identities = withContext(Dispatchers.IO) { SignIdentityStore.list(ctx) }
+                                if (opts.identity?.id == id.id) opts.identity = identities.firstOrNull()
+                                bump()
+                            }
+                        }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) } },
+                        dismissButton = { TextButton(onClick = { askDelete = false }) { Text(stringResource(R.string.cancel)) } })
                 }
             }
             if (creating) {

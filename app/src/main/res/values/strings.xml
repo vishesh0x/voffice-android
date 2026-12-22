@@ -1608,4 +1608,8 @@
     <string name="dup_merged">This range has merged cells. Unmerge them first, then remove duplicates.</string>
     <string name="watermark_default">CONFIDENTIAL</string>
     <string name="header_text">Header text</string>
+    <string name="clear_ink_title">Clear the ink on every slide?</string>
+    <string name="clear_ink_body">Your drawings on all slides are deleted, also for the next show. You cannot undo this.</string>
+    <string name="delete_identity_title">Delete the signing identity “%1$s”?</string>
+    <string name="delete_identity_body">Its private key is deleted from this device for good. PDFs you signed with it stay signed.</string>
 </resources>

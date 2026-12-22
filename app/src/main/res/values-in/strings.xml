@@ -1577,4 +1577,8 @@
     <string name="dup_merged">Rentang ini memiliki sel gabungan. Pisahkan dulu, lalu hapus duplikat.</string>
     <string name="watermark_default">RAHASIA</string>
     <string name="header_text">Teks header</string>
+    <string name="clear_ink_title">Hapus tinta di semua slide?</string>
+    <string name="clear_ink_body">Gambar Anda di semua slide dihapus, juga untuk presentasi berikutnya. Ini tidak dapat diurungkan.</string>
+    <string name="delete_identity_title">Hapus identitas tanda tangan “%1$s”?</string>
+    <string name="delete_identity_body">Kunci privatnya dihapus permanen dari perangkat ini. PDF yang sudah Anda tanda tangani tetap bertanda tangan.</string>
 </resources>

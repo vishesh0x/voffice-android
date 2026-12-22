@@ -1596,4 +1596,8 @@
     <string name="dup_merged">Dieser Bereich hat verbundene Zellen. Heben Sie die Verbindung zuerst auf.</string>
     <string name="watermark_default">VERTRAULICH</string>
     <string name="header_text">Kopfzeilentext</string>
+    <string name="clear_ink_title">Freihand auf allen Folien löschen?</string>
+    <string name="clear_ink_body">Ihre Zeichnungen auf allen Folien werden gelöscht, auch für die nächste Präsentation. Das lässt sich nicht rückgängig machen.</string>
+    <string name="delete_identity_title">Signaturidentität „%1$s“ löschen?</string>
+    <string name="delete_identity_body">Der private Schlüssel wird endgültig von diesem Gerät gelöscht. Bereits signierte PDFs bleiben signiert.</string>
 </resources>
