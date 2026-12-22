@@ -90,6 +90,7 @@ import java.util.Locale
  */
 @Composable
 fun FindBar(m: DocModel, onJump: (para: Int, start: Int, end: Int) -> Unit, onChanged: () -> Unit, onClose: () -> Unit, edits: Int = 0) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     var find by remember { mutableStateOf("") }
     var rep by remember { mutableStateOf("") }
     var matchCase by remember { mutableStateOf(false) }
@@ -132,7 +133,8 @@ fun FindBar(m: DocModel, onJump: (para: Int, start: Int, end: Int) -> Unit, onCh
                     val again = m.matches(find, matchCase, whole, FIND_LIMIT); val next = again.indexOfFirst { (pp, ss, _) -> pp > p || (pp == p && ss >= s + rep.length) }
                     if (next >= 0) { at = next; val (np, ns, ne) = again[next]; onJump(np, ns, ne) } else at = -1
                 }) { Text(stringResource(R.string.replace)) }
-                ExTextButton(enabled = hits.isNotEmpty(), onClick = { m.replaceAll(find, rep, matchCase, whole); onChanged(); ver++; at = -1 }) { Text(stringResource(R.string.replace_all)) }
+                ExTextButton(enabled = hits.isNotEmpty(), onClick = { val n = m.replaceAll(find, rep, matchCase, whole); onChanged(); ver++; at = -1
+                    android.widget.Toast.makeText(ctx, ctx.getString(R.string.replaced_n, n), android.widget.Toast.LENGTH_SHORT).show() }) { Text(stringResource(R.string.replace_all)) }   // it gave no count and no sign
             }
         }
     }
