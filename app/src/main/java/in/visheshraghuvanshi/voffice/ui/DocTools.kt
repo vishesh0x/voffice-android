@@ -328,6 +328,8 @@ fun WatermarkDialog(current: String, onDone: (String) -> Unit, onDismiss: () -> 
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.watermark)) },
         text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // "No watermark" is one of the choices; the buttons are Cancel and OK (the dismiss slot used to remove it).
+                FilterChip(selected = t.isBlank(), onClick = { t = "" }, label = { Text(stringResource(R.string.no_watermark)) })
                 listOf(R.string.wm_draft, R.string.wm_confidential, R.string.wm_sample, R.string.wm_do_not_copy, R.string.wm_urgent).forEach { id ->
                     val v = stringResource(id); FilterChip(selected = t == v, onClick = { t = v }, label = { Text(v) })
                 }
@@ -335,7 +337,7 @@ fun WatermarkDialog(current: String, onDone: (String) -> Unit, onDismiss: () -> 
             OutlinedTextField(t, { t = it.replace("\n", " ").take(40) }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(R.string.watermark_text)) })
         } },
         confirmButton = { ExTextButton(onClick = { onDone(t.trim()) }) { Text(stringResource(R.string.ok)) } },
-        dismissButton = { ExTextButton(onClick = { onDone("") }, enabled = current.isNotBlank() || t.isNotBlank()) { Text(stringResource(R.string.no_watermark)) } })
+        dismissButton = { ExTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
 }
 
 /** The most matches that find keeps and counts. */
@@ -376,7 +378,7 @@ fun ThesaurusDialog(word: String, onPick: (String) -> Unit, onDismiss: () -> Uni
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.thesaurus)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(query, { query = it }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(query, { query = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.thesaurus_word)) })
                 if (synonyms.isEmpty()) Text(stringResource(R.string.thesaurus_none, query.trim()))
                 else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     synonyms.forEach { s -> AssistChip(onClick = { onPick(s) }, label = { Text(s) }) }
