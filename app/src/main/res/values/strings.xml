@@ -1675,4 +1675,6 @@
     <string name="change_case">Change case</string>
     <string name="change_all_to">Change every “%1$s” to:</string>
     <string name="reset">Reset</string>
+    <string name="double_strikethrough">Double strikethrough</string>
+    <string name="all_caps">All caps</string>
 </resources>

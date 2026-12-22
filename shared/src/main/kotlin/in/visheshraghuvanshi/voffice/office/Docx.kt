@@ -11,8 +11,8 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 /** A [Run] as the Rust core's record, and back (the run operations live in core_more.rs). */
-internal fun Run.ffi() = documents.core.DocRun(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps)
-internal fun documents.core.DocRun.kotlinRun() = Run(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps)
+internal fun Run.ffi() = documents.core.DocRun(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps, doubleStrike, caps)
+internal fun documents.core.DocRun.kotlinRun() = Run(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps, doubleStrike, caps)
 internal fun List<Run>.ffi() = map { it.ffi() }
 internal fun List<documents.core.DocRun>.kotlinRuns() = map { it.kotlinRun() }
 
@@ -43,12 +43,17 @@ data class Run(val text: String, val b: Boolean = false, val i: Boolean = false,
                val uStyle: Int = 0,
                /** Extra character spacing in points (negative condenses). */
                val spacing: Float = 0f,
-               val smallCaps: Boolean = false) {
+               val smallCaps: Boolean = false,
+               /** Two lines through the text (Word's double strikethrough). */
+               val doubleStrike: Boolean = false,
+               /** Shown in capitals; the text stays as typed. */
+               val caps: Boolean = false) {
     fun sameFmt(o: Run) = b == o.b && i == o.i && u == o.u && size == o.size && color == o.color && font == o.font && strike == o.strike &&
-        hl == o.hl && va == o.va && link == o.link && rev == o.rev && uStyle == o.uStyle && spacing == o.spacing && smallCaps == o.smallCaps
+        hl == o.hl && va == o.va && link == o.link && rev == o.rev && uStyle == o.uStyle && spacing == o.spacing && smallCaps == o.smallCaps &&
+        doubleStrike == o.doubleStrike && caps == o.caps
     /** True when the run has any direct formatting (beyond its paragraph style), or is a tracked change. */
     val formatted get() = b || i || u || strike || size > 0f || color != 0 || font != null || hl != 0 || va != 0 || link != null || rev != 0 ||
-        spacing != 0f || smallCaps
+        spacing != 0f || smallCaps || doubleStrike || caps
     /** The same text with no direct formatting (a link and a tracked change are kept: they are content, not looks). */
     fun plainFmt() = Run(text, link = link, rev = rev)
     fun has(attr: Int) = when (attr) { 0 -> b; 1 -> i; else -> u }

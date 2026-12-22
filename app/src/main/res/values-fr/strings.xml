@@ -1683,4 +1683,6 @@
     <string name="change_case">Modifier la casse</string>
     <string name="change_all_to">Remplacer chaque « %1$s » par :</string>
     <string name="reset">Réinitialiser</string>
+    <string name="double_strikethrough">Barré double</string>
+    <string name="all_caps">Majuscules</string>
 </resources>

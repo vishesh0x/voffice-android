@@ -115,14 +115,14 @@ private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end
             return Typeface.create(base, when { bold && italic -> Typeface.BOLD_ITALIC; bold -> Typeface.BOLD; italic -> Typeface.ITALIC; else -> Typeface.NORMAL })
         }
         /** Draws a laid-out paragraph at [x], continuing on new pages when it does not fit. */
-        fun drawLayout(l: StaticLayout, x: Float) {
+        fun drawLayout(l: StaticLayout, x: Float, strikes: List<Strike> = emptyList()) {
             var line = 0
             while (line < l.lineCount) {
                 var end = line
                 while (end < l.lineCount && y + (l.getLineBottom(end) - l.getLineTop(line)) <= bottomY) end++
                 if (end == line) { if (y > top) { nextFrame(); continue } else end = line + 1 }   // a line taller than the page still goes somewhere
                 val c = page.canvas
-                c.save(); c.translate(x, y - l.getLineTop(line)); c.clipRect(0f, l.getLineTop(line).toFloat(), l.width.toFloat(), l.getLineBottom(end - 1).toFloat()); l.draw(c); c.restore()
+                c.save(); c.translate(x, y - l.getLineTop(line)); c.clipRect(0f, l.getLineTop(line).toFloat(), l.width.toFloat(), l.getLineBottom(end - 1).toFloat()); l.draw(c); drawStrikes(c, l, strikes); c.restore()
                 y += l.getLineBottom(end - 1) - l.getLineTop(line)
                 line = end
                 if (line < l.lineCount) nextFrame()
@@ -136,13 +136,16 @@ private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end
             // Endnotes come after them, under their own rule, with their own marks (i, ii, iii...).
             (if (m.endnotes.isEmpty()) emptyList() else listOf(Para(PStyle.BODY, listOf(Run("―――――", size = 9f)))) +
                 m.endnotes.mapIndexed { k, t -> Para(PStyle.BODY, listOf(Run("${Notes.endSup(k + 1)} $t", size = 9f))).also { it.after = 2f } })
-        /** Appends [runs] to [sb] with their own formats (bold, size, colour, font, ...). */
-        fun appendRuns(sb: android.text.SpannableStringBuilder, runs: List<Run>, bold: Boolean, italic: Boolean) {
+        /** Appends [runs] to [sb] with their own formats (bold, size, colour, font, ...); double-struck runs go into [strikes]
+         *  ([size] is the paragraph's font size). */
+        fun appendRuns(sb: android.text.SpannableStringBuilder, runs: List<Run>, bold: Boolean, italic: Boolean, strikes: MutableList<Strike>? = null, size: Float = body.sizePt, ink: Int = 0xFF000000.toInt()) {
             for (r in runs) {
-                val st = sb.length; sb.append(r.text); val en = sb.length
+                // All caps print in capitals; the document keeps the text as typed.
+                val st = sb.length; sb.append(if (r.caps) r.text.uppercase() else r.text); val en = sb.length
                 if (r.b || r.i) sb.setSpan(android.text.style.StyleSpan(if (r.b && r.i) Typeface.BOLD_ITALIC else if (r.b) Typeface.BOLD else Typeface.ITALIC), st, en, 0)
                 if (r.u) sb.setSpan(android.text.style.UnderlineSpan(), st, en, 0)
-                if (r.strike) sb.setSpan(android.text.style.StrikethroughSpan(), st, en, 0)
+                if (r.strike && !r.doubleStrike) sb.setSpan(android.text.style.StrikethroughSpan(), st, en, 0)
+                if (r.doubleStrike && en > st) strikes?.add(Strike(st, en, (if (r.size > 0f) r.size else size) * if (r.va != 0) 0.6f else 1f, if (r.color != 0) r.color else ink))
                 if (r.size > 0f) sb.setSpan(android.text.style.AbsoluteSizeSpan(Math.round(r.size)), st, en, 0)
                 if (r.color != 0) sb.setSpan(android.text.style.ForegroundColorSpan(r.color), st, en, 0)
                 else if (r.link != null) sb.setSpan(android.text.style.ForegroundColorSpan(0xFF1155CC.toInt()), st, en, 0)
@@ -179,10 +182,11 @@ private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end
                 // Each cell with its own fill, padding, formatted text and the file's own lines, as on screen.
                 val pad = tb.cellPad.coerceIn(0f, 30f)
                 tb.cells.forEachIndexed { r, row ->
+                    val cellStrikes = List(cols) { ArrayList<Strike>() }
                     val layouts = (0 until cols).map { c ->
                         val rich = tb.richAt(r, c)
                         val t: CharSequence = if (!rich.isNullOrEmpty()) android.text.SpannableStringBuilder().also { sb ->
-                            rich.forEachIndexed { k, cp -> if (k > 0) sb.append("\n"); if (cp.runs.isEmpty()) sb.append(" ") else appendRuns(sb, cp.runs, false, false) }
+                            rich.forEachIndexed { k, cp -> if (k > 0) sb.append("\n"); if (cp.runs.isEmpty()) sb.append(" ") else appendRuns(sb, cp.runs, false, false, cellStrikes[c], tp.textSize, tp.color) }
                         } else row.getOrElse(c) { "" }.ifEmpty { " " }
                         val al = when (rich?.firstOrNull()?.align) { 1 -> Layout.Alignment.ALIGN_CENTER; 2 -> Layout.Alignment.ALIGN_OPPOSITE; else -> Layout.Alignment.ALIGN_NORMAL }
                         StaticLayout.Builder.obtain(t, 0, t.length, tp, (xs[c + 1] - xs[c] - 2 * pad).toInt().coerceAtLeast(10)).setAlignment(al).build()
@@ -192,7 +196,7 @@ private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end
                     layouts.forEachIndexed { c, l ->
                         val x0 = left + xs[c]; val x1 = left + xs[c + 1]
                         tb.shading[TableData.richKey(r, c)]?.let { f -> page.canvas.drawRect(x0, y, x1, y + rh, Paint().apply { color = f }) }
-                        page.canvas.save(); page.canvas.translate(x0 + pad, y + pad / 2); l.draw(page.canvas); page.canvas.restore()
+                        page.canvas.save(); page.canvas.translate(x0 + pad, y + pad / 2); l.draw(page.canvas); drawStrikes(page.canvas, l, cellStrikes[c]); page.canvas.restore()
                         val e = tb.cellEdges(r, c)
                         if (e != null) {
                             fun ink(k: Int) = Paint().apply { color = if (e[k].color != 0) e[k].color else 0xFF000000.toInt() }
@@ -218,9 +222,10 @@ private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end
             }
             val label = DocLists.label(p, num, m.looks)
             val hang = if (label.isNotEmpty()) 18f + 18f * p.level.coerceIn(0, DocLists.MAX) else 0f
+            val strikes = ArrayList<Strike>()
             val txt = android.text.SpannableStringBuilder().also { sb ->
                 if (p.runs.isEmpty()) sb.append(" ")
-                appendRuns(sb, p.runs, look.bold, look.italic)
+                appendRuns(sb, p.runs, look.bold, look.italic, strikes, look.sizePt, paint.color)
             }
             val align = when (p.align) { 1 -> Layout.Alignment.ALIGN_CENTER; 2 -> Layout.Alignment.ALIGN_OPPOSITE; else -> Layout.Alignment.ALIGN_NORMAL }
             // A mark (a small square before a label) sits on the first line, before the text.
@@ -246,12 +251,30 @@ private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end
                     page.canvas.drawBitmap(bm, null, android.graphics.RectF(mx, mid - h / 2, mx + markW, mid + h / 2), Paint(Paint.FILTER_BITMAP_FLAG))
                 }
             }
-            drawLayout(layout, x)
+            drawLayout(layout, x, strikes)
             if (look.ruleBelow != 0) { page.canvas.drawLine(left, y + 4f, left + width, y + 4f, Paint().apply { color = look.ruleBelow; strokeWidth = 0.75f }); y += 5f }
             y += after
         }
         end()
     }
+
+/** A double-struck stretch of a laid-out text: [start] until [end], drawn for a font of [size] points in [color]. */
+private class Strike(val start: Int, val end: Int, val size: Float, val color: Int)
+
+/** Two lines through each [Strike] of [l], on the canvas the layout was drawn on (Android draws one line through text). */
+private fun drawStrikes(c: android.graphics.Canvas, l: StaticLayout, strikes: List<Strike>) {
+    for (s in strikes) {
+        val e = minOf(s.end, l.text.length); if (s.start >= e) continue
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = s.color; strokeWidth = (s.size * 0.05f).coerceAtLeast(0.4f) }
+        for (line in l.getLineForOffset(s.start)..l.getLineForOffset(e - 1)) {
+            val a = maxOf(s.start, l.getLineStart(line)); val b = minOf(e, l.getLineEnd(line))
+            if (a >= b) continue
+            val x1 = l.getPrimaryHorizontal(a); val x2 = if (b == l.getLineEnd(line)) l.getLineRight(line) else l.getPrimaryHorizontal(b)
+            val base = l.getLineBaseline(line).toFloat()
+            for (h in floatArrayOf(0.38f, 0.22f)) c.drawLine(minOf(x1, x2), base - s.size * h, maxOf(x1, x2), base - s.size * h, paint)
+        }
+    }
+}
 
 /** The page (1-based) each of the document's paragraphs starts on, as the PDF export and printing lay it out. */
 fun Docx.pagesOf(m: DocModel): IntArray {

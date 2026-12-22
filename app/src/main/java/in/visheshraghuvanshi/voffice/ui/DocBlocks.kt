@@ -17,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -384,12 +386,19 @@ private fun RichCell(ps: List<Para>, render: DocRender, modifier: Modifier) {
             if (p.image != null || p.table != null) continue
             val look = render.looks.of(p)
             val style = docTextStyle(look, p, render)
+            val lead = if (p.style == PStyle.BULLET) render.looks.bullet(p.level) + "  " else ""
             val text = androidx.compose.ui.text.buildAnnotatedString {
-                if (p.style == PStyle.BULLET) append(render.looks.bullet(p.level) + "  ")
-                for (run in p.runs) { val t = showTabs(run.text); val sp = runSpan(run, render); if (sp != null) withStyle(sp) { append(t) } else append(t) }
+                append(lead)
+                for (run in p.runs) { val t = shownCase(showTabs(run.text), run); val sp = runSpan(run, render); if (sp != null) withStyle(sp) { append(t) } else append(t) }
             }
             val before = ((p.before ?: look.before) * render.scale).dp; val after = ((p.after ?: look.after) * render.scale).dp
-            Text(text, Modifier.fillMaxWidth().padding(start = (p.indent * render.scale).dp, top = before.coerceAtMost(24.dp), bottom = after.coerceAtMost(24.dp)), style = style)
+            var layout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
+            // Double strikethrough is drawn from the layout (the bullet in front shifts the runs by its length).
+            val struck = if (p.runs.any { it.doubleStrike }) listOf(Run(lead)) + p.runs else emptyList()
+            Text(text, Modifier.fillMaxWidth().padding(start = (p.indent * render.scale).dp, top = before.coerceAtMost(24.dp), bottom = after.coerceAtMost(24.dp))
+                .drawWithContent { drawContent(); val l = layout; if (l != null && struck.isNotEmpty()) drawDoubleStrikes(l, struck, render) { run ->
+                    if (run.size > 0f) (run.size * render.scale).sp.toPx() else if (style.fontSize.isSpecified) style.fontSize.toPx() else 14.sp.toPx() } },
+                style = style, onTextLayout = { layout = it })
         }
     }
 }

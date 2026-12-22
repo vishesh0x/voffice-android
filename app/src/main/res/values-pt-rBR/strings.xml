@@ -1683,4 +1683,6 @@
     <string name="change_case">Alterar maiúsculas e minúsculas</string>
     <string name="change_all_to">Trocar cada “%1$s” por:</string>
     <string name="reset">Redefinir</string>
+    <string name="double_strikethrough">Tachado duplo</string>
+    <string name="all_caps">Todas em maiúsculas</string>
 </resources>

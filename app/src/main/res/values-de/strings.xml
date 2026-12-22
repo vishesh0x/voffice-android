@@ -1663,4 +1663,6 @@
     <string name="change_case">Groß-/Kleinschreibung ändern</string>
     <string name="change_all_to">Jedes „%1$s“ ändern in:</string>
     <string name="reset">Zurücksetzen</string>
+    <string name="double_strikethrough">Doppelt durchgestrichen</string>
+    <string name="all_caps">Großbuchstaben</string>
 </resources>

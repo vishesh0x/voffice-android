@@ -1673,4 +1673,6 @@
     <string name="change_case">अक्षरों का केस बदलें</string>
     <string name="change_all_to">हर “%1$s” को इससे बदलें:</string>
     <string name="reset">रीसेट करें</string>
+    <string name="double_strikethrough">दोहरा स्ट्राइकथ्रू</string>
+    <string name="all_caps">सभी बड़े अक्षर</string>
 </resources>

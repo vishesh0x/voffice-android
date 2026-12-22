@@ -119,7 +119,15 @@ fun FormatPanel(p: Para, look: Look, onChange: () -> Unit, onLink: () -> Unit, m
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 ExIconButton(onClick = { set { it.copy(size = stepSize(size, 1)) } }) { Icon(Icons.Rounded.Add, stringResource(R.string.larger_text)) }
                 Divider()
-                ExIconToggle(here.strike, { v -> set { it.copy(strike = v) } }) { Icon(Icons.Rounded.FormatStrikethrough, stringResource(R.string.strikethrough)) }
+                // Single and double strikethrough: Word draws one of the two, so turning one on turns the other off.
+                ExIconToggle(here.strike && !here.doubleStrike, { v -> set { it.copy(strike = v, doubleStrike = false) } }) { Icon(Icons.Rounded.FormatStrikethrough, stringResource(R.string.strikethrough)) }
+                val doubleLabel = stringResource(R.string.double_strikethrough)
+                ExIconToggle(here.doubleStrike, { v -> set { it.copy(doubleStrike = v, strike = false) } }, Modifier.semantics { contentDescription = doubleLabel }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.FormatStrikethrough, null, Modifier.size(20.dp))
+                        Text("2", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
                 ExIconToggle(here.va == 1, { v -> set { it.copy(va = if (v) 1 else 0) } }) { Icon(Icons.Rounded.Superscript, stringResource(R.string.superscript)) }
                 ExIconToggle(here.va == 2, { v -> set { it.copy(va = if (v) 2 else 0) } }) { Icon(Icons.Rounded.Subscript, stringResource(R.string.subscript)) }
                 ExIconToggle(here.link != null, { onLink() }) { Icon(Icons.Rounded.InsertLink, stringResource(R.string.link)) }
@@ -175,11 +183,17 @@ fun FormatPanel(p: Para, look: Look, onChange: () -> Unit, onLink: () -> Unit, m
                 ExIconButton(onClick = { set { it.copy(spacing = (it.spacing + 0.5f).coerceAtMost(20f)) } }) {
                     Icon(Icons.Rounded.Add, stringResource(R.string.increase_character_spacing)) }
                 Divider()
-                // The toggle carries its name (TalkBack read "A B"); the label beside it is for the eye only.
+                // The toggles carry their names (TalkBack read "A B"); the labels beside them are for the eye only.
+                // Small caps and all caps: Word has one or the other.
                 val capsLabel = stringResource(R.string.small_caps)
-                ExIconToggle(here.smallCaps, { v -> set { it.copy(smallCaps = v) } }, Modifier.semantics { contentDescription = capsLabel }) {
+                ExIconToggle(here.smallCaps, { v -> set { it.copy(smallCaps = v, caps = if (v) false else it.caps) } }, Modifier.semantics { contentDescription = capsLabel }) {
                     Text("AB", Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.labelLarge) }
                 Text(capsLabel, Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val allCapsLabel = stringResource(R.string.all_caps)
+                ExIconToggle(here.caps, { v -> set { it.copy(caps = v, smallCaps = if (v) false else it.smallCaps) } }, Modifier.padding(start = 8.dp).semantics { contentDescription = allCapsLabel }) {
+                    Text("ABC", Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.labelLarge) }
+                Text(allCapsLabel, Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 2.dp), color = MaterialTheme.colorScheme.outlineVariant)

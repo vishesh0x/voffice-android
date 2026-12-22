@@ -64,6 +64,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -112,11 +113,11 @@ internal fun ParaField(
     val rich = remember(p.runs, render, p.dropCap) {
         VisualTransformation { txt ->
             val a = buildAnnotatedString {
-                // Small caps shown as capitals (same length, so offsets stay put) for fonts without an smcp feature.
+                // Small caps shown as capitals (same length, so offsets stay put) for fonts without an smcp feature; all caps too.
                 val shown = StringBuilder(txt.text); var o = 0
                 for (r in p.runs) {
                     val e = minOf(o + r.text.length, txt.text.length)
-                    if (r.smallCaps) for (k in o until e) { val up = shown[k].uppercaseChar(); if (up.toString().length == 1) shown[k] = up }
+                    if (r.smallCaps || r.caps) for (k in o until e) { val up = shown[k].uppercaseChar(); if (up.toString().length == 1) shown[k] = up }
                     o += r.text.length
                 }
                 append(showTabs(shown.toString())); tabGaps(txt.text); o = 0
@@ -195,7 +196,10 @@ internal fun ParaField(
             value = tfv,
             onValueChange = change,
             textStyle = style, cursorBrush = SolidColor(render.accent), visualTransformation = rich, onTextLayout = { layout = it },
-            modifier = Modifier.fillMaxWidth().onRightClick { menuAt = it }.drawWithContent { drawContent(); val l = layout; if (l != null && misspelt.isNotEmpty() && l.layoutInput.text.length == tfv.text.length) drawSquiggles(l, misspelt, tfv.text.length) }.focusRequester(fr).onFocusChanged { f -> if (f.isFocused != wasFocused) { wasFocused = f.isFocused; onTyping(f.isFocused) }; if (f.isFocused) onFocused() }
+            modifier = Modifier.fillMaxWidth().onRightClick { menuAt = it }.drawWithContent { drawContent(); val l = layout; if (l != null && misspelt.isNotEmpty() && l.layoutInput.text.length == tfv.text.length) drawSquiggles(l, misspelt, tfv.text.length)
+                    // Double strikethrough: two lines that Compose cannot draw as a text decoration.
+                    if (l != null && l.layoutInput.text.length == tfv.text.length && p.runs.any { it.doubleStrike })
+                        drawDoubleStrikes(l, p.runs, render) { run -> if (run.size > 0f) (run.size * render.scale).sp.toPx() else if (style.fontSize.isSpecified) style.fontSize.toPx() else 14.sp.toPx() } }.focusRequester(fr).onFocusChanged { f -> if (f.isFocused != wasFocused) { wasFocused = f.isFocused; onTyping(f.isFocused) }; if (f.isFocused) onFocused() }
                 .onPreviewKeyEvent { e ->
                     when {
                         e.type == KeyEventType.KeyDown && e.key == Key.Backspace && tfv.selection.collapsed && tfv.selection.start == 0 -> { onBackspaceAtStart(); true }

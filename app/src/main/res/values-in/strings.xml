@@ -1643,4 +1643,6 @@
     <string name="change_case">Ubah huruf besar/kecil</string>
     <string name="change_all_to">Ubah setiap “%1$s” menjadi:</string>
     <string name="reset">Atur ulang</string>
+    <string name="double_strikethrough">Coret ganda</string>
+    <string name="all_caps">Semua kapital</string>
 </resources>

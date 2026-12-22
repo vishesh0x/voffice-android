@@ -103,6 +103,40 @@ fun runSpan(run: Run, r: DocRender): SpanStyle? {
     )
 }
 
+/** [text] as a run shows it: in capitals where the run has [Run.caps] (or small caps), one character for one, so that
+ *  offsets in the text stay put. */
+fun shownCase(text: String, run: Run): String {
+    if (!run.caps && !run.smallCaps) return text
+    val sb = StringBuilder(text)
+    for (k in sb.indices) { val up = sb[k].uppercaseChar(); if (up.toString().length == 1) sb[k] = up }
+    return sb.toString()
+}
+
+/**
+ * Two lines through each double-struck run (Compose draws only one line through text), from the text's own [layout]. The
+ * runs start at offset 0 of the laid-out text; [emPx] is the font size of a run in pixels.
+ */
+fun androidx.compose.ui.graphics.drawscope.DrawScope.drawDoubleStrikes(layout: androidx.compose.ui.text.TextLayoutResult, runs: List<Run>,
+                                                                       r: DocRender, emPx: (Run) -> Float) {
+    val n = layout.layoutInput.text.length
+    var o = 0
+    for (run in runs) {
+        val s = o; val e = minOf(o + run.text.length, n); o += run.text.length
+        if (!run.doubleStrike || s >= e) continue
+        val color = if (run.rev != 0) RevisionColor else if (run.color != 0) r.readable(run.color) else r.ink
+        val em = emPx(run) * if (run.va != 0) 0.6f else 1f
+        val w = (em * 0.05f).coerceAtLeast(1f)
+        for (l in layout.getLineForOffset(s)..layout.getLineForOffset(e - 1)) {
+            val a = maxOf(s, layout.getLineStart(l)); val b = minOf(e, layout.getLineEnd(l, visibleEnd = true))
+            if (a >= b) continue
+            val first = layout.getBoundingBox(a); val last = layout.getBoundingBox(b - 1)
+            val x1 = minOf(first.left, last.left); val x2 = maxOf(first.right, last.right)
+            val base = layout.getLineBaseline(l) - when (run.va) { 1 -> em * 0.5f; 2 -> -em * 0.2f; else -> 0f }
+            for (h in floatArrayOf(0.38f, 0.22f)) drawLine(color, androidx.compose.ui.geometry.Offset(x1, base - em * h), androidx.compose.ui.geometry.Offset(x2, base - em * h), w)
+        }
+    }
+}
+
 /**
  * Space above or below paragraph [i], as Word lays it out: the paragraph's own spacing or its style's, except that "contextual
  * spacing" styles (list items) leave no gap between neighbours of the same style.
