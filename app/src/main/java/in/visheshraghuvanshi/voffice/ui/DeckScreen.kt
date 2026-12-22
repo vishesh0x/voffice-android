@@ -57,6 +57,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
 import `in`.visheshraghuvanshi.voffice.core.*
 import `in`.visheshraghuvanshi.voffice.office.*
@@ -129,6 +130,30 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
     var current by remember { mutableIntStateOf(0) }
     var docUri by remember(uri) { mutableStateOf(uri) }
     var dirty by remember(uri) { mutableStateOf(false) }
+    // Undo for the outline editor (new decks): a copy of the slides and the theme after each pause in the changes.
+    val outlineUndo = remember(uri) { mutableStateListOf<OutlineSnap>() }
+    val outlineRedo = remember(uri) { mutableStateListOf<OutlineSnap>() }
+    var outlineLast by remember(uri) { mutableStateOf<OutlineSnap?>(null) }
+    var outlineRestoring by remember(uri) { mutableStateOf(false) }
+    fun snapOutline() = OutlineSnap(outline.map { Triple(it.title, it.body, it.notes) }, themeIdx)
+    fun restoreOutline(t: OutlineSnap) {
+        outlineRestoring = true; outline.clear(); outline.addAll(t.slides.map { BSlide(it.first, it.second, it.third) }); themeIdx = t.theme
+        outlineLast = t; dirty = true; current = current.coerceIn(0, (outline.size - 1).coerceAtLeast(0))
+    }
+    fun outlineUndoStep() {
+        val cur = snapOutline(); val last = outlineLast
+        val t = if (last != null && last != cur) last else outlineUndo.removeLastOrNull() ?: return
+        outlineRedo.add(cur); restoreOutline(t)
+    }
+    fun outlineRedoStep() { val t = outlineRedo.removeLastOrNull() ?: return; outlineUndo.add(snapOutline()); restoreOutline(t) }
+    LaunchedEffect(outlineMode) {
+        if (outlineMode) snapshotFlow { snapOutline() }.collectLatest { t ->
+            kotlinx.coroutines.delay(400)
+            if (outlineRestoring) outlineRestoring = false
+            else { val p = outlineLast; if (p != null && p != t && p.slides.isNotEmpty()) { outlineUndo.add(p); if (outlineUndo.size > 100) outlineUndo.removeAt(0); outlineRedo.clear() } }
+            outlineLast = t
+        }
+    }
     val draftKey = remember(uri) { Drafts.key(uri, "deck") }
     var draft by remember(uri) { mutableStateOf<java.io.File?>(null) }
     var error by remember(uri) { mutableStateOf<String?>(null) }
@@ -352,6 +377,11 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                 navigationIcon = { ExIconButton(onClick = { if (dirty) showDiscard = true else onBack() }) { Icon(if (closeIcon) Icons.Rounded.Close else Icons.AutoMirrored.Rounded.ArrowBack, stringResource(if (closeIcon) R.string.close else R.string.back)) } },
                 title = { Text((if (dirty) "● " else "") + title, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLarge.asName()) },
                 actions = {
+                    if (outlineMode) {
+                        val canUndo = outlineUndo.isNotEmpty() || outlineLast.let { it != null && it != snapOutline() }
+                        ExIconButton(onClick = { outlineUndoStep() }, enabled = canUndo) { Icon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.undo)) }
+                        if (!win.compact) ExIconButton(onClick = { outlineRedoStep() }, enabled = outlineRedo.isNotEmpty()) { Icon(Icons.AutoMirrored.Rounded.Redo, stringResource(R.string.redo)) }
+                    }
                     if (editing && !outlineMode) {
                         val h = historyVer
                         ExIconButton(onClick = { undoStep() }, enabled = h >= 0 && undo.isNotEmpty()) { Icon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.undo)) }
@@ -691,3 +721,6 @@ private fun PdfOptionsDialog(count: Int, initial: SlidePdfOptions, onDismiss: ()
         },
         dismissButton = { ExTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
 }
+
+/** One step of the outline editor's undo: each slide's title, body and notes, and the theme. */
+internal data class OutlineSnap(val slides: List<Triple<String, String, String>>, val theme: Int)

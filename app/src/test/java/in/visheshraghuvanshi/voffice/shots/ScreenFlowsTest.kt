@@ -560,6 +560,21 @@ class ScreenFlowsTest : ScreenTestBase() {
 
     // ---------------------------------------------------------------- Slides
 
+    /** A new deck's outline editor has Undo: a changed slide title comes back. */
+    @Test @Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+    fun newDeckOutlineUndo() {
+        shot("flow-deck-outline-undo") { DeckScreen(null, {}, template = "pitch") }
+        val field = rule.onAllNodes(hasSetTextAction())[0]
+        val before = field.fetchSemanticsNode().config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.EditableText) { androidx.compose.ui.text.AnnotatedString("") }.text
+        assertTrue("the template has a title", before.isNotBlank())
+        field.performTextReplacement("Changed title"); settle()
+        rule.onNode(hasText("Changed title") and hasSetTextAction()).assertExists()
+        rule.onNodeWithContentDescription(str(R.string.undo)).performClick(); settle()
+        rule.onNode(hasText(before) and hasSetTextAction()).assertExists()
+        rule.onNodeWithContentDescription(str(R.string.redo)).performClick(); settle()
+        rule.onNode(hasText("Changed title") and hasSetTextAction()).assertExists()
+    }
+
     /** A new deck built from a template moves into the full slide editor: text boxes, layouts and the rest. */
     @Test @Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
     fun newDeckOpensInSlideEditor() {
