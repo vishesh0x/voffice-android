@@ -115,7 +115,7 @@ fun FormatPanel(p: Para, look: Look, onChange: () -> Unit, onLink: () -> Unit, m
                 }
                 val size = if (here.size > 0f) here.size else look.sizePt
                 ExIconButton(onClick = { set { it.copy(size = stepSize(size, -1)) } }) { Icon(Icons.Rounded.Remove, stringResource(R.string.smaller_text)) }
-                Text(fmtNum(size), style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(36.dp).semantics { contentDescription = "${fmtNum(size)} pt" },
+                Text(fmtNum(size), style = MaterialTheme.typography.titleMedium, modifier = Modifier.widthIn(min = 36.dp).semantics { contentDescription = "${fmtNum(size)} pt" },
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 ExIconButton(onClick = { set { it.copy(size = stepSize(size, 1)) } }) { Icon(Icons.Rounded.Add, stringResource(R.string.larger_text)) }
                 Divider()
@@ -179,7 +179,7 @@ fun FormatPanel(p: Para, look: Look, onChange: () -> Unit, onLink: () -> Unit, m
                 ExIconButton(onClick = { set { it.copy(spacing = (it.spacing - 0.5f).coerceAtLeast(-5f)) } }) {
                     Icon(Icons.Rounded.Remove, stringResource(R.string.decrease_character_spacing)) }
                 Text(stringResource(R.string.spacing_pt, fmtNum(here.spacing)), style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.width(52.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    modifier = Modifier.widthIn(min = 52.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 ExIconButton(onClick = { set { it.copy(spacing = (it.spacing + 0.5f).coerceAtMost(20f)) } }) {
                     Icon(Icons.Rounded.Add, stringResource(R.string.increase_character_spacing)) }
                 Divider()
@@ -257,7 +257,7 @@ private fun Divider() = Box(Modifier.padding(horizontal = 6.dp).size(1.dp, 24.dp
 @Composable
 private fun Swatches(label: String, colors: List<Int>, current: Int, noneLabel: String, onPick: (Int) -> Unit) {
     Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(72.dp), maxLines = 2)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(72.dp), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         (listOf(0) + colors).forEach { c ->
             val on = c == current
             val spoken = if (c == 0) noneLabel else colourName(c)

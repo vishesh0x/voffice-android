@@ -119,7 +119,7 @@ fun ImageBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
             ).forEach { (id, value, set) ->
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.crop_percent, stringResource(id), (value * 100).toInt()),
-                        style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(120.dp))
+                        style = MaterialTheme.typography.labelMedium, modifier = Modifier.widthIn(min = 120.dp))
                     ExSlider(value, { set(it); onChanged() }, Modifier.weight(1f), valueRange = 0f..0.9f)
                 }
             }
