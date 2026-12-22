@@ -544,7 +544,7 @@ fun rememberConfirmDelete(body: Int): ConfirmDelete {
 /** "Go to page": a number from 1 to [count]; Enter goes, and a number outside the document says so. [onGo] gets the 0-based page. */
 @Composable
 fun GoToPageDialog(count: Int, onGo: (Int) -> Unit, title: Int = R.string.go_to_page_2, action: Int = R.string.go, onDismiss: () -> Unit) {
-    var t by remember { mutableStateOf("") }
+    var t by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }   // kept when the phone turns
     val n = t.toIntOrNull()
     val ok = n != null && n in 1..count
     val goNow = { if (ok) { onGo(n!! - 1); onDismiss() } }

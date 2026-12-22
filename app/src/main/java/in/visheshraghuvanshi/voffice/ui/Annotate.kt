@@ -564,7 +564,7 @@ fun AnnotateScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
     }
     if (signSheet) SignatureSheet(ink, onPick = { signSheet = false; stampPicture(it) }, onImport = { signSheet = false; picker.launch(arrayOf("image/*")) }, onDismiss = { signSheet = false })
     askText?.let { done ->
-        var t by remember { mutableStateOf("") }
+        var t by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }   // kept when the phone turns
         AlertDialog(onDismissRequest = { askText = null }, title = { Text(stringResource(R.string.add_text)) },
             text = { OutlinedTextField(t, { t = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.text)) }, minLines = 2) },
             confirmButton = { ExButton(enabled = t.isNotBlank(), onClick = { askText = null; done(t.trimEnd()) }) { Text(stringResource(R.string.ok)) } },

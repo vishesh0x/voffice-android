@@ -155,7 +155,7 @@ private fun kindLabel(kind: String) = stringResource(when (kind) {
 /** A one-field dialog for a name or a comment. */
 @Composable
 fun TextPrompt(title: String, initial: String, multiline: Boolean = false, onDone: (String) -> Unit, onDismiss: () -> Unit) {
-    var t by remember { mutableStateOf(initial) }
+    var t by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initial) }   // kept when the phone turns
     AlertDialog(onDismissRequest = onDismiss, title = { Text(title) },
         text = { OutlinedTextField(t, { t = it }, Modifier.fillMaxWidth(), singleLine = !multiline, minLines = if (multiline) 3 else 1) },
         confirmButton = { ExButton(onClick = { onDone(t) }, enabled = t.isNotBlank()) { Text(stringResource(R.string.save)) } },
