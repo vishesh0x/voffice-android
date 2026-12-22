@@ -59,6 +59,18 @@ class ScreenFlowsTest : ScreenTestBase() {
         assertTrue(runBlocking { ctx.prefs.recents.first() }.none { it.name == "launch.pptx" })
     }
 
+    @Test fun homeOpensWithEverySort() {
+        withRecents()
+        // A sort other than "Newest first" has no date groups; Home must show the plain list and not stop.
+        shot("flow-home-sort") { AppNav(null, {}) }
+        for (order in `in`.visheshraghuvanshi.voffice.core.FileSort.entries) {
+            runBlocking { ctx.prefs.setFileSort(order) }
+            settle()
+            assertTrue("sort $order", rule.onAllNodesWithText("sales.xlsx").fetchSemanticsNodes().isNotEmpty())
+        }
+        runBlocking { ctx.prefs.setFileSort(`in`.visheshraghuvanshi.voffice.core.FileSort.DATE_DESC) }
+    }
+
     // ---------------------------------------------------------------- Navigation
 
     @Test fun tabsCreateSheetAndTools() {

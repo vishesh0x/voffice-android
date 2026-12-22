@@ -427,7 +427,8 @@ fun HomeScreen(
                     var lastGroup = -1
                     for ((n, e) in shown.withIndex()) {
                         val g = if (settings.fileSort == FileSort.DATE_DESC) dateGroup(e.time) else -2
-                        if (g != lastGroup) {
+                        // Only the date sort has groups (Today, Yesterday, ...); other sorts are one plain list with no header.
+                        if (g >= 0 && g != lastGroup) {
                             lastGroup = g
                             item(span = { GridItemSpan(maxLineSpan) }, key = "group-$g", contentType = "header") {
                                 SectionTitle(stringResource(groupLabels[g]), Modifier.listMotion(this).padding(top = 8.dp))
