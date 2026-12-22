@@ -126,7 +126,10 @@ fun zoomKey(e: KeyEvent, z: ZoomState): Boolean {
 /** While zoomed: a small bar with zoom out, the percentage (tap for 100 %) and zoom in. */
 @Composable
 fun ZoomBar(z: ViewZoom, modifier: Modifier = Modifier) {
-    AnimatedVisibility(z.value != 1f, modifier, enter = androidx.compose.animation.fadeIn(Motion.enter()) + androidx.compose.animation.scaleIn(Motion.enter(), initialScale = 0.9f),
+    // It shows for 4 s when the file opens, so the zoom buttons can be found without a pinch first.
+    var intro by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(4000); intro = false }
+    AnimatedVisibility(z.value != 1f || intro, modifier, enter = androidx.compose.animation.fadeIn(Motion.enter()) + androidx.compose.animation.scaleIn(Motion.enter(), initialScale = 0.9f),
         exit = androidx.compose.animation.fadeOut(Motion.exit())) {
         Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.inverseSurface, contentColor = MaterialTheme.colorScheme.inverseOnSurface, shadowElevation = 3.dp) {
             Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
