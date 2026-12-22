@@ -102,6 +102,12 @@ class ScreenFlowsTest : ScreenTestBase() {
         assertTrue(closed); assertEquals(0, vm.pages.size)
     }
 
+    @Test fun slidesHaveTextForTalkBack() {
+        shot("deck-talkback") { DeckScreen(corpus("launch.pptx"), {}) }
+        // The first slide's picture is read by its words ("Product launch", "Team update · December").
+        assertTrue(rule.onAllNodes(hasContentDescription("Product launch", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+    }
+
     // ---------------------------------------------------------------- Navigation
 
     @Test fun tabsCreateSheetAndTools() {

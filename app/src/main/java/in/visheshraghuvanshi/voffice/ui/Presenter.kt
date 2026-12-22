@@ -53,6 +53,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
@@ -1062,7 +1064,8 @@ private fun AudienceOnDevice(d: Deck, page: Int, step: Int, st: ShowState, next:
             }
             InkBar(st, page, Color.White)
         }
-        Text(pageOf(page + 1, d.slides.size), Modifier.align(Alignment.BottomCenter).padding(12.dp), color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall.counterDirection())
+        // A live region: TalkBack says the new slide number on each change (the show announced nothing).
+        Text(pageOf(page + 1, d.slides.size), Modifier.align(Alignment.BottomCenter).padding(12.dp).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }, color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall.counterDirection())
     }
 }
 

@@ -61,6 +61,8 @@ import `in`.visheshraghuvanshi.voffice.core.*
 import `in`.visheshraghuvanshi.voffice.office.*
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import `in`.visheshraghuvanshi.voffice.R
 import `in`.visheshraghuvanshi.voffice.office.detect
 import `in`.visheshraghuvanshi.voffice.office.draw
@@ -72,7 +74,9 @@ fun SlideCanvas(slide: SlideM, deck: Deck, modifier: Modifier = Modifier, border
     // (Drawing it in the draw phase ran the whole renderer, text layout and picture scaling, on the UI thread for every redraw.)
     val shape = RoundedCornerShape(8.dp)
     BoxWithConstraints(modifier.aspectRatio(deck.wPt / deck.hPt).clip(shape).background(if (slide.layer) Color.Transparent else Color(slide.bg ?: android.graphics.Color.WHITE))
-        .then(if (border) Modifier.border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), shape) else Modifier)) {
+        .then(if (border) Modifier.border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), shape) else Modifier)
+        // The slide is a picture: TalkBack reads its words instead (it read nothing before).
+        .semantics { val t = slideTextCached(slide); if (t.isNotEmpty()) contentDescription = t }) {
         val wPx = SlideBitmaps.bucket(constraints.maxWidth)
         if (wPx <= 0) return@BoxWithConstraints
         // produceState keeps its value when the keys change, so a slot that moves to another slide (presenter view, a pager page
@@ -593,7 +597,10 @@ private fun FindReplaceDialog(d: DeckDoc, onDismiss: () -> Unit, onReplace: (Str
 }
 
 /** The words of a slide, shape by shape (table cells too), one line each. */
-private fun slideText(s: SlideM): String =
+private val slideTexts = java.util.WeakHashMap<SlideM, String>()
+/** [slideText], kept per slide, at most 400 characters (what TalkBack reads for a slide picture). */
+internal fun slideTextCached(s: SlideM): String = synchronized(slideTexts) { slideTexts.getOrPut(s) { slideText(s).replace('\n', ' ').take(400) } }
+internal fun slideText(s: SlideM): String =
     s.shapes.flatMap { sh -> sh.lines.map { it.text } + (sh.table?.flatten() ?: emptyList()) }.map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n")
 
 /** PDF export choices: layout (slides, handouts, notes pages), which slides, black and white, notes lines. */
