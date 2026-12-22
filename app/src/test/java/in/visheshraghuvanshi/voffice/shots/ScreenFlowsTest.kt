@@ -829,4 +829,19 @@ class ScreenFlowsTest : ScreenTestBase() {
         rule.onNodeWithContentDescription(str(R.string.signatures)).performClick(); settle()
         rule.onAllNodesWithText(str(R.string.signatures)).onFirst().assertExists()
     }
+
+    /** A tool keeps its chosen file through a rotation (the screen was empty again). */
+    @Test fun toolKeepsItsFileThroughARotation() {
+        val f = copyOf("letter.pdf")
+        val restore = androidx.compose.ui.test.junit4.StateRestorationTester(rule)
+        restore.setContent {
+            `in`.visheshraghuvanshi.voffice.ui.theme.VofficeTheme(ThemeMode.LIGHT, dynamic = false) {
+                androidx.compose.runtime.CompositionLocalProvider(LocalWin provides rememberWinInfo()) { ToolScreen(Tool.ROTATE, Uri.fromFile(f), onBack = {}, onOpen = {}) }
+            }
+        }
+        settle(10)
+        rule.onAllNodesWithText(f.name, substring = true).onFirst().assertExists()
+        restore.emulateSavedInstanceStateRestore(); settle(5)
+        rule.onAllNodesWithText(f.name, substring = true).onFirst().assertExists()
+    }
 }
