@@ -1639,4 +1639,6 @@
         <item quantity="other">%2$d में से %1$d चित्र पढ़े नहीं जा सके</item>
     </plurals>
     <string name="reading_view_failed">रीडिंग व्यू इस PDF का टेक्स्ट नहीं पढ़ सकता। पेज व्यूअर में खुलते रहेंगे।</string>
+    <string name="open_app_settings">सेटिंग खोलें</string>
+    <string name="camera_blocked_hint">Voffice के लिए कैमरा एक्सेस बंद है। इसे सेटिंग > अनुमतियाँ > कैमरा में चालू करें।</string>
 </resources>

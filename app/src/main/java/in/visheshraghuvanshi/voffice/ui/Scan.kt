@@ -157,7 +157,17 @@ fun ScanScreen(vm: ScanViewModel, onBack: () -> Unit, onReview: () -> Unit) {
     val scope = rememberCoroutineScope()
     val win = LocalWin.current
     var granted by remember { mutableStateOf(ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
-    val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
+    // After two "Don't allow" answers Android shows no request any more, and "Allow camera" did nothing: then the button
+    // opens the app's settings, and the access is read again when the user comes back.
+    var blocked by remember { mutableStateOf(false) }
+    val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        granted = it
+        blocked = !it && ctx.findActivity()?.let { a -> !androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(a, Manifest.permission.CAMERA) } == true
+    }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        if (!granted && ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) { granted = true; blocked = false }
+        onPauseOrDispose { }
+    }
     LaunchedEffect(Unit) { if (!granted) perm.launch(Manifest.permission.CAMERA) }
     // Flash: off -> auto -> on -> torch, as in a camera app. Torch is the continuous light; the others are the capture flash.
     var flashMode by rememberSaveable { mutableIntStateOf(0) }   // 0 off, 1 auto, 2 on, 3 torch
@@ -435,8 +445,11 @@ fun ScanScreen(vm: ScanViewModel, onBack: () -> Unit, onReview: () -> Unit) {
                     }
                 } else Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Icon(Icons.Rounded.NoPhotography, null, Modifier.size(48.dp))
-                    Text(stringResource(R.string.camera_access_is_needed_to), style = MaterialTheme.typography.bodyMedium)
-                    ExButton(onClick = { perm.launch(Manifest.permission.CAMERA) }) { Text(stringResource(R.string.allow_camera)) }
+                    Text(stringResource(if (blocked) R.string.camera_blocked_hint else R.string.camera_access_is_needed_to), style = MaterialTheme.typography.bodyMedium)
+                    if (blocked) ExButton(onClick = {
+                        runCatching { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", ctx.packageName, null))) }
+                    }) { Text(stringResource(R.string.open_app_settings)) }
+                    else ExButton(onClick = { perm.launch(Manifest.permission.CAMERA) }) { Text(stringResource(R.string.allow_camera)) }
                 }
             }
         }

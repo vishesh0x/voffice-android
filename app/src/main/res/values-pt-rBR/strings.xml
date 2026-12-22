@@ -1649,4 +1649,6 @@
         <item quantity="other">Não foi possível ler %1$d de %2$d imagens</item>
     </plurals>
     <string name="reading_view_failed">A visualização de leitura não consegue obter o texto deste PDF. As páginas continuam abrindo no visualizador.</string>
+    <string name="open_app_settings">Abrir configurações</string>
+    <string name="camera_blocked_hint">O acesso à câmera está desativado para o Voffice. Ative em Configurações > Permissões > Câmera.</string>
 </resources>

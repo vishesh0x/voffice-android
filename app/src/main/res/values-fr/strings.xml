@@ -1649,4 +1649,6 @@
         <item quantity="other">%1$d images sur %2$d n’ont pas pu être lues</item>
     </plurals>
     <string name="reading_view_failed">Le mode lecture ne peut pas obtenir le texte de ce PDF. Les pages s’ouvrent toujours dans la visionneuse.</string>
+    <string name="open_app_settings">Ouvrir les paramètres</string>
+    <string name="camera_blocked_hint">L’accès à l’appareil photo est désactivé pour Voffice. Activez-le dans Paramètres > Autorisations > Appareil photo.</string>
 </resources>

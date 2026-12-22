@@ -1629,4 +1629,6 @@
         <item quantity="other">%1$d von %2$d Bildern konnten nicht gelesen werden</item>
     </plurals>
     <string name="reading_view_failed">Die Leseansicht kann den Text dieses PDFs nicht lesen. Die Seiten öffnen sich weiter im Viewer.</string>
+    <string name="open_app_settings">Einstellungen öffnen</string>
+    <string name="camera_blocked_hint">Der Kamerazugriff für Voffice ist aus. Schalten Sie ihn unter Einstellungen > Berechtigungen > Kamera ein.</string>
 </resources>
