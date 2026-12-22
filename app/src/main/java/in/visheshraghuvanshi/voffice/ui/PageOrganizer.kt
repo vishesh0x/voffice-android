@@ -21,6 +21,8 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -119,9 +121,26 @@ fun PageOrganizerScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
                     content = {
                         IconBtn(Icons.AutoMirrored.Rounded.RotateLeft, stringResource(R.string.rotate_left), some) { edit { l -> sel.forEach { l[it] = l[it].copy(rotation = (l[it].rotation + 270) % 360) } } }
                         IconBtn(Icons.AutoMirrored.Rounded.RotateRight, stringResource(R.string.rotate_right), some) { edit { l -> sel.forEach { l[it] = l[it].copy(rotation = (l[it].rotation + 90) % 360) } } }
-                        IconBtn(Icons.Rounded.ContentCopy, stringResource(R.string.duplicate), some) { edit { l -> sel.reversed().forEach { l.add(it + 1, l[it]) } }; selected = emptySet() }
-                        IconBtn(Icons.Rounded.PostAdd, stringResource(R.string.insert_pages_from_pdf), !adding && src != null) { pickPdf.launch(arrayOf("application/pdf")) }
-                        IconBtn(Icons.AutoMirrored.Rounded.NoteAdd, stringResource(R.string.insert_blank_page_after), true) { edit { l -> l.add((sel.lastOrNull() ?: l.lastIndex) + 1, PageEdit(-1)) }; selected = emptySet() }
+                        val duplicate = { edit { l -> sel.reversed().forEach { l.add(it + 1, l[it]) } }; selected = emptySet<Int>() }
+                        val insertPdf = { pickPdf.launch(arrayOf("application/pdf")) }
+                        val insertBlank = { edit { l -> l.add((sel.lastOrNull() ?: l.lastIndex) + 1, PageEdit(-1)) }; selected = emptySet<Int>() }
+                        // Eight buttons need about 400dp; a phone has less, so Duplicate and the two inserts go in a More menu there
+                        // and Delete stays on screen.
+                        if (LocalWin.current.widthDp < 520) {
+                            var more by remember { mutableStateOf(false) }
+                            Box {
+                                IconBtn(Icons.Rounded.MoreVert, stringResource(R.string.more_actions), true) { more = true }
+                                DropdownMenu(more, { more = false }) {
+                                    DropdownMenuItem(text = { Text(stringResource(R.string.duplicate)) }, leadingIcon = { Icon(Icons.Rounded.ContentCopy, null) }, enabled = some, onClick = { more = false; duplicate() })
+                                    DropdownMenuItem(text = { Text(stringResource(R.string.insert_pages_from_pdf)) }, leadingIcon = { Icon(Icons.Rounded.PostAdd, null) }, enabled = !adding && src != null, onClick = { more = false; insertPdf() })
+                                    DropdownMenuItem(text = { Text(stringResource(R.string.insert_blank_page_after)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.NoteAdd, null) }, onClick = { more = false; insertBlank() })
+                                }
+                            }
+                        } else {
+                            IconBtn(Icons.Rounded.ContentCopy, stringResource(R.string.duplicate), some) { duplicate() }
+                            IconBtn(Icons.Rounded.PostAdd, stringResource(R.string.insert_pages_from_pdf), !adding && src != null) { insertPdf() }
+                            IconBtn(Icons.AutoMirrored.Rounded.NoteAdd, stringResource(R.string.insert_blank_page_after), true) { insertBlank() }
+                        }
                     })
             }
         },
@@ -144,12 +163,16 @@ fun PageOrganizerScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
                             var d = e.rotation - now; if (d > 180f) d -= 360f; if (d < -180f) d += 360f
                             if (d != 0f) { if (still) angle.snapTo(angle.value + d) else angle.animateTo(angle.value + d, spin) }
                         }
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable(onClickLabel = stringResource(R.string.select_page, idx + 1)) { selected = if (on) selected - idx else selected + idx }) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.semantics { this.selected = on }.clickable(onClickLabel = stringResource(R.string.select_page, idx + 1)) { selected = if (on) selected - idx else selected + idx }) {
                             Box(Modifier.fillMaxWidth().aspectRatio(0.75f).clip(RoundedCornerShape(10.dp)).background(Color.White)
                                 .border(if (on) 3.dp else 1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
                                 bmp?.let { Image(it.asImageBitmap(), stringResource(R.string.page_n, idx + 1), Modifier.fillMaxSize().rotate(angle.value), contentScale = ContentScale.Fit) }
                                 if (e.src < 0) Text(stringResource(R.string.blank), color = Color.Gray)
-                                if (on) Icon(Icons.Rounded.CheckCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp))
+                                // A filled badge: the bare primary tick was almost invisible on a white page in the dark theme.
+                                if (on) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(28.dp).background(MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.CircleShape)
+                                    .border(2.dp, MaterialTheme.colorScheme.surface, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp))
+                                }
                             }
                             Text("${idx + 1}", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp))
                         }
