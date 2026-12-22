@@ -308,10 +308,12 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
             if (f != null) Printing.pdf(ctx, f, title) else toast(ctx.getString(R.string.cant_print))
         }
     }
+    // The step after Save (leave, from the unsaved-changes dialog) waits for the name of a new file; it was lost before.
+    var nameAfter by remember { mutableStateOf<(() -> Unit)?>(null) }
     fun save(after: () -> Unit = {}) {
         val d = deck ?: return
         val t = docUri
-        if (t == null) { showName = true; return }
+        if (t == null) { nameAfter = after; showName = true; return }
         scope.launch {
             val ok = withContext(Dispatchers.IO) { ctx.writeBack(t) { val pd = doc; if (pd != null && !outlineMode) pd.write(it) else Pptx.write(d, it) } }
             if (ok) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm); dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(R.string.saved)); after() } else { toast(ctx.getString(R.string.read_only_choose_copy)); pptxOut.launch(title) }
@@ -611,13 +613,13 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
     if (showName) {
         var name by remember { mutableStateOf(sourceName?.substringBeforeLast('.') ?: outline.firstOrNull()?.title?.take(40)?.trim().orEmpty().ifBlank { ctx.getString(R.string.name_presentation) }) }
         val ext = if (doc is OdpDoc && !outlineMode) ".odp" else ".pptx"
-        AlertDialog(onDismissRequest = { showName = false }, title = { Text(stringResource(R.string.save_presentation)) },
+        AlertDialog(onDismissRequest = { showName = false; nameAfter = null }, title = { Text(stringResource(R.string.save_presentation)) },
             // An OpenDocument deck (a copy of an .otp / .fodp) is written as ODP, so its name must end in .odp, not .pptx.
             text = { OutlinedTextField(name, { name = it }, singleLine = true, suffix = { Text(ext) }, label = { Text(stringResource(R.string.file_name)) }) },
             confirmButton = { ExTextButton(enabled = name.isNotBlank(), onClick = {
                 val fname = name.trim().replace('/', '-') + ext; showName = false
-                scope.launch { docUri = withContext(Dispatchers.IO) { ctx.saveToLibrary(fname) { val pd = doc; if (pd != null && !outlineMode) pd.write(it) else Pptx.write(deck!!, it) } }; dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(R.string.saved_to_folder, APP_FOLDER)) }
-            }) { Text(stringResource(R.string.save)) } }, dismissButton = { ExTextButton(onClick = { showName = false }) { Text(stringResource(R.string.cancel)) } })
+                scope.launch { docUri = withContext(Dispatchers.IO) { ctx.saveToLibrary(fname) { val pd = doc; if (pd != null && !outlineMode) pd.write(it) else Pptx.write(deck!!, it) } }; dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(R.string.saved_to_folder, APP_FOLDER)); nameAfter?.invoke(); nameAfter = null }
+            }) { Text(stringResource(R.string.save)) } }, dismissButton = { ExTextButton(onClick = { showName = false; nameAfter = null }) { Text(stringResource(R.string.cancel)) } })
     }
     askPassword?.let { wrong ->
         PasswordDialog(wrong, onCancel = { askPassword = null; onBack() }, title = stringResource(R.string.this_file_is_protected)) { askPassword = null; password = it }
