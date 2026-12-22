@@ -172,7 +172,7 @@ class ScreenFlowsTest : ScreenTestBase() {
         rule.onNodeWithContentDescription(str(R.string.new_spreadsheet)).assertExists()
         rule.onNodeWithContentDescription(str(R.string.new_presentation)).assertExists()
         rule.onNodeWithContentDescription(str(R.string.new_document)).performClick(); settle()
-        rule.onNodeWithText(str(R.string.choose_template)).assertExists()
+        rule.onNodeWithText(str(R.string.new_document)).assertExists()      // the gallery says what is being made
         rule.onNodeWithText(str(R.string.tpl_doc_letter)).performClick(); settle()
         rule.onNodeWithText("Letter.docx").assertExists()                         // named after the template
         rule.onNodeWithText("Dear Recipient Name,").assertExists()

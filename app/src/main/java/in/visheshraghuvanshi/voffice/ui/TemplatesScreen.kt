@@ -107,7 +107,10 @@ fun TemplatesScreen(kind: Kind, onBack: () -> Unit, onPick: (String) -> Unit) {
     val st = kind.style()
     Scaffold(topBar = {
         TopAppBar(navigationIcon = { ExIconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) } },
-            title = { Text(stringResource(R.string.choose_template), style = MaterialTheme.typography.headlineSmall) })
+            // The title says what is being made, and Blank is one tap from the bar (it had to be found among the templates).
+            title = { Text(stringResource(when (kind) { Kind.SLIDES -> R.string.new_presentation; Kind.SHEET -> R.string.new_spreadsheet; else -> R.string.new_document }),
+                style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            actions = { if ("blank" in ids) ExTonalButton(onClick = { onPick("blank") }, modifier = Modifier.padding(end = 8.dp)) { Text(stringResource(R.string.blank)) } })
     }) { pad ->
         LazyVerticalGrid(GridCells.Adaptive(if (kind == Kind.SLIDES) 220.dp else 160.dp), Modifier.padding(pad).fillMaxSize(),
             contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
