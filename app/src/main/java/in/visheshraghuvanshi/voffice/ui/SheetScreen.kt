@@ -104,74 +104,76 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
     val scope = rememberCoroutineScope()
     val win = LocalWin.current
     val snack = remember { SnackbarHostState() }
-    var wb by remember(uri) { mutableStateOf<Workbook?>(null) }
-    var error by remember(uri) { mutableStateOf<String?>(null) }
-    var si by remember(uri) { mutableIntStateOf(0) }
-    var selR by remember(uri) { mutableIntStateOf(0) }
-    var selC by remember(uri) { mutableIntStateOf(0) }
-    var edit by remember { mutableStateOf("") }
-    var editing by remember { mutableStateOf(false) }
-    var docUri by remember(uri) { mutableStateOf(uri) }
-    var suggested by remember(uri) { mutableStateOf<String?>(null) }
-    var dirty by remember(uri) { mutableStateOf(false) }
-    val draftKey = remember(uri) { Drafts.key(uri, "xlsx") }
-    var draft by remember(uri) { mutableStateOf<java.io.File?>(null) }
-    var header by remember { mutableStateOf(true) }
-    var menu by remember { mutableStateOf(false) }
-    var showName by remember { mutableStateOf(false) }
-    var showDiscard by remember { mutableStateOf(false) }
-    var showCharts by remember { mutableStateOf(false) }
-    var showCond by remember { mutableStateOf(false) }
-    var showValid by remember { mutableStateOf(false) }
-    var showGoTo by remember { mutableStateOf(false) }
-    var showFormulaBar by remember { mutableStateOf(true) }
-    var showTextCols by remember { mutableStateOf(false) }
-    var showMultiSort by remember { mutableStateOf(false) }
-    var showPivot by remember { mutableStateOf(false) }
-    var showRowHeight by remember { mutableStateOf(false) }
-    var customFmtText by remember { mutableStateOf<String?>(null) }
-    var borderMenu by remember { mutableStateOf(false) }
-    var borderStyle by remember { mutableIntStateOf(1) }
-    var rotateMenu by remember { mutableStateOf(false) }
-    var valignMenu by remember { mutableStateOf(false) }
+    val st = remember(uri) { SheetState(uri, ctx) }
+    var wb by st::wb
+    var error by st::error
+    var si by st::si
+    var selR by st::selR
+    var selC by st::selC
+    var edit by st::edit
+    var editing by st::editing
+    var docUri by st::docUri
+    var suggested by st::suggested
+    var dirty by st::dirty
+    val draftKey = st.draftKey
+    var draft by st::draft
+    var header by st::header
+    var menu by st::menu
+    var showName by st::showName
+    var showDiscard by st::showDiscard
+    var showCharts by st::showCharts
+    var showCond by st::showCond
+    var showValid by st::showValid
+    var showGoTo by st::showGoTo
+    var showFormulaBar by st::showFormulaBar
+    var showTextCols by st::showTextCols
+    var showMultiSort by st::showMultiSort
+    var showPivot by st::showPivot
+    var showRowHeight by st::showRowHeight
+    var customFmtText by st::customFmtText
+    var borderMenu by st::borderMenu
+    var borderStyle by st::borderStyle
+    var rotateMenu by st::rotateMenu
+    var valignMenu by st::valignMenu
     // Fill-handle drag: the preview corner (row, col) while dragging, and the drag distance in pixels.
-    var fillPreview by remember { mutableStateOf<Pair<Int, Int>?>(null) }
-    var fillDragX by remember { mutableFloatStateOf(0f) }
-    var fillDragY by remember { mutableFloatStateOf(0f) }
-    var commentCell by remember { mutableStateOf<Pair<Int, Int>?>(null) }
-    var painter by remember { mutableStateOf<CellFmt?>(null) }   // format painter: the look waiting for a cell to land on
-    var fmtScope by remember { mutableIntStateOf(0) }
-    var numMenu by remember { mutableStateOf(false) }
-    var fillMenu by remember { mutableStateOf(false) }
-    var inkMenu by remember { mutableStateOf(false) }
-    val zoom = remember(uri) { ViewZoom(0.5f, 2.5f) }
+    var fillPreview by st::fillPreview
+    var fillDragX by st::fillDragX
+    var fillDragY by st::fillDragY
+    var commentCell by st::commentCell
+    var painter by st::painter   // format painter: the look waiting for a cell to land on
+    var fmtScope by st::fmtScope
+    var numMenu by st::numMenu
+    var fillMenu by st::fillMenu
+    var inkMenu by st::inkMenu
+    val zoom = st.zoom
     KeepScreenOn()
-    var showFind by remember { mutableStateOf(false) }
-    var tabMenu by remember { mutableIntStateOf(-1) }
-    var renaming by remember { mutableIntStateOf(-1) }
-    val undo = remember(uri) { mutableStateListOf<Pair<Int, SheetSnap>>() }
-    val redo = remember(uri) { mutableStateListOf<Pair<Int, SheetSnap>>() }
+    var showFind by st::showFind
+    var tabMenu by st::tabMenu
+    var renaming by st::renaming
+    val undo = st.undo
+    val redo = st.redo
     // Range selection: the anchor is the other corner (-1 = just the selected cell). Shift + arrows or Shift + click extend it.
-    var ancR by remember(uri) { mutableIntStateOf(-1) }
-    var ancC by remember(uri) { mutableIntStateOf(-1) }
-    var shiftHeld by remember { mutableStateOf(false) }
-    var clip by remember { mutableStateOf<SheetClip.Block?>(null) }
-    var editSel by remember { mutableStateOf(TextRange(0)) }
+    var ancR by st::ancR
+    var ancC by st::ancC
+    var shiftHeld by st::shiftHeld
+    var clip by st::clip
+    var editSel by st::editSel
     val fbr = remember { FocusRequester() }
-    var filterCol by remember { mutableStateOf<Int?>(null) }
+    var filterCol by st::filterCol
     val selectCellFmt = stringResource(R.string.select_cell)
     val selectRowFmt = stringResource(R.string.select_row)
     val extendLabel = stringResource(R.string.extend_selection)
     val selectAllLabel = stringResource(R.string.select_all)
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    var sourceName by remember { mutableStateOf<String?>(null) }
+    var sourceName by st::sourceName
     val title = remember(docUri, sourceName) { docUri?.let { ctx.queryMeta(it).name } ?: sourceName ?: ctx.getString(R.string.name_untitled) + ".xlsx" }
     val fr = remember { FocusRequester() }
     fun toast(s: String) { scope.launch { snack.showSnackbar(s) } }
+    SideEffect { st.toast = ::toast; st.title = title }
 
     // A password-protected .xlsx: the password the user typed (null until then), and whether the dialog asks (false) or asks again (true).
-    var password by remember { mutableStateOf<String?>(null) }
-    var askPassword by remember { mutableStateOf<Boolean?>(null) }
+    var password by st::password
+    var askPassword by st::askPassword
     LaunchedEffect(uri, password) {
         if (uri == null) {
             wb = Templates.sheet(template ?: "blank")
@@ -207,119 +209,26 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
     val lastRow = maxOf(1, sheet?.rows ?: 1) - 1; val lastCol = maxOf(1, sheet?.cols ?: 1) - 1
     val wholeCols = ancR >= 0 && r1 == 0 && r2 >= lastRow && !(c1 == 0 && c2 >= lastCol && lastRow == 0)
     val wholeRows = ancC >= 0 && c1 == 0 && c2 >= lastCol && !wholeCols
-    /** Selects columns [a]..[b] (b = the active one) top to bottom. */
-    fun selectCols(a: Int, b: Int) { selR = 0; selC = b; ancR = lastRow; ancC = a }
-    fun selectRows(a: Int, b: Int) { selC = 0; selR = b; ancC = lastCol; ancR = a }
-
-    fun push() { sheet?.let { undo.add(si to it.snapshot()); SheetSnap.trim(undo); redo.clear() } }
-    fun undoStep() { undo.removeLastOrNull()?.let { (i, snap) -> wb?.sheets?.getOrNull(i)?.let { sh -> redo.add(i to sh.snapshot()); SheetSnap.trim(redo); sh.restore(snap); dirty = true } } }
-    fun redoStep() { redo.removeLastOrNull()?.let { (i, snap) -> wb?.sheets?.getOrNull(i)?.let { sh -> undo.add(i to sh.snapshot()); SheetSnap.trim(undo); sh.restore(snap); dirty = true } } }
-    /** A protected sheet refuses edits (the toggle is in the overflow menu); true when the edit must not go ahead. */
-    fun blocked(): Boolean {
-        if (sheet?.sheetProtected != true) return false
-        toast(ctx.getString(R.string.protect) + " ✓"); editing = false; return true
-    }
-    /** A locked cell on a protected sheet refuses edits; unlocked cells on it stay editable. True = refused. */
-    fun blockedEdit(r: Int, c: Int): Boolean {
-        if (sheet?.sheetProtected != true || !sheet.isLocked(r, c)) return false
-        toast(ctx.getString(R.string.sheet_cell_locked)); editing = false; return true
-    }
-    fun blockedRect(ra: Int, ca: Int, rb: Int, cb: Int): Boolean {
-        val s = sheet ?: return true
-        if (!s.sheetProtected) return false
-        for (r in ra..rb) for (c in ca..cb) if (s.isLocked(r, c)) return blockedEdit(r, c)
-        return false
-    }
-    fun blockedRange(): Boolean = blockedRect(r1, c1, r2, c2)
-    val clipboard = remember { ctx.getSystemService(android.content.ClipboardManager::class.java) }
-    fun copyCells(): Boolean {
-        val s = sheet ?: return false
-        clip = SheetClip.copy(s, r1, c1, r2, c2)
-        quietly { clipboard?.setPrimaryClip(android.content.ClipData.newPlainText(title, clip!!.text)) }
-        return true
-    }
-    fun pasteCells() {
-        val s = sheet ?: return
-        val text = runCatching { clipboard?.primaryClip?.getItemAt(0)?.coerceToText(ctx)?.toString() }.getOrNull() ?: clip?.text ?: return
-        val lines = text.trimEnd('\n').split('\n')
-        if (blockedRect(r1, c1, r1 + lines.size - 1, c1 + (lines.maxOfOrNull { it.count { ch -> ch == '\t' } } ?: 0))) return
-        push()
-        val (h, w) = SheetClip.paste(s, r1, c1, text, clip)
-        if (h > 0 && w > 0) { selR = r1; selC = c1; if (h > 1 || w > 1) { ancR = r1 + h - 1; ancC = c1 + w - 1 } else { ancR = -1; ancC = -1 } }
-        dirty = true
-    }
-    fun clearCells() { if (blockedRange()) return; sheet?.let { push(); SheetClip.clear(it, r1, c1, r2, c2); dirty = true } }
-    fun cutCells() { if (copyCells()) clearCells() }
-    /** Paste special: 0 values only, 1 transposed, 2 formats only. */
-    fun pasteSpecial(mode: Int) {
-        val s = sheet ?: return; if (blockedRange()) return
-        val text = runCatching { clipboard?.primaryClip?.getItemAt(0)?.coerceToText(ctx)?.toString() }.getOrNull() ?: clip?.text ?: return
-        push()
-        val size = when (mode) {
-            0 -> SheetClip.pasteValues(s, r1, c1, text, clip)
-            1 -> SheetClip.pasteTransposed(s, r1, c1, text, clip)
-            else -> if (SheetClip.pasteFormats(s, r1, c1, text, clip)) (clip!!.raw.size to (clip!!.raw.maxOfOrNull { it.size } ?: 0)) else (0 to 0)
-        }
-        if (size.first > 0 && size.second > 0) {
-            selR = r1; selC = c1
-            if (size.first > 1 || size.second > 1) { ancR = r1 + size.first - 1; ancC = c1 + size.second - 1 } else { ancR = -1; ancC = -1 }
-            dirty = true
-        }
-    }
-    /** Flash fill: infer the pattern from examples typed in the selected column against its neighbour, fill the blanks. */
-    fun flashFill() {
-        val s = sheet ?: return
-        val target = selC
-        val firstRow = if (header) 1 else 0
-        fun examples(src: Int) = (firstRow until s.rows).filter { s.raw(it, target).isNotEmpty() && !s.raw(it, target).startsWith("=") && s.shown(it, src).isNotEmpty() }
-            .map { s.shown(it, src) to s.raw(it, target) }
-        val srcCol = listOf(target - 1, target + 1).filter { it >= 0 }.maxByOrNull { examples(it).size } ?: return
-        val ex = examples(srcCol)
-        val fillRows = (firstRow until s.rows).filter { s.raw(it, target).isEmpty() && s.shown(it, srcCol).isNotEmpty() && !(s.sheetProtected && s.isLocked(it, target)) }
-        val filled = if (ex.isEmpty() || fillRows.isEmpty()) null else
-            runCatching { documents.core.flashFill(ex.map { listOf(it.first) }, ex.map { it.second }, fillRows.map { listOf(s.shown(it, srcCol)) }) }
-                .getOrNull()?.map { it.ifBlank { null } } ?: flashFillInfer(ex, fillRows.map { s.shown(it, srcCol) })
-        if (filled == null || filled.all { it == null }) { toast(ctx.getString(R.string.sheet_flash_none)); return }
-        push(); var n = 0
-        fillRows.forEachIndexed { i, r -> filled[i]?.let { s.set(r, target, it); n++ } }
-        if (n > 0) { dirty = true; toast(ctx.getString(R.string.sheet_flash_done, n)) }
-    }
-    /** Sparkline from the selection: a row of data puts it below, a column to the right, a block one per row at its right. */
-    fun insertSparkline(kind: Int) {
-        val s = sheet ?: return; if (blocked()) return
-        val specs = when {
-            ancR < 0 -> if (selC == 0) emptyList() else listOf(SparklineSpec(selR, selC, kind, selR, 0, selR, selC - 1, 0, true))
-            r1 == r2 -> listOf(SparklineSpec(r2 + 1, c1, kind, r1, c1, r2, c2, 0, true))
-            c1 == c2 -> listOf(SparklineSpec(r1, c2 + 1, kind, r1, c1, r2, c2, 0, true))
-            else -> (r1..r2).map { r -> SparklineSpec(r, c2 + 1, kind, r, c1, r, c2, 0, true) }
-        }
-        if (specs.isEmpty()) return
-        push()
-        s.sparklines.removeAll { old -> specs.any { it.r == old.r && it.c == old.c } }
-        s.sparklines.addAll(specs); dirty = true
-    }
-    /** Groups / ungroups the selected rows or columns (outline level up / down, capped at 7 as in Excel). */
-    fun groupSelection(rows: Boolean, ungroup: Boolean) {
-        val s = sheet ?: return; if (blocked()) return
-        push()
-        val map = if (rows) s.rowOutline else s.colOutline
-        for (i in if (rows) r1..r2 else c1..c2) {
-            val next = (map[i] ?: 0) + if (ungroup) -1 else 1
-            if (next <= 0) map.remove(i) else map[i] = next.coerceAtMost(7)
-        }
-        dirty = true
-    }
-    /** Collapses or expands an outline group by hiding / showing its rows (or columns). View state: allowed when protected. */
-    fun toggleGroup(rows: Boolean, start: Int, end: Int) {
-        val s = sheet ?: return
-        val hidden = if (rows) s.hiddenRows else s.hiddenCols
-        val collapsed = (start..end).all { it in hidden }
-        push()
-        if (rows) s.setRowsHidden(start, end, !collapsed) else s.setColsHidden(start, end, !collapsed)
-        dirty = true
-    }
+    fun selectCols(a: Int, b: Int) = st.selectCols(a, b)
+    fun selectRows(a: Int, b: Int) = st.selectRows(a, b)
+    fun push() = st.push()
+    fun undoStep() = st.undoStep()
+    fun redoStep() = st.redoStep()
+    fun blocked(): Boolean = st.blocked()
+    fun blockedEdit(r: Int, c: Int): Boolean = st.blockedEdit(r, c)
+    fun blockedRect(ra: Int, ca: Int, rb: Int, cb: Int): Boolean = st.blockedRect(ra, ca, rb, cb)
+    fun blockedRange(): Boolean = st.blockedRange()
+    fun copyCells(): Boolean = st.copyCells()
+    fun pasteCells() = st.pasteCells()
+    fun clearCells() = st.clearCells()
+    fun cutCells() = st.cutCells()
+    fun pasteSpecial(mode: Int) = st.pasteSpecial(mode)
+    fun flashFill() = st.flashFill()
+    fun insertSparkline(kind: Int) = st.insertSparkline(kind)
+    fun groupSelection(rows: Boolean, ungroup: Boolean) = st.groupSelection(rows, ungroup)
+    fun toggleGroup(rows: Boolean, start: Int, end: Int) = st.toggleGroup(rows, start, end)
     // The cell menu (cut, copy, paste, clear, rows and columns): a right-click, or a long press on a cell that is already selected.
-    var cellMenu by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var cellMenu by st::cellMenu
     fun printSheet() {
         val s = sheet ?: return
         toast(ctx.getString(R.string.print_preparing))
@@ -328,23 +237,11 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
             if (f != null) Printing.pdf(ctx, f, title) else toast(ctx.getString(R.string.cant_print))
         }
     }
-    fun commit(moveDown: Boolean = true) {
-        val s = sheet ?: return
-        if (s.raw(selR, selC) != edit) {
-            if (blockedEdit(selR, selC)) { edit = s.raw(selR, selC); return }
-            // An entry the cell's validation refuses is not taken: the message says what the cell accepts and editing goes on.
-            s.refusal(selR, selC, edit)?.let { v -> toast(refusalMessage(ctx, s, v)); return }
-            // A list choice typed in another case is stored as the list has it.
-            val typed = s.validationFor(selR, selC)?.takeIf { it.kind == `in`.visheshraghuvanshi.voffice.office.Validation.LIST }
-                ?.let { v -> s.choices(v).firstOrNull { it.equals(edit.trim(), ignoreCase = true) } } ?: edit
-            push(); s.set(selR, selC, typed); dirty = true
-        }
-        editing = false; if (moveDown) { selR += 1; while (!s.rowVisible(selR)) selR += 1 }
-    }
+    fun commit(moveDown: Boolean = true) = st.commit(moveDown)
     // A save over the file that would drop content (pivot tables, macros ...) asks first; after "Save anyway" it does not ask again.
-    var lossWarning by remember { mutableStateOf<List<documents.core.SaveLoss>?>(null) }
-    var lossAccepted by remember(uri) { mutableStateOf(false) }
-    var lossAfter by remember { mutableStateOf<() -> Unit>({}) }
+    var lossWarning by st::lossWarning
+    var lossAccepted by st::lossAccepted
+    var lossAfter by st::lossAfter
     fun save(after: () -> Unit = {}) {
         val w = wb ?: return; val t = docUri
         if (t == null) { showName = true; return }
