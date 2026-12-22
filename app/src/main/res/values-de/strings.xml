@@ -1763,4 +1763,6 @@
     <string name="section_advanced">Erweitert</string>
     <string name="design">Design</string>
     <string name="jump_to_part">Zu einem Teil des Bereichs springen</string>
+    <string name="thesaurus_word">Nachzuschlagendes Wort</string>
+    <string name="sheet_rotate_vertical">Vertikal (gestapelt)</string>
 </resources>

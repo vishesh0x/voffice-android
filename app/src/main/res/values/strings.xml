@@ -1775,4 +1775,6 @@
     <string name="section_advanced">Advanced</string>
     <string name="design">Design</string>
     <string name="jump_to_part">Go to a part of the panel</string>
+    <string name="thesaurus_word">Word to look up</string>
+    <string name="sheet_rotate_vertical">Vertical (stacked)</string>
 </resources>

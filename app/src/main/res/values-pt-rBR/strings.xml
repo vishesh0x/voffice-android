@@ -1784,4 +1784,6 @@
     <string name="section_advanced">Avançado</string>
     <string name="design">Design</string>
     <string name="jump_to_part">Ir para uma parte do painel</string>
+    <string name="thesaurus_word">Palavra a procurar</string>
+    <string name="sheet_rotate_vertical">Vertical (empilhado)</string>
 </resources>

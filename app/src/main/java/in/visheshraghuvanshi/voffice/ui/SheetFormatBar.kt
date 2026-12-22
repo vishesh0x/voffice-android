@@ -232,7 +232,7 @@ internal fun SheetFormatBar(st: SheetState, s: Sheet, m: Modifier) {
                 trailingIcon = { Icon(Icons.Rounded.ArrowDropDown, null, Modifier.size(18.dp)) })
             DropdownMenu(rotateMenu, { rotateMenu = false }) {
                 listOf(0, 45, -45, 90, -90, 255).forEach { deg ->
-                    DropdownMenuItem(text = { Text(if (deg == 0) stringResource(R.string.sheet_rotate_none) else if (deg == 255) "255°" else "$deg°") },
+                    DropdownMenuItem(text = { Text(if (deg == 0) stringResource(R.string.sheet_rotate_none) else if (deg == 255) stringResource(R.string.sheet_rotate_vertical) else "$deg°") },
                         onClick = { rotateMenu = false; applyFmt { c -> c.copy(rotation = deg) } })
                 }
             }

@@ -1773,4 +1773,6 @@
     <string name="section_advanced">उन्नत</string>
     <string name="design">डिज़ाइन</string>
     <string name="jump_to_part">पैनल के किसी भाग पर जाएँ</string>
+    <string name="thesaurus_word">खोजने के लिए शब्द</string>
+    <string name="sheet_rotate_vertical">खड़ा (एक के ऊपर एक)</string>
 </resources>
