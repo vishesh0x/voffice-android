@@ -472,7 +472,7 @@ fun rememberLeaveGuard(dirty: Boolean, onBack: () -> Unit): () -> Unit {
     androidx.activity.compose.BackHandler(enabled = dirty) { asking = true }
     if (asking) AlertDialog(onDismissRequest = { asking = false },
         title = { Text(stringResource(R.string.unsaved_changes)) }, text = { Text(stringResource(R.string.discard_changes_body)) },
-        confirmButton = { ExTextButton(onClick = { asking = false; latest() }) { Text(stringResource(R.string.discard)) } },
+        confirmButton = { ExTextButton(onClick = { asking = false; latest() }) { Text(stringResource(R.string.discard), color = MaterialTheme.colorScheme.error) } },
         dismissButton = { ExTextButton(onClick = { asking = false }) { Text(stringResource(R.string.keep_editing)) } })
     return { if (dirty) asking = true else latest() }
 }
