@@ -38,6 +38,8 @@ class DocRender(val looks: DocLooks, val scale: Float, val marginL: Dp, val marg
     val ink: Color get() = when (mode) { 1 -> Color(0xFF3E2F1C); 2 -> Color(0xFFE8E2D8); else -> InkColor }
     val muted: Color get() = when (mode) { 1 -> Color(0xFF7A6A50); 2 -> Color(0xFFA79E92); else -> Color(0xFF6B6B6B) }
     val accent: Color get() = if (mode == 2) Color(0xFF8AB4F8) else PageAccent
+    /** Tracked changes: a light red on the dark page (the dark red was 2.6:1 there). */
+    val revision: Color get() = if (mode == 2) Color(0xFFF2B8B5) else RevisionColor
     /** A document colour made readable on this mode's paper (dark ink is lightened on the dark page, and the reverse). */
     fun readable(argb: Int): Color {
         val c = Color(argb); if (mode == 0) return c
@@ -94,7 +96,7 @@ fun runSpan(run: Run, r: DocRender): SpanStyle? {
         // Superscript and subscript sit above or below the line at about 60% of the size, as Word draws them.
         fontSize = if (run.va != 0) (if (base.isSpecified) base * 0.6f else 0.6.em) else base,
         baselineShift = when (run.va) { 1 -> androidx.compose.ui.text.style.BaselineShift.Superscript; 2 -> androidx.compose.ui.text.style.BaselineShift.Subscript; else -> null },
-        color = if (run.rev != 0) RevisionColor else if (run.color != 0) r.readable(run.color)
+        color = if (run.rev != 0) r.revision else if (run.color != 0) r.readable(run.color)
             else if (run.link != null) r.readable(0xFF1155CC.toInt()) else if (run.hl != 0) Color.Black else Color.Unspecified,
         background = if (run.hl != 0) Color(run.hl) else Color.Unspecified,
         fontFamily = run.font?.let { fontFamilyOf(it) },

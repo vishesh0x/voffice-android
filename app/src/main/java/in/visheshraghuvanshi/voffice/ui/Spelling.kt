@@ -93,7 +93,7 @@ val LocalSpeller = staticCompositionLocalOf<Speller?> { null }
 val LocalSpellRound = androidx.compose.runtime.compositionLocalOf { 0 }
 
 /** Red wavy lines under [ranges] of a laid-out text, as word processors mark spelling mistakes. */
-fun DrawScope.drawSquiggles(layout: TextLayoutResult, ranges: List<Misspelling>, textLength: Int) {
+fun DrawScope.drawSquiggles(layout: TextLayoutResult, ranges: List<Misspelling>, textLength: Int, color: androidx.compose.ui.graphics.Color = RevisionColor) {
     val amp = 1.5.dp.toPx(); val step = 3.dp.toPx(); val stroke = Stroke(width = 1.dp.toPx())
     for (m in ranges) {
         val a = m.start.coerceIn(0, textLength); val b = m.end.coerceIn(0, textLength); if (a >= b) continue
@@ -104,7 +104,7 @@ fun DrawScope.drawSquiggles(layout: TextLayoutResult, ranges: List<Misspelling>,
             val left = minOf(x0, x1); val right = maxOf(x0, x1); if (right - left < 1f) continue
             val y = layout.getLineBaseline(line) + amp * 1.6f
             val path = Path().apply { moveTo(left, y); var x = left; var up = true; while (x < right) { x += step; lineTo(minOf(x, right), if (up) y - amp else y + amp); up = !up } }
-            drawPath(path, RevisionColor, style = stroke)
+            drawPath(path, color, style = stroke)
         }
     }
 }
@@ -132,7 +132,7 @@ fun SpellingDialog(m: DocModel, speller: Speller, onChange: () -> Unit, onDismis
                     cur == null -> Text(stringResource(R.string.spelling_done))
                     else -> {
                         Text(stringResource(R.string.not_in_dictionary), style = MaterialTheme.typography.labelLarge)
-                        Text(cur.word, style = MaterialTheme.typography.headlineSmall, color = RevisionColor)
+                        Text(cur.word, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.error)   // follows the theme (fixed dark red was faint in dark theme)
                         // The sentence where the word is, so it can be judged in its place.
                         val context = remember(cur.word) { m.paras.firstOrNull { !it.isBlock && Regex("\\b" + Regex.escape(cur.word) + "\\b").containsMatchIn(it.text) }?.text?.let { t ->
                             val i = t.indexOf(cur.word).coerceAtLeast(0); val a = (i - 50).coerceAtLeast(0); val b = (i + cur.word.length + 50).coerceAtMost(t.length)
