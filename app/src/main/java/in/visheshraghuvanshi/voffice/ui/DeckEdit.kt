@@ -508,8 +508,13 @@ private fun ChartInsertDialog(onDismiss: () -> Unit, onInsert: (Int, List<String
                 }
                 OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(R.string.title)) })
                 OutlinedTextField(cats, { cats = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.chart_categories_hint)) })
+                // What the text reads as, and the lines it leaves out (it said nothing, so a typo dropped a series in silence).
+                val lines = series.lines().count { it.isNotBlank() }
                 OutlinedTextField(series, { series = it }, Modifier.fillMaxWidth(), minLines = 3,
-                    label = { Text(stringResource(R.string.chart_series_hint)) })
+                    label = { Text(stringResource(R.string.chart_series_hint)) },
+                    supportingText = { Text(stringResource(R.string.chart_parsed, parsed.size, categories.size) +
+                        if (lines > parsed.size) " · " + stringResource(R.string.chart_lines_dropped, lines - parsed.size) else "") },
+                    isError = lines > parsed.size)
             }
         },
         confirmButton = {

@@ -1760,4 +1760,6 @@
     <string name="title_with_sub">%1$s · %2$s</string>
     <string name="merged_file_name">Gabungan</string>
     <string name="zip_default_name">File Voffice</string>
+    <string name="chart_parsed">%1$d seri, %2$d kategori</string>
+    <string name="chart_lines_dropped">%1$d baris tanpa angka dan dilewati</string>
 </resources>

@@ -1802,4 +1802,6 @@
     <string name="title_with_sub">%1$s · %2$s</string>
     <string name="merged_file_name">Fusionné</string>
     <string name="zip_default_name">Fichiers Voffice</string>
+    <string name="chart_parsed">%1$d séries, %2$d catégories</string>
+    <string name="chart_lines_dropped">%1$d lignes sans nombres sont ignorées</string>
 </resources>

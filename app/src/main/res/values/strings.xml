@@ -1793,4 +1793,6 @@
     <string name="title_with_sub">%1$s · %2$s</string>
     <string name="merged_file_name">Merged</string>
     <string name="zip_default_name">Voffice files</string>
+    <string name="chart_parsed">%1$d series, %2$d categories</string>
+    <string name="chart_lines_dropped">%1$d lines have no numbers and are left out</string>
 </resources>
