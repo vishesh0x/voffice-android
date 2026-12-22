@@ -301,8 +301,12 @@ fun ObjectOverlay(objs: List<SObject>, selected: Int?, onSelect: (Int?) -> Unit,
                     onDragEnd = { commit.value() },
                     onDragCancel = { move = Offset.Zero; snap = null; guides = emptyList(); SlideCanvasBridge.groupDrag = Offset.Zero; SlideCanvasBridge.groupDragId = null }) { ch, d ->
                     ch.consume(); move += d; if (SlideCanvasBridge.groupDragId == o.id) SlideCanvasBridge.groupDrag = move; snapNow(false) } }) {
-                if (on) Box(Modifier.align(Alignment.BottomEnd).offset(10.dp, 10.dp).size(22.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.dot).background(primary).border(2.dp, Color.White, `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.dot)
-                    .pointerInput(o) { detectDragGestures(onDragEnd = { commit.value() }, onDragCancel = { grow = Offset.Zero; snap = null; guides = emptyList() }) { ch, d -> ch.consume(); grow += d; if (o.kind != "picture") snapNow(true) } })
+                // A 48dp touch area round the 22dp dot (the dot alone was hard to hit with a finger).
+                if (on) Box(Modifier.align(Alignment.BottomEnd).offset(24.dp, 24.dp).size(48.dp)
+                    .pointerInput(o) { detectDragGestures(onDragEnd = { commit.value() }, onDragCancel = { grow = Offset.Zero; snap = null; guides = emptyList() }) { ch, d -> ch.consume(); grow += d; if (o.kind != "picture") snapNow(true) } },
+                    contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(22.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.dot).background(primary).border(2.dp, Color.White, `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.dot))
+                }
                 if (menu != null && menuFor == o.id) androidx.compose.material3.DropdownMenu(true, { menuFor = null }) { menu(o) { menuFor = null } }
             }
         }
