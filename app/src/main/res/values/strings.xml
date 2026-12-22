@@ -1741,4 +1741,8 @@
     <string name="hide_sheet">Hide sheet</string>
     <string name="unhide_x">Unhide %1$s</string>
     <string name="chart_desc">Chart, %1$d categories: %2$s</string>
+    <string name="fewer_rows">Fewer rows</string>
+    <string name="more_rows">More rows</string>
+    <string name="fewer_columns">Fewer columns</string>
+    <string name="more_columns">More columns</string>
 </resources>

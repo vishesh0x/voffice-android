@@ -1729,4 +1729,8 @@
     <string name="hide_sheet">Blatt ausblenden</string>
     <string name="unhide_x">%1$s einblenden</string>
     <string name="chart_desc">Diagramm, %1$d Kategorien: %2$s</string>
+    <string name="fewer_rows">Weniger Zeilen</string>
+    <string name="more_rows">Mehr Zeilen</string>
+    <string name="fewer_columns">Weniger Spalten</string>
+    <string name="more_columns">Mehr Spalten</string>
 </resources>

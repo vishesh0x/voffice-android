@@ -1750,4 +1750,8 @@
     <string name="hide_sheet">Ocultar hoja</string>
     <string name="unhide_x">Mostrar %1$s</string>
     <string name="chart_desc">Gráfico, %1$d categorías: %2$s</string>
+    <string name="fewer_rows">Menos filas</string>
+    <string name="more_rows">Más filas</string>
+    <string name="fewer_columns">Menos columnas</string>
+    <string name="more_columns">Más columnas</string>
 </resources>

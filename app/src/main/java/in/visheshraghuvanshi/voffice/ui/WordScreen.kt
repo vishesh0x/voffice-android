@@ -756,13 +756,21 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
         }
     }
     if (showTable) {
-        var rows by remember { mutableFloatStateOf(3f) }; var cols by remember { mutableFloatStateOf(3f) }
+        var rows by remember { mutableIntStateOf(3) }; var cols by remember { mutableIntStateOf(3) }
+        // Minus / plus steppers for exact counts (sliders were slow and hard with TalkBack), up to 100 rows and 20 columns (was 12 x 6).
+        @Composable fun stepper(label: String, value: Int, range: IntRange, less: String, more: String, set: (Int) -> Unit) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                ExIconButton(onClick = { set((value - 1).coerceIn(range)) }, enabled = value > range.first) { Icon(Icons.Rounded.Remove, less) }
+                ExIconButton(onClick = { set((value + 1).coerceIn(range)) }, enabled = value < range.last) { Icon(Icons.Rounded.Add, more) }
+            }
+        }
         AlertDialog(onDismissRequest = { showTable = false }, title = { Text(stringResource(R.string.insert_table)) },
             text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.rows_n, rows.toInt()), style = MaterialTheme.typography.labelLarge); ExSlider(rows, { rows = it }, valueRange = 1f..12f, steps = 10)
-                Text(stringResource(R.string.columns_n, cols.toInt()), style = MaterialTheme.typography.labelLarge); ExSlider(cols, { cols = it }, valueRange = 1f..6f, steps = 4)
+                stepper(stringResource(R.string.rows_n, rows), rows, 1..100, stringResource(R.string.fewer_rows), stringResource(R.string.more_rows)) { rows = it }
+                stepper(stringResource(R.string.columns_n, cols), cols, 1..20, stringResource(R.string.fewer_columns), stringResource(R.string.more_columns)) { cols = it }
             } },
-            confirmButton = { ExTextButton(onClick = { showTable = false; insertBlock(Para().also { it.table = TableData.blank(rows.toInt(), cols.toInt()) }) }) { Text(stringResource(R.string.insert)) } },
+            confirmButton = { ExTextButton(onClick = { showTable = false; insertBlock(Para().also { it.table = TableData.blank(rows, cols) }) }) { Text(stringResource(R.string.insert)) } },
             dismissButton = { ExTextButton(onClick = { showTable = false }) { Text(stringResource(R.string.cancel)) } })
     }
     if (showOutline && model != null) ModalBottomSheet(onDismissRequest = { showOutline = false }) {

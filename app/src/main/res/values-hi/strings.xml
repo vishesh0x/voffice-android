@@ -1739,4 +1739,8 @@
     <string name="hide_sheet">शीट छिपाएँ</string>
     <string name="unhide_x">%1$s दिखाएँ</string>
     <string name="chart_desc">चार्ट, %1$d श्रेणियाँ: %2$s</string>
+    <string name="fewer_rows">कम पंक्तियाँ</string>
+    <string name="more_rows">ज़्यादा पंक्तियाँ</string>
+    <string name="fewer_columns">कम कॉलम</string>
+    <string name="more_columns">ज़्यादा कॉलम</string>
 </resources>
