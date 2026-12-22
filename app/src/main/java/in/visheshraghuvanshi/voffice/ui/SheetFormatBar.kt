@@ -159,13 +159,11 @@ internal fun SheetFormatBar(st: SheetState, s: Sheet, m: Modifier) {
         Box {
             ExIconButton(onClick = { inkMenu = true }) { Icon(Icons.Rounded.FormatColorText, stringResource(R.string.text_color), tint = if (cf.color != 0) Color(cf.color) else LocalContentColor.current) }
             DropdownMenu(inkMenu, { inkMenu = false }) {
-                Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), maxItemsInEachRow = 5) {   // 48dp each, in two lines: one line of nine was wider than a phone
                     (listOf(0) + TextColors).forEach { argb ->
                         val spokenColour = if (argb == 0) stringResource(R.string.auto) else colourName(argb)   // TalkBack read "#C00000"
-                        Box(Modifier.size(36.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch).background(if (argb == 0) Color.Transparent else Color(argb))
-                            .border(if (cf.color == argb) 3.dp else 1.dp, if (cf.color == argb) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch)
-                            .semantics { contentDescription = spokenColour }.testTag(if (argb == 0) "auto" else "#%06X".format(argb and 0xFFFFFF))
-                            .clickable(onClickLabel = stringResource(R.string.text_color)) { inkMenu = false; applyFmt { c -> c.copy(color = argb) } }, contentAlignment = Alignment.Center) {
+                        ColourSwatch(argb, spokenColour, cf.color == argb, stringResource(R.string.text_color), { inkMenu = false; applyFmt { c -> c.copy(color = argb) } },
+                            modifier = Modifier.testTag(if (argb == 0) "auto" else "#%06X".format(argb and 0xFFFFFF))) {
                             if (argb == 0) Text("A", style = MaterialTheme.typography.labelLarge)
                         }
                     }
@@ -194,12 +192,12 @@ internal fun SheetFormatBar(st: SheetState, s: Sheet, m: Modifier) {
         Box {
             ExIconButton(onClick = { fillMenu = true }) { Icon(Icons.Rounded.FormatColorFill, stringResource(R.string.fill_colour)) }
             DropdownMenu(fillMenu, { fillMenu = false }) {
-                Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), maxItemsInEachRow = 4) {
                     listOf(0, 0xFFFFF3C4, 0xFFCDEFD1, 0xFFCFE3FF, 0xFFFFD6D6, 0xFFE8D5FF, 0xFFE0E0E0).forEach { col ->
                         val argb = col.toInt()
-                        Box(Modifier.size(36.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch).background(if (argb == 0) Color.Transparent else Color(argb))
-                            .border(1.dp, MaterialTheme.colorScheme.outline, `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch)
-                            .clickable(onClickLabel = if (argb == 0) stringResource(R.string.no_fill) else stringResource(R.string.fill_colour)) { fillMenu = false; applyFmt { c -> c.copy(fill = argb) } }, contentAlignment = Alignment.Center) {
+                        // Each colour is said by its name (the swatches had no name for TalkBack), and the cell's own fill is marked.
+                        ColourSwatch(argb, if (argb == 0) stringResource(R.string.no_fill) else colourName(argb), cf.fill == argb, stringResource(R.string.fill_colour),
+                            { fillMenu = false; applyFmt { c -> c.copy(fill = argb) } }) {
                             if (argb == 0) Icon(Icons.Rounded.Close, null, Modifier.size(16.dp))
                         }
                     }

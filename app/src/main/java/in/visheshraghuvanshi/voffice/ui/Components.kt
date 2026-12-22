@@ -41,6 +41,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -580,4 +583,17 @@ fun Modifier.scrollFade(s: androidx.compose.foundation.ScrollState, width: andro
 fun MenuHeader(text: String) {
     Text(text, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp).semantics { heading() },
         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+}
+
+/** One colour to pick: a [size] swatch inside a 48dp touch area, said by its colour name, with the picked one marked. */
+@Composable
+fun ColourSwatch(argb: Int, name: String, selected: Boolean, onClickLabel: String?, onClick: () -> Unit, size: androidx.compose.ui.unit.Dp = 36.dp,
+                 modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {}) {
+    val shape = `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch
+    Box(modifier.semantics { contentDescription = name; this.selected = selected }
+        .clickable(onClickLabel = onClickLabel, role = Role.RadioButton, onClick = onClick).minimumInteractiveComponentSize(), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(size).clip(shape).background(if (argb == 0) androidx.compose.ui.graphics.Color.Transparent else androidx.compose.ui.graphics.Color(argb))
+            .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, shape),
+            contentAlignment = Alignment.Center, content = content)
+    }
 }

@@ -619,7 +619,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                             }
                             // A note on the cell: the usual corner marker; tapping it views / edits the comment.
                             if (m == null && s.commentAt(r, c).isNotEmpty())
-                                Box(Modifier.align(Alignment.TopEnd).size(20.dp)
+                                Box(Modifier.align(Alignment.TopEnd).size(28.dp)   // touch area; the red mark stays 8dp
                                     .semantics { contentDescription = refName(r, c) }
                                     .clickable(onClickLabel = stringResource(R.string.edit_comment)) { commentCell = r to c },
                                     contentAlignment = Alignment.TopEnd) {
@@ -635,8 +635,9 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                             }
                             // Fill handle on the selection's bottom-right corner: drag down / right to fill, with a live preview.
                             if (m == null && r == r2 && c == c2 && !(s.sheetProtected && s.isLocked(r, c)))
-                                Box(Modifier.align(Alignment.BottomEnd).size(16.dp).background(MaterialTheme.colorScheme.primary)
-                                    .border(1.5.dp, MaterialTheme.colorScheme.surface)
+                                // A 28dp touch area with the 16dp square in its corner: the bare square was hard to hit with a finger.
+                                // (16dp when the cell also has a filter arrow, which the larger area covered)
+                                Box(Modifier.align(Alignment.BottomEnd).size(if (f != null && r == f.row && c in f.c1..f.c2) 16.dp else 28.dp)
                                     .semantics { contentDescription = fillHandleLabel }
                                     .pointerInput(r, c, s, zf, r1, c1, r2, c2) {
                                         detectDragGestures(
@@ -658,7 +659,9 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                                             val dC = (fillDragX / colW(c2).toPx()).roundToInt().coerceAtLeast(0)
                                             fillPreview = (r2 + dR) to (c2 + dC)
                                         }
-                                    })
+                                    }, contentAlignment = Alignment.BottomEnd) {
+                                    Box(Modifier.size(16.dp).background(MaterialTheme.colorScheme.primary).border(1.5.dp, MaterialTheme.colorScheme.surface))
+                                }
                         }
                     }
                     @Composable fun colHead(c: Int) {
@@ -673,7 +676,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                             Text(colName(c), style = MaterialTheme.typography.labelMedium.let { it.copy(fontSize = it.fontSize * zf.coerceAtMost(1.6f)) }.copy(fontFamily = Mono), color = if (wholeCols && on) MaterialTheme.colorScheme.onPrimary else Color.Unspecified)
                             val resizeLabel = stringResource(R.string.resize_column, colName(c))
                             // Drag the right edge to resize the column (a resize pointer with a mouse).
-                            Box(Modifier.align(Alignment.CenterEnd).width(12.dp).fillMaxHeight()
+                            Box(Modifier.align(Alignment.CenterEnd).width(20.dp).fillMaxHeight()   // was 12dp, hard to catch with a finger
                                 .pointerHoverIcon(PointerIcon(android.view.PointerIcon.TYPE_HORIZONTAL_DOUBLE_ARROW))
                                 .semantics { contentDescription = resizeLabel }
                                 // Keyed on the sheet and the zoom too: a handler kept from another sheet tab would resize that sheet's column.
@@ -887,12 +890,10 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                                         DropdownMenuItem(text = { Text(stringResource(R.string.unhide_x, hs.name)) }, leadingIcon = { Icon(Icons.Rounded.Visibility, null) },
                                             onClick = { tabMenu = -1; hs.hidden = false; si = j; selR = 0; selC = 0; ancR = -1; ancC = -1; dirty = true })
                                     }
-                                    Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    FlowRow(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), maxItemsInEachRow = 5) {   // 48dp each; one line of nine did not fit a phone
                                         (listOf(0) + TextColors).forEach { argb ->
-                                            Box(Modifier.size(32.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch)
-                                                .background(if (argb == 0) Color.Transparent else Color(argb))
-                                                .border(if (sh.tabColor == argb) 3.dp else 1.dp, if (sh.tabColor == argb) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch)
-                                                .clickable(onClickLabel = stringResource(R.string.fill_colour)) { sh.tabColor = argb; dirty = true }, contentAlignment = Alignment.Center) {
+                                            ColourSwatch(argb, if (argb == 0) stringResource(R.string.auto) else colourName(argb), sh.tabColor == argb, stringResource(R.string.fill_colour),
+                                                { sh.tabColor = argb; dirty = true }, size = 32.dp) {
                                                 if (argb == 0) Icon(Icons.Rounded.Close, null, Modifier.size(16.dp))
                                             }
                                         }
