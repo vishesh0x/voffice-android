@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -507,4 +508,9 @@ fun colourName(argb: Int): String {
         v < 0.5f -> with(`in`.visheshraghuvanshi.voffice.R.string.col_dark)
         else -> name
     }
+}
+
+/** A menu item or row that turns something on or off says its state to TalkBack ("on" / "off"), not only by a check mark. */
+fun Modifier.toggleState(on: Boolean): Modifier = semantics {
+    toggleableState = androidx.compose.ui.state.ToggleableState(on); role = Role.Switch
 }

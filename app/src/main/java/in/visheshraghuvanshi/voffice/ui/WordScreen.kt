@@ -385,7 +385,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                             DropdownMenuItem(text = { Text(stringResource(R.string.export_as_pdf)) }, leadingIcon = { Icon(Icons.Rounded.PictureAsPdf, null) }, onClick = { menu = false; exportPdf.launch(title.substringBeforeLast('.') + ".pdf") })
                             DropdownMenuItem(text = { Text(stringResource(R.string.save_a_copy_as)) }, leadingIcon = { Icon(Icons.Rounded.SaveAlt, null) }, onClick = { menu = false; showSaveAs = true })
                             model?.let { mm ->
-                                DropdownMenuItem(text = { Text(stringResource(R.string.track_changes)) }, leadingIcon = { Icon(Icons.Rounded.RateReview, null) },
+                                DropdownMenuItem(modifier = Modifier.toggleState(mm.trackChanges), text = { Text(stringResource(R.string.track_changes)) }, leadingIcon = { Icon(Icons.Rounded.RateReview, null) },
                                     trailingIcon = { if (mm.trackChanges) Icon(Icons.Rounded.Check, stringResource(R.string.on)) },
                                     onClick = { menu = false; mm.trackChanges = !mm.trackChanges; toast(ctx.getString(if (mm.trackChanges) R.string.tracking_on else R.string.tracking_off)) })
                                 if (mm.hasRevisions) {
@@ -400,13 +400,13 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                             }
                             DropdownMenuItem(text = { Text(stringResource(R.string.spelling)) }, leadingIcon = { Icon(Icons.Rounded.Spellcheck, null) }, onClick = { menu = false; showSpelling = true })
                             // "Spelling" (above) opens the checker; this one only turns the red underlines on or off. Both were named "spelling".
-                            DropdownMenuItem(text = { Text(stringResource(R.string.mark_spelling_mistakes)) }, leadingIcon = { Icon(Icons.Rounded.FontDownload, null) },
+                            DropdownMenuItem(modifier = Modifier.toggleState(spellOn), text = { Text(stringResource(R.string.mark_spelling_mistakes)) }, leadingIcon = { Icon(Icons.Rounded.FontDownload, null) },
                                 trailingIcon = { BoxSwitch(spellOn, null) }, onClick = { menu = false; spellOn = !spellOn })
                             DropdownMenuItem(text = { Text(stringResource(R.string.grammar)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.FactCheck, null) }, onClick = { menu = false; showGrammar = true })
                             DropdownMenuItem(text = { Text(stringResource(R.string.thesaurus)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.MenuBook, null) }, enabled = cur?.isBlock == false, onClick = { menu = false; showThesaurus = true })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.ruler)) }, leadingIcon = { Icon(Icons.Rounded.Straighten, null) },
+                            DropdownMenuItem(modifier = Modifier.toggleState(rulerOn), text = { Text(stringResource(R.string.ruler)) }, leadingIcon = { Icon(Icons.Rounded.Straighten, null) },
                                 trailingIcon = { if (rulerOn) Icon(Icons.Rounded.Check, stringResource(R.string.on)) }, onClick = { menu = false; rulerOn = !rulerOn })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.gridlines)) }, leadingIcon = { Icon(Icons.Rounded.GridOn, null) },
+                            DropdownMenuItem(modifier = Modifier.toggleState(gridOn), text = { Text(stringResource(R.string.gridlines)) }, leadingIcon = { Icon(Icons.Rounded.GridOn, null) },
                                 trailingIcon = { if (gridOn) Icon(Icons.Rounded.Check, stringResource(R.string.on)) }, onClick = { menu = false; gridOn = !gridOn })
                             DropdownMenuItem(text = { Text(stringResource(R.string.watermark)) }, leadingIcon = { Icon(Icons.Rounded.WaterDrop, null) }, onClick = { menu = false; showWatermark = true })
                             DropdownMenuItem(text = { Text(stringResource(R.string.mail_merge)) }, leadingIcon = { Icon(Icons.Rounded.Contacts, null) }, onClick = { menu = false; showMerge = true })
@@ -621,7 +621,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                                         val mm = model; val p = cur
                                         if (mm != null && p != null) { p.sectionBreak = true; mm.syncSections(); changed() }
                                     })
-                                    DropdownMenuItem(text = { Text(stringResource(R.string.drop_cap)) }, leadingIcon = { Icon(Icons.Rounded.TextFormat, null) },
+                                    DropdownMenuItem(modifier = Modifier.toggleState(cur?.dropCap == true), text = { Text(stringResource(R.string.drop_cap)) }, leadingIcon = { Icon(Icons.Rounded.TextFormat, null) },
                                         trailingIcon = { if (cur?.dropCap == true) Icon(Icons.Rounded.Check, stringResource(R.string.on)) },
                                         enabled = cur?.isBlock == false,
                                         onClick = { insertMenu = false; cur?.let { it.dropCap = !it.dropCap }; changed() })

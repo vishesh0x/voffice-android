@@ -383,7 +383,11 @@ class ScreenFlowsTest : ScreenTestBase() {
         val f = copyOf("report.docx")
         shot("flow-doc-track") { WordScreen(Uri.fromFile(f), onBack = {}, onOpenSaved = {}) }
         rule.onNodeWithContentDescription(str(R.string.more_actions)).performClick(); settle()
+        rule.onNodeWithText(str(R.string.track_changes)).assertIsOff()                       // TalkBack hears "off", not only a missing tick
         rule.onNodeWithText(str(R.string.track_changes)).performClick(); settle()
+        rule.onNodeWithContentDescription(str(R.string.more_actions)).performClick(); settle()
+        rule.onNodeWithText(str(R.string.track_changes)).assertIsOn()
+        Espresso.pressBack(); settle()
         val field = rule.onNode(hasSetTextAction() and hasText("Second page"))
         field.performClick(); settle()
         field.performTextInputSelection(androidx.compose.ui.text.TextRange(0, 6)); settle()     // select "Second"
