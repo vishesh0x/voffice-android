@@ -222,7 +222,10 @@ fun ToolScreen(tool: Tool, initial: Uri?, onBack: () -> Unit, onOpen: (Uri) -> U
     var range by remember { mutableStateOf("") }
     val pwField = androidx.compose.foundation.text.input.rememberTextFieldState()
     val pw = pwField.text.toString()
-    var wm by remember { mutableStateOf("CONFIDENTIAL") }
+    // Only the watermark starts with a word (translated); Bates and Header & footer start empty, so a Bates run no longer stamps
+    // "CONFIDENTIAL000001" when the field is left as it was.
+    val wmDefault = stringResource(R.string.watermark_default)
+    var wm by remember(tool) { mutableStateOf(if (tool == Tool.WATERMARK) wmDefault else "") }
     // The option row's default: "medium" for compression, but "rotate right" (not 180°) for rotation.
     var choice by remember { mutableIntStateOf(if (tool == Tool.ROTATE) 0 else 1) }
     var flatten by remember { mutableStateOf(false) }
@@ -270,7 +273,7 @@ fun ToolScreen(tool: Tool, initial: Uri?, onBack: () -> Unit, onOpen: (Uri) -> U
         }
     }
 
-    val ready = inputs.isNotEmpty() && (!tool.password || tool in OptionalPassword || pw.isNotEmpty() || (tool == Tool.PROTECT && opts.ownerPw.isNotEmpty())) && (!tool.text || tool == Tool.BATES || wm.isNotBlank()) && (!tool.range || tool == Tool.SPLIT || tool == Tool.CROP || range.isNotBlank()) && (tool != Tool.COMPARE || inputs.size == 2) && (tool != Tool.SIGN || opts.identity != null) && (tool != Tool.XFDF_IMPORT || opts.xfdfUri != null) && !busy
+    val ready = inputs.isNotEmpty() && (!tool.password || tool in OptionalPassword || pw.isNotEmpty() || (tool == Tool.PROTECT && opts.ownerPw.isNotEmpty())) && (!tool.text || tool == Tool.BATES || wm.isNotBlank() || (tool == Tool.HEADER_FOOTER && opts.footerText.isNotBlank())) && (!tool.range || tool == Tool.SPLIT || tool == Tool.CROP || range.isNotBlank()) && (tool != Tool.COMPARE || inputs.size == 2) && (tool != Tool.SIGN || opts.identity != null) && (tool != Tool.XFDF_IMPORT || opts.xfdfUri != null) && !busy
 
     Scaffold(topBar = {
         TopAppBar(title = { Text(stringResource(tool.title), Modifier.screenTitle(), style = MaterialTheme.typography.headlineSmall) },
@@ -308,7 +311,8 @@ fun ToolScreen(tool: Tool, initial: Uri?, onBack: () -> Unit, onOpen: (Uri) -> U
                 if (tool == Tool.ROTATE) ConnectedChoice(listOf(stringResource(R.string.rot_right), "180°", stringResource(R.string.rot_left)), choice.coerceIn(0, 2), { choice = it })
                 if (tool == Tool.COMPRESS) ConnectedChoice(listOf(stringResource(R.string.smallest), stringResource(R.string.balanced), stringResource(R.string.best_quality)), choice.coerceIn(0, 2), { choice = it })
                 if (tool == Tool.TO_IMAGES) ConnectedChoice(listOf("JPEG", "PNG"), choice.coerceIn(0, 1), { choice = it })
-                if (tool.text) OutlinedTextField(wm, { wm = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.watermark_text)) }, singleLine = true)
+                if (tool.text) OutlinedTextField(wm, { wm = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(when (tool) {
+                    Tool.BATES -> R.string.bates_prefix_hint; Tool.HEADER_FOOTER -> R.string.header_text; else -> R.string.watermark_text })) })
                 if (tool.password) OutlinedSecureTextField(pwField, Modifier.fillMaxWidth(), label = { Text(if (tool in OptionalPassword) stringResource(R.string.password_if_protected) else stringResource(R.string.password)) },
                     textObfuscationMode = androidx.compose.foundation.text.input.TextObfuscationMode.Hidden, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
                 if (tool == Tool.CROP) CropMargins(inputs.firstOrNull()?.uri, margins) { margins = it }

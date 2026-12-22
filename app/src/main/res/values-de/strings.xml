@@ -1594,4 +1594,6 @@
     </plurals>
     <string name="dup_none">Keine doppelten Zeilen gefunden</string>
     <string name="dup_merged">Dieser Bereich hat verbundene Zellen. Heben Sie die Verbindung zuerst auf.</string>
+    <string name="watermark_default">VERTRAULICH</string>
+    <string name="header_text">Kopfzeilentext</string>
 </resources>

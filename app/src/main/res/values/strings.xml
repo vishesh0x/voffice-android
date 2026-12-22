@@ -1606,4 +1606,6 @@
     </plurals>
     <string name="dup_none">No duplicate rows found</string>
     <string name="dup_merged">This range has merged cells. Unmerge them first, then remove duplicates.</string>
+    <string name="watermark_default">CONFIDENTIAL</string>
+    <string name="header_text">Header text</string>
 </resources>

@@ -1604,4 +1604,6 @@
     </plurals>
     <string name="dup_none">कोई डुप्लिकेट पंक्ति नहीं मिली</string>
     <string name="dup_merged">इस रेंज में मर्ज किए गए सेल हैं। पहले उन्हें अनमर्ज करें, फिर डुप्लिकेट हटाएँ।</string>
+    <string name="watermark_default">गोपनीय</string>
+    <string name="header_text">हेडर का टेक्स्ट</string>
 </resources>

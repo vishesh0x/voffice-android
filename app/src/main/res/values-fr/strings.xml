@@ -1613,4 +1613,6 @@
     </plurals>
     <string name="dup_none">Aucune ligne en double</string>
     <string name="dup_merged">Cette plage contient des cellules fusionnées. Annulez la fusion d\'abord.</string>
+    <string name="watermark_default">CONFIDENTIEL</string>
+    <string name="header_text">Texte de l\'en-tête</string>
 </resources>

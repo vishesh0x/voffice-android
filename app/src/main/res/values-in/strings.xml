@@ -1575,4 +1575,6 @@
     </plurals>
     <string name="dup_none">Tidak ada baris duplikat</string>
     <string name="dup_merged">Rentang ini memiliki sel gabungan. Pisahkan dulu, lalu hapus duplikat.</string>
+    <string name="watermark_default">RAHASIA</string>
+    <string name="header_text">Teks header</string>
 </resources>

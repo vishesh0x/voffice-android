@@ -1613,4 +1613,6 @@
     </plurals>
     <string name="dup_none">No se encontraron filas duplicadas</string>
     <string name="dup_merged">Este rango tiene celdas combinadas. Sepáralas primero y luego quita los duplicados.</string>
+    <string name="watermark_default">CONFIDENCIAL</string>
+    <string name="header_text">Texto del encabezado</string>
 </resources>

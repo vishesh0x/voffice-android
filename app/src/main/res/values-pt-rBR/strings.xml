@@ -1613,4 +1613,6 @@
     </plurals>
     <string name="dup_none">Nenhuma linha duplicada encontrada</string>
     <string name="dup_merged">Este intervalo tem células mescladas. Desfaça a mesclagem primeiro e depois remova as duplicatas.</string>
+    <string name="watermark_default">CONFIDENCIAL</string>
+    <string name="header_text">Texto do cabeçalho</string>
 </resources>
