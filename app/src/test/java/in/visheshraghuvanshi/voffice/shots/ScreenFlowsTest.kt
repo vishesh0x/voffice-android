@@ -606,18 +606,18 @@ class ScreenFlowsTest : ScreenTestBase() {
         rule.onNode(hasSetTextAction() and hasText(str(R.string.ph_title))).performTextReplacement("Agenda"); settle()
         // a text box, undone and redone
         rule.onNode(hasText(str(R.string.text_box)) and hasClickAction()).performScrollTo().performClick(); settle()
-        rule.onAllNodesWithContentDescription("text").assertCountEquals(3)          // two layout boxes + the new one
+        rule.onAllNodesWithTag("obj:text").assertCountEquals(3)          // two layout boxes + the new one
         rule.onNodeWithContentDescription(str(R.string.undo)).performClick(); settle()
-        rule.onAllNodesWithContentDescription("text").assertCountEquals(2)
+        rule.onAllNodesWithTag("obj:text").assertCountEquals(2)
         rule.onNodeWithContentDescription(str(R.string.redo)).performClick(); settle()
-        rule.onAllNodesWithContentDescription("text").assertCountEquals(3)
+        rule.onAllNodesWithTag("obj:text").assertCountEquals(3)
         // format the box's line: bold, centred, larger
         rule.onAllNodesWithContentDescription(str(R.string.format_line)).onLast().performScrollTo().performClick(); settle()
         rule.onNodeWithContentDescription(str(R.string.bold)).performScrollTo().performClick(); settle()
         rule.onNodeWithContentDescription(str(R.string.align_center)).performScrollTo().performClick(); settle()
         rule.onNodeWithContentDescription(str(R.string.larger_text)).performScrollTo().performClick(); settle()
         // drag the new box to the left on the slide
-        rule.onAllNodesWithContentDescription("text").onLast().performTouchInput { swipe(center, center + androidx.compose.ui.geometry.Offset(-150f, 120f), 400) }; settle()
+        rule.onAllNodesWithTag("obj:text").onLast().performTouchInput { swipe(center, center + androidx.compose.ui.geometry.Offset(-150f, 120f), 400) }; settle()
         rule.onNodeWithText(str(R.string.transition)).performScrollTo(); settle(5)   // the panel first, then the swatch row
         rule.onNodeWithTag("#203040").performScrollTo().performClick(); settle()
         rule.onNodeWithTag("#203040").assertIsSelected()

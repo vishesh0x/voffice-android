@@ -289,12 +289,13 @@ fun ObjectOverlay(objs: List<SObject>, selected: Int?, onSelect: (Int?) -> Unit,
                 SlideCanvasBridge.groupDrag = Offset.Zero; SlideCanvasBridge.groupDragId = null
                 onMoved(o, nx, ny, (wNow / wPx).coerceIn(0.03f, 1f), (hNow / hPx).coerceIn(0.03f, 1f))
             }
+            val spoken = objectName(o)   // TalkBack read the code word ("roundRect", "rightArrow")
             Box(Modifier.offset { IntOffset(((snap?.let { it.x * wPx } ?: (o.x * wPx + move.x)) + follow.x).roundToInt(), ((snap?.let { it.y * hPx } ?: (o.y * hPx + move.y)) + follow.y).roundToInt()) }
                 .size(with(density) { w.toDp() }, with(density) { boxH.toDp() })
                 .border(if (on || inMulti) 2.dp else 1.dp, if (on || inMulti) primary else primary.copy(alpha = if (o.fromFile) 0.22f else 0.35f))
                 .background(if (inMulti && !on) primary.copy(alpha = 0.10f) else Color.Transparent)
                 .background(if (on && (move != Offset.Zero || grow != Offset.Zero)) primary.copy(alpha = 0.12f) else Color.Transparent)
-                .semantics { contentDescription = o.kind; this.selected = on }
+                .semantics { contentDescription = spoken; this.selected = on }.testTag("obj:" + o.kind)
                 .then(if (menu != null) Modifier.onRightClick { onSelect(o.id); menuFor = o.id } else Modifier)
                 .pointerInput(o) { detectTapGestures(onLongPress = if (menu != null) ({ onSelect(o.id); menuFor = o.id }) else null,
                     onDoubleTap = { openEditor(o) }) { onSelect(o.id) } }
