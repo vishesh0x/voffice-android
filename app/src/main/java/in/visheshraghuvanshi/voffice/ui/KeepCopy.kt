@@ -39,7 +39,16 @@ fun BoxScope.KeepCopyBar(uri: Uri) {
     val scope = rememberCoroutineScope()
     var visible by remember(uri) { mutableStateOf(true) }
     var state by remember(uri) { mutableIntStateOf(0) }    // 0 offer, 1 copying, 2 saved, 3 failed
-    LaunchedEffect(uri, state) { if (state != 1) { delay(if (state == 0) 12_000 else 4_000); visible = false } }
+    // The offer stays while TalkBack is on (the 12 s were too short to reach the button), and otherwise follows the
+    // "Time to take action" setting, at least 12 s.
+    val a11y = androidx.compose.ui.platform.LocalAccessibilityManager.current
+    val talkBack = remember { (ctx.getSystemService(android.content.Context.ACCESSIBILITY_SERVICE) as? android.view.accessibility.AccessibilityManager)?.isTouchExplorationEnabled == true }
+    LaunchedEffect(uri, state) {
+        if (state == 1 || (state == 0 && talkBack)) return@LaunchedEffect
+        val base = if (state == 0) 12_000L else 4_000L
+        delay(a11y?.calculateRecommendedTimeoutMillis(base, containsIcons = false, containsText = true, containsControls = state == 0) ?: base)
+        visible = false
+    }
     val reduce = LocalReducedMotion.current
     AnimatedVisibility(visible, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 72.dp, start = 16.dp, end = 16.dp),
         enter = if (reduce) fadeIn() else slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { -it } + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
