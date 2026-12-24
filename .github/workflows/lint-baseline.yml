@@ -28,7 +28,7 @@ jobs:
           chmod +x gradlew voffice-core/rust/build-android.sh
           rm -f app/lint-baseline.xml
           ./gradlew :app:updateLintBaseline -Pabis=arm64-v8a
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: lint-baseline
           path: app/lint-baseline.xml
