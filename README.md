@@ -196,3 +196,5 @@ Settings → Third-party licences lists every third-party part with its licence 
 Run `python3 tools/licenses/gen.py` after a dependency changes (it reads the Rust crates with `cargo metadata`).
 The privacy policy is at https://voffice.visheshraghuvanshi.in/privacy and is linked from Settings.
 Made by Vishesh Kumar Raghuvanshi.
+
+Core edit migration state is tracked in docs/CORE_EDIT_MIGRATION.md.
