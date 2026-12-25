@@ -181,24 +181,26 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
     var showNotesPage by remember { mutableStateOf(false) }
     var showPreview by remember { mutableStateOf(false) }
     var pdfOptions by remember { mutableStateOf(SlidePdfOptions()) }
-    // Undo / redo for in-place editing: the package as it was before each change (typing is grouped), within a memory budget.
-    val undo = remember(uri) { ArrayDeque<ByteArray>() }; val redo = remember(uri) { ArrayDeque<ByteArray>() }
+    // Undo / redo behind the EditorHistory seam (docs/CORE_EDIT_MIGRATION.md): today whole-package snapshots,
+    // later the core DeckEdit history, with no change to the calls below.
     var historyVer by remember(uri) { mutableIntStateOf(0) }
-    var lastTyped by remember(uri) { mutableLongStateOf(0L) }
     var selectedObj by remember(uri) { mutableStateOf<Int?>(null) }
     LaunchedEffect(current) { selectedObj = null }
     fun snap(d: DeckDoc) = java.io.ByteArrayOutputStream().also { d.write(it) }.toByteArray()
     fun reopen(b: ByteArray, like: DeckDoc): DeckDoc = if (like is OdpDoc) OdpDoc(readZip(b.inputStream())) else PptxDoc(readZip(b.inputStream()))
-    fun push(stack: ArrayDeque<ByteArray>, b: ByteArray) { stack.addLast(b); while (stack.size > 1 && (stack.size > 30 || stack.sumOf { it.size.toLong() } > 64L shl 20)) stack.removeFirst() }
+    val history = remember(uri) {
+        DeckSnapshotHistory(
+            snapshot = { doc?.let { snap(it) } },
+            restore = { b -> doc?.let { doc = reopen(b, it) } },
+        )
+    }
     fun edit(typing: Boolean, block: (DeckDoc) -> Unit) {
         val d = doc ?: return
-        val now = System.currentTimeMillis()
-        if (!typing || now - lastTyped > 1500) { push(undo, snap(d)); redo.clear(); historyVer++ }
-        lastTyped = if (typing) now else 0L
+        history.record(typing); historyVer++
         block(d); dirty = true
     }
-    fun undoStep() { val d = doc ?: return; val b = undo.removeLastOrNull() ?: return; push(redo, snap(d)); doc = reopen(b, d); dirty = true; selectedObj = null; lastTyped = 0L; historyVer++ }
-    fun redoStep() { val d = doc ?: return; val b = redo.removeLastOrNull() ?: return; push(undo, snap(d)); doc = reopen(b, d); dirty = true; selectedObj = null; lastTyped = 0L; historyVer++ }
+    fun undoStep() { if (history.undo()) { dirty = true; selectedObj = null; historyVer++ } }
+    fun redoStep() { if (history.redo()) { dirty = true; selectedObj = null; historyVer++ } }
     val pickPicture = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u ->
         if (u != null) scope.launch {
             val img = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openInputStream(u)!!.use { ImageBlock.from(it.readBytes(), maxSide = 2000) } }.getOrNull() }
@@ -388,8 +390,8 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                     }
                     if (editing && !outlineMode) {
                         val h = historyVer
-                        ExIconButton(onClick = { undoStep() }, enabled = h >= 0 && undo.isNotEmpty()) { Icon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.undo)) }
-                        if (!win.compact || redo.isNotEmpty()) ExIconButton(onClick = { redoStep() }, enabled = h >= 0 && redo.isNotEmpty()) { Icon(Icons.AutoMirrored.Rounded.Redo, stringResource(R.string.redo)) }
+                        ExIconButton(onClick = { undoStep() }, enabled = h >= 0 && history.canUndo) { Icon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.undo)) }
+                        if (!win.compact || history.canRedo) ExIconButton(onClick = { redoStep() }, enabled = h >= 0 && history.canRedo) { Icon(Icons.AutoMirrored.Rounded.Redo, stringResource(R.string.redo)) }
                     }
                     if ((outlineMode || editing) && win.compact) ExIconButton(onClick = { showEditor = true }) { Icon(Icons.Rounded.Edit, stringResource(R.string.edit_slide)) }
                     // Editing has its own button in the bar (it was an item in More, and a phone then needed a second tap on Edit).
