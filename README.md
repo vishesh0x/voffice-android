@@ -53,7 +53,9 @@ opened as text.
 ### Damaged and unusual files
 Version 2.4 was tested with damaged, cut-short, very large and unusual files of every kind (Word, sheets, slides, PDF, text,
 web, EPUB and pictures). A damaged file opens with what can be read, as a copy, so the original is not saved over. A
-password-protected file, or a file type that Voffice cannot open, gives a plain message and an "Open in another app" button.
+password-protected Word, Excel, PowerPoint, OpenDocument or PDF file asks for its password, and a save keeps the password. An
+old .doc, .xls or .ppt with a password, or a file type that Voffice cannot open, gives a plain message and an "Open in
+another app" button.
 See `docs/RELEASE_NOTES_2.4.0.md` and, in voffice-core, `docs/ROBUSTNESS.md`. For version 2.5 (Word features and a design review of every screen), see `docs/RELEASE_NOTES_2.5.0.md`.
 
 ## Builds

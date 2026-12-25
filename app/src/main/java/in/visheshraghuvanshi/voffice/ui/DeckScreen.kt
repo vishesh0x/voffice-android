@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import `in`.visheshraghuvanshi.voffice.core.*
 import `in`.visheshraghuvanshi.voffice.office.*
@@ -194,30 +195,15 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
             restore = { b -> doc?.let { doc = reopen(b, it) } },
         )
     }
-    // Core-edit slide commands (flag default off, docs/CORE_EDIT_MIGRATION.md). While the flag is on, slide
-    // add/duplicate/delete/move run on a DeckEditHandle and DeckDoc stays the rendering copy. The snapshot
-    // history still records before each such command, so undo falls back to it whenever the deck changed
-    // outside the core copy (any other edit), and the core copy is rebuilt from the deck before the next
-    // slide command. coreSyncedVer is the DeckDoc version the core copy last produced.
-    var coreHistory by remember(uri) { mutableStateOf<CoreDeckHistory?>(null) }
-    var coreSyncedVer by remember(uri) { mutableStateOf<Int?>(null) }
+    // Slide commands in the core (flag default off, docs/CORE_EDIT_MIGRATION.md) run one after the other, off the main thread.
+    val slideCommands = remember(uri) { kotlinx.coroutines.sync.Mutex() }
     fun edit(typing: Boolean, block: (DeckDoc) -> Unit) {
         val d = doc ?: return
         history.record(typing); historyVer++
         block(d); dirty = true
     }
-    fun undoStep() {
-        val core = coreHistory
-        if (CoreEditFlags.deckHistory && core != null && core.canUndo && doc?.version == coreSyncedVer) {
-            if (core.undo()) { coreSyncedVer = doc?.version; dirty = true; selectedObj = null; historyVer++ }
-        } else if (history.undo()) { coreHistory = null; coreSyncedVer = null; dirty = true; selectedObj = null; historyVer++ }
-    }
-    fun redoStep() {
-        val core = coreHistory
-        if (CoreEditFlags.deckHistory && core != null && core.canRedo && doc?.version == coreSyncedVer) {
-            if (core.redo()) { coreSyncedVer = doc?.version; dirty = true; selectedObj = null; historyVer++ }
-        } else if (history.redo()) { coreHistory = null; coreSyncedVer = null; dirty = true; selectedObj = null; historyVer++ }
-    }
+    fun undoStep() { if (history.undo()) { dirty = true; selectedObj = null; historyVer++ } }
+    fun redoStep() { if (history.redo()) { dirty = true; selectedObj = null; historyVer++ } }
     val pickPicture = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u ->
         if (u != null) scope.launch {
             val img = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openInputStream(u)!!.use { ImageBlock.from(it.readBytes(), maxSide = 2000) } }.getOrNull() }
@@ -239,21 +225,24 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
     val title = remember(docUri, sourceName) { docUri?.let { ctx.queryMeta(it).name } ?: sourceName ?: ctx.getString(R.string.name_untitled) + ".pptx" }
     fun toast(s: String) { scope.launch { snack.showSnackbar(s) } }
 
-    // A password-protected .pptx: the password the user typed (null until then), and whether the dialog asks (false) or asks again (true).
+    // A password-protected deck: the password the user typed (null until then), and whether the dialog asks (false) or asks again (true).
     var password by remember { mutableStateOf<String?>(null) }
     var askPassword by remember { mutableStateOf<Boolean?>(null) }
-    // One slide command: through the core edit layer while the flag is on, else the DeckDoc edit as before.
+    // One slide command: in the core while the flag is on, else the DeckDoc edit as before. The one history of the deck is the
+    // snapshot history in both cases: the package from before the command is its undo step.
     fun slideCommand(command: DeckSlideCommand, fallback: (DeckDoc) -> Unit) {
-        val d = doc ?: return
         if (!CoreEditFlags.deckHistory) { edit(false, fallback); return }
-        history.record(false)
-        var core = coreHistory
-        if (core == null || d.version != coreSyncedVer) {
-            core = CoreDeckHistory(documents.core.DeckEditHandle.open(title, snap(d), password), title) { b -> doc?.let { doc = reopen(b, it) } }
-            coreHistory = core
+        scope.launch {
+            slideCommands.withLock {
+                val d = doc ?: return@withLock
+                val from = d.version
+                val done = withContext(Dispatchers.IO) { runCatching { snap(d).let { b -> b to CoreDeck.run(b, title, command)?.let { reopen(it, d) } } }.getOrNull() }
+                when {
+                    doc !== d || d.version != from || done == null -> edit(false, fallback)   // edited in the meantime, or the core cannot read the deck
+                    else -> done.second?.let { after -> history.record(done.first); doc = after; dirty = true; historyVer++ }
+                }
+            }
         }
-        if (core.slide(command)) { coreSyncedVer = doc?.version; dirty = true }
-        historyVer++
     }
     LaunchedEffect(uri, password) {
         if (uri == null) {
@@ -275,7 +264,10 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                     else { outline.addAll(withContext(Dispatchers.IO) { Formats.legacy { Legacy.readPpt(bytes) } }); outlineMode = true }   // damaged drawing: the text at least
                     docUri = null; sourceName = nm.substringBeforeLast('.') + ".pptx"; ctx.recordOpened(uri)
                 }
-                "odp" -> { doc = withContext(Dispatchers.IO) { ctx.contentResolver.openInputStream(uri)!!.use { OdpDoc(readZip(it)) } }; ctx.recordOpened(uri)
+                "odp" -> { doc = withContext(Dispatchers.IO) {
+                        password?.let { p -> OfficePassword.open(ctx, uri, p).inputStream().use { OdpDoc(readZip(it)) } }
+                            ?: ctx.contentResolver.openInputStream(uri)!!.use { OdpDoc(readZip(it)) }
+                    }; ctx.recordOpened(uri)
                     // Templates and flat files (.otp, .fodp) open as a copy: Save writes a new .odp instead of changing their format.
                     if (Formats.opensAsCopy(nm, "odp")) { docUri = null; sourceName = nm.substringBeforeLast('.') + ".odp" } }
                 else -> { doc = withContext(Dispatchers.IO) {
@@ -420,8 +412,8 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                     }
                     if (editing && !outlineMode) {
                         val h = historyVer
-                        ExIconButton(onClick = { undoStep() }, enabled = h >= 0 && (history.canUndo || coreHistory?.canUndo == true)) { Icon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.undo)) }
-                        if (!win.compact || history.canRedo || coreHistory?.canRedo == true) ExIconButton(onClick = { redoStep() }, enabled = h >= 0 && (history.canRedo || coreHistory?.canRedo == true)) { Icon(Icons.AutoMirrored.Rounded.Redo, stringResource(R.string.redo)) }
+                        ExIconButton(onClick = { undoStep() }, enabled = h >= 0 && history.canUndo) { Icon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.undo)) }
+                        if (!win.compact || history.canRedo) ExIconButton(onClick = { redoStep() }, enabled = h >= 0 && history.canRedo) { Icon(Icons.AutoMirrored.Rounded.Redo, stringResource(R.string.redo)) }
                     }
                     if ((outlineMode || editing) && win.compact) ExIconButton(onClick = { showEditor = true }) { Icon(Icons.Rounded.Edit, stringResource(R.string.edit_slide)) }
                     // Editing has its own button in the bar (it was an item in More, and a phone then needed a second tap on Edit).

@@ -68,6 +68,13 @@ class DeckSnapshotHistory(
         lastTyped = if (typing) now else null
     }
 
+    /** Records the state before an edit from its package, which the caller has already. */
+    fun record(before: ByteArray) {
+        push(undos, before)
+        redos.clear()
+        lastTyped = null
+    }
+
     override fun undo(): Boolean {
         val prev = undos.removeLastOrNull() ?: return false
         snapshot()?.let { push(redos, it) }

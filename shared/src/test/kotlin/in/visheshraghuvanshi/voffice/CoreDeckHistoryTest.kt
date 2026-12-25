@@ -1,9 +1,6 @@
 package `in`.visheshraghuvanshi.voffice
 
-import `in`.visheshraghuvanshi.voffice.office.CoreDeckHistory
-import `in`.visheshraghuvanshi.voffice.office.CoreEditFlags
-import `in`.visheshraghuvanshi.voffice.office.DeckEditPort
-import `in`.visheshraghuvanshi.voffice.office.DeckSlideCommand
+import `in`.visheshraghuvanshi.voffice.office.*
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -109,5 +106,60 @@ class CoreDeckHistoryTest {
         val v = h.version
         assertTrue(h.undo())
         assertTrue(h.version > v)
+    }
+
+    // ---- with the real library
+
+    private fun corpus(name: String) = java.io.File(System.getProperty("corpus.dir") ?: "src/test/resources/corpus", name).readBytes()
+    private fun titles(b: ByteArray, name: String): List<String> {
+        val z = readZip(b.inputStream())
+        val d = if (name.endsWith(".odp")) OdpDoc(z) else PptxDoc(z)
+        return d.deck().slides.map { s -> s.shapes.joinToString("|") { sh -> sh.lines.joinToString(" ") { it.text } } }
+    }
+
+    @Test fun theCoreRunsSlideCommandsOnARealDeck() {
+        for (name in listOf("launch.pptx", "launch.odp")) {
+            val before = corpus(name)
+            val was = titles(before, name)
+            assertTrue(name, was.size > 1)
+            assertEquals(name, listOf(was[0]) + was, titles(CoreDeck.run(before, name, DeckSlideCommand.Duplicate(0))!!, name))
+            assertEquals(name, was.drop(1), titles(CoreDeck.run(before, name, DeckSlideCommand.Delete(0))!!, name))
+            assertEquals(name, was.drop(1) + was[0], titles(CoreDeck.run(before, name, DeckSlideCommand.Move(0, was.size - 1))!!, name))
+            assertEquals(name, was.size + 1, titles(CoreDeck.run(before, name, DeckSlideCommand.Add(0, 1))!!, name).size)
+            // The last slide stays.
+            var one = before
+            repeat(was.size - 1) { one = CoreDeck.run(one, name, DeckSlideCommand.Delete(0))!! }
+            assertEquals(name, null, CoreDeck.run(one, name, DeckSlideCommand.Delete(0)))
+        }
+        assertTrue(runCatching { CoreDeck.run(ByteArray(40), "bad.pptx", DeckSlideCommand.Delete(0)) }.isFailure)
+    }
+
+    @Test fun theRealHandleUndoesAndClosesWithItsHistory() {
+        val name = "launch.pptx"
+        var shown = corpus(name)
+        val was = titles(shown, name)
+        val handle = documents.core.DeckEditHandle.open(name, shown, null)
+        CoreDeckHistory(handle, name) { shown = it }.use { h ->
+            assertTrue(h.slide(DeckSlideCommand.Delete(0)))
+            assertEquals(was.drop(1), titles(shown, name))
+            assertTrue(h.undo())
+            assertEquals(was, titles(shown, name))
+            assertFalse(h.canUndo)
+            assertTrue(h.redo())
+            assertEquals(was.drop(1), titles(shown, name))
+        }
+        assertTrue("the handle is closed", runCatching { handle.version() }.isFailure)
+    }
+
+    /** One history for one deck: a command in the core and an edit on the DeckDoc undo in the order of the edits. */
+    @Test fun aPackageFromTheCallerIsAnUndoStep() {
+        var deck = "a"
+        val h = DeckSnapshotHistory(snapshot = { deck.toByteArray() }, restore = { deck = String(it) })
+        h.record(false); deck = "b"
+        h.record(deck.toByteArray()); deck = "c"
+        assertTrue(h.undo()); assertEquals("b", deck)
+        assertTrue(h.undo()); assertEquals("a", deck)
+        assertTrue(h.redo()); assertTrue(h.redo()); assertEquals("c", deck)
+        assertFalse(h.canRedo)
     }
 }

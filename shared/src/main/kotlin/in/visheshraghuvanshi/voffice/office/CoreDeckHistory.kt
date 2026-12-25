@@ -7,13 +7,12 @@ import androidx.compose.runtime.setValue
 import documents.core.DeckEditHandle
 
 /**
- * Feature flag for the core-edit Slides slice. Default off: DeckScreen keeps
- * [DeckSnapshotHistory] until edits are routed through [DeckEditHandle] command
- * by command (docs/CORE_EDIT_MIGRATION.md). Turning this on alone does NOT
- * move history: a [CoreDeckHistory] only sees edits made through its own
- * handle, so DeckScreen must route an edit through [CoreDeckHistory.edit]
- * for that edit to be undoable here. Edits made directly on DeckDoc while a
- * CoreDeckHistory exists would desync the two copies and must not happen.
+ * Feature flag for the core-edit Slides slice. Default off. While it is on,
+ * DeckScreen runs its slide commands in the core ([CoreDeck]), and every
+ * other edit on DeckDoc as before (docs/CORE_EDIT_MIGRATION.md). The one
+ * history of the deck stays [DeckSnapshotHistory] until all edits run in the
+ * core: two histories for one document do not agree. [CoreDeckHistory] can
+ * take over then, because it sees only the edits made through its own handle.
  */
 object CoreEditFlags {
     var deckHistory: Boolean = false
@@ -30,6 +29,28 @@ sealed interface DeckSlideCommand {
     data class Duplicate(val index: Int) : DeckSlideCommand
     data class Delete(val index: Int) : DeckSlideCommand
     data class Move(val from: Int, val to: Int) : DeckSlideCommand
+}
+
+/** Slide commands on a deck package, run by the core. */
+object CoreDeck {
+    /**
+     * The package of the deck in [deck] (a plain .pptx or .odp, named [name]) after [command], or null when the core
+     * refuses the command (the last slide cannot be deleted). Throws when the core cannot read the deck. It takes a
+     * while for a large deck, so call it off the main thread.
+     */
+    fun run(deck: ByteArray, name: String, command: DeckSlideCommand): ByteArray? =
+        DeckEditHandle.open(name, deck, null).use { handle ->
+            val port = DeckEditHandlePort(handle)
+            if (port.apply(command)) port.bytes(name) else null
+        }
+}
+
+/** Runs [command]; false only for a delete that the core refused (the last slide). */
+internal fun DeckEditPort.apply(command: DeckSlideCommand): Boolean = when (command) {
+    is DeckSlideCommand.Add -> { goSlide(command.after); addSlide(command.layout); true }
+    is DeckSlideCommand.Duplicate -> { goSlide(command.index); duplicateSlide(); true }
+    is DeckSlideCommand.Delete -> { goSlide(command.index); deleteSlide() }
+    is DeckSlideCommand.Move -> { moveSlide(command.from, command.to); true }
 }
 
 /** The slice of [DeckEditHandle] that history needs, so tests can fake it. */
@@ -84,6 +105,7 @@ class DeckEditHandlePort(private val handle: DeckEditHandle) : DeckEditPort {
  *
  * canUndo/canRedo/version are Compose snapshot state, republished after
  * every mutation, as DeckDoc.version must be (see CORE_EDIT_MIGRATION.md).
+ * Call [close] when the document closes: the handle holds the whole deck.
  */
 class CoreDeckHistory(
     private val port: DeckEditPort,
@@ -91,7 +113,9 @@ class CoreDeckHistory(
     /** The core handle edits run on; null only in tests with a fake port. */
     val handle: DeckEditHandle? = null,
     private val restore: (ByteArray) -> Unit,
-) : EditorHistory {
+) : EditorHistory, AutoCloseable {
+    override fun close() { handle?.close() }
+
     constructor(
         handle: DeckEditHandle,
         name: String,
@@ -144,12 +168,7 @@ class CoreDeckHistory(
      */
     fun slide(command: DeckSlideCommand): Boolean {
         record(typing = false)
-        val done = when (command) {
-            is DeckSlideCommand.Add -> { port.goSlide(command.after); port.addSlide(command.layout); true }
-            is DeckSlideCommand.Duplicate -> { port.goSlide(command.index); port.duplicateSlide(); true }
-            is DeckSlideCommand.Delete -> { port.goSlide(command.index); port.deleteSlide() }
-            is DeckSlideCommand.Move -> { port.moveSlide(command.from, command.to); true }
-        }
+        val done = port.apply(command)
         if (done) sync() else publish()
         return done
     }

@@ -65,13 +65,13 @@ DeckEdit is now exposed over UniFFI (`DeckEditHandle` in core
    still default off): slide add/duplicate/delete/move, from the slide
    menu, the sorter, the edit panel buttons, the layout picker and the
    filmstrip drag, go through `DeckScreen.slideCommand`, which runs a
-   `DeckSlideCommand` on `CoreDeckHistory` while the flag is on and the
-   old DeckDoc edit while it is off. Outline mode is unchanged. Safety
-   while other edits still land on DeckDoc: the snapshot history records
-   before each core slide command, undo/redo use the core history only
-   when the DeckDoc version is exactly the one the core copy produced,
-   and otherwise fall back to snapshots and drop the core copy, which is
-   rebuilt from the current deck before the next slide command. Known
+   `DeckSlideCommand` in the core (`CoreDeck.run`, off the main thread)
+   while the flag is on and the old DeckDoc edit while it is off. Outline
+   mode is unchanged. While other edits still land on DeckDoc, the deck has
+   one history, the snapshots: the package from before the command is its
+   undo step. When the deck changes while the core works, or the core cannot
+   read it, the old edit runs. `CoreDeckHistory` takes over when all edits
+   run in the core, not before. Known
    difference while the flag is on: a core-added slide has empty
    placeholders, where DeckDoc wrote localised placeholder text. Next
    groups: text, then shapes, then tables/charts.
