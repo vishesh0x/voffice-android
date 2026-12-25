@@ -7,8 +7,11 @@ Android	Kotlin standard library, kotlinx.coroutines		Apache-2.0	apache-2.0.txt
 Android	JNA (Java Native Access)	5.19.1	Apache-2.0 OR LGPL-2.1	apache-2.0.txt
 Fonts	Paper Mono (from Geist Mono)		OFL-1.1	ofl-paper-mono.txt
 Fonts	Atkinson Hyperlegible Next		OFL-1.1	ofl-atkinson.txt
+Text recognition	Google ML Kit Text Recognition v2 (Latin, Devanagari, Chinese, Japanese, Korean models)	16.0.1	ML Kit Terms of Service	mlkit.txt
 Rust	adler2	2.0.1	0BSD OR MIT OR Apache-2.0	crate-adler2.txt
+Rust	aead	0.5.2	MIT OR Apache-2.0	crate-aead.txt
 Rust	aes	0.9.4	MIT OR Apache-2.0	crate-aes.txt
+Rust	aes-gcm	0.10.3	Apache-2.0 OR MIT	crate-aes-gcm.txt
 Rust	alloc-no-stdlib	2.0.4	BSD-3-Clause	crate-alloc-no-stdlib.txt
 Rust	alloc-stdlib	0.2.4	BSD-3-Clause	apache-2.0.txt
 Rust	anstream	1.0.1	MIT OR Apache-2.0	crate-anstream.txt
@@ -16,6 +19,7 @@ Rust	anstyle	1.0.15	MIT OR Apache-2.0	crate-anstyle.txt
 Rust	anstyle-parse	1.0.1	MIT OR Apache-2.0	crate-anstyle-parse.txt
 Rust	anstyle-query	1.1.6	MIT OR Apache-2.0	crate-anstyle-query.txt
 Rust	anyhow	1.0.105	MIT OR Apache-2.0	crate-anyhow.txt
+Rust	argon2	0.5.3	MIT OR Apache-2.0	crate-argon2.txt
 Rust	askama	0.12.1	MIT OR Apache-2.0	crate-askama.txt
 Rust	askama_derive	0.12.5	MIT/Apache-2.0	crate-askama_derive.txt
 Rust	askama_escape	0.10.3	MIT OR Apache-2.0	crate-askama_escape.txt
@@ -25,6 +29,7 @@ Rust	base64ct	1.8.3	Apache-2.0 OR MIT	crate-base64ct.txt
 Rust	basic-toml	0.1.10	MIT OR Apache-2.0	crate-basic-toml.txt
 Rust	bincode	1.3.3	MIT	crate-bincode.txt
 Rust	bitflags	2.13.2	MIT OR Apache-2.0	crate-bitflags.txt
+Rust	blake2	0.10.6	MIT OR Apache-2.0	crate-blake2.txt
 Rust	block-buffer	0.12.2	MIT OR Apache-2.0	crate-block-buffer.txt
 Rust	block-padding	0.4.2	MIT OR Apache-2.0	crate-block-padding.txt
 Rust	brotli-decompressor	5.0.3	BSD-3-Clause/MIT	crate-brotli-decompressor.txt
@@ -51,6 +56,7 @@ Rust	crc32fast	1.5.6	MIT OR Apache-2.0	crate-crc32fast.txt
 Rust	crypto-bigint	0.7.12	Apache-2.0 OR MIT	crate-crypto-bigint.txt
 Rust	crypto-common	0.2.2	MIT OR Apache-2.0	crate-crypto-common.txt
 Rust	crypto-primes	0.7.2	Apache-2.0 OR MIT	crate-crypto-primes.txt
+Rust	ctr	0.9.2	MIT OR Apache-2.0	crate-ctr.txt
 Rust	ctutils	0.4.9	Apache-2.0 OR MIT	crate-ctutils.txt
 Rust	der	0.8.3	Apache-2.0 OR MIT	crate-der.txt
 Rust	digest	0.11.3	MIT OR Apache-2.0	crate-digest.txt
@@ -63,6 +69,7 @@ Rust	ff	0.14.0	MIT/Apache-2.0	crate-ff.txt
 Rust	flate2	1.1.11	MIT OR Apache-2.0	crate-flate2.txt
 Rust	fs-err	2.11.0	MIT/Apache-2.0	crate-fs-err.txt
 Rust	getrandom	0.4.4	MIT OR Apache-2.0	crate-getrandom.txt
+Rust	ghash	0.5.1	Apache-2.0 OR MIT	crate-ghash.txt
 Rust	glob	0.3.4	MIT OR Apache-2.0	crate-glob.txt
 Rust	goblin	0.8.2	MIT	crate-goblin.txt
 Rust	group	0.14.0	MIT/Apache-2.0	crate-group.txt
@@ -89,11 +96,13 @@ Rust	nom	7.1.3	MIT	crate-nom.txt
 Rust	num-traits	0.2.19	MIT OR Apache-2.0	crate-num-traits.txt
 Rust	once_cell	1.21.4	MIT OR Apache-2.0	crate-once_cell.txt
 Rust	p256	0.14.0	Apache-2.0 OR MIT	crate-p256.txt
+Rust	password-hash	0.5.0	MIT OR Apache-2.0	crate-password-hash.txt
 Rust	paste	1.0.15	MIT OR Apache-2.0	crate-paste.txt
 Rust	pem-rfc7468	1.0.0	Apache-2.0 OR MIT	crate-pem-rfc7468.txt
 Rust	pkcs1	0.8.0	Apache-2.0 OR MIT	crate-pkcs1.txt
 Rust	pkcs8	0.11.0	Apache-2.0 OR MIT	crate-pkcs8.txt
 Rust	plain	0.2.3	MIT/Apache-2.0	crate-plain.txt
+Rust	polyval	0.6.2	Apache-2.0 OR MIT	crate-polyval.txt
 Rust	primefield	0.14.0	Apache-2.0 OR MIT	crate-primefield.txt
 Rust	primeorder	0.14.0	Apache-2.0 OR MIT	crate-primeorder.txt
 Rust	proc-macro2	1.0.107	MIT OR Apache-2.0	crate-proc-macro2.txt
@@ -150,6 +159,7 @@ Rust	uniffi_macros	0.28.3	MPL-2.0	mpl-2.0.txt
 Rust	uniffi_meta	0.28.3	MPL-2.0	mpl-2.0.txt
 Rust	uniffi_testing	0.28.3	MPL-2.0	mpl-2.0.txt
 Rust	uniffi_udl	0.28.3	MPL-2.0	mpl-2.0.txt
+Rust	universal-hash	0.5.1	MIT OR Apache-2.0	crate-universal-hash.txt
 Rust	utf8parse	0.2.2	Apache-2.0 OR MIT	crate-utf8parse.txt
 Rust	weedle2	5.0.0	MIT	crate-weedle2.txt
 Rust	weezl	0.2.1	MIT OR Apache-2.0	crate-weezl.txt
@@ -160,4 +170,3 @@ Rust	zip	9.9.0	MIT	crate-zip.txt
 Rust	zlib-rs	0.6.9	Zlib	crate-zlib-rs.txt
 Rust	zmij	1.0.23	MIT	crate-zmij.txt
 Rust	zopfli	0.8.4	Apache-2.0	apache-2.0.txt
-Text recognition	Google ML Kit Text Recognition v2 (Latin, Devanagari, Chinese, Japanese, Korean models)	16.0.1	ML Kit Terms of Service	mlkit.txt
