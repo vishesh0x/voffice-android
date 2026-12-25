@@ -41,12 +41,24 @@ DeckScreen into `DeckSnapshotHistory` in shared, behind the new
 `EditorHistory` interface (`office/EditorHistory.kt`), with unit tests.
 DeckScreen calls `history.record/undo/redo/canUndo/canRedo` only.
 
-When DeckEdit is exposed over UniFFI:
+DeckEdit is now exposed over UniFFI (`DeckEditHandle` in core
+`rust/ffi/src/edit.rs`). Done behind a flag, default off
+(`CoreEditFlags.deckHistory = false`; DeckScreen still uses
+`DeckSnapshotHistory`):
 
-1. Add `CoreDeckHistory : EditorHistory` in shared, wrapping the FFI edit
-   handle (record = begin/commit an edit group, undo/redo = core calls,
-   canUndo/canRedo = core state, republished as Compose state like
-   `DeckDoc.version`).
+1. `CoreDeckHistory : EditorHistory` exists in shared
+   (`office/CoreDeckHistory.kt`), wrapping `DeckEditHandle` through a
+   testable `DeckEditPort`. canUndo/canRedo/version are Compose snapshot
+   state republished after every mutation. `record(typing)` only breaks
+   grouping (`pause`) for non-typing edits: core operations create their
+   own undo steps, so `record` cannot capture an edit made on DeckDoc.
+   Edits must run through `CoreDeckHistory.edit { handle -> ... }`, which
+   then syncs the rendering DeckDoc by reopening it from
+   `handle.save(name).bytes`. Undo/redo sync the same way. That reopen is
+   a full package write per edit group, the same cost snapshots pay today;
+   it goes away only when rendering reads from the edit handle.
+   Turning the flag on without routing edits through `edit` desyncs the
+   two copies. Do not do it.
 2. Route DeckScreen edits through the core edit operations instead of
    mutating `DeckDoc` directly, one command group at a time (text first,
    then shapes, then tables/charts). Keep `DeckDoc` for drawing records.
