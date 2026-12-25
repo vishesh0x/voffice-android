@@ -20,7 +20,11 @@ private fun assertEquals(expected: Any?, actual: Any?, message: String) = org.ju
  * - A colour entry with a part left out (\\red0\\green128;) gave the old reader the colour -1 (white); the Rust reader takes
  *   the missing part as 0 ([colourPartsLeftOut]).
  * - The Rust codec writes the pagination a paragraph sets itself (\\keepn, \\keep, \\widctlpar), which the old one did not
- *   know, so the models of the byte comparison leave it out. */
+ *   know, so the models of the byte comparison leave it out.
+ * - The Rust codec reads and writes the section page setup (\\pgwsxn, \\margtsxn and friends, which win over the
+ *   document \\paperw/\\margt values), the paragraph spacing and line spacing a paragraph sets itself (\\sb, \\sa, \\sl),
+ *   page breaks (\\pagebb), paragraph indents (\\li, \\fi) and the picture width (\\picwgoal), which the old one dropped or fixed, so those fields are
+ *   left out of the comparison. A margin larger than the page is held inside the page; the old reader kept it as read. */
 class RtfParityTest {
     private val dir = File(System.getProperty("fixtures.dir") ?: "src/test/resources", "fixtures/docs/rtf")
     private fun files() = dir.listFiles()!!.filter { it.extension == "rtf" }.sortedBy { it.name }
@@ -42,9 +46,11 @@ class RtfParityTest {
         assertEquals(o, n, what)
     }
 
-    /** DocDump with the header/footer/footnote/endnote fields cleared first (see the class note). */
+    /** DocDump with the fields the Rust codec keeps and the old one dropped cleared first (see the class note). */
     private fun dump(m: DocModel): String {
         m.header = ""; m.footer = ""; m.firstPage = false; m.firstHeader = ""; m.firstFooter = ""; m.footnotes.clear(); m.endnotes.clear()
+        m.looks = DocLooks(m.looks.byStyle, m.looks.byId, PageSetup(), m.looks.bullets)
+        for (p in m.paras) { p.before = null; p.after = null; p.line = null; p.pageBreak = false; p.indent = 0f; p.firstLine = 0f; p.image?.frac = 0.5f }
         return DocDump.of(m)
     }
 
@@ -129,11 +135,19 @@ class RtfParityTest {
         for ((_, model) in out) { model.header = ""; model.footer = ""; model.firstPage = false; model.firstHeader = ""; model.firstFooter = ""; model.footnotes.clear(); model.endnotes.clear() }
         // Pagination is written now and was dropped before (see the class note).
         for ((_, model) in out) for (p in model.paras) { p.keepNext = null; p.keepLines = null; p.widow = null }
+        // Page setup, paragraph spacing, page breaks and picture width are written now (see the class note).
+        for ((_, model) in out) {
+            model.looks = DocLooks(model.looks.byStyle, model.looks.byId, PageSetup(), model.looks.bullets)
+            for (p in model.paras) { p.before = null; p.after = null; p.line = null; p.pageBreak = false; p.indent = 0f; p.firstLine = 0f; p.image?.frac = 0.5f }
+        }
         return out
     }
 
     @Test fun writesTheSameBytes() {
-        for ((name, m) in models()) assertEquals(OldRtf.write(m), Rtf.write(m), name)
+        // The page setup line and the picture goal size are written now and were not before (see the class note).
+        fun bare(s: String) = s.replace(Regex("\\\\paperw-?\\d+\\\\paperh-?\\d+\\\\margl-?\\d+\\\\margr-?\\d+\\\\margt-?\\d+\\\\margb-?\\d+(\\\\landscape)?(\\\\cols\\d+\\\\colsx-?\\d+)?\n"), "")
+            .replace(Regex("\\\\picwgoal-?\\d+\\\\pichgoal-?\\d+"), "")
+        for ((name, m) in models()) assertEquals(bare(OldRtf.write(m)), bare(Rtf.write(m)), name)
     }
 
     @Test fun roundTripsTheSame() {
