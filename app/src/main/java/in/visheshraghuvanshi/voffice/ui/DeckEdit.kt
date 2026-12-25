@@ -72,7 +72,11 @@ private val SlideBgColors = listOf(0xFFFFFFFF, 0xFFF3F1EC, 0xFFFFF3E7, 0xFFEAF6E
  */
 @Composable
 fun SlideEditPanel(d: DeckDoc, deck: Deck, current: Int, modifier: Modifier, edit: (Boolean, (DeckDoc) -> Unit) -> Unit, go: (Int) -> Unit,
-                   selected: Int? = null, onSelect: (Int?) -> Unit = {}, onBgPicture: (() -> Unit)? = null, onPicture: () -> Unit) {
+                   selected: Int? = null, onSelect: (Int?) -> Unit = {}, onBgPicture: (() -> Unit)? = null,
+                   // Slide add/duplicate/delete/move; DeckScreen routes these through the core edit layer
+                   // while CoreEditFlags.deckHistory is on. Null: the DeckDoc edit, as before.
+                   slideCommand: ((DeckSlideCommand, (DeckDoc) -> Unit) -> Unit)? = null, onPicture: () -> Unit) {
+    val slideCmd: (DeckSlideCommand, (DeckDoc) -> Unit) -> Unit = slideCommand ?: { _, fallback -> edit(false, fallback) }
     val slide = deck.slides.getOrNull(current) ?: return
     val count = deck.slides.size
     // The canvas overlay edits this slide's text in place and marquee-selects on it (see SlideCanvasBridge).
@@ -103,7 +107,7 @@ fun SlideEditPanel(d: DeckDoc, deck: Deck, current: Int, modifier: Modifier, edi
                 DropdownMenu(layouts, { layouts = false }) {
                     SlideLayouts.ALL.forEach { l ->
                         DropdownMenuItem(text = { Text(layoutName(l)) }, leadingIcon = { LayoutGlyph(l) }, onClick = {
-                            layouts = false; edit(false) { it.addSlide(current, l, listOf(titleT, subT, bodyT, bodyT, headingT, headingT, pictureT)) }; go(current + 1)
+                            layouts = false; slideCmd(DeckSlideCommand.Add(current, l)) { it.addSlide(current, l, listOf(titleT, subT, bodyT, bodyT, headingT, headingT, pictureT)) }; go(current + 1)
                         })
                     }
                 }
@@ -111,7 +115,7 @@ fun SlideEditPanel(d: DeckDoc, deck: Deck, current: Int, modifier: Modifier, edi
         }
 
         // Reorder by long-press dragging a thumbnail along the strip.
-        SlideFilmstrip(deck, current, go) { from, to -> edit(false) { it.move(from, to) } }
+        SlideFilmstrip(deck, current, go) { from, to -> slideCmd(DeckSlideCommand.Move(from, to)) { it.move(from, to) } }
         val jumpLabel = stringResource(R.string.jump_to_part)
         Row(Modifier.horizontalScroll(rememberScrollState()).semantics { contentDescription = jumpLabel }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOfNotNull(0 to R.string.text, (1 to R.string.insert).takeIf { d.supportsObjects }, 2 to R.string.design, 3 to R.string.transition,
@@ -291,10 +295,10 @@ fun SlideEditPanel(d: DeckDoc, deck: Deck, current: Int, modifier: Modifier, edi
 
         HorizontalDivider()
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ExOutlinedButton(onClick = { edit(false) { it.duplicate(current) }; go(current + 1) }) { Icon(Icons.Rounded.ContentCopy, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.duplicate)) }
-            ExOutlinedButton(enabled = current > 0, onClick = { edit(false) { it.move(current, current - 1) }; go(current - 1) }) { Icon(Icons.Rounded.ArrowUpward, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.move_earlier)) }
-            ExOutlinedButton(enabled = current < count - 1, onClick = { edit(false) { it.move(current, current + 1) }; go(current + 1) }) { Icon(Icons.Rounded.ArrowDownward, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.move_later)) }
-            ExOutlinedButton(enabled = count > 1, onClick = { edit(false) { it.delete(current) }; go((current).coerceAtMost(count - 2).coerceAtLeast(0)) }) { Icon(Icons.Rounded.Delete, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.delete)) }
+            ExOutlinedButton(onClick = { slideCmd(DeckSlideCommand.Duplicate(current)) { it.duplicate(current) }; go(current + 1) }) { Icon(Icons.Rounded.ContentCopy, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.duplicate)) }
+            ExOutlinedButton(enabled = current > 0, onClick = { slideCmd(DeckSlideCommand.Move(current, current - 1)) { it.move(current, current - 1) }; go(current - 1) }) { Icon(Icons.Rounded.ArrowUpward, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.move_earlier)) }
+            ExOutlinedButton(enabled = current < count - 1, onClick = { slideCmd(DeckSlideCommand.Move(current, current + 1)) { it.move(current, current + 1) }; go(current + 1) }) { Icon(Icons.Rounded.ArrowDownward, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.move_later)) }
+            ExOutlinedButton(enabled = count > 1, onClick = { slideCmd(DeckSlideCommand.Delete(current)) { it.delete(current) }; go((current).coerceAtMost(count - 2).coerceAtLeast(0)) }) { Icon(Icons.Rounded.Delete, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.delete)) }
         }
     }
 }

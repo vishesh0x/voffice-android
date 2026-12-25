@@ -60,8 +60,21 @@ DeckEdit is now exposed over UniFFI (`DeckEditHandle` in core
    Turning the flag on without routing edits through `edit` desyncs the
    two copies. Do not do it.
 2. Route DeckScreen edits through the core edit operations instead of
-   mutating `DeckDoc` directly, one command group at a time (text first,
-   then shapes, then tables/charts). Keep `DeckDoc` for drawing records.
+   mutating `DeckDoc` directly, one command group at a time. Keep
+   `DeckDoc` for drawing records. First group done (2026-12-25, flag
+   still default off): slide add/duplicate/delete/move, from the slide
+   menu, the sorter, the edit panel buttons, the layout picker and the
+   filmstrip drag, go through `DeckScreen.slideCommand`, which runs a
+   `DeckSlideCommand` on `CoreDeckHistory` while the flag is on and the
+   old DeckDoc edit while it is off. Outline mode is unchanged. Safety
+   while other edits still land on DeckDoc: the snapshot history records
+   before each core slide command, undo/redo use the core history only
+   when the DeckDoc version is exactly the one the core copy produced,
+   and otherwise fall back to snapshots and drop the core copy, which is
+   rebuilt from the current deck before the next slide command. Known
+   difference while the flag is on: a core-added slide has empty
+   placeholders, where DeckDoc wrote localised placeholder text. Next
+   groups: text, then shapes, then tables/charts.
 3. Delete `DeckSnapshotHistory` when no screen uses it.
 4. Watch the outline mode: it has its own `BSlide` list and history in
    DeckScreen. It moves last, or stays Kotlin if core has no outline edit.

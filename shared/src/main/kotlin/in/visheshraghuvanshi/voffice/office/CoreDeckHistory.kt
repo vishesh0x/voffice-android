@@ -19,6 +19,19 @@ object CoreEditFlags {
     var deckHistory: Boolean = false
 }
 
+/**
+ * One slide-level command, the first group routed through the core edit
+ * layer. [Add] adds after [after] with a [SlideLayouts] layout; the core
+ * fills placeholders with empty text, where DeckDoc used localised
+ * placeholder strings, so a core-added slide shows blank placeholders.
+ */
+sealed interface DeckSlideCommand {
+    data class Add(val after: Int, val layout: Int) : DeckSlideCommand
+    data class Duplicate(val index: Int) : DeckSlideCommand
+    data class Delete(val index: Int) : DeckSlideCommand
+    data class Move(val from: Int, val to: Int) : DeckSlideCommand
+}
+
 /** The slice of [DeckEditHandle] that history needs, so tests can fake it. */
 interface DeckEditPort {
     val version: Long
@@ -32,6 +45,14 @@ interface DeckEditPort {
 
     /** Current package bytes, for reopening the rendering DeckDoc. */
     fun bytes(name: String): ByteArray
+
+    // Slide commands. Add/duplicate/delete act on the core's current slide,
+    // so the caller goes to the target slide first.
+    fun goSlide(index: Int)
+    fun addSlide(layout: Int)
+    fun duplicateSlide()
+    fun deleteSlide(): Boolean
+    fun moveSlide(from: Int, to: Int)
 }
 
 class DeckEditHandlePort(private val handle: DeckEditHandle) : DeckEditPort {
@@ -42,6 +63,11 @@ class DeckEditHandlePort(private val handle: DeckEditHandle) : DeckEditPort {
     override fun redo(): Boolean = handle.redo()
     override fun pause() = handle.pause()
     override fun bytes(name: String): ByteArray = handle.save(name).bytes
+    override fun goSlide(index: Int) = handle.goSlide(index)
+    override fun addSlide(layout: Int) = handle.addSlide(layout)
+    override fun duplicateSlide() = handle.duplicateSlide()
+    override fun deleteSlide(): Boolean = handle.deleteSlide()
+    override fun moveSlide(from: Int, to: Int) = handle.moveSlide(from, to)
 }
 
 /**
@@ -109,6 +135,23 @@ class CoreDeckHistory(
         val r = block(h)
         sync()
         return r
+    }
+
+    /**
+     * Runs one slide command on the core copy, then syncs the rendering
+     * DeckDoc. False only for a delete the core refused (the last slide);
+     * then nothing is synced.
+     */
+    fun slide(command: DeckSlideCommand): Boolean {
+        record(typing = false)
+        val done = when (command) {
+            is DeckSlideCommand.Add -> { port.goSlide(command.after); port.addSlide(command.layout); true }
+            is DeckSlideCommand.Duplicate -> { port.goSlide(command.index); port.duplicateSlide(); true }
+            is DeckSlideCommand.Delete -> { port.goSlide(command.index); port.deleteSlide() }
+            is DeckSlideCommand.Move -> { port.moveSlide(command.from, command.to); true }
+        }
+        if (done) sync() else publish()
+        return done
     }
 
     override fun undo(): Boolean {

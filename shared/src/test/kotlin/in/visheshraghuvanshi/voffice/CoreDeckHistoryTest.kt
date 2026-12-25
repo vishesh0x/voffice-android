@@ -3,6 +3,7 @@ package `in`.visheshraghuvanshi.voffice
 import `in`.visheshraghuvanshi.voffice.office.CoreDeckHistory
 import `in`.visheshraghuvanshi.voffice.office.CoreEditFlags
 import `in`.visheshraghuvanshi.voffice.office.DeckEditPort
+import `in`.visheshraghuvanshi.voffice.office.DeckSlideCommand
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -36,6 +37,19 @@ private class FakeDeckEdit : DeckEditPort {
 
     override fun pause() { pauses++ }
     override fun bytes(name: String): ByteArray = state.toByteArray()
+
+    // Slide commands on a slide-name list; state is the joined names.
+    var slides = mutableListOf("a", "b", "c")
+    var at = 0
+    private fun commit() { apply(slides.joinToString(",")) }
+    override fun goSlide(index: Int) { at = index }
+    override fun addSlide(layout: Int) { slides.add(at + 1, "new$layout"); at += 1; commit() }
+    override fun duplicateSlide() { slides.add(at + 1, slides[at]); at += 1; commit() }
+    override fun deleteSlide(): Boolean {
+        if (slides.size < 2) return false
+        slides.removeAt(at); commit(); return true
+    }
+    override fun moveSlide(from: Int, to: Int) { slides.add(to, slides.removeAt(from)); commit() }
 }
 
 class CoreDeckHistoryTest {
@@ -66,6 +80,26 @@ class CoreDeckHistoryTest {
         assertEquals(0, fake.pauses)
         h.record(typing = false)
         assertEquals(1, fake.pauses)
+    }
+
+    @Test fun slideCommandsSyncAndUndo() {
+        val fake = FakeDeckEdit()
+        var rendered = ""
+        val h = CoreDeckHistory(fake, "deck.pptx") { rendered = String(it) }
+        assertTrue(h.slide(DeckSlideCommand.Duplicate(0)))
+        assertEquals("a,a,b,c", rendered)
+        assertTrue(h.slide(DeckSlideCommand.Move(3, 0)))
+        assertEquals("c,a,a,b", rendered)
+        assertTrue(h.slide(DeckSlideCommand.Add(1, 2)))
+        assertEquals("c,a,new2,a,b", rendered)
+        assertTrue(h.slide(DeckSlideCommand.Delete(2)))
+        assertEquals("c,a,a,b", rendered)
+        assertTrue(h.undo()); assertEquals("c,a,new2,a,b", rendered)
+        assertTrue(h.redo()); assertEquals("c,a,a,b", rendered)
+        // The last slide cannot be deleted, and nothing syncs then.
+        fake.slides = mutableListOf("only")
+        assertFalse(h.slide(DeckSlideCommand.Delete(0)))
+        assertEquals("c,a,a,b", rendered)
     }
 
     @Test fun versionRepublishesAfterUndo() {

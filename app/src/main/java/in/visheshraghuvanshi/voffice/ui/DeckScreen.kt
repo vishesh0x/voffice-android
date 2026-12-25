@@ -194,13 +194,30 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
             restore = { b -> doc?.let { doc = reopen(b, it) } },
         )
     }
+    // Core-edit slide commands (flag default off, docs/CORE_EDIT_MIGRATION.md). While the flag is on, slide
+    // add/duplicate/delete/move run on a DeckEditHandle and DeckDoc stays the rendering copy. The snapshot
+    // history still records before each such command, so undo falls back to it whenever the deck changed
+    // outside the core copy (any other edit), and the core copy is rebuilt from the deck before the next
+    // slide command. coreSyncedVer is the DeckDoc version the core copy last produced.
+    var coreHistory by remember(uri) { mutableStateOf<CoreDeckHistory?>(null) }
+    var coreSyncedVer by remember(uri) { mutableStateOf<Int?>(null) }
     fun edit(typing: Boolean, block: (DeckDoc) -> Unit) {
         val d = doc ?: return
         history.record(typing); historyVer++
         block(d); dirty = true
     }
-    fun undoStep() { if (history.undo()) { dirty = true; selectedObj = null; historyVer++ } }
-    fun redoStep() { if (history.redo()) { dirty = true; selectedObj = null; historyVer++ } }
+    fun undoStep() {
+        val core = coreHistory
+        if (CoreEditFlags.deckHistory && core != null && core.canUndo && doc?.version == coreSyncedVer) {
+            if (core.undo()) { coreSyncedVer = doc?.version; dirty = true; selectedObj = null; historyVer++ }
+        } else if (history.undo()) { coreHistory = null; coreSyncedVer = null; dirty = true; selectedObj = null; historyVer++ }
+    }
+    fun redoStep() {
+        val core = coreHistory
+        if (CoreEditFlags.deckHistory && core != null && core.canRedo && doc?.version == coreSyncedVer) {
+            if (core.redo()) { coreSyncedVer = doc?.version; dirty = true; selectedObj = null; historyVer++ }
+        } else if (history.redo()) { coreHistory = null; coreSyncedVer = null; dirty = true; selectedObj = null; historyVer++ }
+    }
     val pickPicture = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u ->
         if (u != null) scope.launch {
             val img = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openInputStream(u)!!.use { ImageBlock.from(it.readBytes(), maxSide = 2000) } }.getOrNull() }
@@ -225,6 +242,19 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
     // A password-protected .pptx: the password the user typed (null until then), and whether the dialog asks (false) or asks again (true).
     var password by remember { mutableStateOf<String?>(null) }
     var askPassword by remember { mutableStateOf<Boolean?>(null) }
+    // One slide command: through the core edit layer while the flag is on, else the DeckDoc edit as before.
+    fun slideCommand(command: DeckSlideCommand, fallback: (DeckDoc) -> Unit) {
+        val d = doc ?: return
+        if (!CoreEditFlags.deckHistory) { edit(false, fallback); return }
+        history.record(false)
+        var core = coreHistory
+        if (core == null || d.version != coreSyncedVer) {
+            core = CoreDeckHistory(documents.core.DeckEditHandle.open(title, snap(d), password), title) { b -> doc?.let { doc = reopen(b, it) } }
+            coreHistory = core
+        }
+        if (core.slide(command)) { coreSyncedVer = doc?.version; dirty = true }
+        historyVer++
+    }
     LaunchedEffect(uri, password) {
         if (uri == null) {
             if (template != null && template != "blank") { val (o, t) = Templates.deck(template); outline.addAll(o.map { BSlide(it.title, it.body, it.notes) }); themeIdx = t; sourceName = templateName(ctx, Kind.SLIDES, template) + ".pptx" }
@@ -355,7 +385,7 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
 
     fun textPanel(m: Modifier) = @Composable {
         val d = doc; val dk = deck
-        if (d != null && dk != null) SlideEditPanel(d, dk, current, m, ::edit, { current = it.coerceIn(0, (d.deck().slides.size - 1).coerceAtLeast(0)) }, selectedObj, { selectedObj = it }, { pickBackground.launch(arrayOf("image/*")) }) { pickPicture.launch(arrayOf("image/*")) }
+        if (d != null && dk != null) SlideEditPanel(d, dk, current, m, ::edit, { current = it.coerceIn(0, (d.deck().slides.size - 1).coerceAtLeast(0)) }, selectedObj, { selectedObj = it }, { pickBackground.launch(arrayOf("image/*")) }, slideCommand = ::slideCommand) { pickPicture.launch(arrayOf("image/*")) }
     }
 
     // The screen itself takes keyboard focus, so F5 / Ctrl+S / Ctrl+P work before anything is clicked.
@@ -390,8 +420,8 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                     }
                     if (editing && !outlineMode) {
                         val h = historyVer
-                        ExIconButton(onClick = { undoStep() }, enabled = h >= 0 && history.canUndo) { Icon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.undo)) }
-                        if (!win.compact || history.canRedo) ExIconButton(onClick = { redoStep() }, enabled = h >= 0 && history.canRedo) { Icon(Icons.AutoMirrored.Rounded.Redo, stringResource(R.string.redo)) }
+                        ExIconButton(onClick = { undoStep() }, enabled = h >= 0 && (history.canUndo || coreHistory?.canUndo == true)) { Icon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.undo)) }
+                        if (!win.compact || history.canRedo || coreHistory?.canRedo == true) ExIconButton(onClick = { redoStep() }, enabled = h >= 0 && (history.canRedo || coreHistory?.canRedo == true)) { Icon(Icons.AutoMirrored.Rounded.Redo, stringResource(R.string.redo)) }
                     }
                     if ((outlineMode || editing) && win.compact) ExIconButton(onClick = { showEditor = true }) { Icon(Icons.Rounded.Edit, stringResource(R.string.edit_slide)) }
                     // Editing has its own button in the bar (it was an item in More, and a phone then needed a second tap on Edit).
@@ -444,11 +474,11 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                         val dd = doc
                         if (editing && !outlineMode && dd != null) {
                             HorizontalDivider()
-                            MenuRow(R.string.duplicate, Icons.Rounded.ContentCopy) { close(); edit(false) { it.duplicate(i) }; current = i + 1 }
-                            MenuRow(R.string.move_earlier, Icons.Rounded.ArrowUpward, enabled = i > 0) { close(); edit(false) { it.move(i, i - 1) }; current = i - 1 }
-                            MenuRow(R.string.move_later, Icons.Rounded.ArrowDownward, enabled = i < count - 1) { close(); edit(false) { it.move(i, i + 1) }; current = i + 1 }
+                            MenuRow(R.string.duplicate, Icons.Rounded.ContentCopy) { close(); slideCommand(DeckSlideCommand.Duplicate(i)) { it.duplicate(i) }; current = i + 1 }
+                            MenuRow(R.string.move_earlier, Icons.Rounded.ArrowUpward, enabled = i > 0) { close(); slideCommand(DeckSlideCommand.Move(i, i - 1)) { it.move(i, i - 1) }; current = i - 1 }
+                            MenuRow(R.string.move_later, Icons.Rounded.ArrowDownward, enabled = i < count - 1) { close(); slideCommand(DeckSlideCommand.Move(i, i + 1)) { it.move(i, i + 1) }; current = i + 1 }
                             if (sl != null) MenuRow(R.string.hide_slide, if (sl.hidden) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff) { close(); edit(false) { it.setHidden(i, !sl.hidden) } }
-                            MenuRow(R.string.delete, Icons.Rounded.Delete, enabled = count > 1) { close(); edit(false) { it.delete(i) }; current = i.coerceAtMost(count - 2).coerceAtLeast(0) }
+                            MenuRow(R.string.delete, Icons.Rounded.Delete, enabled = count > 1) { close(); slideCommand(DeckSlideCommand.Delete(i)) { it.delete(i) }; current = i.coerceAtMost(count - 2).coerceAtLeast(0) }
                         }
                     }
                     val thumbs: @Composable () -> Unit = {
@@ -562,9 +592,9 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                                         MenuRow(R.string.present, Icons.Rounded.PlayArrow) { open = false; current = i; showSorter = false; presenting = true }
                                         if ((editing && !outlineMode && doc != null) || outlineMode) {
                                             MenuRow(R.string.duplicate, Icons.Rounded.ContentCopy) { open = false
-                                                if (outlineMode) { outline.getOrNull(i)?.let { outline.add(i + 1, BSlide(it.title, it.body, it.notes)) }; dirty = true } else edit(false) { it.duplicate(i) } }
+                                                if (outlineMode) { outline.getOrNull(i)?.let { outline.add(i + 1, BSlide(it.title, it.body, it.notes)) }; dirty = true } else slideCommand(DeckSlideCommand.Duplicate(i)) { it.duplicate(i) } }
                                             MenuRow(R.string.delete, Icons.Rounded.Delete, enabled = count > 1) { open = false
-                                                if (outlineMode) { outline.removeAt(i); dirty = true } else edit(false) { it.delete(i) }
+                                                if (outlineMode) { outline.removeAt(i); dirty = true } else slideCommand(DeckSlideCommand.Delete(i)) { it.delete(i) }
                                                 current = current.coerceAtMost(count - 2).coerceAtLeast(0) }
                                         }
                                     }
@@ -574,11 +604,11 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     if ((editing && !outlineMode && doc != null) || outlineMode) {
-                                        ExIconButton(onClick = { if (outlineMode) { outline.add(i - 1, outline.removeAt(i)); dirty = true } else edit(false) { it.move(i, i - 1) }; current = i - 1 }, enabled = i > 0) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, stringResource(R.string.move_earlier)) }
+                                        ExIconButton(onClick = { if (outlineMode) { outline.add(i - 1, outline.removeAt(i)); dirty = true } else slideCommand(DeckSlideCommand.Move(i, i - 1)) { it.move(i, i - 1) }; current = i - 1 }, enabled = i > 0) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, stringResource(R.string.move_earlier)) }
                                     }
                                     Text("${i + 1}", style = MaterialTheme.typography.labelMedium)
                                     if ((editing && !outlineMode && doc != null) || outlineMode) {
-                                        ExIconButton(onClick = { if (outlineMode) { outline.add(i + 1, outline.removeAt(i)); dirty = true } else edit(false) { it.move(i, i + 1) }; current = i + 1 }, enabled = i < count - 1) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, stringResource(R.string.move_later)) }
+                                        ExIconButton(onClick = { if (outlineMode) { outline.add(i + 1, outline.removeAt(i)); dirty = true } else slideCommand(DeckSlideCommand.Move(i, i + 1)) { it.move(i, i + 1) }; current = i + 1 }, enabled = i < count - 1) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, stringResource(R.string.move_later)) }
                                     }
                                 }
                             }
