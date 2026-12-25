@@ -178,7 +178,7 @@ fun RedactScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
             dismissButton = { ExTextButton(onClick = { finding = false }) { Text(stringResource(R.string.cancel)) } })
     }
     if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text(stringResource(R.string.apply_redaction)) },
-        text = { Text(pluralStringResource(R.plurals.redact_confirm, pageCountMarked, pageCountMarked)) },
+        text = { Text(pluralStringResource(R.plurals.redact_confirm, pageCountMarked, pageCountMarked) + "\n\n" + stringResource(R.string.redact_whole_document)) },
         confirmButton = { ExTextButton(onClick = { confirm = false; save() }) { Text(stringResource(R.string.apply)) } },
         dismissButton = { ExTextButton(onClick = { confirm = false }) { Text(stringResource(R.string.cancel)) } })
 }

@@ -250,6 +250,7 @@
         <item quantity="many">Página %1$d de %2$d · %3$d cuadros</item>
         <item quantity="other">Página %1$d de %2$d · %3$d cuadros</item>
     </plurals>
+    <string name="redact_whole_document">También cambia todo el documento. Se quitan los marcadores, los archivos adjuntos, los scripts, el título y el autor, y el texto para lectores de pantalla. Los campos de formulario pasan a ser texto fijo.</string>
     <plurals name="redact_confirm">
         <item quantity="one">%1$d página se convertirá en una imagen plana con las zonas marcadas en negro. Su texto ya no se podrá seleccionar ni buscar. El archivo original no cambia.</item>
         <item quantity="many">%1$d páginas se convertirán en imágenes planas con las zonas marcadas en negro. Su texto ya no se podrá seleccionar ni buscar. El archivo original no cambia.</item>

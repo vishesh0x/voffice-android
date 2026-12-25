@@ -248,6 +248,7 @@
         <item quantity="one">Seite %1$d von %2$d · %3$d Rahmen</item>
         <item quantity="other">Seite %1$d von %2$d · %3$d Rahmen</item>
     </plurals>
+    <string name="redact_whole_document">Auch das ganze Dokument ändert sich: Lesezeichen, Anhänge, Skripte, Titel und Autor sowie der Text für Vorleseprogramme werden entfernt. Formularfelder werden zu festem Text.</string>
     <plurals name="redact_confirm">
         <item quantity="one">%1$d Seite wird zu einem flachen Bild, die markierten Bereiche werden schwarz. Ihr Text lässt sich dann nicht mehr auswählen oder durchsuchen. Die Originaldatei ändert sich nicht.</item>
         <item quantity="other">%1$d Seiten werden zu flachen Bildern, die markierten Bereiche werden schwarz. Ihr Text lässt sich dann nicht mehr auswählen oder durchsuchen. Die Originaldatei ändert sich nicht.</item>

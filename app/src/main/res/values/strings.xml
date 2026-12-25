@@ -251,6 +251,7 @@
         <item quantity="one">Page %1$d of %2$d · %3$d box</item>
         <item quantity="other">Page %1$d of %2$d · %3$d boxes</item>
     </plurals>
+    <string name="redact_whole_document">The whole document changes too. Bookmarks, attached files, scripts, the title and author, and the text for screen readers are removed. Form fields become fixed text.</string>
     <plurals name="redact_confirm">
         <item quantity="one">%1$d page will be turned into a flat image with the marked areas blacked out. Its text will no longer be selectable or searchable. The original file is not changed.</item>
         <item quantity="other">%1$d pages will be turned into flat images with the marked areas blacked out. Their text will no longer be selectable or searchable. The original file is not changed.</item>

@@ -246,6 +246,7 @@
     <plurals name="redact_status">
         <item quantity="other">Halaman %1$d dari %2$d · %3$d kotak</item>
     </plurals>
+    <string name="redact_whole_document">Seluruh dokumen juga berubah. Penanda, file terlampir, skrip, judul dan penulis, serta teks untuk pembaca layar dihapus. Kolom formulir menjadi teks tetap.</string>
     <plurals name="redact_confirm">
         <item quantity="other">%1$d halaman akan menjadi gambar datar dengan area yang ditandai berwarna hitam. Teksnya tidak bisa lagi dipilih atau dicari. File asli tidak berubah.</item>
     </plurals>

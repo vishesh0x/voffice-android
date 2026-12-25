@@ -250,6 +250,7 @@
         <item quantity="many">Page %1$d sur %2$d · %3$d cadres</item>
         <item quantity="other">Page %1$d sur %2$d · %3$d cadres</item>
     </plurals>
+    <string name="redact_whole_document">Tout le document change aussi. Les signets, les fichiers joints, les scripts, le titre et l\'auteur, ainsi que le texte pour les lecteurs d\'écran sont supprimés. Les champs de formulaire deviennent du texte fixe.</string>
     <plurals name="redact_confirm">
         <item quantity="one">%1$d page deviendra une image plate avec les zones marquées en noir. Son texte ne pourra plus être sélectionné ni recherché. Le fichier d\'origine ne change pas.</item>
         <item quantity="many">%1$d pages deviendront des images plates avec les zones marquées en noir. Leur texte ne pourra plus être sélectionné ni recherché. Le fichier d\'origine ne change pas.</item>
