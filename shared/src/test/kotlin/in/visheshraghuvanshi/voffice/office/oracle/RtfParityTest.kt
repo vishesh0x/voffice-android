@@ -21,10 +21,12 @@ private fun assertEquals(expected: Any?, actual: Any?, message: String) = org.ju
  *   the missing part as 0 ([colourPartsLeftOut]).
  * - The Rust codec writes the pagination a paragraph sets itself (\\keepn, \\keep, \\widctlpar), which the old one did not
  *   know, so the models of the byte comparison leave it out.
- * - The Rust codec reads and writes the section page setup (\\pgwsxn, \\margtsxn and friends, which win over the
- *   document \\paperw/\\margt values), the paragraph spacing and line spacing a paragraph sets itself (\\sb, \\sa, \\sl),
- *   page breaks (\\pagebb), paragraph indents (\\li, \\fi) and the picture width (\\picwgoal), which the old one dropped or fixed, so those fields are
- *   left out of the comparison. A margin larger than the page is held inside the page; the old reader kept it as read. */
+ * - The Rust codec reads the section page setup (\\pgwsxn, \\margtsxn and friends, which win over the document
+ *   \\paperw/\\margt values) and holds a margin larger than the page inside the page; the old reader kept it as read. So
+ *   the page setup is left out of the comparison, and the core has its own tests for it.
+ * - The Rust writer writes the page setup, the spacing, line spacing, page break and indents that a paragraph sets itself,
+ *   and the picture width, which the old one dropped or fixed. The write tests leave them out, and
+ *   [writesWhatAParagraphSetsItself] compares the new words with a fixed text. */
 class RtfParityTest {
     private val dir = File(System.getProperty("fixtures.dir") ?: "src/test/resources", "fixtures/docs/rtf")
     private fun files() = dir.listFiles()!!.filter { it.extension == "rtf" }.sortedBy { it.name }
@@ -37,7 +39,10 @@ class RtfParityTest {
         if (old.exceptionOrNull() is NumberFormatException && new.isSuccess) return
         assertEquals(old.isSuccess, new.isSuccess, "$what: old ${old.exceptionOrNull()} new ${new.exceptionOrNull()}")
         if (!old.isSuccess) return
-        val (o, n) = dump(old.getOrThrow()) to dump(new.getOrThrow())
+        val (a, b) = old.getOrThrow() to new.getOrThrow()
+        // The Rust reader takes the width of a picture from the damaged words where the old one took half of the page.
+        if (standIns) for (m in listOf(a, b)) for (p in m.paras) p.image?.frac = 0.5f
+        val (o, n) = dump(a) to dump(b)
         // A control word after \\u that the old reader left as text (see the class note).
         // A control word is lower-case letters with an optional number (the file's own, or one that a damaged copy inserts).
         val leftOver = Regex("[a-z]{1,16}-?\\d* ?")
@@ -50,7 +55,6 @@ class RtfParityTest {
     private fun dump(m: DocModel): String {
         m.header = ""; m.footer = ""; m.firstPage = false; m.firstHeader = ""; m.firstFooter = ""; m.footnotes.clear(); m.endnotes.clear()
         m.looks = DocLooks(m.looks.byStyle, m.looks.byId, PageSetup(), m.looks.bullets)
-        for (p in m.paras) { p.before = null; p.after = null; p.line = null; p.pageBreak = false; p.indent = 0f; p.firstLine = 0f; p.image?.frac = 0.5f }
         return DocDump.of(m)
     }
 
@@ -148,6 +152,22 @@ class RtfParityTest {
         fun bare(s: String) = s.replace(Regex("\\\\paperw-?\\d+\\\\paperh-?\\d+\\\\margl-?\\d+\\\\margr-?\\d+\\\\margt-?\\d+\\\\margb-?\\d+(\\\\landscape)?(\\\\cols\\d+\\\\colsx-?\\d+)?\n"), "")
             .replace(Regex("\\\\picwgoal-?\\d+\\\\pichgoal-?\\d+"), "")
         for ((name, m) in models()) assertEquals(bare(OldRtf.write(m)), bare(Rtf.write(m)), name)
+    }
+
+    /** The words that the old writer did not have (see the class note), against a fixed text. */
+    @Test fun writesWhatAParagraphSetsItself() {
+        val m = DocModel(listOf(
+            Para(PStyle.BODY, "one").also { it.before = 12f; it.after = 9f; it.line = 1.5f; it.indent = 36f; it.firstLine = -18f },
+            Para(PStyle.BODY, "two").also { it.pageBreak = true },
+        ))
+        val expected = """
+            {\rtf1\ansi\ansicpg1252\deff0{\fonttbl{\f0\fnil Calibri;}}{\colortbl;}\viewkind4\uc1
+            \paperw11906\paperh16838\margl1440\margr1440\margt1440\margb1440
+            \pard\ql\sb240\sl360\slmult1\li720\fi-360\sa180\fs22 {one}\b0\i0\par
+            \pard\ql\pagebb\sa120\fs22 {two}\b0\i0\par
+            }
+        """.trimIndent()
+        assertEquals(expected, Rtf.write(m).replace("\r\n", "\n").trimEnd(), "the words of a paragraph")
     }
 
     @Test fun roundTripsTheSame() {
