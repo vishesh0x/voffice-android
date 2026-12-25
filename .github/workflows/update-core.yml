@@ -1,21 +1,94 @@
 name: Update voffice-core submodule
+# Moves voffice-core/ to the newest commit of voffice-core that passed its own CI, runs the tests of this repository
+# with it, and only then puts the change on main. The first job can only read; the second one only commits what the
+# first one tested.
 on:
   workflow_dispatch:
+concurrency:
+  group: update-core
 permissions:
-  contents: write
+  contents: read
 jobs:
-  update:
+  test:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      core: ${{ steps.move.outputs.core }}
+      base: ${{ steps.move.outputs.base }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
-      - name: Bump submodule to voffice-core main
+          persist-credentials: false
+      - name: Take the newest core commit that passed its CI
+        id: move
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          core=$(gh api "repos/vishesh0x/voffice-core/actions/runs?branch=main&event=push&status=success&per_page=30" \
+            -q '[.workflow_runs[] | select(.name == "CI")][0].head_sha // empty')
+          test -n "$core" || { echo "no core commit with a good CI run" >&2; exit 1; }
+          now=$(git rev-parse HEAD:voffice-core)
+          git -C voffice-core fetch -q origin main
+          # Never go back: main can use a newer commit already.
+          if [ "$core" = "$now" ] || git -C voffice-core merge-base --is-ancestor "$core" "$now"; then
+            echo "Up to date"; exit 0
+          fi
+          git -C voffice-core checkout -q "$core"
+          # The version that the app declares follows the core (settings.gradle.kts checks it).
+          sed -i "s/^voffice.coreVersion=.*/voffice.coreVersion=$(tr -d '[:space:]' < voffice-core/VERSION)/" gradle.properties
+          echo "core=$core" >> "$GITHUB_OUTPUT"
+          echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v6
+        if: steps.move.outputs.core
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.move.outputs.core
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: steps.move.outputs.core
+        with:
+          workspaces: voffice-core/rust
+      - name: Install cargo-ndk and the NDK
+        if: steps.move.outputs.core
+        run: |
+          cargo install cargo-ndk --locked
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;30.0.16248370"
+      - uses: gradle/actions/setup-gradle@v6
+        if: steps.move.outputs.core
+      - name: Shared module tests, the app and its unit tests
+        if: steps.move.outputs.core
+        run: |
+          chmod +x gradlew voffice-core/rust/build-host.sh voffice-core/rust/build-android.sh
+          ./gradlew :shared:test -PhostOnly=true -Pvoffice.strictCoreVersion=true
+          ./gradlew :app:assembleDebug :app:testDebugUnitTest -Pabis=arm64-v8a -Pvoffice.strictCoreVersion=true
+  push:
+    needs: test
+    if: needs.test.outputs.core
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.test.outputs.base }}
+          submodules: true
+      - name: Commit what the first job tested
+        env:
+          CORE: ${{ needs.test.outputs.core }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git submodule update --remote voffice-core
-          if git diff --quiet -- voffice-core; then echo "Already up to date"; exit 0; fi
-          git add voffice-core
-          git commit -m "Update voffice-core submodule to latest main"
-          git push
+          git -C voffice-core fetch -q origin "$CORE"
+          git -C voffice-core checkout -q "$CORE"
+          sed -i "s/^voffice.coreVersion=.*/voffice.coreVersion=$(tr -d '[:space:]' < voffice-core/VERSION)/" gradle.properties
+          git add voffice-core gradle.properties
+          git commit -m "Update voffice-core to ${CORE:0:7}"
+          # This fails when somebody pushed in the meantime; the next run tries again.
+          git push origin HEAD:main
+          # A push with this token starts no other workflow, so ask for the CI of the new commit.
+          gh workflow run ci.yml --ref main
