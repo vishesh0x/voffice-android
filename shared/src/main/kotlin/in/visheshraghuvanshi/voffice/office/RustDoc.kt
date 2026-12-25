@@ -32,8 +32,8 @@ import documents.core.DocTable as NTable
 object RustDoc {
     private val styles = PStyle.values()
 
-    private fun NRun.kotlin() = Run(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps, doubleStrike, caps)
-    private fun Run.native() = NRun(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps, doubleStrike, caps)
+    private fun NRun.kotlin() = Run(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps, doubleStrike, caps, hidden)
+    private fun Run.native() = NRun(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps, doubleStrike, caps, hidden)
     private fun NLook.kotlin() = Look(font, sizePt, color, bold, italic, before, after, line, align, ruleBelow, contextual, keepNext, keepLines, widow)
     private fun Look.native() = NLook(font, sizePt, color, bold, italic, before, after, line, align, ruleBelow, contextual, keepNext, keepLines, widow)
     private fun DocHfArt.kotlin() = HfArt(pic?.block(), slot, rule, font, color, size)
@@ -81,7 +81,7 @@ object RustDoc {
         val got = arrayOfNulls<Para>(n)
         for ((k, p) in d.paras.withIndex()) if (!p.standIn)
             got[k] = para(p.style, p.styleId, p.runs, p.align, p.image, p.table, p.before, p.after, p.line, p.indent, p.firstLine, p.pageBreak, p.level, p.joined, p.dropCap, p.sectionBreak, p.textBox, p.mark, p.start,
-                Triple(p.keepNext, p.keepLines, p.widow))
+                Triple(p.keepNext, p.keepLines, p.widow))?.also { it.hidden = p.hidden }
         // Which stand-ins stay, which page breaks they take over and what the end trim drops is
         // decided in the Rust core (core_more.rs); making the paragraphs stays here, because a
         // picture the platform cannot read is only known here.
@@ -135,7 +135,7 @@ object RustDoc {
                     t.vAlign.entries.sortedBy { it.key }.map { (k, v) -> DocCellValue((k ushr 16).toUInt(), (k and 0xFFFF).toUInt(), v) })
             }
             NPara(p.style.ordinal.toUByte(), p.styleId, p.runs.map { it.native() }, p.align, p.image?.native(), t, p.before, p.after, p.line, p.indent, p.firstLine, p.pageBreak, p.level, p.joined, false, p.dropCap, p.sectionBreak, p.textBox?.let { DocTextBox(it.text, it.shape, it.fill) }, p.mark?.native(), p.start,
-                p.keepNext, p.keepLines, p.widow)
+                p.keepNext, p.keepLines, p.widow, p.hidden)
         }
         val lk = m.looks; val pg = lk.page
         return DocData(paras, lk.byStyle.map { (s, l) -> DocStyleLook(s.ordinal.toUByte(), l.native()) }, lk.byId.map { (id, l) -> DocIdLook(id, l.native()) },

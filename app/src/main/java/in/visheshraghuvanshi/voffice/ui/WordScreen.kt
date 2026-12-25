@@ -535,7 +535,8 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                             val listNumbers = DocLists.numbers(m.paras)
                             val lineNos = if (page.lineNumbers) { var n = 0; m.paras.map { p -> if (p.pageBreak) n = 0; ++n } } else null
                             itemsIndexed(m.paras, key = { _, p -> System.identityHashCode(p) }) { i, p ->
-                              Box {
+                              // Hidden text stays in the document, and takes no place on the page.
+                              if (!p.vanishes) Box {
                               PaperRow(first = i == 0, last = i == m.paras.lastIndex, pageBreak = p.pageBreak && i > 0,
                                 spaceTop = spacing(m, i, top = true), spaceBottom = spacing(m, i, top = false), indent = p.indent,
                                 lineNo = lineNos?.getOrNull(i)) {

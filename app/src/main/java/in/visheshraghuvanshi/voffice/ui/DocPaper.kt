@@ -87,6 +87,8 @@ val RevisionColor = Color(0xFFB3261E)
 
 fun runSpan(run: Run, r: DocRender): SpanStyle? {
     if (!run.formatted) return null
+    // Hidden text keeps its place in the paragraph's text, but does not show.
+    if (run.hidden) return SpanStyle(fontSize = 0.01.sp, letterSpacing = 0.sp, color = Color.Transparent)
     // Tracked changes look as in Word: insertions underlined, deletions struck through, both in the reviewer colour.
     val deco = listOfNotNull(if (run.u || run.link != null || run.rev == 1) TextDecoration.Underline else null, if (run.strike || run.rev == 2) TextDecoration.LineThrough else null)
     val base = if (run.size > 0f) (run.size * r.scale).sp else androidx.compose.ui.unit.TextUnit.Unspecified
@@ -125,7 +127,7 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.drawDoubleStrikes(layout: a
     var o = 0
     for (run in runs) {
         val s = o; val e = minOf(o + run.text.length, n); o += run.text.length
-        if (!run.doubleStrike || s >= e) continue
+        if (!run.doubleStrike || run.hidden || s >= e) continue
         val color = if (run.rev != 0) RevisionColor else if (run.color != 0) r.readable(run.color) else r.ink
         val em = emPx(run) * if (run.va != 0) 0.6f else 1f
         val w = (em * 0.05f).coerceAtLeast(1f)

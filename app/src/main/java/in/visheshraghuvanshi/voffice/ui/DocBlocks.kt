@@ -408,12 +408,12 @@ private fun RichCell(ps: List<Para>, render: DocRender, modifier: Modifier, vAli
             val lead = if (p.style == PStyle.BULLET) render.looks.bullet(p.level) + "  " else ""
             val text = androidx.compose.ui.text.buildAnnotatedString {
                 append(lead)
-                for (run in p.runs) { val t = shownCase(showTabs(run.text), run); val sp = runSpan(run, render); if (sp != null) withStyle(sp) { append(t) } else append(t) }
+                for (run in p.runs) { if (run.hidden) continue; val t = shownCase(showTabs(run.text), run); val sp = runSpan(run, render); if (sp != null) withStyle(sp) { append(t) } else append(t) }
             }
             val before = ((p.before ?: look.before) * render.scale).dp; val after = ((p.after ?: look.after) * render.scale).dp
             var layout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
             // Double strikethrough is drawn from the layout (the bullet in front shifts the runs by its length).
-            val struck = if (p.runs.any { it.doubleStrike }) listOf(Run(lead)) + p.runs else emptyList()
+            val struck = if (p.runs.any { it.doubleStrike }) listOf(Run(lead)) + p.runs.filterNot { it.hidden } else emptyList()
             Text(text, Modifier.fillMaxWidth().padding(start = (p.indent * render.scale).dp, top = before.coerceAtMost(24.dp), bottom = after.coerceAtMost(24.dp))
                 .drawWithContent { drawContent(); val l = layout; if (l != null && struck.isNotEmpty()) drawDoubleStrikes(l, struck, render) { run ->
                     if (run.size > 0f) (run.size * render.scale).sp.toPx() else if (style.fontSize.isSpecified) style.fontSize.toPx() else 14.sp.toPx() } },

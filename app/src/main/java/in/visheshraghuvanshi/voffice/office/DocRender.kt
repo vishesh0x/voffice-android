@@ -141,6 +141,7 @@ private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end
          *  ([size] is the paragraph's font size). */
         fun appendRuns(sb: android.text.SpannableStringBuilder, runs: List<Run>, bold: Boolean, italic: Boolean, strikes: MutableList<Strike>? = null, size: Float = body.sizePt, ink: Int = 0xFF000000.toInt()) {
             for (r in runs) {
+                if (r.hidden) continue   // hidden text does not print
                 // All caps print in capitals; the document keeps the text as typed.
                 val st = sb.length; sb.append(if (r.caps) r.text.uppercase() else r.text); val en = sb.length
                 if (r.b || r.i) sb.setSpan(android.text.style.StyleSpan(if (r.b && r.i) Typeface.BOLD_ITALIC else if (r.b) Typeface.BOLD else Typeface.ITALIC), st, en, 0)
@@ -181,7 +182,7 @@ private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end
             val hang = if (label.isNotEmpty()) 18f + 18f * p.level.coerceIn(0, DocLists.MAX) else 0f
             val strikes = ArrayList<Strike>()
             val txt = android.text.SpannableStringBuilder().also { sb ->
-                if (p.runs.isEmpty()) sb.append(" ")
+                if (p.runs.all { it.hidden }) sb.append(" ")
                 appendRuns(sb, p.runs, look.bold, look.italic, strikes, look.sizePt, paint.color)
             }
             val align = when (p.align) { 1 -> Layout.Alignment.ALIGN_CENTER; 2 -> Layout.Alignment.ALIGN_OPPOSITE; else -> Layout.Alignment.ALIGN_NORMAL }
@@ -209,7 +210,7 @@ private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end
             return (0 until g.cols).map { c ->
                 val rich = tb.richAt(r, c)
                 val t: CharSequence = if (!rich.isNullOrEmpty()) android.text.SpannableStringBuilder().also { sb ->
-                    rich.forEachIndexed { k, cp -> if (k > 0) sb.append("\n"); if (cp.runs.isEmpty()) sb.append(" ") else appendRuns(sb, cp.runs, false, false, strikes[c], tp.textSize, tp.color) }
+                    rich.forEachIndexed { k, cp -> if (k > 0) sb.append("\n"); if (cp.runs.all { it.hidden }) sb.append(" ") else appendRuns(sb, cp.runs, false, false, strikes[c], tp.textSize, tp.color) }
                 } else row.getOrElse(c) { "" }.ifEmpty { " " }
                 val al = when (rich?.firstOrNull()?.align) { 1 -> Layout.Alignment.ALIGN_CENTER; 2 -> Layout.Alignment.ALIGN_OPPOSITE; else -> Layout.Alignment.ALIGN_NORMAL }
                 StaticLayout.Builder.obtain(t, 0, t.length, tp, (xs[c + 1] - xs[c] - 2 * pad).toInt().coerceAtLeast(10)).setAlignment(al).build()
@@ -258,6 +259,7 @@ private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end
                 y += 6f
                 continue
             }
+            if (p.vanishes) { if (onPara != null && idx < m.paras.size) onPara(idx, pageNo); continue }
             val t = built(idx)
             val layout = t.layout; val look = t.look; val paint = t.paint; val label = t.label; val mark = t.mark; val markW = t.markW
             // Keep with next: this paragraph, the ones after it that keep with next too, and the lines of the one after them

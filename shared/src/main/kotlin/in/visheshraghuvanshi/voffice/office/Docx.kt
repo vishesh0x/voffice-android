@@ -11,8 +11,8 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 /** A [Run] as the Rust core's record, and back (the run operations live in core_more.rs). */
-internal fun Run.ffi() = documents.core.DocRun(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps, doubleStrike, caps)
-internal fun documents.core.DocRun.kotlinRun() = Run(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps, doubleStrike, caps)
+internal fun Run.ffi() = documents.core.DocRun(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps, doubleStrike, caps, hidden)
+internal fun documents.core.DocRun.kotlinRun() = Run(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps, doubleStrike, caps, hidden)
 internal fun List<Run>.ffi() = map { it.ffi() }
 internal fun List<documents.core.DocRun>.kotlinRuns() = map { it.kotlinRun() }
 
@@ -47,15 +47,17 @@ data class Run(val text: String, val b: Boolean = false, val i: Boolean = false,
                /** Two lines through the text (Word's double strikethrough). */
                val doubleStrike: Boolean = false,
                /** Shown in capitals; the text stays as typed. */
-               val caps: Boolean = false) {
+               val caps: Boolean = false,
+               /** Hidden text: it stays in the file, does not show and does not print. */
+               val hidden: Boolean = false) {
     fun sameFmt(o: Run) = b == o.b && i == o.i && u == o.u && size == o.size && color == o.color && font == o.font && strike == o.strike &&
         hl == o.hl && va == o.va && link == o.link && rev == o.rev && uStyle == o.uStyle && spacing == o.spacing && smallCaps == o.smallCaps &&
-        doubleStrike == o.doubleStrike && caps == o.caps
+        doubleStrike == o.doubleStrike && caps == o.caps && hidden == o.hidden
     /** True when the run has any direct formatting (beyond its paragraph style), or is a tracked change. */
     val formatted get() = b || i || u || strike || size > 0f || color != 0 || font != null || hl != 0 || va != 0 || link != null || rev != 0 ||
-        spacing != 0f || smallCaps || doubleStrike || caps
-    /** The same text with no direct formatting (a link and a tracked change are kept: they are content, not looks). */
-    fun plainFmt() = Run(text, link = link, rev = rev)
+        spacing != 0f || smallCaps || doubleStrike || caps || hidden
+    /** The same text with no direct formatting (a link, a tracked change and hidden text are kept: they are content, not looks). */
+    fun plainFmt() = Run(text, link = link, rev = rev, hidden = hidden)
     fun has(attr: Int) = when (attr) { 0 -> b; 1 -> i; else -> u }
     fun with(attr: Int, v: Boolean) = when (attr) { 0 -> copy(b = v); 1 -> copy(i = v); else -> copy(u = v) }
 }
@@ -323,7 +325,8 @@ private data class ParaFmt(val align: Int = 0, val image: ImageBlock? = null, va
                            val after: Float? = null, val line: Float? = null, val indent: Float = 0f, val firstLine: Float = 0f,
                            val pageBreak: Boolean = false, val level: Int = 0, val dropCap: Boolean = false,
                            val sectionBreak: Boolean = false, val textBox: TextBoxBlock? = null, val mark: ImageBlock? = null,
-                           val keepNext: Boolean? = null, val keepLines: Boolean? = null, val widow: Boolean? = null) {
+                           val keepNext: Boolean? = null, val keepLines: Boolean? = null, val widow: Boolean? = null,
+                           val hidden: Boolean = false) {
     companion object { val Plain = ParaFmt() }
 }
 
@@ -376,6 +379,10 @@ class Para(style: PStyle = PStyle.BODY, runs: List<Run> = emptyList()) {
     var keepNext: Boolean? get() = fmt.keepNext; set(v) { if (v != fmt.keepNext) fmt = fmt.copy(keepNext = v) }
     var keepLines: Boolean? get() = fmt.keepLines; set(v) { if (v != fmt.keepLines) fmt = fmt.copy(keepLines = v) }
     var widow: Boolean? get() = fmt.widow; set(v) { if (v != fmt.widow) fmt = fmt.copy(widow = v) }
+    /** The end of the paragraph is hidden text (see [Run.hidden]). */
+    var hidden: Boolean get() = fmt.hidden; set(v) { if (v != fmt.hidden) fmt = fmt.copy(hidden = v) }
+    /** All of the paragraph is hidden text: it takes no place on the page. */
+    val vanishes: Boolean get() = hidden && !isBlock && runs.all { it.hidden }
     /** List level (0–8) of a bulleted or numbered paragraph: 1. → a. → i., • → ◦ → ▪. */
     var level: Int get() = fmt.level; set(v) { if (v != fmt.level) fmt = fmt.copy(level = v) }
     var sel: androidx.compose.ui.text.TextRange get() = edit.sel; set(v) { if (v != edit.sel) edit = edit.copy(sel = v) }
@@ -415,18 +422,19 @@ data class ParaSnap(val style: PStyle, val styleId: String?, val runs: List<Run>
                     val table: TableSnap?, val before: Float?, val after: Float?, val line: Float?, val indent: Float,
                     val firstLine: Float, val pageBreak: Boolean, val level: Int = 0, val joined: Boolean = false,
                     val dropCap: Boolean = false, val sectionBreak: Boolean = false, val textBox: TextBoxBlock? = null, val mark: ImageBlock? = null,
-                    val start: Int = 0, val keepNext: Boolean? = null, val keepLines: Boolean? = null, val widow: Boolean? = null) {
+                    val start: Int = 0, val keepNext: Boolean? = null, val keepLines: Boolean? = null, val widow: Boolean? = null,
+                    val hidden: Boolean = false) {
     fun toPara(): Para = Para(style, runs).also { p ->
         p.mark = mark
         p.styleId = styleId; p.align = align; p.image = image?.also { it.frac = frac }; p.table = table?.toTable()
         p.before = before; p.after = after; p.line = line; p.indent = indent; p.firstLine = firstLine; p.pageBreak = pageBreak; p.level = level; p.joined = joined; p.start = start
         p.dropCap = dropCap; p.sectionBreak = sectionBreak; p.textBox = textBox?.copy()
-        p.keepNext = keepNext; p.keepLines = keepLines; p.widow = widow
+        p.keepNext = keepNext; p.keepLines = keepLines; p.widow = widow; p.hidden = hidden
     }
 }
 
 fun Para.snap() = ParaSnap(style, styleId, runs, align, image, image?.frac ?: 0f, table?.snap(), before, after, line, indent, firstLine, pageBreak, level, joined,
-    dropCap, sectionBreak, textBox?.copy(), mark, start, keepNext, keepLines, widow)
+    dropCap, sectionBreak, textBox?.copy(), mark, start, keepNext, keepLines, widow, hidden)
 
 /** Multi-level lists: each level's label, and the numbers of numbered paragraphs (each level counts on its own, as in Word).
  *  Implemented in the Rust core (`rust/core/src/doc/mod.rs` lists, reached through core_more). */
