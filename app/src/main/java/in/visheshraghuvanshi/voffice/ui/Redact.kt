@@ -5,7 +5,6 @@ import android.net.Uri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.NavigateNext
@@ -122,14 +121,15 @@ fun RedactScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
                         .graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = pan.x; translationY = pan.y }
                         .background(Color.White).onSizeChanged { size = it }
                         .pointerInput(page) {
-                            detectDragGestures(onDragStart = { start = it; cur = it }, onDragEnd = {
+                            // From the touch itself: the box started 8 dp or more after it, so the first letter could stay outside.
+                            dragFromTouch(atOnce = false, onStart = { start = it; cur = it }, onEnd = {
                                 val a = start; start = null
                                 if (a != null && size.width > 0 && size.height > 0) {
                                     val l = minOf(a.x, cur.x) / size.width; val r = maxOf(a.x, cur.x) / size.width
                                     val t = minOf(a.y, cur.y) / size.height; val b = maxOf(a.y, cur.y) / size.height
                                     if (r - l > 0.01f && b - t > 0.005f) boxes[page] = boxes[page].orEmpty() + RedactBox(l.coerceIn(0f, 1f), t.coerceIn(0f, 1f), r.coerceIn(0f, 1f), b.coerceIn(0f, 1f))
                                 }
-                            }, onDragCancel = { start = null }) { change, _ -> change.consume(); cur = change.position }
+                            }, onCancel = { start = null }) { cur = it }
                         }) {
                         bmp?.let { Image(it.asImageBitmap(), stringResource(R.string.page_n, page + 1), Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) }
                         Canvas(Modifier.fillMaxSize()) {
