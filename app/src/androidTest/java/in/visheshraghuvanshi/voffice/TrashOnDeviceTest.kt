@@ -1,5 +1,6 @@
 package `in`.visheshraghuvanshi.voffice
 
+import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
@@ -37,6 +38,17 @@ class TrashOnDeviceTest {
                     .joinToString { k -> k + "=" + c.getColumnIndex(k).let { i -> if (i < 0) "?" else c.getString(i) } })
             }
         }.onFailure { out.append("\n[$match] ").append(it) }
+        // Which way of asking for the trash finds it: the file store of a device may not answer each one.
+        val files = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        val only = { b: Bundle.() -> Unit -> Bundle().apply { putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_ONLY); b() } }
+        val path: Bundle.() -> Unit = { putString(ContentResolver.QUERY_ARG_SQL_SELECTION, "relative_path = ?"); putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, arrayOf("Documents/Voffice/")) }
+        val ways = mapOf("all" to only {}, "folder" to only(path), "folder, sorted" to only { path(); putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, "date_expires ASC") },
+            "include" to Bundle().apply { putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_INCLUDE); path() })
+        for ((name, args) in ways) runCatching {
+            ctx.contentResolver.query(files, arrayOf("_id", "_display_name", "is_trashed", "date_expires", "relative_path"), args, null).use { c ->
+                out.append("\n$name: "); if (c == null) out.append("null") else while (c.moveToNext()) out.append((0 until c.columnCount).map { c.getString(it) })
+            }
+        }.onFailure { out.append("\n$name: ").append(it) }
         return out.toString()
     }
 

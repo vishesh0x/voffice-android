@@ -101,3 +101,8 @@ jobs:
           script: |
             chmod +x gradlew voffice-core/rust/build-android.sh
             ./gradlew :app:connectedDebugAndroidTest -Pabis=x86_64 -Pvoffice.strictCoreVersion=true
+      # The console of the test run names no test and no reason.
+      - name: Show what failed on the emulator
+        if: failure()
+        run: |
+          find app/build/outputs/androidTest-results app/build/reports/androidTests -name '*.xml' -print -exec cat {} + 2>/dev/null | cut -c1-6000 | head -400
