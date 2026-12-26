@@ -2,6 +2,7 @@ package `in`.visheshraghuvanshi.voffice.office
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -88,10 +89,8 @@ class SheetPersistTest {
         assertTrue(s.rowVisible(0)); assertFalse(s.rowVisible(1))
         s.setFmt(1, 0, CellFmt(fill = 0xFFFFFF00.toInt()))
         assertTrue(s.rowVisible(1))
-        // A colour-scale rule is not a cell look: condFor only returns cell-value rules.
-        assertNull(s.condFor(1, 0))
         s.cond += CondRule(0, 0, 2, 0, CondRule.GT, "4", fill = 0xFFC6EFCE.toInt())
-        assertEquals(CondRule.KIND_CELL, s.condFor(1, 0)?.kind)
+        assertNotNull(s.condLook(1, 0))
     }
 
     @Test fun rustEngineRoundTripCarriesEverything() {

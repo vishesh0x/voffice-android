@@ -95,6 +95,20 @@ internal object SheetCalc {
         decode(n.engine.formulaValues(i.toUInt()))
     }
 
+    /** Whether the validations of [s] take [text] in (r, c). */
+    fun takesEntry(s: Sheet, r: Int, c: Int, text: String): Boolean = synchronized(lock) {
+        val (n, i) = sync(s)
+        if (s.rulesText() != n.sentRules[s]) { putCells(n.engine, i, s); n.sentRules[s] = s.rulesText() }
+        n.engine.takesEntry(i.toUInt(), r.toUInt(), c.toUInt(), text)
+    }
+
+    /** What the conditional formats of [s] give the cells of rows [r1] to [r2], by cell key. */
+    fun condLooks(s: Sheet, r1: Int, r2: Int): Map<Long, documents.core.CondLookRec> = synchronized(lock) {
+        val (n, i) = sync(s)
+        if (s.rulesText() != n.sentRules[s]) { putCells(n.engine, i, s); n.sentRules[s] = s.rulesText() }
+        n.engine.condLooks(i.toUInt(), r1.toUInt(), 0u, r2.toUInt(), UInt.MAX_VALUE).associateBy { cellKey(it.row.toInt(), it.col.toInt()) }
+    }
+
     /**
      * Runs a structural [op] (insert or delete a row or column, sort) on [s] in the engine and copies the result back: cells, formats,
      * merges, charts, filters, rules and widths all move there by the same rules.

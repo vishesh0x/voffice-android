@@ -62,6 +62,7 @@ data class CellFmt(val bold: Boolean = false, val italic: Boolean = false, val a
                    /** The whole look that the file gives the cell (font, pattern, theme colours), by its number in the Rust core; 0 = none. */
                    val look: Int = 0) {
     val plain get() = this == CellFmt()
+    companion object { /** The number format "text" ([num]). */ const val TEXT = 12 }
     /** The text size against the default 11 pt (2.0 for a 22 pt title). */
     val sizeScale: Float get() = if (size > 0) (size / 22f).coerceIn(0.3f, 6f) else 1f
 }
@@ -131,9 +132,9 @@ data class CondRule(val r1: Int, val c1: Int, val r2: Int, val c2: Int, val op: 
         /** Kinds: cell-value (op below); data bar (fill = bar colour, v1/v2 = min/max or blank); colour scale (fill = low,
          *  color2 = mid, color3 = high, v1 = mid percentile or blank for 2-colour); icon set (op = set id 0 arrows,
          *  1 circles, 2 flags; v1 = comma thresholds or blank); top/bottom (op 0 top, 1 bottom, 2 above average,
-         *  3 below average; v1 = count, v2 = "%" for percent); formula (v1 = "=…" relative to the top-left cell,
-         *  kept for the file and not evaluated for display). Same as sheet.rs CondRule. */
-        const val KIND_CELL = 0; const val KIND_DATA_BAR = 1; const val KIND_COLOR_SCALE = 2; const val KIND_ICON_SET = 3; const val KIND_RANK = 4; const val KIND_FORMULA = 5
+         *  3 below average; v1 = count, v2 = "%" for percent); formula (v1 = "=…" relative to the top-left cell); other
+         *  tests of a file (dates, repeated values, text). Same as sheet.rs CondRule. */
+        const val KIND_CELL = 0; const val KIND_DATA_BAR = 1; const val KIND_COLOR_SCALE = 2; const val KIND_ICON_SET = 3; const val KIND_RANK = 4; const val KIND_FORMULA = 5; const val KIND_OTHER = 6
         const val GT = 0; const val LT = 1; const val GE = 2; const val LE = 3; const val EQ = 4; const val NE = 5
         const val BETWEEN = 6; const val NOT_BETWEEN = 7; const val CONTAINS = 8; const val BLANK = 9; const val NOT_BLANK = 10
         /** Whether a cell with [value] (shown as [shown]) meets [op]. Empty cells only meet the blank rules; comparisons of text are
@@ -153,6 +154,8 @@ data class Validation(val r1: Int, val c1: Int, val r2: Int, val c2: Int, val ki
     fun covers(r: Int, c: Int) = r in r1..r2 && c in c1..c2
     companion object {
         const val LIST = 0; const val WHOLE = 1; const val DECIMAL = 2; const val TEXT_LENGTH = 3
+        /** Kinds that a file can have and that the form does not make; [HINT] refuses nothing. */
+        const val DATE = 4; const val TIME = 5; const val FORMULA = 6; const val HINT = 7
         /** Whether [n] meets [op] against [a] (and [b]); bounds given as formulas cannot be checked here and pass. */
         fun compare(op: Int, n: Double, a: String, b: String): Boolean =
             documents.core.validationCompare(op, n, a, b)
@@ -237,15 +240,17 @@ class Sheet(var name: String) {
     var filter by androidx.compose.runtime.mutableStateOf<AutoFilter?>(null)
     /** Conditional formats; the first rule that covers a cell and whose condition it meets decides its look. */
     val cond = mutableStateListOf<CondRule>()
-    /** The conditional format that applies to (r, c), if any. */
-    fun condFor(r: Int, c: Int): CondRule? {
-        if (cond.isEmpty()) return null
-        // Only cell-value rules change a cell's look here; data bars / colour scales / icon sets / ranks are drawn
-        // from the range's values (see the documents.core cond helpers), not as a fill.
-        val hits = cond.filter { it.kind == CondRule.KIND_CELL && it.covers(r, c) }
-        if (hits.isEmpty()) return null
-        val v = value(r, c); val shown = shown(r, c)
-        return hits.firstOrNull { CondRule.meets(it.op, it.v1, it.v2, v, shown) }
+    // What the rules give the cells, worked out in the Rust core for blocks of rows as they are asked for; a change of a cell or a
+    // rule starts again. Formula rules (=$B2>10) read the whole workbook.
+    private var epoch by androidx.compose.runtime.mutableIntStateOf(0)
+    private val condLooks by androidx.compose.runtime.derivedStateOf(androidx.compose.runtime.referentialEqualityPolicy()) {
+        epoch; cond.toList(); java.util.concurrent.ConcurrentHashMap<Int, Map<Long, documents.core.CondLookRec>>()
+    }
+    /** What the conditional formats give (r, c): fill, text, data bar and icon; null for nothing. */
+    fun condLook(r: Int, c: Int): documents.core.CondLookRec? {
+        if (cond.isEmpty() || cond.none { it.covers(r, c) }) return null
+        val at = r / COND_BLOCK
+        return condLooks.getOrPut(at) { SheetCalc.condLooks(this, at * COND_BLOCK, (at + 1) * COND_BLOCK - 1) }[cellKey(r, c)]
     }
     /** Data validations: lists to pick from and limits on what can be typed. */
     val validations = mutableStateListOf<Validation>()
@@ -262,12 +267,22 @@ class Sheet(var name: String) {
             shown(r, c).takeIf { it.isNotBlank() }?.let { out += it }
         return out.toList()
     }
-    /** The validation that refuses [text] in (r, c), or null when it is allowed. Clearing a cell and formulas are always allowed. */
-    fun refusal(r: Int, c: Int, text: String): Validation? {
-        val v = validationFor(r, c) ?: return null
-        val ok = documents.core.validationOk(v.kind, v.op, v.v1, v.v2, text,
-            if (v.kind == Validation.LIST) choices(v) else emptyList())
-        return if (ok) null else v
+    /** The validation that refuses [text] in (r, c), or null when it is allowed (the rule is worked out in the Rust core, formulas too). */
+    fun refusal(r: Int, c: Int, text: String): Validation? =
+        validationFor(r, c)?.takeUnless { SheetCalc.takesEntry(this, r, c, text) }
+    /** Puts what a person typed in (r, c): "5%", "24/12/2026", "₹1,200" become numbers, with their format when the cell has none. */
+    fun enter(r: Int, c: Int, text: String) {
+        val e = documents.core.typedEntry(text)
+        val f = fmtOf(r, c)
+        // A cell with the text format takes everything as text.
+        if (f.num == CellFmt.TEXT && !text.startsWith("=")) { set(r, c, if (e.raw != text || parseNumber(text) != null) "'$text" else text); return }
+        set(r, c, e.raw)
+        if (e.num != 0 && f.num == 0) setFmt(r, c, f.copy(num = e.num, numFmt = e.numFmt))
+    }
+    /** The text to edit in (r, c): a date, a time or a percent as a person writes it. */
+    fun editable(r: Int, c: Int): String {
+        val t = raw(r, c); val f = fmtOf(r, c)
+        return if (t.isEmpty() || f.num == 0 || t.startsWith("=")) t else documents.core.editableEntry(t, f.num, f.numFmt)
     }
     /** Merged ranges: the top-left cell holds the value and is drawn over the whole range (same as sheet.rs). */
     val merges = mutableStateListOf<Merge>()
@@ -294,10 +309,11 @@ class Sheet(var name: String) {
         )
     }
     fun fmtOf(r: Int, c: Int) = fmts[cellKey(r, c)] ?: bandFmt(r, c)
-    /** How (r, c) is drawn: its own format with a matching conditional format's fill, text colour and bold on top. */
+    /** How (r, c) is drawn: its own format with the fill and text format of its conditional formats on top. */
     fun lookOf(r: Int, c: Int): CellFmt {
-        val f = fmtOf(r, c); val k = condFor(r, c) ?: return f
-        return f.copy(fill = if (k.fill != 0) k.fill else f.fill, color = if (k.color != 0) k.color else f.color, bold = f.bold || k.bold)
+        val f = fmtOf(r, c); val k = condLook(r, c) ?: return f
+        return f.copy(fill = if (k.fill != 0u) k.fill.toInt() else f.fill, color = if (k.color != 0u) k.color.toInt() else f.color,
+            bold = f.bold || k.bold, italic = f.italic || k.italic, underline = f.underline || k.underline)
     }
     fun setFmt(r: Int, c: Int, f: CellFmt) { if (f == bandFmt(r, c)) fmts.remove(cellKey(r, c)) else fmts[cellKey(r, c)] = f }
     /** Text as shown in the grid (applies the number format to numbers). */
@@ -334,7 +350,7 @@ class Sheet(var name: String) {
     internal val calc = SheetCalc.Changes()
     /** The workbook this sheet belongs to, for references to other sheets ("Sales!B2"); set by [Workbook]. */
     var book: Workbook? = null
-    private fun forget() { generation++; memo = null; formulas = -1 }
+    private fun forget() { generation++; memo = null; formulas = -1; if (cond.isNotEmpty()) epoch++ }
     // Formulas on other sheets may read this one: a change clears the whole workbook's cache.
     private fun changed() { book?.sheets?.forEach { it.forget() } ?: forget() }
     /** Drops cached values (after a sheet is added, renamed or removed, references by name may resolve differently). */
@@ -433,7 +449,7 @@ class Sheet(var name: String) {
         base = to.base
     }
 
-    private companion object { val PLAIN = CellFmt() }
+    private companion object { val PLAIN = CellFmt(); const val COND_BLOCK = 64 }
 }
 
 /** See [Sheet.layout]. */
@@ -716,7 +732,9 @@ object SheetClip {
     private fun paste(s: Sheet, r: Int, c: Int, text: String, own: Block?, mode: Int): Pair<Int, Int> {
         val plan = documents.core.clipPastePlan(
             text, own?.text, own?.raw ?: emptyList(), own?.r0 ?: 0, own?.c0 ?: 0, r, c, mode)
-        plan.writes.forEach { s.set(it.r, it.c, it.value) }
+        // Text of another program is read as if it was typed: dates, percents and money become numbers.
+        val typed = own?.text != text
+        plan.writes.forEach { if (typed) s.enter(it.r, it.c, it.value) else s.set(it.r, it.c, it.value) }
         return plan.rows to plan.cols
     }
 

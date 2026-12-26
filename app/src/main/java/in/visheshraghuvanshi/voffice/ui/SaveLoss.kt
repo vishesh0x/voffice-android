@@ -73,9 +73,12 @@ private fun lossLabel(l: documents.core.SaveLoss): String {
         "database_ranges" -> R.string.loss_database_ranges
         "sections" -> R.string.loss_sections
         "indexes" -> R.string.loss_indexes
-        else -> null
+        "format_changes" -> R.string.loss_format_changes
+        "change_history" -> R.string.loss_change_history
+        "sheets" -> R.string.loss_sheets
+        else -> R.string.loss_other
     }
-    val name = res?.let { stringResource(it) } ?: l.id
+    val name = stringResource(res)
     val lost = l.before - l.after
     return if (l.before > 1u) "$name ($lost)" else name
 }

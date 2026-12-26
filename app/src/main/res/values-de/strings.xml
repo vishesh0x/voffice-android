@@ -185,7 +185,7 @@
     <string name="pdf_exported">PDF exportiert</string>
     <string name="read_only_choose_copy">Schreibgeschützter Ort: Wählen Sie, wo eine Kopie gespeichert werden soll</string>
     <string name="opened_damaged">Diese Datei ist beschädigt. Voffice zeigt die Teile, die es lesen konnte. Speichern legt eine neue Kopie an, die Originaldatei bleibt unverändert.</string>
-    <string name="saved_xlsx_only">Gespeichert. Zellformatierung und Diagramme bleiben nur in .xlsx-Dateien erhalten.</string>
+    <string name="saved_csv_values">Gespeichert. Eine CSV-Datei enthält nur die Werte, keine Formate und Diagramme.</string>
     <string name="read_only_use_copy">Dieser Ort ist schreibgeschützt: Verwenden Sie „Kopie speichern“</string>
     <string name="csv_exported">CSV exportiert</string>
     <string name="col_stats">Spalte %1$s · Anzahl %2$d · Summe %3$s · Mittelwert %4$s</string>
@@ -217,8 +217,8 @@
     <string name="balanced">Ausgewogen</string>
     <string name="best_quality">Beste Qualität</string>
     <string name="cant_read_image">Dieses Bild kann nicht gelesen werden</string>
-    <string name="saved_pictures_docx_only">Gespeichert. Bilder bleiben nur in .docx-Dateien erhalten.</string>
-    <string name="saved_tables_plain">Gespeichert. Tabellen werden in .%1$s-Dateien als reiner Text gespeichert.</string>
+    <string name="saved_no_pictures">Gespeichert. Eine Textdatei enthält keine Bilder.</string>
+    <string name="saved_tables_text">Gespeichert. In einer Textdatei stehen Tabellen als reiner Text.</string>
     <string name="rows_n">Zeilen: %1$d</string>
     <string name="columns_n">Spalten: %1$d</string>
     <string name="replaced_n">Ersetzt: %1$d</string>
@@ -1791,4 +1791,11 @@
     <string name="margin_top_in">Oberer Rand (in)</string>
     <string name="margin_bottom_in">Unterer Rand (in)</string>
     <string name="select_page_text">Text auf dieser Seite auswählen</string>
+    <string name="dv_date">Ein Datum</string>
+    <string name="dv_time">Eine Uhrzeit</string>
+    <string name="cond_formula">Formel: %1$s</string>
+    <string name="loss_format_changes">Aufgezeichnete Änderungen an Formaten und Tabellen</string>
+    <string name="loss_change_history">Die Liste der aufgezeichneten Änderungen</string>
+    <string name="loss_sheets">Andere Blätter</string>
+    <string name="loss_other">Andere Inhalte der Datei</string>
 </resources>

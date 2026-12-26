@@ -22,9 +22,9 @@ import `in`.visheshraghuvanshi.voffice.prefs
 /** The document families Documents understands. */
 enum class Kind(@StringRes val label: Int, val exts: Set<String>) {
     PDF(R.string.kind_pdf, setOf("pdf")),
-    DOC(R.string.kind_document, setOf("docx", "doc", "odt", "rtf", "txt", "md", "docm", "dotx", "dotm", "dot", "ott", "fodt", "markdown", "text", "epub", "wps", "html", "htm")),
-    SLIDES(R.string.slides, setOf("pptx", "ppt", "odp", "pptm", "ppsx", "ppsm", "potx", "potm", "pps", "pot", "otp", "fodp")),
-    SHEET(R.string.kind_sheet, setOf("xlsx", "xls", "ods", "csv", "xlsm", "xltx", "xltm", "xlt", "ots", "fods", "tsv")),
+    DOC(R.string.kind_document, setOf("docx", "doc", "odt", "rtf", "txt", "md", "docm", "dotx", "dotm", "dot", "ott", "fodt", "markdown", "text", "epub", "wps", "html", "htm", "xhtml", "sxw", "stw")),
+    SLIDES(R.string.slides, setOf("pptx", "ppt", "odp", "pptm", "ppsx", "ppsm", "potx", "potm", "pps", "pot", "otp", "fodp", "sxi", "sti")),
+    SHEET(R.string.kind_sheet, setOf("xlsx", "xls", "ods", "csv", "xlsm", "xltx", "xltm", "xlt", "ots", "fods", "tsv", "xlsb", "sxc", "stc", "slk", "dif")),
     IMAGE(R.string.kind_image, setOf("jpg", "jpeg", "png", "webp", "heic", "heif", "gif", "bmp", "avif"));
 
     companion object {
@@ -45,7 +45,8 @@ enum class Kind(@StringRes val label: Int, val exts: Set<String>) {
             "application/vnd.openxmlformats-officedocument.spreadsheetml.template", "application/x-rtf", "application/mspowerpoint",
             "application/x-mspowerpoint", "application/excel", "application/x-excel", "application/x-msexcel", "application/zip",
             "image/jpeg", "image/png", "image/webp", "image/heic", "image/heif",
-            "application/epub+zip", "application/octet-stream",
+            "application/epub+zip", "application/xhtml+xml", "text/html", "application/vnd.ms-excel.sheet.binary.macroenabled.12",
+            "application/vnd.sun.xml.writer", "application/vnd.sun.xml.calc", "application/vnd.sun.xml.impress", "application/octet-stream",
         )
     }
 }
@@ -74,6 +75,8 @@ fun mimeFor(name: String): String = when (name.substringAfterLast('.', "").lower
     "jpg", "jpeg" -> "image/jpeg"; "png" -> "image/png"; "webp" -> "image/webp"; "heic" -> "image/heic"; "heif" -> "image/heif"
     "gif" -> "image/gif"; "bmp" -> "image/bmp"; "avif" -> "image/avif"
     "csv" -> "text/csv"; "md" -> "text/markdown"; "txt" -> "text/plain"; "epub" -> "application/epub+zip"
+    "xlsm" -> "application/vnd.ms-excel.sheet.macroenabled.12"; "docm" -> "application/vnd.ms-word.document.macroenabled.12"
+    "pptm" -> "application/vnd.ms-powerpoint.presentation.macroenabled.12"; "tsv" -> "text/tab-separated-values"
     "html", "htm" -> "text/html"; "wps" -> "application/vnd.ms-works"
     else -> "application/octet-stream"
 }
@@ -235,7 +238,7 @@ sealed interface WriteBack {
 }
 
 /** The formats whose writers make a new package from the model, so a save over the file can drop content. */
-private val CHECKED_SAVE = setOf("docx", "docm", "dotx", "dotm", "xlsx", "xlsm", "xltx", "xltm", "odt", "ott", "ods", "ots")
+private val CHECKED_SAVE = setOf("docx", "docm", "dotx", "dotm", "xlsx", "xlsm", "xltx", "xltm", "odt", "ott", "ods", "ots", "rtf")
 
 /**
  * [writeBack], with the check of a save over a package (rust/core/src/save_loss.rs): the parts of the file that can go back

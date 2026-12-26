@@ -187,7 +187,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
             val format = withContext(Dispatchers.IO) { Formats.detect(ctx, uri, nm) }
             wb = withContext(Dispatchers.IO) {
                 password?.let { p -> OfficePassword.open(ctx, uri, p).inputStream().use { Formats.readSheet(it, format) } } ?: Formats.readSheet(ctx, uri, nm, format)
-            }
+            }.also { w -> si = w.active.takeIf { w.sheets.getOrNull(it)?.hidden == false } ?: w.sheets.indexOfFirst { !it.hidden }.coerceAtLeast(0) }
             ctx.recordOpened(uri)
             if (Formats.opensAsCopy(nm, format)) { docUri = null; sourceName = nm; suggested = nm.substringBeforeLast('.') }
             draft = withContext(Dispatchers.IO) { Drafts.find(ctx, draftKey) }
@@ -203,7 +203,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
     HandoffEffect(docUri, Kind.SHEET, selR, selC)
     LaunchedEffect(wb) { if (wb != null) Handoff.takePending()?.let { selR = it.first; selC = it.second } }
     // Also keyed on the cell's content, so paste, undo and redo refresh the formula bar.
-    LaunchedEffect(selR, selC, si, sheet, sheet?.raw(selR, selC)) { if (!editing) { edit = sheet?.raw(selR, selC) ?: ""; editSel = TextRange(edit.length) } }
+    LaunchedEffect(selR, selC, si, sheet, sheet?.raw(selR, selC)) { if (!editing) { edit = sheet?.editable(selR, selC) ?: ""; editSel = TextRange(edit.length) } }
     val r1 = if (ancR < 0) selR else minOf(selR, ancR); val r2 = if (ancR < 0) selR else maxOf(selR, ancR)
     val c1 = if (ancC < 0) selC else minOf(selC, ancC); val c2 = if (ancC < 0) selC else maxOf(selC, ancC)
     // Whole rows / columns: a range that spans every used column (or row) of the sheet, picked with the row or column headers.
@@ -249,19 +249,24 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
         val w = wb ?: return; val t = docUri
         if (t == null) { nameAfter = after; showName = true; return }
         scope.launch {
+            w.active = si   // the file opens at this sheet again
+            // A CSV file holds one sheet: the others would be gone.
+            val name = ctx.queryMeta(t).name
+            if (!lossAccepted && w.sheets.size > 1 && documents.core.writeSheetKind(name) == 0) {
+                lossAfter = after; lossWarning = listOf(documents.core.SaveLoss("sheets", w.sheets.size.toUInt(), 1u)); return@launch
+            }
             val r = withContext(Dispatchers.IO) { ctx.writeBackChecked(t, allowLoss = lossAccepted) { os -> Formats.writeSheet(w, ctx.queryMeta(t).name, os) } }
             if (r is WriteBack.WouldLose) { lossAfter = after; lossWarning = r.losses; return@launch }
             val ok = r == WriteBack.Saved
-            val ext = ctx.queryMeta(t).name.substringAfterLast('.', "").lowercase()
             val extras = w.sheets.any { it.charts.isNotEmpty() || it.fmts.isNotEmpty() }
-            if (ok) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm); dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(if (extras && ext != "xlsx") R.string.saved_xlsx_only else R.string.saved)); after() } else toast(ctx.getString(R.string.read_only_use_copy))
+            if (ok) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm); dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(if (extras && documents.core.writeSheetKind(name) == 0) R.string.saved_csv_values else R.string.saved)); after() } else toast(ctx.getString(R.string.read_only_use_copy))
         }
     }
     val xlsxOut = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")) { dst ->
         val w = wb; if (dst != null && w != null) scope.exportFile(ctx, dst, ctx.getString(R.string.saved), ::toast) { Formats.writeSheet(w, "export.xlsx", it) }
     }
     val csvOut = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { dst ->
-        val s = sheet; if (dst != null && s != null) scope.exportFile(ctx, dst, ctx.getString(R.string.csv_exported), ::toast) { Formats.writeSheet(Workbook(mutableListOf(s)), "export.csv", it) }
+        val w = wb; val i = si; if (dst != null && w != null) scope.exportFile(ctx, dst, ctx.getString(R.string.csv_exported), ::toast) { it.write(`in`.visheshraghuvanshi.voffice.office.RustCore.writeCsv(w, i)) }
     }
     val pdfOut = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { dst ->
         val s = sheet; if (dst != null && s != null) scope.exportFile(ctx, dst, ctx.getString(R.string.pdf_exported), ::toast) { SheetRender.exportPdf(s, it) }
@@ -281,7 +286,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                 else -> {}
             }
             if (editing) {
-                if (e.key == Key.Escape) { editing = false; edit = sheet?.raw(selR, selC) ?: ""; quietly { fr.requestFocus() }; return@onPreviewKeyEvent true }
+                if (e.key == Key.Escape) { editing = false; edit = sheet?.editable(selR, selC) ?: ""; quietly { fr.requestFocus() }; return@onPreviewKeyEvent true }
                 return@onPreviewKeyEvent false
             }
             if (e.isCtrlPressed) return@onPreviewKeyEvent when (e.key) {
@@ -390,7 +395,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                     val zf = zoom.value
                     val rowH = 40.dp * zf; val headH = 36.dp * zf; val hdrW = 48.dp * zf
                     val defW = if (win.compact) 104.dp else 124.dp
-                    fun colW(c: Int): Dp = if (!s.colVisible(c)) 0.dp else (s.colWidths[c]?.let { (it * CHAR_DP).dp.coerceIn(24.dp, 640.dp) } ?: defW) * zf
+                    fun colW(c: Int): Dp = if (!s.colVisible(c)) 0.dp else ((s.colWidths[c] ?: s.usualCol)?.let { (it * CHAR_DP).dp.coerceIn(24.dp, 640.dp) } ?: defW) * zf
                     val rows = maxOf(100, s.rows + 30); val cols = maxOf(14, s.cols + 4)
                     val fRows = s.freezeRows.coerceIn(0, rows); val fCols = s.freezeCols.coerceIn(0, cols)
                     // Horizontal position of the scrolling columns, in pixels. Kept here rather than in a horizontalScroll: a wide sheet is far
@@ -424,8 +429,6 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                     val rowGroups = outlineRuns(s.rowOutline)
                     val colGroups = outlineRuns(s.colOutline)
                     val gutterW = if (rowGroups.isEmpty()) 0.dp else 22.dp * zf
-                    // Extents for data bars / colour scales / icons / top-bottom, recomputed when the values they read change.
-                    val condStatsMap by remember(s) { derivedStateOf { s.cond.filter { it.kind != 0 }.associateWith { condStats(s, it) } } }
                     // One cell, or the part of a merged range on row r from column c to column `to` (the value and format are the anchor's,
                     // shown on the range's first row; lines inside the range are not drawn).
                     @Composable fun cell(r: Int, c: Int, m: Merge? = null, to: Int = c) {
@@ -433,50 +436,24 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                         val ar = m?.r1 ?: r; val ac = m?.c1 ?: c
                         val v = if (m == null || (r == ar && c <= ac)) s.value(ar, ac) else ""
                         val sel = if (m == null) r == selR && c == selC else s.mergeCovering(selR, selC) == m
-                        // Highlight rules come through lookOf; the kind rules (bars, scales, icons, top/bottom) draw below.
-                        val hl = s.condFor(ar, ac)
-                        val cf = if (hl != null && hl.kind != 0) s.fmtOf(ar, ac) else s.lookOf(ar, ac)
+                        // The conditional formats: fill and text come through lookOf; the bar and the icon are drawn below.
+                        val rule = s.condLook(ar, ac)
+                        val cf = s.lookOf(ar, ac)
                         val inRange = ancR >= 0 && (r in r1..r2 || wholeCols) && (c in c1..c2 || wholeRows)
                         val w = if (to > c) (c..to).fold(0.dp) { a, k -> a + colW(k) } else colW(c)
                         val numV = v as? Double
-                        val kindRules = s.cond.filter { it.covers(ar, ac) && it.kind != 0 }
-                        val scaleRule = kindRules.firstOrNull { it.kind == 2 }
-                        val barRule = kindRules.firstOrNull { it.kind == 1 }
-                        val iconRule = kindRules.firstOrNull { it.kind == 3 }
-                        val topRule = kindRules.firstOrNull { it.kind == 4 }
-                        fun statsOf(rule: CondRule) = condStatsMap[rule]
-                        val scaleBg = if (scaleRule != null && numV != null) statsOf(scaleRule)?.let { st ->
-                            val midAt = if (scaleRule.color2 == 0 || st.sorted.isEmpty()) null else {
-                                val p = scaleRule.v1.toDoubleOrNull()?.takeIf { it > 0 && it < 100 } ?: 50.0
-                                st.sorted[((p / 100.0) * (st.sorted.size - 1)).toInt().coerceIn(st.sorted.indices)]
-                            }
-                            Color(colorScaleArgb(numV, st.min, st.max, scaleRule.fill, scaleRule.color2, scaleRule.color3, midAt)) } else null
-                        val topHit = topRule != null && numV != null && statsOf(topRule)?.let {
-                            rankMatches(it.sorted, numV, topRule.op, topRule.v1.trim().removeSuffix("%").toIntOrNull() ?: 10, topRule.v2 == "%") } == true
-                        // Data bar extent as fractions of the cell width, from the zero line when the range crosses it.
-                        var barFrom = 0f; var barTo = 0f
-                        if (barRule != null && numV != null) statsOf(barRule)?.let { st ->
-                            val lo = barRule.v1.toDoubleOrNull() ?: st.min; val hi = barRule.v2.toDoubleOrNull() ?: st.max
-                            val zero = if (lo < 0 && hi > 0) dataBarFraction(0.0, lo, hi) else 0f
-                            val f = dataBarFraction(numV, lo, hi); barFrom = minOf(zero, f); barTo = maxOf(zero, f)
-                        }
-                        val icon = if (iconRule != null && numV != null) statsOf(iconRule)?.let { st ->
-                            val thresholds = iconRule.v1.split(',').mapNotNull { it.trim().toDoubleOrNull() }
-                            if (thresholds.isEmpty()) iconBucket(numV, st.min, st.max)
-                            else thresholds.count { dataBarFraction(numV, st.min, st.max) * 100 >= it }.coerceIn(0, 2)
-                        } else null
+                        val icon = rule?.icon?.takeIf { it >= 0 }
                         val spark = if (m == null) s.sparklines.firstOrNull { it.r == r && it.c == c } else null
-                        val shownText = if (numV != null) s.shown(ar, ac) else fmt(v)
+                        val shownText = if (rule?.alone == true) "" else if (numV != null) s.shown(ar, ac) else fmt(v)
                         // The cell's own fill stays visible under the selection tint, and its text is drawn in a colour that reads on
                         // what is actually behind it (a file's black text on the dark theme's grid, dark ink on a selected light fill).
-                        val base = scaleBg ?: if (topHit && topRule.fill != 0) Color(topRule.fill)
-                            else if (cf.fill != 0) Color(cf.fill) else if (header && r == 0) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surface
+                        val base = if (cf.fill != 0) Color(cf.fill) else if (header && r == 0) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surface
                         val inPreview = fillPreview?.let { (pr, pc) -> r in r1..pr && c in c1..pc && !(r in r1..r2 && c in c1..c2) } == true
                         val tint = if (sel) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
                             else if (inPreview) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
                             else if (inRange) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f) else null
                         val behind = tint?.compositeOver(base) ?: base
-                        val ink = cellInk(cf.color, behind, cf.fill == 0 && scaleBg == null, MaterialTheme.colorScheme.onSurface)
+                        val ink = cellInk(cf.color, behind, cf.fill == 0, MaterialTheme.colorScheme.onSurface)
                         val selInk = MaterialTheme.colorScheme.primary
                         val alignIdx = when (cf.align) { 1 -> 0; 2 -> 1; 3 -> 2; else -> if (numV != null) 2 else 0 }
                         // valign: 1 top, 2 middle, 3 bottom, 0 default (middle, as the grid has always drawn).
@@ -493,10 +470,10 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                             .background(base).then(if (tint != null) Modifier.background(tint) else Modifier)
                             .drawBehind {
                                 // Data bar behind the value.
-                                if (barRule != null && barTo > barFrom)
-                                    drawRect(Color(barRule.fill).copy(alpha = 0.55f),
-                                        topLeft = androidx.compose.ui.geometry.Offset(size.width * barFrom, size.height * 0.16f),
-                                        size = androidx.compose.ui.geometry.Size(size.width * (barTo - barFrom), size.height * 0.68f))
+                                if (rule != null && rule.barColor != 0u && rule.barTo > rule.barFrom)
+                                    drawRect(Color(rule.barColor.toInt()).copy(alpha = 0.55f),
+                                        topLeft = androidx.compose.ui.geometry.Offset(size.width * rule.barFrom, size.height * 0.16f),
+                                        size = androidx.compose.ui.geometry.Size(size.width * (rule.barTo - rule.barFrom), size.height * 0.68f))
                                 // Grid line / selection outline (merged ranges: outer edges only; gridlines off = no line).
                                 val gt = (if (sel) 2.dp else 0.5.dp).toPx()
                                 val gCol = if (sel) selInk else line
@@ -561,7 +538,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                             }
                             if (icon != null) {
                                 // Each level has its own shape, not only its own colour, and a spoken level.
-                                val glyph = when (iconRule!!.op) { 1 -> listOf("○", "◐", "●")[icon]; 2 -> listOf("⚐", "⚑", "⚑")[icon]; else -> listOf("▼", "●", "▲")[icon] }
+                                val glyph = when (rule.iconSet.toInt()) { 1 -> listOf("○", "◐", "●")[icon]; 2 -> listOf("⚐", "⚑", "⚑")[icon]; else -> listOf("▼", "●", "▲")[icon] }
                                 val gCol = readable(listOf(Color(0xFFC00000), Color(0xFFBF8F00), Color(0xFF2E7D32))[icon], behind)
                                 val level = stringResource(listOf(R.string.level_low, R.string.level_middle, R.string.level_high)[icon])
                                 Text(glyph, Modifier.align(Alignment.CenterStart).padding(start = 3.dp).semantics { contentDescription = level }, color = gCol,
@@ -581,14 +558,13 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                                 color = when {
                                     v is SheetErr -> MaterialTheme.colorScheme.error
                                     cf.num == 15 && numV != null && numV < 0 -> readable(Color(0xFFC00000), behind)
-                                    topHit && topRule.color != 0 -> Color(topRule.color)
                                     else -> ink
                                 },
                                 style = MaterialTheme.typography.bodyMedium.let { it.copy(fontSize = it.fontSize * zf * shrinkF * cf.sizeScale) }.copy(
-                                    fontWeight = if (cf.bold || topHit && topRule.bold) androidx.compose.ui.text.font.FontWeight.Bold
+                                    fontWeight = if (cf.bold) androidx.compose.ui.text.font.FontWeight.Bold
                                         else if (header && r == 0) androidx.compose.ui.text.font.FontWeight.SemiBold else null,
                                     fontStyle = if (cf.italic) androidx.compose.ui.text.font.FontStyle.Italic else null,
-                                    textDecoration = if (cf.underline) androidx.compose.ui.text.style.TextDecoration.Underline else null))
+                                    textDecoration = androidx.compose.ui.text.style.TextDecoration.let { d -> d.combine(listOfNotNull(d.Underline.takeIf { cf.underline }, d.LineThrough.takeIf { rule?.strike == true })) }))
                             if (cellMenu == ar to ac && r == ar && c == ac) DropdownMenu(true, { cellMenu = null }) {
                                 fun go(a: () -> Unit) { cellMenu = null; a() }
                                 val canEdit = !(s.sheetProtected && s.isLocked(ar, ac))
@@ -629,7 +605,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                                 }
                             val f = s.filter
                             if (m == null && f != null && r == f.row && c in f.c1..f.c2) {
-                                val on = c in f.cols || f.colorCols.any { it.col == c }
+                                val on = c in f.cols || c in f.otherCols || f.colorCols.any { it.col == c }
                                 ExIconButton(onClick = { filterCol = c }, modifier = Modifier.align(Alignment.CenterEnd).size(28.dp)) {
                                     Icon(if (on) Icons.Rounded.FilterAlt else Icons.Rounded.ArrowDropDown, stringResource(R.string.filter_column, colName(c)), Modifier.size(18.dp),
                                         tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -988,6 +964,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
             text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) { OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(stringResource(R.string.file_name)) }); ConnectedChoice(listOf(".xlsx", ".ods", ".csv"), ext, { ext = it }); if (ext == 2) Text(stringResource(R.string.csv_keeps_values), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) } },   // .csv said nothing of what it drops
             confirmButton = { ExTextButton(enabled = name.isNotBlank(), onClick = {
                 val fname = name.trim().replace('/', '-') + listOf(".xlsx", ".ods", ".csv")[ext]; showName = false
+                wb!!.active = si
                 scope.launch { docUri = withContext(Dispatchers.IO) { ctx.saveToLibrary(fname) { Formats.writeSheet(wb!!, fname, it) } }; dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(R.string.saved_to_folder, APP_FOLDER)); nameAfter?.invoke(); nameAfter = null }
             }) { Text(stringResource(R.string.save)) } }, dismissButton = { ExTextButton(onClick = { showName = false; nameAfter = null }) { Text(stringResource(R.string.cancel)) } })
     }

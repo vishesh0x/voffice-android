@@ -185,7 +185,7 @@
     <string name="pdf_exported">PDF exportado</string>
     <string name="read_only_choose_copy">Local somente leitura: escolha onde salvar uma cópia</string>
     <string name="opened_damaged">Este arquivo está danificado. O Voffice mostra as partes que conseguiu ler. Salvar cria uma nova cópia, e o arquivo original não muda.</string>
-    <string name="saved_xlsx_only">Salvo. A formatação de células e os gráficos só são mantidos em arquivos .xlsx.</string>
+    <string name="saved_csv_values">Salvo. Um arquivo CSV mantém os valores, não os formatos nem os gráficos.</string>
     <string name="read_only_use_copy">Este local é somente leitura: use Salvar uma cópia</string>
     <string name="csv_exported">CSV exportado</string>
     <string name="col_stats">Coluna %1$s · Contagem %2$d · Soma %3$s · Média %4$s</string>
@@ -217,8 +217,8 @@
     <string name="balanced">Equilibrado</string>
     <string name="best_quality">Melhor qualidade</string>
     <string name="cant_read_image">Não é possível ler essa imagem</string>
-    <string name="saved_pictures_docx_only">Salvo. As imagens só são mantidas em arquivos .docx.</string>
-    <string name="saved_tables_plain">Salvo. As tabelas são guardadas como texto simples em arquivos .%1$s.</string>
+    <string name="saved_no_pictures">Salvo. Um arquivo de texto não tem imagens.</string>
+    <string name="saved_tables_text">Salvo. Em um arquivo de texto, as tabelas ficam como texto simples.</string>
     <string name="rows_n">Linhas: %1$d</string>
     <string name="columns_n">Colunas: %1$d</string>
     <string name="replaced_n">Substituídos: %1$d</string>
@@ -1812,4 +1812,11 @@
     <string name="margin_top_in">Margem superior (in)</string>
     <string name="margin_bottom_in">Margem inferior (in)</string>
     <string name="select_page_text">Selecionar texto desta página</string>
+    <string name="dv_date">Uma data</string>
+    <string name="dv_time">Um horário</string>
+    <string name="cond_formula">Fórmula: %1$s</string>
+    <string name="loss_format_changes">Alterações registradas de formatos e tabelas</string>
+    <string name="loss_change_history">A lista de alterações registradas</string>
+    <string name="loss_sheets">Outras planilhas</string>
+    <string name="loss_other">Outro conteúdo do arquivo</string>
 </resources>

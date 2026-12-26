@@ -188,7 +188,7 @@
     <string name="pdf_exported">PDF exported</string>
     <string name="read_only_choose_copy">Read-only location — choose where to save a copy</string>
     <string name="opened_damaged">This file is damaged. Voffice shows the parts that it could read. Save makes a new copy, so the original file stays as it is.</string>
-    <string name="saved_xlsx_only">Saved. Cell formatting and charts are only kept in .xlsx files.</string>
+    <string name="saved_csv_values">Saved. A CSV file keeps the values, not the formats and charts.</string>
     <string name="read_only_use_copy">This location is read-only — use Save a copy</string>
     <string name="csv_exported">CSV exported</string>
     <string name="col_stats">Column %1$s · Count %2$d · Sum %3$s · Average %4$s</string>
@@ -220,8 +220,8 @@
     <string name="balanced">Balanced</string>
     <string name="best_quality">Best quality</string>
     <string name="cant_read_image">Can’t read that image</string>
-    <string name="saved_pictures_docx_only">Saved. Pictures are only kept in .docx files.</string>
-    <string name="saved_tables_plain">Saved. Tables are stored as plain text in .%1$s files.</string>
+    <string name="saved_no_pictures">Saved. A text file has no pictures.</string>
+    <string name="saved_tables_text">Saved. A text file has tables as plain text.</string>
     <string name="rows_n">Rows: %1$d</string>
     <string name="columns_n">Columns: %1$d</string>
     <string name="replaced_n">Replaced %1$d</string>
@@ -1803,4 +1803,11 @@
     <string name="margin_top_in">Top margin (in)</string>
     <string name="margin_bottom_in">Bottom margin (in)</string>
     <string name="select_page_text">Select text on this page</string>
+    <string name="dv_date">A date</string>
+    <string name="dv_time">A time</string>
+    <string name="cond_formula">Formula: %1$s</string>
+    <string name="loss_format_changes">Recorded changes of formats and tables</string>
+    <string name="loss_change_history">The list of recorded changes</string>
+    <string name="loss_sheets">Other sheets</string>
+    <string name="loss_other">Other content of the file</string>
 </resources>

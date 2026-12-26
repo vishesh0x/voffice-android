@@ -185,7 +185,7 @@
     <string name="pdf_exported">PDF diekspor</string>
     <string name="read_only_choose_copy">Lokasi hanya-baca: pilih tempat menyimpan salinan</string>
     <string name="opened_damaged">File ini rusak. Voffice menampilkan bagian yang dapat dibaca. Simpan membuat salinan baru, jadi file asli tetap seperti semula.</string>
-    <string name="saved_xlsx_only">Tersimpan. Format sel dan diagram hanya dipertahankan di file .xlsx.</string>
+    <string name="saved_csv_values">Tersimpan. File CSV menyimpan nilai, bukan format dan diagram.</string>
     <string name="read_only_use_copy">Lokasi ini hanya-baca: gunakan Simpan salinan</string>
     <string name="csv_exported">CSV diekspor</string>
     <string name="col_stats">Kolom %1$s · Jumlah data %2$d · Total %3$s · Rata-rata %4$s</string>
@@ -217,8 +217,8 @@
     <string name="balanced">Seimbang</string>
     <string name="best_quality">Kualitas terbaik</string>
     <string name="cant_read_image">Tidak dapat membaca gambar itu</string>
-    <string name="saved_pictures_docx_only">Tersimpan. Gambar hanya dipertahankan di file .docx.</string>
-    <string name="saved_tables_plain">Tersimpan. Tabel disimpan sebagai teks biasa di file .%1$s.</string>
+    <string name="saved_no_pictures">Tersimpan. File teks tidak memuat gambar.</string>
+    <string name="saved_tables_text">Tersimpan. Dalam file teks, tabel menjadi teks biasa.</string>
     <string name="rows_n">Baris: %1$d</string>
     <string name="columns_n">Kolom: %1$d</string>
     <string name="replaced_n">Diganti: %1$d</string>
@@ -1770,4 +1770,11 @@
     <string name="margin_top_in">Margin atas (in)</string>
     <string name="margin_bottom_in">Margin bawah (in)</string>
     <string name="select_page_text">Pilih teks di halaman ini</string>
+    <string name="dv_date">Tanggal</string>
+    <string name="dv_time">Waktu</string>
+    <string name="cond_formula">Rumus: %1$s</string>
+    <string name="loss_format_changes">Perubahan format dan tabel yang dicatat</string>
+    <string name="loss_change_history">Daftar perubahan yang dicatat</string>
+    <string name="loss_sheets">Sheet lain</string>
+    <string name="loss_other">Isi file lainnya</string>
 </resources>

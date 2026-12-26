@@ -24,15 +24,16 @@ import `in`.visheshraghuvanshi.voffice.office.Validation
 import `in`.visheshraghuvanshi.voffice.office.refName
 
 private val compareOps = listOf(R.string.cond_gt, R.string.cond_lt, R.string.cond_ge, R.string.cond_le, R.string.cond_eq, R.string.cond_ne, R.string.cond_between, R.string.cond_not_between)
-private val kindNames = listOf(R.string.dv_list, R.string.dv_whole, R.string.dv_decimal, R.string.dv_text_length)
+private val kindNames = listOf(R.string.dv_list, R.string.dv_whole, R.string.dv_decimal, R.string.dv_text_length, R.string.dv_date, R.string.dv_time)
 
 /** What a validation allows, in words ("A whole number · Is between 1 and 10"); also the message when an entry is refused. */
 fun describeValidation(ctx: Context, sheet: Sheet, v: Validation): String {
     if (v.kind == Validation.LIST) return ctx.getString(R.string.dv_one_of, sheet.choices(v).take(8).joinToString(", ").ifEmpty { v.v1 })
+    if (v.kind >= Validation.FORMULA) return v.v1.ifEmpty { v.error }
     // One format string per rule, so each language orders the parts; the operator keeps its own case (lowercase() broke German).
     val op = ctx.getString(compareOps.getOrElse(v.op) { R.string.cond_between })
     val bound = if (v.op >= CondRule.BETWEEN) ctx.getString(R.string.dv_and, v.v1, v.v2) else v.v1
-    return ctx.getString(R.string.dv_rule, ctx.getString(kindNames[v.kind.coerceIn(0, 3)]), op, bound)
+    return ctx.getString(R.string.dv_rule, ctx.getString(kindNames[v.kind.coerceIn(kindNames.indices)]), op, bound)
 }
 
 /** The message shown when [v] refuses an entry: the file's own message, or what the cell allows. */

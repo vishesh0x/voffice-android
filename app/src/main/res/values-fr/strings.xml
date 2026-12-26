@@ -185,7 +185,7 @@
     <string name="pdf_exported">PDF exporté</string>
     <string name="read_only_choose_copy">Emplacement en lecture seule : choisissez où enregistrer une copie</string>
     <string name="opened_damaged">Ce fichier est endommagé. Voffice affiche les parties qu’il a pu lire. Enregistrer crée une nouvelle copie ; le fichier d’origine ne change pas.</string>
-    <string name="saved_xlsx_only">Enregistré. La mise en forme des cellules et les graphiques ne sont conservés que dans les fichiers .xlsx.</string>
+    <string name="saved_csv_values">Enregistré. Un fichier CSV garde les valeurs, pas les mises en forme ni les graphiques.</string>
     <string name="read_only_use_copy">Cet emplacement est en lecture seule : utilisez Enregistrer une copie</string>
     <string name="csv_exported">CSV exporté</string>
     <string name="col_stats">Colonne %1$s · Nombre %2$d · Somme %3$s · Moyenne %4$s</string>
@@ -217,8 +217,8 @@
     <string name="balanced">Équilibré</string>
     <string name="best_quality">Meilleure qualité</string>
     <string name="cant_read_image">Impossible de lire cette image</string>
-    <string name="saved_pictures_docx_only">Enregistré. Les images ne sont conservées que dans les fichiers .docx.</string>
-    <string name="saved_tables_plain">Enregistré. Les tableaux sont stockés en texte brut dans les fichiers .%1$s.</string>
+    <string name="saved_no_pictures">Enregistré. Un fichier texte ne contient pas d’images.</string>
+    <string name="saved_tables_text">Enregistré. Dans un fichier texte, les tableaux sont en texte brut.</string>
     <string name="rows_n">Lignes : %1$d</string>
     <string name="columns_n">Colonnes : %1$d</string>
     <string name="replaced_n">Remplacements : %1$d</string>
@@ -1812,4 +1812,11 @@
     <string name="margin_top_in">Marge supérieure (in)</string>
     <string name="margin_bottom_in">Marge inférieure (in)</string>
     <string name="select_page_text">Sélectionner le texte de cette page</string>
+    <string name="dv_date">Une date</string>
+    <string name="dv_time">Une heure</string>
+    <string name="cond_formula">Formule : %1$s</string>
+    <string name="loss_format_changes">Modifications enregistrées des mises en forme et des tableaux</string>
+    <string name="loss_change_history">La liste des modifications enregistrées</string>
+    <string name="loss_sheets">Les autres feuilles</string>
+    <string name="loss_other">Autre contenu du fichier</string>
 </resources>

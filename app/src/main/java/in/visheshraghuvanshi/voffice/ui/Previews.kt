@@ -55,11 +55,8 @@ object Previews {
 
     private fun slide(ctx: Context, uri: Uri, width: Int): Bitmap? {
         val name = ctx.queryMeta(uri).name
-        val deck = when (Formats.detect(ctx, uri, name)) {
-            "odp" -> ctx.contentResolver.openInputStream(uri)?.use { OdpDoc(readZip(it)).deck() }
-            "ppt" -> ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes() }.let { b -> runCatching { PptRead.read(b).first }.getOrElse { outlineToDeck(Formats.legacy { Legacy.readPpt(b) }, BThemes[0]) } }
-            else -> ctx.contentResolver.openInputStream(uri)?.use { PptxDoc(readZip(it)).deck() }
-        } ?: return null
+        val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
+        val deck = Formats.readDeck(bytes, Formats.detect(ctx, uri, name))
         val s = deck.slides.firstOrNull() ?: return null
         val h = (width * deck.hPt / deck.wPt).toInt().coerceAtLeast(1)
         return Bitmap.createBitmap(width, h, Bitmap.Config.ARGB_8888).also { Pptx.draw(Canvas(it), s, width.toFloat(), h.toFloat(), deck.wPt) }

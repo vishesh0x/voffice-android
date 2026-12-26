@@ -44,4 +44,27 @@ class ValidationTest {
             assertEquals(out, s.validations.toList(), back.validations.toList())
         }
     }
+
+    @Test fun whatAPersonTypesBecomesANumberWithItsFormat() {
+        val s = Sheet("S")
+        listOf("24/12/2026", "5%", "₹1,200.50", "14:30", "plain", "00123", "7").forEachIndexed { r, t -> s.enter(r, 0, t) }
+        assertEquals(46380.0, s.value(0, 0)); assertEquals(0.05, s.value(1, 0)); assertEquals(1200.5, s.value(2, 0))
+        assertEquals("₹1,200.50", s.shown(2, 0)); assertEquals("5%", s.shown(1, 0))
+        assertEquals("5%", s.editable(1, 0)); assertEquals("plain", s.editable(4, 0)); assertEquals(7.0, s.value(6, 0))
+        s.setFmt(7, 0, CellFmt(num = CellFmt.TEXT)); s.enter(7, 0, "5%")
+        assertEquals("5%", s.value(7, 0))
+        // A cell that has a format keeps it.
+        s.setFmt(8, 0, CellFmt(num = 1)); s.enter(8, 0, "50%"); assertEquals("0.50", s.shown(8, 0))
+    }
+
+    @Test fun rulesWithDatesAndFormulasAreChecked() {
+        val s = Sheet("S"); s.set(0, 1, "10")
+        s.validations += Validation(0, 0, 0, 0, Validation.DATE, CondRule.GE, "46000")
+        s.validations += Validation(1, 0, 5, 0, Validation.FORMULA, v1 = "=A2>B$1")
+        s.validations += Validation(6, 0, 6, 0, Validation.WHOLE, CondRule.BETWEEN, "=B1", "20")
+        assertNull(s.refusal(0, 0, "24/12/2026")); assertNotNull(s.refusal(0, 0, "24/12/2001")); assertNotNull(s.refusal(0, 0, "soon"))
+        assertNull(s.refusal(2, 0, "11")); assertNotNull(s.refusal(2, 0, "9"))
+        assertNull(s.refusal(6, 0, "15")); assertNotNull(s.refusal(6, 0, "9"))
+        s.set(0, 1, "8"); assertNull(s.refusal(6, 0, "9"))
+    }
 }

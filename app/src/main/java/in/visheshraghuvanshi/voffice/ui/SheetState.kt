@@ -102,8 +102,15 @@ internal class SheetState(uri: Uri?, private val ctx: Context) {
     fun selectRows(a: Int, b: Int) { selC = 0; selR = b; ancC = lastCol; ancR = a }
 
     fun push() { sheet?.let { undo.add(si to it.snapshot()); SheetSnap.trim(undo); redo.clear() } }
-    fun undoStep() { undo.removeLastOrNull()?.let { (i, snap) -> wb?.sheets?.getOrNull(i)?.let { sh -> redo.add(i to sh.snapshot()); SheetSnap.trim(redo); sh.restore(snap); dirty = true } } }
-    fun redoStep() { redo.removeLastOrNull()?.let { (i, snap) -> wb?.sheets?.getOrNull(i)?.let { sh -> undo.add(i to sh.snapshot()); SheetSnap.trim(undo); sh.restore(snap); dirty = true } } }
+    fun undoStep() = step(undo, redo)
+    fun redoStep() = step(redo, undo)
+    /** The last state of [from] goes back into its sheet (also after the tabs moved), which then shows; [to] gets the state before it. */
+    private fun step(from: MutableList<Pair<Int, SheetSnap>>, to: MutableList<Pair<Int, SheetSnap>>) {
+        val (_, snap) = from.removeLastOrNull() ?: return
+        val i = wb?.sheets?.indexOfFirst { it === snap.of } ?: return
+        val sh = wb?.sheets?.getOrNull(i) ?: return
+        to.add(i to sh.snapshot()); SheetSnap.trim(to); sh.restore(snap); si = i; dirty = true
+    }
     /** A protected sheet refuses edits (the toggle is in the overflow menu); true when the edit must not go ahead. */
     fun blocked(): Boolean {
         if (sheet?.sheetProtected != true) return false
@@ -211,14 +218,14 @@ internal class SheetState(uri: Uri?, private val ctx: Context) {
     }
     fun commit(moveDown: Boolean = true) {
         val s = sheet ?: return
-        if (s.raw(selR, selC) != edit) {
-            if (blockedEdit(selR, selC)) { edit = s.raw(selR, selC); return }
+        if (s.editable(selR, selC) != edit) {
+            if (blockedEdit(selR, selC)) { edit = s.editable(selR, selC); return }
             // An entry the cell's validation refuses is not taken: the message says what the cell accepts and editing goes on.
             s.refusal(selR, selC, edit)?.let { v -> toast(refusalMessage(ctx, s, v)); return }
             // A list choice typed in another case is stored as the list has it.
             val typed = s.validationFor(selR, selC)?.takeIf { it.kind == `in`.visheshraghuvanshi.voffice.office.Validation.LIST }
                 ?.let { v -> s.choices(v).firstOrNull { it.equals(edit.trim(), ignoreCase = true) } } ?: edit
-            push(); s.set(selR, selC, typed); dirty = true
+            push(); s.enter(selR, selC, typed); dirty = true
         }
         editing = false; if (moveDown) { selR += 1; while (!s.rowVisible(selR)) selR += 1 }
     }

@@ -209,8 +209,8 @@ fun ChangeCaseItems(onPick: (TextCase) -> Unit) {
 /** The formats a document can be saved as (a copy: the open file keeps its own format). */
 enum class CopyFormat(val ext: String, val mime: String, val label: Int, val write: (DocModel, String, OutputStream) -> Unit) {
     DOCX("docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", R.string.fmt_docx, { m, _, o -> Docx.write(m, o) }),
-    ODT("odt", "application/vnd.oasis.opendocument.text", R.string.fmt_odt, { m, _, o -> Odf.writeOdt(m.accepted(), o) }),
-    RTF("rtf", "application/rtf", R.string.fmt_rtf, { m, _, o -> o.write(Rtf.write(m.accepted()).toByteArray(Charsets.US_ASCII)) }),
+    ODT("odt", "application/vnd.oasis.opendocument.text", R.string.fmt_odt, { m, _, o -> Odf.writeOdt(m, o) }),
+    RTF("rtf", "application/rtf", R.string.fmt_rtf, { m, _, o -> o.write(RustDoc.writeRtf(m)) }),
     PDF("pdf", "application/pdf", R.string.fmt_pdf, { m, _, o -> Docx.exportPdf(m, o) }),
     HTML("html", "text/html", R.string.fmt_html, { m, t, o -> o.write(Html.write(m.accepted(), t).toByteArray()) }),
     EPUB("epub", "application/epub+zip", R.string.fmt_epub, { m, t, o -> o.write(RustDoc.toEpub(m, t.ifBlank { "Document" },

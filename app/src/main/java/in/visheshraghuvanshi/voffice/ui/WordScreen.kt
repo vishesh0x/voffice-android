@@ -321,8 +321,8 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
             val ok = r == WriteBack.Saved
             val ext = ctx.queryMeta(t).name.substringAfterLast('.', "").lowercase()
             val note = when {
-                ext != "docx" && ext != "md" && m.paras.any { it.image != null } -> ctx.getString(R.string.saved_pictures_docx_only)
-                ext in setOf("odt", "rtf", "txt") && m.paras.any { it.table != null } -> ctx.getString(R.string.saved_tables_plain, ext)
+                ext in setOf("txt", "text") && m.paras.any { it.image != null } -> ctx.getString(R.string.saved_no_pictures)
+                ext in setOf("txt", "text") && m.paras.any { it.table != null } -> ctx.getString(R.string.saved_tables_text)
                 else -> ctx.getString(R.string.saved)
             }
             if (ok) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm); dirty = false; Drafts.clear(ctx, draftKey); toast(note); after() } else { toast(ctx.getString(R.string.read_only_choose_copy)); export.launch(title.substringBeforeLast('.') + ".docx") }

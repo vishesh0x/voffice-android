@@ -185,7 +185,7 @@
     <string name="pdf_exported">PDF निर्यात हो गई</string>
     <string name="read_only_choose_copy">केवल-पढ़ने योग्य स्थान — प्रति सहेजने की जगह चुनें</string>
     <string name="opened_damaged">यह फ़ाइल खराब है। Voffice वे हिस्से दिखाता है जिन्हें वह पढ़ सका। सहेजने पर नई प्रति बनती है, मूल फ़ाइल वैसी ही रहती है।</string>
-    <string name="saved_xlsx_only">सहेजा गया। सेल फ़ॉर्मेटिंग और चार्ट केवल .xlsx फ़ाइलों में रखे जाते हैं।</string>
+    <string name="saved_csv_values">सहेजा गया। CSV फ़ाइल में सिर्फ़ मान रहते हैं, फ़ॉर्मेटिंग और चार्ट नहीं।</string>
     <string name="read_only_use_copy">यह स्थान केवल-पढ़ने योग्य है — प्रति सहेजें चुनें</string>
     <string name="csv_exported">CSV निर्यात हो गई</string>
     <string name="col_stats">कॉलम %1$s · गिनती %2$d · योग %3$s · औसत %4$s</string>
@@ -217,8 +217,8 @@
     <string name="balanced">संतुलित</string>
     <string name="best_quality">सर्वोत्तम गुणवत्ता</string>
     <string name="cant_read_image">यह तस्वीर पढ़ी नहीं जा सकती</string>
-    <string name="saved_pictures_docx_only">सहेजा गया। तस्वीरें केवल .docx फ़ाइलों में रखी जाती हैं।</string>
-    <string name="saved_tables_plain">सहेजा गया। .%1$s फ़ाइलों में तालिकाएँ सादे टेक्स्ट के रूप में रखी जाती हैं।</string>
+    <string name="saved_no_pictures">सहेजा गया। टेक्स्ट फ़ाइल में चित्र नहीं रहते।</string>
+    <string name="saved_tables_text">सहेजा गया। टेक्स्ट फ़ाइल में तालिकाएँ सादे टेक्स्ट में रहती हैं।</string>
     <string name="rows_n">पंक्तियाँ: %1$d</string>
     <string name="columns_n">कॉलम: %1$d</string>
     <string name="replaced_n">%1$d बदले गए</string>
@@ -1801,4 +1801,11 @@
     <string name="margin_top_in">ऊपर का हाशिया (in)</string>
     <string name="margin_bottom_in">नीचे का हाशिया (in)</string>
     <string name="select_page_text">इस पेज का टेक्स्ट चुनें</string>
+    <string name="dv_date">एक तारीख</string>
+    <string name="dv_time">एक समय</string>
+    <string name="cond_formula">फ़ॉर्मूला: %1$s</string>
+    <string name="loss_format_changes">फ़ॉर्मैट और तालिकाओं के दर्ज बदलाव</string>
+    <string name="loss_change_history">दर्ज बदलावों की सूची</string>
+    <string name="loss_sheets">दूसरी शीट</string>
+    <string name="loss_other">फ़ाइल की अन्य सामग्री</string>
 </resources>

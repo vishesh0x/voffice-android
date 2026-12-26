@@ -137,6 +137,24 @@ object Formats {
         }
     }
 
+    /**
+     * Opens slides of a detected [format] for the editor. An old .ppt becomes a .pptx package with its masters and effects; a damaged
+     * one is read shape by shape, and an error is left for the caller, who can still show its text ([Legacy.readPpt]).
+     */
+    fun openDeck(bytes: ByteArray, format: String): RustDeckDoc {
+        val b = bytes.modern()
+        return when {
+            format == "odp" -> OdpDoc(readZip(b.inputStream()))
+            format == "ppt" && b === bytes -> PptRead.open(bytes)
+            else -> PptxDoc(readZip(b.inputStream()))
+        }
+    }
+
+    /** The slides of a file, to draw them. */
+    fun readDeck(bytes: ByteArray, format: String): Deck =
+        if (format != "ppt") openDeck(bytes, format).deck()
+        else runCatching { openDeck(bytes, format).deck() }.getOrElse { outlineToDeck(legacy { Legacy.readPpt(bytes) }, BThemes[0]) }
+
     /** Reads a sheet of a detected [format]: xlsx / ods / csv are decoded by the Rust core; the legacy .xls reader is still Kotlin. */
     fun readSheet(input: InputStream, format: String): Workbook = input.use { i ->
         if (format == "unsupported") throw UnsupportedFormatException()

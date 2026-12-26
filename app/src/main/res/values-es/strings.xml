@@ -185,7 +185,7 @@
     <string name="pdf_exported">PDF exportado</string>
     <string name="read_only_choose_copy">Ubicación de solo lectura: elige dónde guardar una copia</string>
     <string name="opened_damaged">Este archivo está dañado. Voffice muestra las partes que pudo leer. Guardar crea una copia nueva y el archivo original no cambia.</string>
-    <string name="saved_xlsx_only">Guardado. El formato de celdas y los gráficos solo se conservan en archivos .xlsx.</string>
+    <string name="saved_csv_values">Guardado. Un archivo CSV conserva los valores, no los formatos ni los gráficos.</string>
     <string name="read_only_use_copy">Esta ubicación es de solo lectura: usa Guardar una copia</string>
     <string name="csv_exported">CSV exportado</string>
     <string name="col_stats">Columna %1$s · Recuento %2$d · Suma %3$s · Promedio %4$s</string>
@@ -217,8 +217,8 @@
     <string name="balanced">Equilibrado</string>
     <string name="best_quality">Máxima calidad</string>
     <string name="cant_read_image">No se puede leer esa imagen</string>
-    <string name="saved_pictures_docx_only">Guardado. Las imágenes solo se conservan en archivos .docx.</string>
-    <string name="saved_tables_plain">Guardado. Las tablas se guardan como texto sin formato en archivos .%1$s.</string>
+    <string name="saved_no_pictures">Guardado. Un archivo de texto no tiene imágenes.</string>
+    <string name="saved_tables_text">Guardado. En un archivo de texto, las tablas quedan como texto simple.</string>
     <string name="rows_n">Filas: %1$d</string>
     <string name="columns_n">Columnas: %1$d</string>
     <string name="replaced_n">Reemplazados: %1$d</string>
@@ -1812,4 +1812,11 @@
     <string name="margin_top_in">Margen superior (in)</string>
     <string name="margin_bottom_in">Margen inferior (in)</string>
     <string name="select_page_text">Seleccionar texto de esta página</string>
+    <string name="dv_date">Una fecha</string>
+    <string name="dv_time">Una hora</string>
+    <string name="cond_formula">Fórmula: %1$s</string>
+    <string name="loss_format_changes">Cambios registrados de formatos y tablas</string>
+    <string name="loss_change_history">La lista de cambios registrados</string>
+    <string name="loss_sheets">Otras hojas</string>
+    <string name="loss_other">Otro contenido del archivo</string>
 </resources>

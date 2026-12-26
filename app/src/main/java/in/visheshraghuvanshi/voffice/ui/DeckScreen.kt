@@ -259,14 +259,14 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
             when (withContext(Dispatchers.IO) { Formats.detect(ctx, uri, nm) }) {
                 "ppt" -> { // legacy binary: read as real slides into the full editor; Save writes a .pptx copy
                     val bytes = withContext(Dispatchers.IO) { ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes() } }
-                    val imported = withContext(Dispatchers.IO) { runCatching { PptRead.open(bytes) }.getOrNull() }
+                    val imported = withContext(Dispatchers.IO) { runCatching { Formats.openDeck(bytes, "ppt") }.getOrNull() }
                     if (imported != null) doc = imported
                     else { outline.addAll(withContext(Dispatchers.IO) { Formats.legacy { Legacy.readPpt(bytes) } }); outlineMode = true }   // damaged drawing: the text at least
                     docUri = null; sourceName = nm.substringBeforeLast('.') + ".pptx"; ctx.recordOpened(uri)
                 }
                 "odp" -> { doc = withContext(Dispatchers.IO) {
-                        password?.let { p -> OfficePassword.open(ctx, uri, p).inputStream().use { OdpDoc(readZip(it)) } }
-                            ?: ctx.contentResolver.openInputStream(uri)!!.use { OdpDoc(readZip(it)) }
+                        password?.let { p -> Formats.openDeck(OfficePassword.open(ctx, uri, p), "odp") }
+                            ?: Formats.openDeck(ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes() }, "odp")
                     }; ctx.recordOpened(uri)
                     // Templates and flat files (.otp, .fodp) open as a copy: Save writes a new .odp instead of changing their format.
                     if (Formats.opensAsCopy(nm, "odp")) { docUri = null; sourceName = nm.substringBeforeLast('.') + ".odp" } }

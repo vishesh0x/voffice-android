@@ -73,6 +73,7 @@ private fun condText(r: CondRule): String {
             else -> stringResource(R.string.cond_top_n, r.v1.ifBlank { "10" } + if (r.v2 == "%") "%" else "")
         }
     }
+    if (r.kind >= CondRule.KIND_FORMULA) return stringResource(R.string.cond_formula, r.v1)
     val op = stringResource(condOpNames.getOrElse(r.op) { R.string.cond_gt })
     val v = when (r.op) { CondRule.BLANK, CondRule.NOT_BLANK -> ""; CondRule.BETWEEN, CondRule.NOT_BETWEEN -> " ${r.v1} – ${r.v2}"; else -> " “${r.v1}”" }
     return op + v
@@ -220,68 +221,9 @@ fun CondFormatSheet(sheet: Sheet, initialRange: String, beforeChange: () -> Unit
     }
 }
 
-/*
- * Pure-Kotlin equivalents of the sheet_tools / sheet_analysis FFI helpers (dataBarFractions, colorScaleColors,
- * iconBuckets, rankMatches, sparklinePoints/Bars, flashFill, pivotTable). The FFI files in voffice-core are still
- * stubs, so the UI codes against these; each mirrors the intended core rule so swapping in the FFI later is a
- * one-line change per call site. CondRule kinds: 0 highlight (op/v1/v2/fill/color/bold), 1 data bar
- * (fill = bar colour, v1/v2 = optional min/max), 2 colour scale (fill/color2/color3 = low/mid/high, color2 0 =
- * two-colour, v1/v2 = optional min/max), 3 icon set (v1 = "0" arrows / "1" circles, three buckets by value),
- * 4 top/bottom (op 0 top, 1 bottom, 2 above average, 3 below average; v1 = count, v2 = "%" for percent).
- * Colour scale v1 is the mid percentile (blank = two-colour); icon set op is the set id (0 arrows, 1 circles,
- * 2 flags) and v1 optional comma thresholds. This is the sheet.rs encoding the model documents.
- */
-
-/** Numeric extent of a rule's range, for data bars, colour scales, icons and top/bottom ranks. */
-internal class CondStats(val min: Double, val max: Double, val sorted: List<Double>)
-
-internal fun condStats(sheet: Sheet, rule: CondRule): CondStats? {
-    val vals = ArrayList<Double>()
-    var scanned = 0
-    for (r in rule.r1..rule.r2) for (c in rule.c1..rule.c2) {
-        if (++scanned > 100_000) break
-        (sheet.value(r, c) as? Double)?.let { if (it.isFinite()) vals += it }
-    }
-    if (vals.isEmpty()) return null
-    vals.sort()
-    return CondStats(vals.first(), vals.last(), vals)
-}
-
 /** Where [v] sits between [min] and [max] as 0..1 (a flat range is half full). */
 internal fun dataBarFraction(v: Double, min: Double, max: Double): Float =
     if (max <= min) 0.5f else ((v - min) / (max - min)).coerceIn(0.0, 1.0).toFloat()
-
-internal fun lerpArgb(a: Int, b: Int, t: Float): Int {
-    fun ch(x: Int, y: Int) = (x + (y - x) * t).toInt().coerceIn(0, 255)
-    return (0xFF shl 24) or (ch(a shr 16 and 0xFF, b shr 16 and 0xFF) shl 16) or
-        (ch(a shr 8 and 0xFF, b shr 8 and 0xFF) shl 8) or ch(a and 0xFF, b and 0xFF)
-}
-
-/** Colour-scale background for [v]: low→mid→high (mid 0 = straight low→high; [midValue] is where mid sits). */
-internal fun colorScaleArgb(v: Double, min: Double, max: Double, low: Int, mid: Int, high: Int, midValue: Double? = null): Int {
-    if (mid == 0) return lerpArgb(low, high, dataBarFraction(v, min, max))
-    val mv = midValue?.takeIf { it > min && it < max } ?: (min + max) / 2
-    return if (v <= mv) lerpArgb(low, mid, dataBarFraction(v, min, mv))
-        else lerpArgb(mid, high, dataBarFraction(v, mv, max))
-}
-
-/** Icon bucket 0 (lowest) .. [buckets]-1 for [v] in [min]..[max]. */
-internal fun iconBucket(v: Double, min: Double, max: Double, buckets: Int = 3): Int =
-    (dataBarFraction(v, min, max) * buckets).toInt().coerceIn(0, buckets - 1)
-
-/** Top/bottom/average match for [v] in [sorted]: [op] 0 top, 1 bottom, 2 above average, 3 below; ties at the cut all match. */
-internal fun rankMatches(sorted: List<Double>, v: Double, op: Int, count: Int, percent: Boolean): Boolean {
-    if (sorted.isEmpty()) return false
-    return when (op) {
-        2 -> v > sorted.average()
-        3 -> v < sorted.average()
-        else -> {
-            val n = if (percent) count / 100.0 * sorted.size else count.toDouble()
-            val k = kotlin.math.ceil(n).toInt().coerceIn(1, sorted.size)
-            if (op == 1) v <= sorted[k - 1] else v >= sorted[sorted.size - k]
-        }
-    }
-}
 
 /** Sparkline values as 0..1 heights (flat data sits in the middle); non-finite values become gaps (NaN). */
 internal fun sparklineFractions(values: List<Double>): List<Float> {
