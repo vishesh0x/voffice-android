@@ -167,7 +167,8 @@ internal fun SheetFormatBar(st: SheetState, s: Sheet, m: Modifier) {
         ExIconToggle(checked = cf.italic, onCheckedChange = { applyFmt { c -> c.copy(italic = !cf.italic) } }) { Icon(Icons.Rounded.FormatItalic, stringResource(R.string.italic)) }
         ExIconToggle(checked = cf.underline, onCheckedChange = { applyFmt { c -> c.copy(underline = !cf.underline) } }) { Icon(Icons.Rounded.FormatUnderlined, stringResource(R.string.underline)) }
         Box {
-            ExIconButton(onClick = { inkMenu = true }) { Icon(Icons.Rounded.FormatColorText, stringResource(R.string.text_color), tint = if (cf.color != 0) Color(cf.color) else LocalContentColor.current) }
+            ExIconButton(onClick = { inkMenu = true }) { Icon(Icons.Rounded.FormatColorText, stringResource(R.string.text_color),
+                tint = if (cf.color == 0) LocalContentColor.current else if (onDarkPage()) cellLine(cf.color, MaterialTheme.colorScheme.surface, LocalContentColor.current) else Color(cf.color)) }
             DropdownMenu(inkMenu, { inkMenu = false }) {
                 FlowRow(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), maxItemsInEachRow = 5) {   // 48dp each, in two lines: one line of nine was wider than a phone
                     (listOf(0) + TextColors).forEach { argb ->

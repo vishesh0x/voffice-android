@@ -862,7 +862,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                             // Hidden sheets are left out of the bar; the menu of any visible tab can bring them back.
                             wb!!.sheets.withIndex().filter { !it.value.hidden }.forEach { (i, sh) -> Box {
                                 FilterChip(selected = i == si, onClick = { if (i == si) tabMenu = i else { si = i; selR = 0; selC = 0; ancR = -1; ancC = -1 } }, label = { Text(sh.name) },
-                                    leadingIcon = if (sh.tabColor != 0) ({ Box(Modifier.size(12.dp).clip(MaterialTheme.shapes.extraSmall).background(Color(sh.tabColor))) }) else null,
+                                    leadingIcon = if (sh.tabColor != 0) ({ Box(Modifier.size(12.dp).clip(MaterialTheme.shapes.extraSmall).background(Color(sh.tabColor)).border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.extraSmall)) }) else null,
                                     trailingIcon = if (i == si) ({ Icon(Icons.Rounded.ArrowDropDown, stringResource(R.string.sheet_options), Modifier.size(18.dp)) }) else null)
                                 DropdownMenu(tabMenu == i, { tabMenu = -1 }) {
                                     DropdownMenuItem(text = { Text(stringResource(R.string.rename)) }, leadingIcon = { Icon(Icons.Rounded.Edit, null) }, onClick = { tabMenu = -1; renaming = i })
