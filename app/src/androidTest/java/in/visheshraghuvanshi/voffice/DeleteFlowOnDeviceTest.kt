@@ -10,6 +10,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import `in`.visheshraghuvanshi.voffice.core.DocEntry
 import `in`.visheshraghuvanshi.voffice.core.deleteLibraryForever
 import `in`.visheshraghuvanshi.voffice.core.libraryEntries
+import `in`.visheshraghuvanshi.voffice.core.quietly
 import `in`.visheshraghuvanshi.voffice.core.saveToLibrary
 import `in`.visheshraghuvanshi.voffice.core.trashedEntries
 import kotlinx.coroutines.runBlocking
@@ -25,16 +26,25 @@ class DeleteFlowOnDeviceTest {
     private val ctx: Context get() = ins.targetContext
 
     private fun AccessibilityNodeInfo.all(): Sequence<AccessibilityNodeInfo> = sequence { yield(this@all); for (i in 0 until childCount) getChild(i)?.let { yieldAll(it.all()) } }
+    /** Drops the nodes that the test read before: the system keeps them, also when the screen has changed. */
+    private fun fresh() { ins.uiAutomation.serviceInfo = ins.uiAutomation.serviceInfo.apply { flags = flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS } }
     private fun nodes() = ins.uiAutomation.windows.mapNotNull { it.root }.ifEmpty { listOfNotNull(ins.uiAutomation.rootInActiveWindow) }.flatMap { it.all() }
     private fun words() = nodes().mapNotNull { n -> n.text?.toString() ?: n.contentDescription?.toString() }
 
     private fun find(what: String, part: Boolean = false, scroll: Boolean = false, wait: Long = 20_000): AccessibilityNodeInfo {
-        val end = SystemClock.uptimeMillis() + wait
+        val end = SystemClock.uptimeMillis() + wait; fresh()
         while (true) {
             nodes().firstOrNull { n -> listOf(n.text, n.contentDescription).any { it != null && (it.toString() == what || part && what in it) } }?.let { return it }
-            if (SystemClock.uptimeMillis() > end) throw AssertionError("no \"$what\" on the screen: ${words()}\nin the trash: ${ctx.trashedEntries()}")
-            // What is below the edge of the screen has no node yet.
-            if (scroll) nodes().firstOrNull { it.isScrollable && it.actionList.contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD) }?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+            if (SystemClock.uptimeMillis() > end) {
+                quietly { java.io.File(ctx.getExternalFilesDir(null), "failed.png").outputStream().use { o -> ins.uiAutomation.takeScreenshot().compress(android.graphics.Bitmap.CompressFormat.PNG, 90, o) } }
+                throw AssertionError("no \"$what\" on the screen: ${words()}\nfiles: ${ctx.libraryEntries()}\nin the trash: ${ctx.trashedEntries()}")
+            }
+            // What is below the edge of the screen has no node yet: a slow swipe up.
+            if (scroll) {
+                val m = ctx.resources.displayMetrics; val x = m.widthPixels / 2
+                ins.uiAutomation.executeShellCommand("input swipe $x ${m.heightPixels * 6 / 10} $x ${m.heightPixels * 4 / 10} 400").close(); SystemClock.sleep(1000)
+            }
+            fresh()
             SystemClock.sleep(400)
         }
     }
@@ -48,7 +58,6 @@ class DeleteFlowOnDeviceTest {
     /** [start] goes to the list and opens the menu of the file. */
     private fun deletedFileIsInTheTrash(name: String, start: () -> Unit) {
         assumeTrue("Android has a trash", Build.VERSION.SDK_INT >= 30)
-        ins.uiAutomation.serviceInfo = ins.uiAutomation.serviceInfo.apply { flags = flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS }
         val uri = ctx.saveToLibrary(name) { it.write("%PDF-1.4".toByteArray()) }
         try {
             runBlocking { ctx.prefs.setOnboarded(true); ctx.prefs.addRecent(DocEntry(uri.toString(), name, 8, System.currentTimeMillis())) }

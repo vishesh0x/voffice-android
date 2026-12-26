@@ -55,6 +55,12 @@ class TrashOnDeviceTest {
         return out.toString()
     }
 
+    /** What the system says to the trash, now and two seconds later. */
+    private fun why(uri: Uri): String = listOf(0L, 2000L).joinToString { ms ->
+        android.os.SystemClock.sleep(ms)
+        runCatching { ctx.contentResolver.update(uri, android.content.ContentValues().apply { put(MediaStore.MediaColumns.IS_TRASHED, 1) }, null).toString() }.getOrElse { it.toString() }
+    }
+
     @Before
     fun trashOnly() = assumeTrue("Android has a trash", Build.VERSION.SDK_INT >= 30)
 
@@ -95,7 +101,8 @@ class TrashOnDeviceTest {
     @Test
     fun twoFilesOfOneNameAreBothInTheTrash() {
         val first = save("Scan twice.pdf", "first"); assertTrue(ctx.trashLibrary(first))
-        val second = save("Scan twice.pdf", "second"); assertTrue(ctx.trashLibrary(second))
+        val second = save("Scan twice.pdf", "second")
+        if (!ctx.trashLibrary(second)) throw AssertionError("the second one too: ${why(second)}\n${row(first)}\n${row(second)}")
         val shown = ctx.trashedEntries().map { it.doc.uri }
         assertTrue("both: ${row(first)}\n${row(second)}", first.toString() in shown && second.toString() in shown)
         assertTrue(ctx.deleteLibraryForever(first))

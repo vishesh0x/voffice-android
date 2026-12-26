@@ -65,4 +65,12 @@ jobs:
           script: |
             find apks -name '*.apk' -exec adb install -t {} \;
             adb shell am instrument -w -r in.visheshraghuvanshi.voffice.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt
+            adb pull /sdcard/Android/data/in.visheshraghuvanshi.voffice/files/failed.png . || true
             grep -q "^OK (" result.txt
+      - name: Upload the screen of a failed test
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: failed-${{ matrix.api }}
+          path: failed.png
+          if-no-files-found: ignore
