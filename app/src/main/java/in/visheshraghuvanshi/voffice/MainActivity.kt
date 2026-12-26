@@ -36,6 +36,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import `in`.visheshraghuvanshi.voffice.core.AppShortcuts
 import `in`.visheshraghuvanshi.voffice.core.AppLock
+import `in`.visheshraghuvanshi.voffice.core.NightMode
 import `in`.visheshraghuvanshi.voffice.ui.LockScreen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -173,6 +174,8 @@ class MainActivity : ComponentActivity() {
                 if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!on)
             }
         }
+        // The start screen and the system's own toolbars follow the theme chosen in Settings.
+        lifecycleScope.launch { prefs.settings.map { it.theme }.distinctUntilChanged().collect { NightMode.follow(this@MainActivity, it) } }
         // Launcher shortcuts follow the scanner setting and the recent files.
         lifecycleScope.launch {
             combine(prefs.settings, prefs.recents) { s, r -> Device.scanAvailable(this@MainActivity, s) to r }.distinctUntilChanged()

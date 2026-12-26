@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import `in`.visheshraghuvanshi.voffice.R
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -219,9 +220,12 @@ fun VofficeTheme(mode: ThemeMode, dynamic: Boolean, themeId: String? = null, con
         )
     }
     val view = LocalView.current
+    val page = scheme.background
     if (!view.isInEditMode) {
         SideEffect {
             val w = (view.context as? Activity)?.window ?: return@SideEffect
+            // Behind the screens too (seen for a moment when the window changes size or turns): the page colour of this theme.
+            if ((w.decorView.background as? android.graphics.drawable.ColorDrawable)?.color != page.toArgb()) w.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(page.toArgb()))
             WindowCompat.getInsetsController(w, view).apply { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark }
         }
     }
