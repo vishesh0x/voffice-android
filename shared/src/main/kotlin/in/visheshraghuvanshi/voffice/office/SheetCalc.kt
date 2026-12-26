@@ -43,6 +43,8 @@ internal object SheetCalc {
         var names: List<String> = emptyList()
         /** The workbook names last sent to the engine (null = none sent yet). */
         var sentNames: Map<String, String>? = null
+        /** The rules of each sheet as the engine has them (see [rulesText]). */
+        val sentRules = java.util.WeakHashMap<Sheet, Any>()
     }
 
     private val books = java.util.WeakHashMap<Workbook, Native>()
@@ -67,7 +69,7 @@ internal object SheetCalc {
         list.forEachIndexed { i, sh ->
             val changes = sh.calc.take(n)
             when {
-                changes == null -> { putCells(n.engine, i, sh); sh.calc.clean(n) }
+                changes == null -> { putCells(n.engine, i, sh); sh.calc.clean(n); n.sentRules[sh] = sh.rulesText() }
                 changes.isNotEmpty() -> n.engine.setCells(i.toUInt(), changes)
             }
         }
@@ -79,6 +81,9 @@ internal object SheetCalc {
         documents.core.SheetEngine().use { one ->
             one.load(sh.cells.map { (k, v) -> CellEntry((k shr 20).toUInt(), (k and 0xFFFFF).toUInt(), v) })
             one.setName(sh.name)
+            // Excel Tables, array formulas, links and the calculation settings of the file; formulas in rules follow the cells.
+            RustCore.startFrom(one, sh)
+            RustCore.putRules(one, sh)
             if (sh.savedValues.isNotEmpty()) one.setSavedValues(sh.savedValues.values.toList())
             e.putSheet(i.toUInt(), one)
         }
@@ -97,12 +102,52 @@ internal object SheetCalc {
     fun edit(s: Sheet, op: (BookEngine, UInt) -> Unit) {
         synchronized(lock) {
             val (n, i) = sync(s)
+            val wb = s.book?.takeIf { b -> b.sheets.any { it === s } }
+            val others = n.order.filter { it !== s }
+            others.forEach { if (it.rulesText() != n.sentRules[it]) { putCells(n.engine, n.order.indexOf(it), it); n.sentRules[it] = it.rulesText() } }
             RustCore.engineFor(s).use { n.engine.putSheet(i.toUInt(), it) }
+            val names = n.engine.sheet(i.toUInt()).use { e -> e.names().associate { it.name to it.formula } }
+            val before = s.layout()
             op(n.engine, i.toUInt())
-            n.engine.sheet(i.toUInt()).use { RustCore.copyInto(it, s) }
+            val after = n.engine.sheet(i.toUInt()).use { e -> RustCore.copyInto(e, s); e.names().associate { it.name to it.formula } }
             s.calc.clean(n)
+            if (wb != null) follow(wb, n, s, before, names, after)
         }
         s.changedAll()
+    }
+
+    /** Rules and the rest of the file whose formulas can point to another sheet: sent again when they changed. */
+    private fun Sheet.rulesText(): Any = Triple(base, cond.toList(), validations.toList())
+
+    /** The other sheets and the names after a change of [s]: their formulas keep pointing to the same cells. */
+    private fun follow(wb: Workbook, n: Native, s: Sheet, before: SheetLayout, names: Map<String, String>, after: Map<String, String>) {
+        val layouts = arrayListOf(Triple(s, before, s.layout()))
+        val cells = ArrayList<Pair<Sheet, List<Triple<Long, String, String>>>>()
+        n.order.forEachIndexed { j, sh ->
+            if (sh === s) return@forEachIndexed
+            val linked = sh.cells.any { (_, v) -> v.startsWith("=") && '!' in v }
+            if (!linked && sh.base == null && sh.cond.isEmpty() && sh.validations.isEmpty()) return@forEachIndexed
+            n.engine.sheet(j.toUInt()).use { e ->
+                if (linked) {
+                    val moved = e.entries().mapNotNull { c ->
+                        val k = cellKey(c.row.toInt(), c.col.toInt()); val old = sh.cells[k]
+                        if (old != null && old != c.raw && '!' in old && old.startsWith("=")) Triple(k, old, c.raw) else null
+                    }
+                    if (moved.isNotEmpty()) { moved.forEach { (k, _, new) -> sh.cells[k] = new }; cells += sh to moved }
+                }
+                val old = sh.layout()
+                val cond = RustCore.condOf(e); val validations = RustCore.validationsOf(e)
+                val new = SheetLayout(old.charts, old.pictures, old.colWidths, old.bands, old.freezeRows, old.freezeCols,
+                    if (cond != old.cond) cond else old.cond, if (validations != old.validations) validations else old.validations, old.base?.let { e.base() })
+                sh.relayout(old, new)
+                layouts += Triple(sh, old, new)
+                n.sentRules[sh] = sh.rulesText()
+            }
+        }
+        val moved = names.mapNotNull { (k, a) -> after[k]?.takeIf { it != a }?.let { b -> wb.names[k]?.let { Triple(k, it, b) } } }
+        moved.forEach { (k, _, b) -> wb.names[k] = b }
+        n.sentNames = wb.names.toMap()
+        wb.step = StructureStep(wb.step, layouts, cells, moved)
     }
 
     /** Reads [buf] from BookEngine.formula_values (decoded by the Rust core): the values by cell key. */

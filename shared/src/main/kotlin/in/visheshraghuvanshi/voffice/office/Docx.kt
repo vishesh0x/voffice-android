@@ -125,7 +125,8 @@ enum class TextCase { SENTENCE, LOWER, UPPER, TITLE, TOGGLE;
 
 /** A picture block in a document. [frac] is its width as a fraction of the text width. */
 class ImageBlock(val bytes: ByteArray, val ext: String, val wPx: Int, val hPx: Int, frac: Float = 0.6f,
-                 cropL: Float = 0f, cropT: Float = 0f, cropR: Float = 0f, cropB: Float = 0f, rotation: Int = 0, wrap: Int = 0) {
+                 cropL: Float = 0f, cropT: Float = 0f, cropR: Float = 0f, cropB: Float = 0f, rotation: Int = 0, wrap: Int = 0,
+                 /** Made smaller, or into another type, to show it: a save writes the picture of the file. */ val smaller: Boolean = false) {
     var frac by mutableStateOf(frac)
     /** Cropped-away fraction of each side (0 = none, at most 0.9 in all per axis). */
     var cropL by mutableStateOf(cropL.coerceIn(0f, 0.9f)); var cropT by mutableStateOf(cropT.coerceIn(0f, 0.9f))
@@ -143,10 +144,10 @@ class ImageBlock(val bytes: ByteArray, val ext: String, val wPx: Int, val hPx: I
          * platform's [Pictures.codec]. Null when unreadable.
          */
         fun from(raw: ByteArray, frac: Float = 0.6f, maxSide: Int = 1600): ImageBlock? {
-            val (w, h) = Picture.sizeOf(raw) ?: return Pictures.codec?.shrink(raw, maxSide)?.let { ImageBlock(it.bytes, it.ext, it.w, it.h, frac) }
+            val (w, h) = Picture.sizeOf(raw) ?: return Pictures.codec?.shrink(raw, maxSide)?.let { ImageBlock(it.bytes, it.ext, it.w, it.h, frac, smaller = true) }
             val type = Picture.typeOf(raw)
             if ((type == "png" || type == "jpeg") && maxOf(w, h) <= maxSide) return ImageBlock(raw, type, w, h, frac)
-            return Pictures.codec?.shrink(raw, maxSide)?.let { ImageBlock(it.bytes, it.ext, it.w, it.h, frac) }
+            return Pictures.codec?.shrink(raw, maxSide)?.let { ImageBlock(it.bytes, it.ext, it.w, it.h, frac, smaller = true) }
         }
     }
 }
@@ -366,6 +367,10 @@ class Para(style: PStyle = PStyle.BODY, runs: List<Run> = emptyList()) {
     var joined: Boolean = false
     /** The number a numbered list starts at, on its first item (0: count on); from Markdown "3." items. */
     var start: Int = 0
+    /** Which paragraph of the file this one is (from 1; 0 for a new one), so that a save puts back what the editor does not show. */
+    var kept: Int = 0
+    /** An empty paragraph in the place of a picture that cannot be shown; a save has the picture again. */
+    var standIn: Boolean = false
     /** Direct paragraph formatting from the file (points; null = the style's). */
     var before: Float? get() = fmt.before; set(v) { if (v != fmt.before) fmt = fmt.copy(before = v) }
     var after: Float? get() = fmt.after; set(v) { if (v != fmt.after) fmt = fmt.copy(after = v) }
@@ -423,18 +428,18 @@ data class ParaSnap(val style: PStyle, val styleId: String?, val runs: List<Run>
                     val firstLine: Float, val pageBreak: Boolean, val level: Int = 0, val joined: Boolean = false,
                     val dropCap: Boolean = false, val sectionBreak: Boolean = false, val textBox: TextBoxBlock? = null, val mark: ImageBlock? = null,
                     val start: Int = 0, val keepNext: Boolean? = null, val keepLines: Boolean? = null, val widow: Boolean? = null,
-                    val hidden: Boolean = false) {
+                    val hidden: Boolean = false, val kept: Int = 0, val standIn: Boolean = false) {
     fun toPara(): Para = Para(style, runs).also { p ->
         p.mark = mark
         p.styleId = styleId; p.align = align; p.image = image?.also { it.frac = frac }; p.table = table?.toTable()
         p.before = before; p.after = after; p.line = line; p.indent = indent; p.firstLine = firstLine; p.pageBreak = pageBreak; p.level = level; p.joined = joined; p.start = start
         p.dropCap = dropCap; p.sectionBreak = sectionBreak; p.textBox = textBox?.copy()
-        p.keepNext = keepNext; p.keepLines = keepLines; p.widow = widow; p.hidden = hidden
+        p.keepNext = keepNext; p.keepLines = keepLines; p.widow = widow; p.hidden = hidden; p.kept = kept; p.standIn = standIn
     }
 }
 
 fun Para.snap() = ParaSnap(style, styleId, runs, align, image, image?.frac ?: 0f, table?.snap(), before, after, line, indent, firstLine, pageBreak, level, joined,
-    dropCap, sectionBreak, textBox?.copy(), mark, start, keepNext, keepLines, widow, hidden)
+    dropCap, sectionBreak, textBox?.copy(), mark, start, keepNext, keepLines, widow, hidden, kept, standIn)
 
 /** Multi-level lists: each level's label, and the numbers of numbered paragraphs (each level counts on its own, as in Word).
  *  Implemented in the Rust core (`rust/core/src/doc/mod.rs` lists, reached through core_more). */
@@ -513,6 +518,11 @@ class DocModel(paras: List<Para> = listOf(Para()), looks: DocLooks = DocLooks.De
     var damaged = false
     /** How a .txt / .md file was written (encoding, byte-order mark, line end; documents.core.textForm), so Save keeps it. */
     var textForm: Int = 0
+    /** The document as it was read: a save puts back what this model does not hold (fields, content controls, tab stops,
+     *  charts, headers with pictures). Null for a new document. */
+    var kept: documents.core.DocKept? = null
+    /** The paragraphs of [kept] that could not be shown (pictures of an unknown kind), from 0. */
+    var leftOut: List<UInt> = emptyList()
     /** Different odd and even pages (Word's "Different odd and even pages"): even pages show [evenHeader] and [evenFooter]. */
     var evenOdd by mutableStateOf(false)
     var evenHeader by mutableStateOf("")
@@ -561,6 +571,7 @@ class DocModel(paras: List<Para> = listOf(Para()), looks: DocLooks = DocLooks.De
         copy.header = header; copy.footer = footer; copy.firstPage = firstPage; copy.firstHeader = firstHeader; copy.firstFooter = firstFooter
         copy.watermark = watermark; copy.headerArt = headerArt; copy.footerArt = footerArt; copy.fonts = fonts; copy.footnotes.addAll(footnotes); copy.sections.addAll(sections)
         copy.endnotes.addAll(endnotes)
+        copy.kept = kept; copy.leftOut = leftOut; copy.textForm = textForm; copy.damaged = damaged
         copy.evenOdd = evenOdd; copy.evenHeader = evenHeader; copy.evenFooter = evenFooter
         for (b in bookmarks) copy.bookmarks += Bookmark(b.name, paras.indexOfFirst { it === b.para }.let { copy.paras.getOrNull(it) })
         for (c in comments) copy.comments += Comment(c.author, c.date, c.text, paras.indexOfFirst { it === c.para }.let { copy.paras.getOrNull(it) }, c.quote)

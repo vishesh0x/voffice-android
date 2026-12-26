@@ -58,7 +58,9 @@ data class CellFmt(val bold: Boolean = false, val italic: Boolean = false, val a
                    val borderLeft: BorderFmt = BorderFmt(), val borderRight: BorderFmt = BorderFmt(),
                    val borderTop: BorderFmt = BorderFmt(), val borderBottom: BorderFmt = BorderFmt(),
                    /** Custom number-format text, used when [num] is 16. */ val numFmt: String = "",
-                   /** Font size in half points; 0 = the workbook's default (11 pt). */ val size: Int = 0) {
+                   /** Font size in half points; 0 = the workbook's default (11 pt). */ val size: Int = 0,
+                   /** The whole look that the file gives the cell (font, pattern, theme colours), by its number in the Rust core; 0 = none. */
+                   val look: Int = 0) {
     val plain get() = this == CellFmt()
     /** The text size against the default 11 pt (2.0 for a 22 pt title). */
     val sizeScale: Float get() = if (size > 0) (size / 22f).coerceIn(0.3f, 6f) else 1f
@@ -70,7 +72,12 @@ data class CellFmt(val bold: Boolean = false, val italic: Boolean = false, val a
 data class FilterColorCol(val col: Int, val color: Int, val font: Boolean = false)
 
 data class AutoFilter(val row: Int, val c1: Int, val c2: Int, val cols: Map<Int, Set<String>> = emptyMap(),
-                      val colorCols: List<FilterColorCol> = emptyList())
+                      val colorCols: List<FilterColorCol> = emptyList(),
+                      /** Columns that the file filters in another way (dates, conditions, the highest values): they stay in the file. */
+                      val otherCols: List<Int> = emptyList())
+
+/** The format of the rows (or columns) [first] to [last]: a cell without one of its own has that of its row, else of its column. */
+data class SheetBand(val rows: Boolean, val first: Int, val last: Int, val fmt: CellFmt)
 
 /** A sparkline drawn in cell ([r], [c]) over r1..r2 x c1..c2. [kind]: 0 line, 1 column, 2 win/loss; [color] ARGB (0 = theme blue). */
 data class SparklineSpec(val r: Int, val c: Int, val kind: Int = 0, val r1: Int, val c1: Int, val r2: Int, val c2: Int,
@@ -85,7 +92,9 @@ class ChartData(val categories: List<String>, val series: List<Pair<String, List
 class SheetSnap(val cells: Map<Long, String>, val fmts: Map<Long, CellFmt>, val merges: List<Merge> = emptyList(), val cond: List<CondRule> = emptyList(), val validations: List<Validation> = emptyList(),
                 val comments: Map<Long, String> = emptyMap(), val hiddenRows: List<Int> = emptyList(), val hiddenCols: List<Int> = emptyList(),
                 val rowHeights: Map<Int, Float> = emptyMap(), val rowOutline: Map<Int, Int> = emptyMap(), val colOutline: Map<Int, Int> = emptyMap(),
-                val sparklines: List<SparklineSpec> = emptyList(), val filter: AutoFilter? = null) {
+                val sparklines: List<SparklineSpec> = emptyList(), val filter: AutoFilter? = null,
+                /** The sheet this is from, so that it goes back there also after the tabs moved. */ val of: Sheet? = null,
+                /** The last change of rows or columns in the workbook before this state (see [StructureStep]). */ internal val step: StructureStep? = null) {
     /** Kept entries (cells and formats): each costs about 70 bytes in a step. */
     val size: Int get() = cells.size + fmts.size + comments.size + rowHeights.size + rowOutline.size + colOutline.size + sparklines.size
 
@@ -196,6 +205,20 @@ class Sheet(var name: String) {
     val colOutline = mutableStateMapOf<Int, Int>()
     /** Sparklines drawn in cells. */
     val sparklines = mutableStateListOf<SparklineSpec>()
+    /** All that the file says about the sheet and this model does not hold (print setup, Excel Tables, links, shapes, array
+     *  formulas): each engine made from the sheet starts from it. Null for a new sheet. */
+    var base: documents.core.SheetEngine? = null
+    /** Formats of whole rows and columns. */
+    var bands by androidx.compose.runtime.mutableStateOf<List<SheetBand>>(emptyList())
+    /** The width (characters) of columns and the height (points) of rows without a size of their own; null = the usual ones. */
+    var usualCol by androidx.compose.runtime.mutableStateOf<Float?>(null)
+    var usualRow by androidx.compose.runtime.mutableStateOf<Float?>(null)
+    /** Cells with the number 0 show nothing. */
+    var hideZeros by androidx.compose.runtime.mutableStateOf(false)
+    private fun bandFmt(r: Int, c: Int): CellFmt {
+        if (bands.isEmpty()) return PLAIN
+        return (bands.firstOrNull { it.rows && r in it.first..it.last } ?: bands.firstOrNull { !it.rows && c in it.first..it.last })?.fmt ?: PLAIN
+    }
     /** The sparkline drawn in (r, c), if any. */
     fun sparklineAt(r: Int, c: Int): SparklineSpec? = sparklines.firstOrNull { it.r == r && it.c == c }
     /** Whether (r, c) refuses edits on a protected sheet (locked unless its format is [CellFmt.unlocked]). */
@@ -270,16 +293,17 @@ class Sheet(var name: String) {
             f?.colorCols?.map { cc -> val fmt = fmtOf(r, cc.col); if (cc.font) fmt.color else fmt.fill } ?: emptyList(),
         )
     }
-    fun fmtOf(r: Int, c: Int) = fmts[cellKey(r, c)] ?: CellFmt()
+    fun fmtOf(r: Int, c: Int) = fmts[cellKey(r, c)] ?: bandFmt(r, c)
     /** How (r, c) is drawn: its own format with a matching conditional format's fill, text colour and bold on top. */
     fun lookOf(r: Int, c: Int): CellFmt {
         val f = fmtOf(r, c); val k = condFor(r, c) ?: return f
         return f.copy(fill = if (k.fill != 0) k.fill else f.fill, color = if (k.color != 0) k.color else f.color, bold = f.bold || k.bold)
     }
-    fun setFmt(r: Int, c: Int, f: CellFmt) { if (f.plain) fmts.remove(cellKey(r, c)) else fmts[cellKey(r, c)] = f }
+    fun setFmt(r: Int, c: Int, f: CellFmt) { if (f == bandFmt(r, c)) fmts.remove(cellKey(r, c)) else fmts[cellKey(r, c)] = f }
     /** Text as shown in the grid (applies the number format to numbers). */
     fun shown(r: Int, c: Int): String {
         val v = value(r, c); if (v !is Double) return fmt(v)
+        if (hideZeros && v == 0.0) return ""
         val f = fmtOf(r, c)
         return if (f.num == 16 && f.numFmt.isNotEmpty()) documents.core.fmtCustom(v, f.numFmt) else fmtNum(v, f.num)
     }
@@ -382,8 +406,9 @@ class Sheet(var name: String) {
      */
     fun sortBy(col: Int, asc: Boolean, header: Boolean) = SheetCalc.edit(this) { e, i -> e.sortBy(i, col.toUInt(), asc, header) }
     fun snapshot() = SheetSnap(cells.toMap(), fmts.toMap(), merges.toList(), cond.toList(), validations.toList(), comments.toMap(), hiddenRows.toList(), hiddenCols.toList(),
-        rowHeights.toMap(), rowOutline.toMap(), colOutline.toMap(), sparklines.toList(), filter)
+        rowHeights.toMap(), rowOutline.toMap(), colOutline.toMap(), sparklines.toList(), filter, this, book?.step)
     fun restore(s: SheetSnap) {
+        book?.goTo(s.step)
         cells.clear(); cells.putAll(s.cells); fmts.clear(); fmts.putAll(s.fmts); merges.clear(); merges.addAll(s.merges)
         cond.clear(); cond.addAll(s.cond); validations.clear(); validations.addAll(s.validations)
         comments.clear(); comments.putAll(s.comments)
@@ -394,13 +419,65 @@ class Sheet(var name: String) {
         reloaded()
     }
 
+    /** The parts that a change of rows and columns moves too, and that a [SheetSnap] of this sheet does not have. */
+    internal fun layout() = SheetLayout(charts.toList(), pictures.toList(), colWidths.toMap(), bands, freezeRows, freezeCols, cond.toList(), validations.toList(), base)
+
+    /** Takes each part of [to] that still is as in [from]; one that was changed since then stays. */
+    internal fun relayout(from: SheetLayout, to: SheetLayout) {
+        fun <T> MutableList<T>.go(a: List<T>, b: List<T>) { if (a != b && toList() == a) { clear(); addAll(b) } }
+        charts.go(from.charts, to.charts); pictures.go(from.pictures, to.pictures)
+        cond.go(from.cond, to.cond); validations.go(from.validations, to.validations)
+        if (from.colWidths != to.colWidths && colWidths.toMap() == from.colWidths) { colWidths.clear(); colWidths.putAll(to.colWidths) }
+        if (bands == from.bands) bands = to.bands
+        if (freezeRows == from.freezeRows && freezeCols == from.freezeCols) { freezeRows = to.freezeRows; freezeCols = to.freezeCols }
+        base = to.base
+    }
+
+    private companion object { val PLAIN = CellFmt() }
 }
+
+/** See [Sheet.layout]. */
+class SheetLayout internal constructor(val charts: List<ChartSpec>, val pictures: List<SheetPicture>, val colWidths: Map<Int, Float>, val bands: List<SheetBand>,
+                           val freezeRows: Int, val freezeCols: Int, val cond: List<CondRule>, val validations: List<Validation>, val base: documents.core.SheetEngine?)
+
+/**
+ * One change of the rows or columns of a sheet, with what it did to the rest of the workbook: formulas on other sheets, workbook names,
+ * rules, charts and print areas follow the cells. The steps make a chain, so an undo takes them back and a redo does them again.
+ */
+class StructureStep internal constructor(val prev: StructureStep?, val sheets: List<Triple<Sheet, SheetLayout, SheetLayout>>,
+                             /** Formulas on other sheets: cell, text before, text after. */ val cells: List<Pair<Sheet, List<Triple<Long, String, String>>>>,
+                             /** Workbook names: name, formula before, formula after. */ val names: List<Triple<String, String, String>>)
 
 /** Sheets of one file. Sheets that do not belong to a workbook yet join this one (a temporary one-sheet copy for export does not take them). */
 class Workbook(val sheets: MutableList<Sheet>) {
     /** Workbook names (name to formula text such as "Data!$A$1:$A$9" or "=0.18"): filled from the file by RustCore,
      *  used by the Name Box and sent to the Rust engine for formula evaluation (see SheetCalc). */
     val names = mutableStateMapOf<String, String>()
+    /** The sheet that shows when the file opens. */
+    var active = 0
+    /** How a CSV or TSV file was written (its signs, quotes, letters and line ends), so that Save makes the same kind. */
+    var csvForm: documents.core.CsvForm? = null
+    /** The last change of rows or columns. */
+    internal var step: StructureStep? = null
+    /** Takes back, or does again, the changes of rows and columns between now and [to], outside the cells of their own sheet. */
+    internal fun goTo(to: StructureStep?) {
+        if (step === to) return
+        fun chain(s: StructureStep?) = generateSequence(s) { it.prev }.toList()
+        val here = chain(step); val there = chain(to)
+        val back = here.takeWhile { h -> there.none { it === h } }
+        val again = there.takeWhile { t -> here.none { it === t } }.asReversed()
+        fun apply(s: StructureStep, undo: Boolean) {
+            for ((sh, a, b) in s.sheets) if (undo) sh.relayout(b, a) else sh.relayout(a, b)
+            for ((sh, list) in s.cells) {
+                for ((k, a, b) in list) { val (from, into) = if (undo) b to a else a to b; if (sh.cells[k] == from) sh.cells[k] = into }
+                sh.calc.all()
+            }
+            for ((n, a, b) in s.names) { val (from, into) = if (undo) b to a else a to b; if (names[n] == from) names[n] = into }
+        }
+        back.forEach { apply(it, true) }; again.forEach { apply(it, false) }
+        step = to
+        sheets.forEach { it.changedAll() }
+    }
     init { sheets.forEach { if (it.book == null) it.book = this } }
     /** Moves sheet [i] by [delta] places in the tab order; false when it would leave the ends. */
     fun moveSheet(i: Int, delta: Int): Boolean {
@@ -426,6 +503,8 @@ class Workbook(val sheets: MutableList<Sheet>) {
         c.hiddenRows.addAll(src.hiddenRows); c.hiddenCols.addAll(src.hiddenCols); c.comments.putAll(src.comments)
         c.rowHeights.putAll(src.rowHeights); c.rowOutline.putAll(src.rowOutline); c.colOutline.putAll(src.colOutline)
         c.sparklines.addAll(src.sparklines); c.pictures.addAll(src.pictures)
+        c.bands = src.bands; c.usualCol = src.usualCol; c.usualRow = src.usualRow; c.hideZeros = src.hideZeros; c.savedValues.putAll(src.savedValues)
+        c.base = src.base?.baseOfCopy(c.name)
         sheets.add(i + 1, c); return c
     }
     /**
@@ -443,6 +522,14 @@ class Workbook(val sheets: MutableList<Sheet>) {
             var any = false
             formulas.forEachIndexed { j, e -> if (renamed[j] != e.value) { sh.cells[e.key] = renamed[j]; any = true } }
             if (any) sh.calc.all()
+        }
+        // Names, rules and what the file has more (links, print areas, charts) point to the sheet too.
+        fun fix(f: String) = if ('!' in f) documents.core.formulasRenameSheet(listOf(f), old, new)[0] else f
+        for ((n, f) in names.toMap()) { val g = fix(f); if (g != f) names[n] = g }
+        for (sh in sheets) {
+            sh.cond.indices.forEach { k -> val r = sh.cond[k]; val g = r.copy(v1 = fix(r.v1), v2 = fix(r.v2)); if (g != r) sh.cond[k] = g }
+            sh.validations.indices.forEach { k -> val v = sh.validations[k]; val g = v.copy(v1 = fix(v.v1), v2 = fix(v.v2)); if (g != v) sh.validations[k] = g }
+            sh.base = sh.base?.baseAfterRename(old, new)
         }
         sheets.forEach { it.changedAll() }
     }
@@ -501,6 +588,9 @@ private fun rewriteRows(s: Sheet, targets: List<Int>, sources: List<Int>, c1: In
             val n = row.note[j]; if (n == null) s.comments.remove(k) else s.comments[k] = n
         }
     }
+    val before = s.layout()
+    s.base?.let { s.base = it.baseAfterRows(sources.map { r -> r.toLong() }, targets.map { r -> r.toLong() }, c1.toUInt(), c2.toUInt()) }
+    s.book?.let { b -> b.step = StructureStep(b.step, listOf(Triple(s, before, s.layout())), emptyList(), emptyList()) }
     s.reloaded()
 }
 

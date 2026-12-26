@@ -27,28 +27,13 @@ object Formats {
         val zip = probes and 1 != 0
         val ole = probes and 2 != 0
         val known = probes and 4 != 0
+        // Text, HTML and flat XML: the start of the file is enough for the Rust core (a web table with an Excel name is a sheet).
+        if (!zip && !ole && !known) return runCatching { open()?.use { it.readUpTo(1 shl 20) } }.getOrNull()
+            ?.let { documents.core.detectFormatBytes(name, it) } ?: hint
         // Gather the probes the Rust decision needs; the rules themselves are in the Rust core.
-        return documents.core.detectFormat(
-            name, head,
-            html = if (known) false else isHtml(open),
-            zipKind = if (zip) zipKind(open) else null,
-            oleKind = if (ole) oleKind(open) else null,
-            flatKind = if (known) null else flatKind(open),
-            binary = if (known) false else looksBinary(open),
-        )
+        return documents.core.detectFormat(name, head, html = false, zipKind = if (zip) zipKind(open) else null,
+            oleKind = if (ole) oleKind(open) else null, flatKind = null, binary = false)
     }
-
-    /** True when the first bytes are an HTML document (BOM and leading whitespace allowed). */
-    private fun isHtml(open: () -> InputStream?): Boolean = runCatching {
-        val b = open()?.use { it.readUpTo(1024) } ?: return false
-        documents.core.isHtmlHead(b)
-    }.getOrDefault(false)
-
-    /** NUL bytes or many control characters in the first 4 KB (UTF-16 text with a byte-order mark is text). Empty is not binary. */
-    private fun looksBinary(open: () -> InputStream?): Boolean = runCatching {
-        val b = open()?.use { it.readUpTo(4096) } ?: return false
-        documents.core.looksBinary(b)
-    }.getOrDefault(false)
 
     /**
      * ODF names itself in its first entry ("mimetype"); OOXML in [Content_Types].xml. Only the first entries are read.
@@ -76,9 +61,6 @@ object Formats {
             }
         }
     }.getOrNull()
-
-    /** A flat OpenDocument file is XML that names its type in office:mimetype near the start. */
-    private fun flatKind(open: () -> InputStream?): String? = runCatching { open()?.use { it.readUpTo(65_536) }?.let { FlatOdf.kind(it) } }.getOrNull()
 
     private fun oleKind(open: () -> InputStream?): String? = runCatching {
         val bytes = open()?.use { it.readBounded(200_000_000) } ?: return null
@@ -118,14 +100,17 @@ object Formats {
     private fun java.io.InputStream.readBoundedOrThrow(limit: Int = 200_000_000): ByteArray =
         readBounded(limit) ?: throw java.io.IOException("This file is too large to open")
 
+    /** OpenOffice 1 files, .xlsb and .ppt as the package that the readers open (Rust core); any other file as it is. */
+    fun ByteArray.modern(): ByteArray = documents.core.modernPackage(this) ?: this
+
     /** Reads a document of a detected [format] (see [detect]). */
     fun readDoc(input: InputStream, format: String, rejectChanges: Boolean = false, keepChanges: Boolean = false): DocModel = input.use { i ->
         if (format == "unsupported") throw UnsupportedFormatException()
         when (documents.core.readDocKind(format)) {
             // Each file is read with the same cap as the others: readBytes() had no limit, so a very large file filled the memory.
             0 -> RustDoc.readDocx(i.readBoundedOrThrow(), rejectChanges, keepChanges)
-            1 -> RustDoc.readOdt(i.readBoundedOrThrow(), rejectChanges)
-            2 -> RustDoc.readRtf(i.readBoundedOrThrow())
+            1 -> RustDoc.readOdt(i.readBoundedOrThrow().modern(), rejectChanges, keepChanges)
+            2 -> RustDoc.readRtf(i.readBoundedOrThrow(), keepChanges)
             3 -> legacy { Legacy.readDoc(i.readBoundedOrThrow()) }
             // HTML in the charset its <meta> names (windows-1251, Shift_JIS ...), else as other text.
             4 -> RustDoc.fromHtml(documents.core.decodeHtml(i.readBoundedOrThrow()))
@@ -137,7 +122,7 @@ object Formats {
 
     fun writeDoc(doc: DocModel, name: String, os: OutputStream) {
         val plan = documents.core.writeDocPlan(name)
-        // Only .docx keeps tracked changes; other formats get the text with them accepted.
+        // .docx, .odt and .rtf keep tracked changes; other formats get the text with them accepted.
         val m = if (plan.accept) doc.accepted() else doc
         when (plan.action) {
             // A text file keeps the encoding, byte-order mark and line ends it was opened with (UTF-8 and LF for a new one).
@@ -156,14 +141,14 @@ object Formats {
     fun readSheet(input: InputStream, format: String): Workbook = input.use { i ->
         if (format == "unsupported") throw UnsupportedFormatException()
         when (documents.core.readSheetKind(format)) {
-            0 -> RustCore.readCsv(decodeText(i.readBoundedOrThrow()).toByteArray(Charsets.UTF_8))
-            1 -> i.readBoundedOrThrow().let { b -> RustCore.readOds(if (FlatOdf.kind(b) != null) FlatOdf.toZip(b) else b) }
+            0 -> RustCore.readCsv(i.readBoundedOrThrow())
+            1 -> i.readBoundedOrThrow().modern().let { b -> RustCore.readOds(if (FlatOdf.kind(b) != null) FlatOdf.toZip(b) else b) }
             2 -> legacy { Legacy.readXls(i.readBoundedOrThrow()) }
-            else -> RustCore.readXlsx(i.readBoundedOrThrow())
+            else -> RustCore.readXlsx(i.readBoundedOrThrow().modern())
         }
     }
 
     fun writeSheet(wb: Workbook, name: String, os: OutputStream) {
-        os.write(when (documents.core.writeSheetKind(name)) { 0 -> RustCore.writeCsv(wb.sheets[0]); 1 -> RustCore.writeOds(wb); else -> RustCore.writeXlsx(wb) })
+        os.write(when (documents.core.writeSheetKind(name)) { 0 -> RustCore.writeCsv(wb, wb.active, name); 1 -> RustCore.writeOds(wb); else -> RustCore.writeXlsx(wb) })
     }
 }
