@@ -932,6 +932,7 @@
     <string name="removed_from_recents">“%1$s” dihapus dari terbaru</string>
     <string name="restored_file">“%1$s” kembali ke file Anda</string>
     <string name="cant_restore_file">Tidak dapat memulihkan “%1$s”</string>
+    <string name="cant_delete_file">Tidak dapat menghapus “%1$s”</string>
     <plurals name="files_removed">
         <item quantity="other">%1$d file dihapus</item>
     </plurals>

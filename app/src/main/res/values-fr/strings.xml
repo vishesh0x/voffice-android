@@ -960,6 +960,7 @@
     <string name="removed_from_recents">« %1$s » a été retiré des récents</string>
     <string name="restored_file">« %1$s » est de retour dans vos fichiers</string>
     <string name="cant_restore_file">Impossible de restaurer « %1$s »</string>
+    <string name="cant_delete_file">Impossible de supprimer « %1$s »</string>
     <plurals name="files_removed">
         <item quantity="one">%1$d fichier retiré</item>
         <item quantity="many">%1$d fichiers retirés</item>

@@ -497,7 +497,7 @@ fun HomeScreen(
                                 }
                             }) else null,
                             onMove = { moveTarget = e; movePicker.launch(null) },
-                            removeLabel = if (isLibraryUri(e.uri)) stringResource(R.string.delete_file) else stringResource(R.string.remove_from_recents))
+                            removeLabel = removeLabel(e))
                     }
                     }
                 }
@@ -548,8 +548,9 @@ fun HomeScreen(
             confirmButton = { ExTextButton(onClick = {
                 deleteTargets = emptyList()
                 scope.launch {
-                    withContext(Dispatchers.IO) { ts.forEach { ctx.deleteLibraryForever(Uri.parse(it.uri)) } }
-                    ts.forEach { ctx.prefs.removeRecent(it.uri) }; tick++
+                    val left = withContext(Dispatchers.IO) { ts.filterNot { ctx.deleteLibraryForever(Uri.parse(it.uri)) } }
+                    (ts - left.toSet()).forEach { ctx.prefs.removeRecent(it.uri) }; tick++
+                    left.firstOrNull()?.let { snack.showSnackbar(ctx.getString(R.string.cant_delete_file, it.name)) }
                 }
             }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) } },
             dismissButton = { ExTextButton(onClick = { deleteTargets = emptyList() }) { Text(stringResource(R.string.cancel)) } })

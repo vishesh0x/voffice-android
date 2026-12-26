@@ -106,7 +106,12 @@ fun Context.saveToLibrary(name: String, write: (java.io.OutputStream) -> Unit): 
 /** Moves a finished scratch file into Documents/<APP_FOLDER>/. */
 fun Context.publish(file: File): Uri = saveToLibrary(file.name) { o -> file.inputStream().use { it.copyTo(o) } }.also { file.delete() }
 
-fun isLibraryUri(u: String) = u.startsWith("content://media/")
+/**
+ * True for a file in the app's own folder: this app saves them all as "file" rows of the main storage. A photo or a file that another
+ * app lent has a content://media/ address too, but only its owner can delete or rename it.
+ */
+fun isLibraryUri(u: String) = LIBRARY_URI.matches(u)
+private val LIBRARY_URI = Regex("content://media/external(_primary)?/file/\\d+")
 
 /** Files this app saved in Documents/<APP_FOLDER>/ (an app can always list its own files, no permission needed). */
 fun Context.libraryEntries(): List<DocEntry> {

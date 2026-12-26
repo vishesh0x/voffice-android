@@ -293,6 +293,10 @@ internal fun StarredStrip(entries: List<DocEntry>, onOpen: (DocEntry) -> Unit, o
     }
 }
 
+/** What Delete does to [e]: a file in the app's folder goes to the trash, all others only leave the recents. */
+@Composable
+internal fun removeLabel(e: DocEntry) = stringResource(if (`in`.visheshraghuvanshi.voffice.core.isLibraryUri(e.uri)) R.string.delete_file else R.string.remove_from_recents)
+
 /** "Jump back in": the latest documents as a carousel of large previews (M3 multi-browse carousel). */
 @Composable
 internal fun JumpBackIn(entries: List<DocEntry>, starred: Set<String>, onOpen: (DocEntry) -> Unit, onStar: (DocEntry) -> Unit, onShare: (DocEntry) -> Unit, onRemove: (DocEntry) -> Unit) {
@@ -320,7 +324,8 @@ internal fun JumpBackIn(entries: List<DocEntry>, starred: Set<String>, onOpen: (
                     DropdownMenuItem(text = { Text(stringResource(if (star) R.string.unstar else R.string.star)) }, leadingIcon = { Icon(if (star) Icons.Rounded.StarBorder else Icons.Rounded.Star, null) }, onClick = { menu = false; onStar(e) })
                     DropdownMenuItem(text = { Text(stringResource(R.string.open_in_new_window)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null) }, onClick = { menu = false; ctx.openInNewWindow(uri) })
                     DropdownMenuItem(text = { Text(stringResource(R.string.share)) }, leadingIcon = { Icon(Icons.Rounded.Share, null) }, onClick = { menu = false; onShare(e) })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.remove_from_recents)) }, leadingIcon = { Icon(Icons.Rounded.Delete, null) }, onClick = { menu = false; onRemove(e) })
+                    // A file in the app's folder goes to the trash, as from its row: the menu said that it only leaves the recents.
+                    DropdownMenuItem(text = { Text(removeLabel(e)) }, leadingIcon = { Icon(Icons.Rounded.Delete, null) }, onClick = { menu = false; onRemove(e) })
                 }
                 Column(Modifier.fillMaxSize()) {
                     // The preview keeps the file's real shape: a page for documents and PDFs, a 16:9 slide, a sheet corner.

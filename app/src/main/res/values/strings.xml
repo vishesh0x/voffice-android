@@ -1018,6 +1018,7 @@
     <string name="removed_from_recents">“%1$s” is removed from recents</string>
     <string name="restored_file">“%1$s” is back in your files</string>
     <string name="cant_restore_file">Can’t restore “%1$s”</string>
+    <string name="cant_delete_file">Can’t delete “%1$s”</string>
     <plurals name="files_removed">
         <item quantity="one">%1$d file removed</item>
         <item quantity="other">%1$d files removed</item>

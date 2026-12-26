@@ -946,6 +946,7 @@
     <string name="removed_from_recents">„%1$s“ wurde aus „Zuletzt verwendet“ entfernt</string>
     <string name="restored_file">„%1$s“ ist wieder in Ihren Dateien</string>
     <string name="cant_restore_file">„%1$s“ kann nicht wiederhergestellt werden</string>
+    <string name="cant_delete_file">„%1$s“ kann nicht gelöscht werden</string>
     <plurals name="files_removed">
         <item quantity="one">%1$d Datei entfernt</item>
         <item quantity="other">%1$d Dateien entfernt</item>

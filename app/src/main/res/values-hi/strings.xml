@@ -956,6 +956,7 @@
     <string name="removed_from_recents">“%1$s” हाल की सूची से हटाई गई</string>
     <string name="restored_file">“%1$s” आपकी फ़ाइलों में वापस है</string>
     <string name="cant_restore_file">“%1$s” वापस नहीं ला सके</string>
+    <string name="cant_delete_file">“%1$s” हटा नहीं सके</string>
     <plurals name="files_removed">
         <item quantity="one">%1$d फ़ाइल हटाई गई</item>
         <item quantity="other">%1$d फ़ाइलें हटाई गईं</item>
