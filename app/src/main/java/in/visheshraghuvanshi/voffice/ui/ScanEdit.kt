@@ -372,8 +372,8 @@ private fun EditablePage(p: ScanPage, crop: Boolean) {
         if (b == null) { LoadingIndicator(Modifier.size(48.dp)); return@Box }
         var size by remember { mutableStateOf(IntSize(1, 1)) }
         var active by remember { mutableIntStateOf(-1) }
-        val handle = MaterialTheme.colorScheme.primary
-        val ink = MaterialTheme.colorScheme.onSurface
+        // Drawn on the photo of a (mostly white) page, so in the light colours in dark mode too: a near-white frame could not be seen.
+        val handle = `in`.visheshraghuvanshi.voffice.ui.theme.LocalPaperScheme.current.primary
         val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
         val cornerNames = listOf(stringResource(R.string.corner_top_left), stringResource(R.string.corner_top_right), stringResource(R.string.corner_bottom_right), stringResource(R.string.corner_bottom_left))
         val moveHint = stringResource(R.string.corner_move_hint)
@@ -395,8 +395,9 @@ private fun EditablePage(p: ScanPage, crop: Boolean) {
                 val pts = p.corners.map { Offset(it.x * size.width, it.y * size.height) }
                 val path = Path().apply { moveTo(pts[0].x, pts[0].y); pts.drop(1).forEach { lineTo(it.x, it.y) }; close() }
                 drawPath(path, handle.copy(alpha = 0.14f))
+                drawPath(path, Color.White, style = Stroke(5.dp.toPx()))   // a white edge, for a dark table behind the page
                 drawPath(path, handle, style = Stroke(3.dp.toPx()))
-                pts.forEachIndexed { i, o -> drawCircle(Color.White, if (i == active) 16.dp.toPx() else 12.dp.toPx(), o); drawCircle(ink, if (i == active) 16.dp.toPx() else 12.dp.toPx(), o, style = Stroke(2.dp.toPx())) }
+                pts.forEachIndexed { i, o -> drawCircle(Color.White, if (i == active) 16.dp.toPx() else 12.dp.toPx(), o); drawCircle(handle, if (i == active) 16.dp.toPx() else 12.dp.toPx(), o, style = Stroke(2.dp.toPx())) }
             }
             // Each corner is also a 48 dp target that takes focus: arrow keys move it (Shift for a larger step), and TalkBack names it.
             if (crop) p.corners.forEachIndexed { i, c ->
