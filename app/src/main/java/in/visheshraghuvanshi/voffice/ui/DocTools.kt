@@ -1,9 +1,11 @@
 package `in`.visheshraghuvanshi.voffice.ui
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.AssistChip
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.FlowRow
 
 import androidx.compose.foundation.verticalScroll
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.aspectRatio
@@ -58,6 +61,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.graphicsLayer
@@ -171,7 +175,7 @@ fun DateTimeDialog(onPick: (String) -> Unit, onDismiss: () -> Unit) {
             DateFormat.getDateTimeInstance(DateFormat.LONG, DateFormat.SHORT, loc)).map { it.format(now) }.distinct()
     }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.date_and_time)) },
-        text = { Column(Modifier.verticalScroll(rememberScrollState())) { choices.forEach { c -> Surface(onClick = { onPick(c) }) { ListItem { Text(c) } } } } },
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) { choices.forEach { c -> Surface(onClick = { onPick(c) }, color = Color.Transparent) { ListItem(colors = dialogRow()) { Text(c) } } } } },
         confirmButton = { ExTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
 }
 
@@ -227,11 +231,15 @@ object CreateTypedDocument : ActivityResultContract<Pair<String, String>, Uri?>(
     override fun parseResult(resultCode: Int, intent: Intent?): Uri? = if (resultCode == android.app.Activity.RESULT_OK) intent?.data else null
 }
 
+/** List rows inside a dialog show the dialog's own colour (their default is the page colour: a black block in dark mode). */
+@Composable
+private fun dialogRow() = androidx.compose.material3.ListItemDefaults.colors(containerColor = Color.Transparent)
+
 @Composable
 fun SaveAsDialog(onPick: (CopyFormat) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.save_a_copy_as)) },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) { CopyFormat.entries.forEach { f ->
-            Surface(onClick = { onPick(f) }) { ListItem(supportingContent = { Text(".${f.ext}") }) { Text(stringResource(f.label)) } }
+            Surface(onClick = { onPick(f) }, color = Color.Transparent) { ListItem(colors = dialogRow(), supportingContent = { Text(".${f.ext}") }) { Text(stringResource(f.label)) } }
         } } },
         confirmButton = { ExTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
 }
@@ -361,7 +369,7 @@ fun GrammarDialog(m: DocModel, onJump: (Int) -> Unit, onDismiss: () -> Unit) {
                 found.forEach { (i, issue) ->
                     val p = m.paras[i]
                     val snippet = p.text.substring(issue.start.coerceIn(0, p.text.length), issue.end.coerceIn(0, p.text.length))
-                    ListItem(
+                    ListItem(colors = dialogRow(),
                         supportingContent = { Text(listOf(snippet, issue.suggestions.joinToString(", ")).filter { it.isNotBlank() }.joinToString(" → ")) },
                         modifier = Modifier.clickable { onJump(i) }) { Text(issue.message) }
                 }
@@ -422,8 +430,8 @@ fun BookmarksDialog(m: DocModel, onGo: (Int) -> Unit, onChanged: () -> Unit, onD
             m.bookmarks.toList().forEach { b ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Surface(onClick = { val i = m.bookmarkAt(b.name); if (i >= 0) onGo(i) }, modifier = Modifier.weight(1f),
-                        shape = MaterialTheme.shapes.small) {
-                        ListItem(supportingContent = { b.para?.text?.takeIf { it.isNotBlank() }?.let { Text(it, maxLines = 1) } }) { Text(b.name) }
+                        shape = MaterialTheme.shapes.small, color = Color.Transparent) {
+                        ListItem(colors = dialogRow(), supportingContent = { b.para?.text?.takeIf { it.isNotBlank() }?.let { Text(it, maxLines = 1) } }) { Text(b.name) }
                     }
                     ExIconButton(onClick = { m.bookmarks.remove(b); onChanged() }) {
                         Icon(androidx.compose.material.icons.Icons.Rounded.Delete, stringResource(R.string.delete_bookmark, b.name)) }
@@ -458,8 +466,8 @@ fun CrossRefDialog(m: DocModel, onPick: (String) -> Unit, onDismiss: () -> Unit)
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 6.dp))
             if (m.bookmarks.isEmpty()) Text(stringResource(R.string.no_bookmarks_yet), style = MaterialTheme.typography.bodyMedium)
             m.bookmarks.toList().forEach { b ->
-                Surface(onClick = { onPick(b.name) }, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth()) {
-                    ListItem(supportingContent = { Text(b.name) }) { Text(m.crossRefText(b.name)) }
+                Surface(onClick = { onPick(b.name) }, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth(), color = Color.Transparent) {
+                    ListItem(colors = dialogRow(), supportingContent = { Text(b.name) }) { Text(m.crossRefText(b.name)) }
                 }
             }
         } },
@@ -516,10 +524,10 @@ fun TextBoxDialog(onInsert: (shape: Int, text: String, fill: Int) -> Unit, onDis
                 fills.forEach { c ->
                     val swatchName = if (c == 0) stringResource(R.string.no_fill) else colourName(c)   // spoken by TalkBack
                     Surface(onClick = { fill = c }, shape = MaterialTheme.shapes.small,
-                        color = if (c == 0) MaterialTheme.colorScheme.surface else androidx.compose.ui.graphics.Color(c),
-                        border = androidx.compose.foundation.BorderStroke(if (fill == c) 2.dp else 1.dp,
-                            if (fill == c) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline),
-                        modifier = Modifier.minimumInteractiveComponentSize().size(36.dp).semantics { contentDescription = swatchName }) {}
+                        color = if (c == 0) androidx.compose.ui.graphics.Color.White else androidx.compose.ui.graphics.Color(c),   // none: the page shows
+                        modifier = Modifier.minimumInteractiveComponentSize().size(36.dp).semantics { contentDescription = swatchName; this.selected = fill == c }) {
+                        Box(Modifier.fillMaxSize().pickRing(fill == c, MaterialTheme.shapes.small), contentAlignment = Alignment.Center) {
+                            if (c == 0) Box(Modifier.size(18.dp, 2.dp).background(Color(0xFFD93025))) } }
                 }
             }
         } },
