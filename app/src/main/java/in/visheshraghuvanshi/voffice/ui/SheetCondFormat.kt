@@ -111,7 +111,7 @@ fun CondFormatSheet(sheet: Sheet, initialRange: String, beforeChange: () -> Unit
                     if (kind == 0) ExposedDropdownMenuBox(opMenu, { opMenu = it }) {
                         OutlinedTextField(stringResource(condOpNames[op]), {}, Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable), readOnly = true,
                             label = { Text(stringResource(R.string.cond_when_cell)) }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(opMenu) })
-                        ExposedDropdownMenu(opMenu, { opMenu = false }) {
+                        ExposedDropdownMenu(opMenu, { opMenu = false }, border = menuEdge()) {
                             condOpNames.forEachIndexed { k, res -> DropdownMenuItem(text = { Text(stringResource(res)) }, onClick = { op = k; opMenu = false; error = null }) }
                         }
                     }

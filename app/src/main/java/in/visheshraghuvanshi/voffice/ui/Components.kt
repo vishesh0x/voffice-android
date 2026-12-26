@@ -667,3 +667,17 @@ fun Modifier.unsavedTitle(title: String, dirty: Boolean): Modifier {
 fun usesInches(): Boolean = if (android.os.Build.VERSION.SDK_INT >= 28)
     android.icu.util.LocaleData.getMeasurementSystem(android.icu.util.ULocale.getDefault()) == android.icu.util.LocaleData.MeasurementSystem.US
 else java.util.Locale.getDefault().country in setOf("US", "LR", "MM")
+
+/** The line round a menu in the dark themes: a shadow cannot be seen there, and the menu has almost the colour of what is under it. */
+@Composable
+internal fun menuEdge(): androidx.compose.foundation.BorderStroke? =
+    if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null
+
+/** Every menu of the app: the Material menu with [menuEdge]. */
+@Composable
+internal fun DropdownMenu(
+    expanded: Boolean, onDismissRequest: () -> Unit, modifier: Modifier = Modifier,
+    offset: androidx.compose.ui.unit.DpOffset = androidx.compose.ui.unit.DpOffset(0.dp, 0.dp),
+    properties: androidx.compose.ui.window.PopupProperties = androidx.compose.ui.window.PopupProperties(focusable = true),
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) = androidx.compose.material3.DropdownMenu(expanded, onDismissRequest, modifier, offset, properties = properties, border = menuEdge(), content = content)

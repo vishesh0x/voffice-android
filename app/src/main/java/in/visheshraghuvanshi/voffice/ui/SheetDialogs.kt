@@ -165,7 +165,7 @@ internal fun MultiSortDialog(firstCol: Int, colCount: Int = firstCol + 1, labelO
                     OutlinedTextField(if (cols[k] < 0) stringResource(R.string.none) else labelOf(cols[k]), {}, readOnly = true, singleLine = true,
                         modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
                         label = { Text(stringResource(R.string.sort_column_n, k + 1)) }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(open) })
-                    ExposedDropdownMenu(open, { open = false }) {
+                    ExposedDropdownMenu(open, { open = false }, border = menuEdge()) {
                         if (k > 0) DropdownMenuItem(text = { Text(stringResource(R.string.none)) }, onClick = { cols[k] = -1; open = false })
                         for (c in 0 until colCount.coerceAtLeast(1)) DropdownMenuItem(text = { Text(labelOf(c)) }, onClick = { cols[k] = c; open = false })
                     }

@@ -85,7 +85,7 @@ fun ValidationSheet(sheet: Sheet, initialRange: String, beforeChange: () -> Unit
                         ExposedDropdownMenuBox(opMenu, { opMenu = it }) {
                             OutlinedTextField(stringResource(compareOps[op]), {}, Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable), readOnly = true,
                                 label = { Text(stringResource(if (kind == Validation.TEXT_LENGTH) R.string.dv_when_length else R.string.dv_when_value)) }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(opMenu) })
-                            ExposedDropdownMenu(opMenu, { opMenu = false }) {
+                            ExposedDropdownMenu(opMenu, { opMenu = false }, border = menuEdge()) {
                                 compareOps.forEachIndexed { k, res -> DropdownMenuItem(text = { Text(stringResource(res)) }, onClick = { op = k; opMenu = false }) }
                             }
                         }
