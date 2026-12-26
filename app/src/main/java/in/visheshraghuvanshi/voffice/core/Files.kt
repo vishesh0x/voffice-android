@@ -433,15 +433,19 @@ fun Context.deleteLibraryForever(uri: Uri): Boolean = runCatching {
 /** A file in the trash and the time (ms) at which the system deletes it for good (0 when unknown). */
 data class TrashEntry(val doc: DocEntry, val expires: Long)
 
-/** This app's library files that are in the system trash, the ones deleted for good first at the top. Empty where there is no trash. */
+/**
+ * This app's library files that are in the system trash, the ones deleted for good first at the top. Empty where there is no trash.
+ * Up to Android 16 a file in the trash keeps its folder; Android 17 puts it in ".trash-storage/" with the same folder below it, so
+ * a search for the folder itself found nothing there.
+ */
 fun Context.trashedEntries(): List<TrashEntry> {
     if (!hasTrash) return emptyList()
     val base = filesUri(); val out = mutableListOf<TrashEntry>()
     val cols = arrayOf(android.provider.MediaStore.MediaColumns._ID, android.provider.MediaStore.MediaColumns.DISPLAY_NAME, android.provider.MediaStore.MediaColumns.SIZE,
         android.provider.MediaStore.MediaColumns.DATE_MODIFIED, android.provider.MediaStore.MediaColumns.DATE_EXPIRES)
     val args = trashArgs(android.provider.MediaStore.MATCH_ONLY).apply {
-        putString(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION, "${android.provider.MediaStore.MediaColumns.RELATIVE_PATH} = ?")
-        putStringArray(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, arrayOf(REL))
+        putString(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION, "${android.provider.MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?")
+        putStringArray(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, arrayOf("%$REL"))
         putString(android.content.ContentResolver.QUERY_ARG_SQL_SORT_ORDER, "${android.provider.MediaStore.MediaColumns.DATE_EXPIRES} ASC")
     }
     quietly {
