@@ -57,6 +57,11 @@ class RedactOnDeviceTest {
         return BooleanArray(px.size) { Color.red(px[it]) < 128 }
     }
 
+    private fun Bitmap.light(): IntArray {
+        val px = IntArray(width * height); getPixels(px, 0, width, 0, 0, width, height)
+        return IntArray(px.size) { Color.red(px[it]) }
+    }
+
     @Test
     fun noLetterOfTheWordStays() {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
@@ -74,14 +79,17 @@ class RedactOnDeviceTest {
             val bm = open(ctx, out) { it.render(i, WIDTH) }; val w = bm.width; val h = bm.height
             val plain = open(ctx, without) { it.render(i, WIDTH) }
             assertEquals(w, plain.width); assertEquals(h, plain.height)
-            val now = bm.dark(); val allowed = plain.dark(); val before = open(ctx, file) { it.render(i, WIDTH) }.dark()
-            assertTrue("${fonts[i]}: the test page shows the word", before.indices.count { before[it] && !allowed[it] } > 1000)
+            val now = bm.dark(); val allowed = plain.light(); val before = open(ctx, file) { it.render(i, WIDTH) }.dark()
+            assertTrue("${fonts[i]}: the test page shows the word", before.indices.count { before[it] && allowed[it] > 128 } > 1000)
             fun inBox(x: Int, y: Int) = boxes.getValue(i).any { x >= it.l * w - 4 && x <= it.r * w + 4 && y >= it.t * h - 4 && y <= it.b * h + 4 }
-            // Outside the boxes only what the page has without the word (one pixel of play for the JPEG).
-            var left = 0
-            for (y in 1 until h - 1) for (x in 1 until w - 1) if (now[y * w + x] && !inBox(x, y) &&
-                (-1..1).none { dy -> (-1..1).any { dx -> allowed[(y + dy) * w + x + dx] } }) left++
-            assertEquals("${fonts[i]}: pixels of the word that stay visible", 0, left)
+            // Outside the boxes only what the page has without the word: a dark point needs ink of that page next to it (the JPEG makes
+            // the grey edge of a letter, or a point next to a black box, a little darker or lighter).
+            val left = ArrayList<String>()
+            for (y in 1 until h - 1) for (x in 1 until w - 1) if (now[y * w + x] && !inBox(x, y)) {
+                val least = (-1..1).minOf { dy -> (-1..1).minOf { dx -> allowed[(y + dy) * w + x + dx] } }
+                if (least > 176) left += "$x, $y is ${Color.red(bm.getPixel(x, y))}, without the word $least"
+            }
+            assertTrue("${fonts[i]}: points of the word that stay visible: $left, boxes ${boxes.getValue(i).map { listOf(it.l * w, it.t * h, it.r * w, it.b * h) }}", left.isEmpty())
         }
         assertTrue("the word is not in the text of the file", RustPdf.search(out.path, "Montgomery").isEmpty())
         val raw = out.readBytes().toString(Charsets.ISO_8859_1)
