@@ -247,7 +247,7 @@ fun ObjectOverlay(objs: List<SObject>, selected: Int?, onSelect: (Int?) -> Unit,
         }) {
         val wPx = constraints.maxWidth.toFloat(); val hPx = constraints.maxHeight.toFloat()
         val density = LocalDensity.current
-        val primary = MaterialTheme.colorScheme.primary
+        val primary = `in`.visheshraghuvanshi.voffice.ui.theme.LocalPaperScheme.current.primary
         for (o in objs) key(o.id) {
             var move by remember(o.x, o.y, o.w, o.h) { mutableStateOf(Offset.Zero) }
             var grow by remember(o.x, o.y, o.w, o.h) { mutableStateOf(Offset.Zero) }
@@ -292,7 +292,7 @@ fun ObjectOverlay(objs: List<SObject>, selected: Int?, onSelect: (Int?) -> Unit,
             val spoken = objectName(o)   // TalkBack read the code word ("roundRect", "rightArrow")
             Box(Modifier.offset { IntOffset(((snap?.let { it.x * wPx } ?: (o.x * wPx + move.x)) + follow.x).roundToInt(), ((snap?.let { it.y * hPx } ?: (o.y * hPx + move.y)) + follow.y).roundToInt()) }
                 .size(with(density) { w.toDp() }, with(density) { boxH.toDp() })
-                .border(if (on || inMulti) 2.dp else 1.dp, if (on || inMulti) primary else primary.copy(alpha = if (o.fromFile) 0.22f else 0.35f))
+                .pageFrame(primary, if (on || inMulti) 2.dp else 1.dp, if (on || inMulti) 1f else if (o.fromFile) 0.22f else 0.35f)
                 .background(if (inMulti && !on) primary.copy(alpha = 0.10f) else Color.Transparent)
                 .background(if (on && (move != Offset.Zero || grow != Offset.Zero)) primary.copy(alpha = 0.12f) else Color.Transparent)
                 .semantics { contentDescription = spoken; this.selected = on }.testTag("obj:" + o.kind)
@@ -316,7 +316,7 @@ fun ObjectOverlay(objs: List<SObject>, selected: Int?, onSelect: (Int?) -> Unit,
             val norm = androidx.compose.ui.geometry.Rect(minOf(r.left, r.right), minOf(r.top, r.bottom), maxOf(r.left, r.right), maxOf(r.top, r.bottom))
             Box(Modifier.offset { IntOffset(norm.left.roundToInt(), norm.top.roundToInt()) }
                 .size(with(density) { norm.width.toDp() }, with(density) { norm.height.toDp() })
-                .background(primary.copy(alpha = 0.12f)).border(1.dp, primary))
+                .background(primary.copy(alpha = 0.12f)).pageFrame(primary, 1.dp))
         }
         // The in-place text editor, over the shape being edited (double-tap opened it).
         val editing = objs.firstOrNull { it.id == editingId }
