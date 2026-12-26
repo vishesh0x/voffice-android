@@ -199,6 +199,31 @@ class DarkModeTest : ScreenTestBase() {
         rule.onAllNodes(desc(R.string.fill_colour)).onFirst().performClick(); snap("sheet-fill-menu")
     }
 
+    /** The selected range in light mode, and the fill handle, which hid the last digit of a number. */
+    @Test fun sheetRangeInLight() {
+        val f = copyOf("sales.xlsx")
+        dark("sheet-light", ThemeMode.LIGHT) { SheetScreen(Uri.fromFile(f), {}) }
+        rule.onRoot().performTouchInput { click(Offset(width * 0.55f, height * 0.33f)) }; snap("sheet-light-cell", 6)
+        rule.onRoot().performTouchInput { longClick(Offset(width * 0.75f, height * 0.42f)) }; snap("sheet-light-range", 8)
+    }
+
+    @Config(qualifiers = "w360dp-h780dp-xxhdpi", fontScale = 2f)
+    @Test fun choicesWithVeryLargeText() = dark("choices-large-text") {
+        androidx.compose.foundation.layout.Column(Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
+            ConnectedChoice(listOf("System", "Light", "Dark", "AMOLED"), 0, {})
+            ConnectedChoice(listOf("As printed", "Sepia", "Dim", "Invert"), 0, {})
+            ConnectedChoice(listOf("Standard", "High", "Maximum"), 1, {})
+            ConnectedChoice(listOf("Portrait", "Landscape"), 1, {})
+        }
+    }
+
+    @Test fun slideShowPenBar() {
+        val f = copyOf("launch.pptx")
+        dark("show") { DeckScreen(Uri.fromFile(f), {}) }
+        tap(desc(R.string.present), "show-start"); tap(desc(R.string.pen), "show-pen")
+        for (d in listOf(R.string.ink_white, R.string.undo_stroke, R.string.clear_slide_ink)) rule.onNode(desc(d)).assertIsDisplayed()
+    }
+
     @Test fun sheetColours() {
         val sh = Sheet("Colours")
         val wb = Workbook(mutableListOf(sh))
