@@ -1777,4 +1777,10 @@
     <string name="loss_change_history">Daftar perubahan yang dicatat</string>
     <string name="loss_sheets">Sheet lain</string>
     <string name="loss_other">Isi file lainnya</string>
+    <string name="review_title">Beri nilai Voffice di Google Play</string>
+    <string name="review_body">Nilai atau ulasan singkat membantu orang lain menemukan aplikasi ini.</string>
+    <string name="review_rate">Beri nilai di Google Play</string>
+    <string name="review_later">Nanti saja</string>
+    <string name="review_never">Jangan tampilkan lagi</string>
+    <string name="review_no_store">Tidak dapat membuka Google Play di perangkat ini</string>
 </resources>

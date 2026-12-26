@@ -1798,4 +1798,10 @@
     <string name="loss_change_history">Die Liste der aufgezeichneten Änderungen</string>
     <string name="loss_sheets">Andere Blätter</string>
     <string name="loss_other">Andere Inhalte der Datei</string>
+    <string name="review_title">Voffice bei Google Play bewerten</string>
+    <string name="review_body">Eine Bewertung oder ein kurzer Kommentar hilft anderen, die App zu finden.</string>
+    <string name="review_rate">Bei Google Play bewerten</string>
+    <string name="review_later">Nicht jetzt</string>
+    <string name="review_never">Nicht mehr anzeigen</string>
+    <string name="review_no_store">Google Play lässt sich auf diesem Gerät nicht öffnen</string>
 </resources>

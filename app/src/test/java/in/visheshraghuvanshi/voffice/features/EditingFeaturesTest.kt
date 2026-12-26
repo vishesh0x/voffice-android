@@ -333,10 +333,10 @@ class EditingFeaturesTest {
             val f = tmp("book.$ext", bytes)
             val back = Formats.readSheet(ctx, Uri.fromFile(f), f.name)
             if (ext == "csv") {
-                // CSV keeps the first sheet's evaluated values (numbers are written unformatted: 1.5, not "1.50").
+                // CSV keeps the first sheet's values as they show, as in Excel.
                 val s = back.sheets.single()
-                for (r in 0 until a.rows) for (c in 0 until a.cols) assertEquals("csv ${refName(r, c)}", a.display(r, c), s.raw(r, c))
-                assertEquals("33.75", s.raw(4, 3))
+                for (r in 0 until a.rows) for (c in 0 until a.cols) assertEquals("csv ${refName(r, c)}", a.shown(r, c), s.shown(r, c))
+                assertEquals("33.75", s.shown(4, 3))
             } else {
                 assertEquals("$ext sheet names", listOf("Sales", "Second"), back.sheets.map { it.name })
                 for ((e, g) in wb.sheets.zip(back.sheets)) {

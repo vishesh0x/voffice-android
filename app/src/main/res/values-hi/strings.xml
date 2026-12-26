@@ -1808,4 +1808,10 @@
     <string name="loss_change_history">दर्ज बदलावों की सूची</string>
     <string name="loss_sheets">दूसरी शीट</string>
     <string name="loss_other">फ़ाइल की अन्य सामग्री</string>
+    <string name="review_title">Google Play पर Voffice को रेटिंग दें</string>
+    <string name="review_body">रेटिंग या छोटी समीक्षा से दूसरे लोगों को यह ऐप ढूँढने में मदद मिलती है।</string>
+    <string name="review_rate">Google Play पर रेटिंग दें</string>
+    <string name="review_later">अभी नहीं</string>
+    <string name="review_never">फिर न दिखाएँ</string>
+    <string name="review_no_store">इस डिवाइस पर Google Play नहीं खुल रहा</string>
 </resources>

@@ -1819,4 +1819,10 @@
     <string name="loss_change_history">La lista de cambios registrados</string>
     <string name="loss_sheets">Otras hojas</string>
     <string name="loss_other">Otro contenido del archivo</string>
+    <string name="review_title">Valora Voffice en Google Play</string>
+    <string name="review_body">Una valoración o una reseña corta ayuda a otras personas a encontrar la app.</string>
+    <string name="review_rate">Valorar en Google Play</string>
+    <string name="review_later">Ahora no</string>
+    <string name="review_never">No volver a mostrar</string>
+    <string name="review_no_store">No se puede abrir Google Play en este dispositivo</string>
 </resources>
