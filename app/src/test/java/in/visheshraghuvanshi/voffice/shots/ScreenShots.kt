@@ -32,6 +32,12 @@ import java.io.File
 import `in`.visheshraghuvanshi.voffice.prefs
 import kotlinx.coroutines.flow.first
 
+/** The theme that the screen tests use: light, or dark with -Pdark (each screen test then runs in dark mode). */
+object TestTheme {
+    val dark = System.getProperty("shots.dark") == "true"
+    val mode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT
+}
+
 /**
  * Screenshots of the real app (AppNav, the navigation shell and every viewer) opening files from the test corpus.
  * Run: ./gradlew testFossDebugUnitTest --tests '*ScreenShots*' -Pshots   ->  app/build/outputs/roborazzi/<name>.png
@@ -42,12 +48,26 @@ import kotlinx.coroutines.flow.first
 @Config(sdk = [36], qualifiers = "w412dp-h915dp-xxhdpi")
 abstract class ScreenTestBase {
     @get:Rule val rule = createComposeRule()
+    @get:Rule val testName = org.junit.rules.TestName()
+    private var step = 0
+    private var lastStep: String? = null
+
+    /** With -Pshots -Pdark: the whole window (dialogs, menus and sheets too) after each step of a test, once per change. */
+    @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
+    private fun captureStep() {
+        if (!TestTheme.dark || System.getProperty("roborazzi.test.record") != "true") return
+        val f = File("build/outputs/dark-steps/${javaClass.simpleName}-${testName.methodName}-${"%02d".format(step)}.png")
+        f.parentFile!!.mkdirs()
+        runCatching { com.github.takahirom.roborazzi.captureScreenRoboImage(f) }.onFailure { println("step ${f.name}: $it"); return }
+        val sum = f.takeIf { it.isFile }?.readBytes()?.contentHashCode()?.toString()
+        if (sum == lastStep) f.delete() else { lastStep = sum; step++ }
+    }
 
     protected fun corpus(name: String): Uri = Uri.fromFile(File(javaClass.classLoader!!.getResource("corpus/$name").toURI()))
 
     protected fun shot(name: String, dark: Boolean = false, content: @Composable () -> Unit) {
         rule.setContent {
-            VofficeTheme(if (dark) ThemeMode.DARK else ThemeMode.LIGHT, dynamic = false) {
+            VofficeTheme(if (dark) ThemeMode.DARK else TestTheme.mode, dynamic = false) {
                 CompositionLocalProvider(LocalWin provides rememberWinInfo()) {
                     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { content() }
                 }
@@ -56,10 +76,11 @@ abstract class ScreenTestBase {
         // Files load on Dispatchers.IO; let them finish and the UI settle before capturing.
         repeat(30) { rule.waitForIdle(); Thread.sleep(60); rule.mainClock.advanceTimeBy(100) }
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/${javaClass.simpleName}-$name.png")
+        captureStep()
     }
 
     /** Lets IO work finish and the UI settle (Robolectric runs the main clock manually). */
-    protected fun settle(rounds: Int = 20) { repeat(rounds) { rule.waitForIdle(); Thread.sleep(40); rule.mainClock.advanceTimeBy(100) } }
+    protected fun settle(rounds: Int = 20) { repeat(rounds) { rule.waitForIdle(); Thread.sleep(40); rule.mainClock.advanceTimeBy(100) }; captureStep() }
 
     /** A writable copy of a corpus file, so editors can save back to it. */
     protected fun copyOf(name: String): java.io.File {

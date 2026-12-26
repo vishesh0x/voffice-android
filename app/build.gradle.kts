@@ -273,6 +273,8 @@ run {
         systemProperty("jna.library.path", rustDir.resolve("target/debug").absolutePath)
         // Screenshots: ./gradlew testDebugUnitTest -Pshots  writes PNGs to app/build/outputs/roborazzi
         systemProperty("roborazzi.test.record", if (project.hasProperty("shots")) "true" else "false")
+        // -Pdark runs the screen tests in dark mode; with -Pshots it also writes a picture of each step to app/build/outputs/dark-steps.
+        systemProperty("shots.dark", if (project.hasProperty("dark")) "true" else "false")
         systemProperty("robolectric.graphicsMode", "NATIVE")
         // Real-world files outside git: -Psamples=/path/to/folder (SampleScreensTest opens each one in its screen).
         project.findProperty("samples")?.let { systemProperty("samples.dir", it.toString()) }

@@ -851,7 +851,7 @@ class ScreenFlowsTest : ScreenTestBase() {
         val f = copyOf("letter.pdf")
         val restore = androidx.compose.ui.test.junit4.StateRestorationTester(rule)
         restore.setContent {
-            `in`.visheshraghuvanshi.voffice.ui.theme.VofficeTheme(ThemeMode.LIGHT, dynamic = false) {
+            `in`.visheshraghuvanshi.voffice.ui.theme.VofficeTheme(TestTheme.mode, dynamic = false) {
                 androidx.compose.runtime.CompositionLocalProvider(LocalWin provides rememberWinInfo()) { ToolScreen(Tool.ROTATE, Uri.fromFile(f), onBack = {}, onOpen = {}) }
             }
         }
