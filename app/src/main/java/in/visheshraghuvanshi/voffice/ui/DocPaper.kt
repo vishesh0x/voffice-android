@@ -40,6 +40,8 @@ class DocRender(val looks: DocLooks, val scale: Float, val marginL: Dp, val marg
     val accent: Color get() = if (mode == 2) Color(0xFF8AB4F8) else PageAccent
     /** Tracked changes: a light red on the dark page (the dark red was 2.6:1 there). */
     val revision: Color get() = if (mode == 2) Color(0xFFF2B8B5) else RevisionColor
+    /** For what sits on a colour of the document itself (a shaded cell): the inks as printed, in every reading mode. */
+    fun asPrinted(): DocRender = if (mode == 0) this else DocRender(looks, scale, marginL, marginR, marginT, marginB)
     /** A document colour made readable on this mode's paper (dark ink is lightened on the dark page, and the reverse). */
     fun readable(argb: Int): Color {
         val c = Color(argb); if (mode == 0) return c
@@ -120,7 +122,7 @@ fun runSpan(run: Run, r: DocRender): SpanStyle? {
         // Superscript and subscript sit above or below the line at about 60% of the size, as Word draws them.
         fontSize = if (run.va != 0) (if (base.isSpecified) base * 0.6f else 0.6.em) else base,
         baselineShift = when (run.va) { 1 -> androidx.compose.ui.text.style.BaselineShift.Superscript; 2 -> androidx.compose.ui.text.style.BaselineShift.Subscript; else -> null },
-        color = if (run.rev != 0) r.revision else if (run.color != 0) r.readable(run.color)
+        color = if (run.rev != 0) r.revision else if (run.color != 0) (if (run.hl != 0) Color(run.color) else r.readable(run.color))   // on a highlight: as printed
             else if (run.link != null) r.readable(0xFF1155CC.toInt()) else if (run.hl != 0) Color.Black else Color.Unspecified,
         background = if (run.hl != 0) Color(run.hl) else Color.Unspecified,
         fontFamily = run.font?.let { fontFamilyOf(it) },
@@ -150,7 +152,7 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.drawDoubleStrikes(layout: a
     for (run in runs) {
         val s = o; val e = minOf(o + run.text.length, n); o += run.text.length
         if (!run.doubleStrike || run.hidden || s >= e) continue
-        val color = if (run.rev != 0) RevisionColor else if (run.color != 0) r.readable(run.color) else r.ink
+        val color = if (run.rev != 0) r.revision else if (run.color != 0) r.readable(run.color) else r.ink
         val em = emPx(run) * if (run.va != 0) 0.6f else 1f
         val w = (em * 0.05f).coerceAtLeast(1f)
         for (l in layout.getLineForOffset(s)..layout.getLineForOffset(e - 1)) {
