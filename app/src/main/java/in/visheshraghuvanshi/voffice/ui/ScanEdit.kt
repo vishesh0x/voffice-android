@@ -55,6 +55,7 @@ import `in`.visheshraghuvanshi.voffice.core.*
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import `in`.visheshraghuvanshi.voffice.R
 import `in`.visheshraghuvanshi.voffice.prefs
@@ -78,6 +79,11 @@ fun ScanEditScreen(vm: ScanViewModel, onAddMore: () -> Unit, onBack: () -> Unit,
     var ocrText by remember { mutableStateOf<String?>(null) }
     var ocrBusy by remember { mutableStateOf(false) }
     var saveError by remember { mutableStateOf<String?>(null) }
+    var askLast by remember { mutableStateOf(false) }
+    if (askLast) AlertDialog(onDismissRequest = { askLast = false }, title = { Text(stringResource(R.string.scan_discard_title)) },
+        text = { Text(pluralStringResource(R.plurals.scan_discard_body, 1, 1)) },
+        confirmButton = { ExTextButton(onClick = { askLast = false; vm.clear() }) { Text(stringResource(R.string.discard), color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { ExTextButton(onClick = { askLast = false }) { Text(stringResource(R.string.cancel)) } })
     val cur = pages.getOrNull(pager.currentPage.coerceAtMost(pages.lastIndex))!!
 
     val tools: @Composable (Modifier) -> Unit = { m ->
@@ -151,6 +157,8 @@ fun ScanEditScreen(vm: ScanViewModel, onAddMore: () -> Unit, onBack: () -> Unit,
                     if (found.isBlank()) android.widget.Toast.makeText(ctx, R.string.no_text_page, android.widget.Toast.LENGTH_LONG).show() else ocrText = found
                     ocrBusy = false } }) { Icon(Icons.Rounded.TextFields, null); Spacer(Modifier.width(6.dp)); Text(if (ocrBusy) stringResource(R.string.reading_ellipsis) else stringResource(R.string.copy_text)) }
                 ExOutlinedButton(onClick = {
+                    // Without a page this screen closes, and with it the message that has Undo: the last page asks first.
+                    if (pages.size == 1) { askLast = true; return@ExOutlinedButton }
                     // Undo in the snackbar puts the page back where it was; its file is deleted only when the message goes.
                     val i = pager.currentPage; val gone = pages.removeAt(i)
                     scope.launch {
