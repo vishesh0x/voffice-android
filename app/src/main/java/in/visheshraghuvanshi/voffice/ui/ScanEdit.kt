@@ -5,7 +5,6 @@ import android.net.Uri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.pager.HorizontalPager
@@ -360,7 +359,7 @@ fun ScanEditScreen(vm: ScanViewModel, onAddMore: () -> Unit, onBack: () -> Unit,
 }
 
 @Composable
-private fun EditablePage(p: ScanPage, crop: Boolean) {
+internal fun EditablePage(p: ScanPage, crop: Boolean) {
     val bmp by produceState<Bitmap?>(null, p, p.rotation, p.filter, p.brightness, p.contrast, p.sharpness, p.removeGlare, p.removeShadows, p.deskew, if (crop) null else p.corners, crop) {
         value = withContext(Dispatchers.Default) {
             runCatching { if (crop) ImageProc.rotate(p.base(), p.rotation)
@@ -377,17 +376,18 @@ private fun EditablePage(p: ScanPage, crop: Boolean) {
         val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
         val cornerNames = listOf(stringResource(R.string.corner_top_left), stringResource(R.string.corner_top_right), stringResource(R.string.corner_bottom_right), stringResource(R.string.corner_bottom_left))
         val moveHint = stringResource(R.string.corner_move_hint)
-        Box(Modifier.aspectRatio(b.width.toFloat() / b.height).border(1.dp, MaterialTheme.colorScheme.outline).onSizeChanged { size = it }
+        // Places on a photo go from left to right in every language: the focus targets of the corners were mirrored on a right-to-left phone.
+        CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) { Box(Modifier.aspectRatio(b.width.toFloat() / b.height).border(1.dp, MaterialTheme.colorScheme.outline).onSizeChanged { size = it }
             .then(if (crop) Modifier.pointerInput(p) {
-                detectDragGestures(onDragStart = { o ->
-                    active = p.corners.indices.minByOrNull { i -> (Offset(p.corners[i].x * size.width, p.corners[i].y * size.height) - o).getDistance() } ?: -1
-                    if (active >= 0) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentTick)
-                }, onDragEnd = { active = -1 }, onDragCancel = { active = -1 }) { ch, drag ->
-                    ch.consume()
-                    if (active >= 0) {
-                        val c = p.corners[active]
-                        p.corners = p.corners.toMutableList().also { it[active] = Pt((c.x + drag.x / size.width).coerceIn(0f, 1f), (c.y + drag.y / size.height).coerceIn(0f, 1f)) }
-                    }
+                // The corner keeps its distance to the finger from the touch on, also after the finger went past an edge and came back.
+                var hold = Offset.Zero
+                fun at(i: Int) = Offset(p.corners[i].x * size.width, p.corners[i].y * size.height)
+                dragFromTouch(atOnce = true, onStart = { o ->
+                    active = p.corners.indices.minByOrNull { (at(it) - o).getDistance() } ?: -1
+                    if (active >= 0) { hold = at(active) - o; haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentTick) }
+                }, onEnd = { active = -1 }) { o ->
+                    val to = o + hold
+                    if (active >= 0) p.corners = p.corners.toMutableList().also { it[active] = Pt((to.x / size.width).coerceIn(0f, 1f), (to.y / size.height).coerceIn(0f, 1f)) }
                 }
             } else Modifier)) {
             Image(b.asImageBitmap(), stringResource(R.string.scanned_page), Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
@@ -420,31 +420,34 @@ private fun EditablePage(p: ScanPage, crop: Boolean) {
                     .focusable()
                     .semantics { contentDescription = cornerNames[i]; stateDescription = moveHint })
             }
-            // Magnifier loupe while a corner is being dragged: the picture at 3x around that corner.
+            // The magnified view while a corner moves. The core puts the corner under its cross, and the view away from the finger.
             if (crop && active >= 0) {
                 val c = p.corners[active]
-                Canvas(Modifier.align(Alignment.TopStart).padding(12.dp).size(132.dp)) {
-                    val zoom = 3f
-                    val srcW = (b.width / zoom).toInt().coerceAtLeast(1)
-                    val srcH = (b.height / zoom).toInt().coerceAtLeast(1)
-                    val sx = (c.x * b.width - srcW / 2f).toInt().coerceIn(0, maxOf(0, b.width - srcW))
-                    val sy = (c.y * b.height - srcH / 2f).toInt().coerceIn(0, maxOf(0, b.height - srcH))
-                    val canvasSize = this.size
-                    val circle = Path().apply { addOval(androidx.compose.ui.geometry.Rect(0f, 0f, canvasSize.width, canvasSize.height)) }
-                    withTransform({ clipPath(circle) }) {
-                        drawImage(b.asImageBitmap(),
-                            srcOffset = androidx.compose.ui.unit.IntOffset(sx, sy),
-                            srcSize = IntSize(srcW, srcH),
-                            dstSize = IntSize(canvasSize.width.toInt(), canvasSize.height.toInt()))
+                val image = remember(b) { b.asImageBitmap() }
+                Canvas(Modifier.fillMaxSize()) {
+                    val l = documents.core.scanLoupe(c.x, c.y, size.width.toFloat(), size.height.toFloat(), 132.dp.toPx(), 12.dp.toPx(), 28.dp.toPx(), LOUPE_ZOOM)
+                    val r = l.size / 2f
+                    val middle = Offset(l.left + r, l.top + r)
+                    val circle = Path().apply { addOval(androidx.compose.ui.geometry.Rect(middle, r)) }
+                    clipPath(circle) {
+                        drawRect(Color.Black)   // next to the picture
+                        withTransform({ translate(l.left + l.pictureLeft, l.top + l.pictureTop); scale(l.pictureWidth / b.width, l.pictureHeight / b.height, Offset.Zero) }) { drawImage(image) }
                     }
-                    drawCircle(Color.White, canvasSize.minDimension / 2f, center, style = Stroke(3.dp.toPx()))
-                    drawLine(handle, Offset(center.x - 14.dp.toPx(), center.y), Offset(center.x + 14.dp.toPx(), center.y), 2.dp.toPx())
-                    drawLine(handle, Offset(center.x, center.y - 14.dp.toPx()), Offset(center.x, center.y + 14.dp.toPx()), 2.dp.toPx())
+                    drawCircle(handle, r + 1.5.dp.toPx(), middle, style = Stroke(1.dp.toPx()))   // for a white page
+                    drawCircle(Color.White, r, middle, style = Stroke(3.dp.toPx()))
+                    val arm = 14.dp.toPx()
+                    for ((colour, w) in listOf(Color.White to 4.dp.toPx(), handle to 2.dp.toPx())) {
+                        drawLine(colour, middle - Offset(arm, 0f), middle + Offset(arm, 0f), w)
+                        drawLine(colour, middle - Offset(0f, arm), middle + Offset(0f, arm), w)
+                    }
                 }
             }
-        }
+        } }
     }
 }
+
+/** How much larger than the page on the screen the magnified view of the crop is. */
+private const val LOUPE_ZOOM = 2.5f
 
 /** The system's "new contact" screen with the card's details filled in. Nothing is saved until the user saves it there. */
 private fun contactIntent(c: CardContact): android.content.Intent {

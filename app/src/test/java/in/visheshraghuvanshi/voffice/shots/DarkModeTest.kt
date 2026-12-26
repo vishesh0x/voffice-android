@@ -162,6 +162,9 @@ class DarkModeTest : ScreenTestBase() {
         val vm = ScanViewModel(); vm.pages.add(page()); vm.pages.add(page())
         dark("scan-review") { ScanEditScreen(vm, {}, {}, {}) }
         tap(text(R.string.crop), "scan-crop")
+        // A corner on the edge of the photo, with the finger down: the magnified view.
+        rule.onAllNodes(desc(R.string.scanned_page)).onFirst().performTouchInput { down(Offset(8f, 8f)); moveTo(Offset(width * 0.05f, height * 0.06f)); moveTo(Offset(width * 0.11f, height * 0.10f)) }
+        snap("scan-crop-magnified")
     }
 
     @Test fun scanner() { val vm = ScanViewModel(); vm.pages.add(page()); dark("scan-camera") { ScanScreen(vm, {}, {}) } }

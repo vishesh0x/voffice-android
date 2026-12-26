@@ -10,6 +10,8 @@ import `in`.visheshraghuvanshi.voffice.core.shareUri
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.Image
@@ -701,3 +703,21 @@ internal fun DropdownMenu(
     properties: androidx.compose.ui.window.PopupProperties = androidx.compose.ui.window.PopupProperties(focusable = true),
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) = androidx.compose.material3.DropdownMenu(expanded, onDismissRequest, modifier, offset, properties = properties, border = menuEdge(), content = content)
+
+/**
+ * A drag whose start is the point that the finger touched. `detectDragGestures` starts where the finger is after the system knows that
+ * it is a drag, 8 dp or more further on, so what follows the finger was that far from it. With [atOnce] it starts on the touch itself,
+ * also for a tap; without, a tap does nothing. Positions are in the node. Exactly one of [onEnd] and [onCancel] follows an [onStart].
+ */
+internal suspend fun androidx.compose.ui.input.pointer.PointerInputScope.dragFromTouch(
+    atOnce: Boolean, onStart: (Offset) -> Unit, onEnd: () -> Unit, onCancel: () -> Unit = onEnd, onMove: (Offset) -> Unit,
+) = awaitEachGesture {
+    val down = awaitFirstDown()
+    val first = if (atOnce) null.also { down.consume() } else awaitTouchSlopOrCancellation(down.id) { c, _ -> c.consume() } ?: return@awaitEachGesture
+    onStart(down.position)
+    var done = false
+    try {
+        first?.let { onMove(it.position) }
+        done = drag(down.id) { it.consume(); onMove(it.position) }
+    } finally { if (done) onEnd() else onCancel() }
+}
