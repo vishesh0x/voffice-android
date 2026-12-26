@@ -227,9 +227,9 @@ fun ObjectOverlay(objs: List<SObject>, selected: Int?, onSelect: (Int?) -> Unit,
     BoxWithConstraints(modifier
         .pointerInput(objs) { detectTapGestures { onSelect(null); SlideCanvasBridge.multi = emptySet(); if (editingId != null) commitEditor() } }
         .pointerInput(objs) {
-            detectDragGestures(
-                onDragStart = { marquee = androidx.compose.ui.geometry.Rect(it, it) },
-                onDragEnd = {
+            dragFromTouch(atOnce = false,
+                onStart = { marquee = androidx.compose.ui.geometry.Rect(it, it) },
+                onEnd = {
                     val r = marquee; marquee = null
                     if (r != null && size.width > 0 && size.height > 0) {
                         val r = androidx.compose.ui.geometry.Rect(
@@ -242,8 +242,8 @@ fun ObjectOverlay(objs: List<SObject>, selected: Int?, onSelect: (Int?) -> Unit,
                         onSelect(hit.firstOrNull())
                     }
                 },
-                onDragCancel = { marquee = null }
-            ) { ch, d -> ch.consume(); marquee = marquee?.let { androidx.compose.ui.geometry.Rect(it.topLeft, it.bottomRight + d) } }
+                onCancel = { marquee = null }
+            ) { to -> marquee = marquee?.let { androidx.compose.ui.geometry.Rect(it.topLeft, to) } }
         }) {
         val wPx = constraints.maxWidth.toFloat(); val hPx = constraints.maxHeight.toFloat()
         val density = LocalDensity.current
