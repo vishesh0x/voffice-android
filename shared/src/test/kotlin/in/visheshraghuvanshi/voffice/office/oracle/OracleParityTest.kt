@@ -88,7 +88,9 @@ class OracleParityTest {
         for (sh in wb.sheets) for (r in 0 until 400) sh.set(r, 4, "=" + atom(0) + (if (rnd.nextInt(5) == 0) "+" + (if (sh.name == "One") "Two" else "One") + "!" + ref() else ""))
         // The Rust engine is right in these two: a long number has all its digits as text, and ROUND takes -0.5 to -1.
         val known = listOf("LEN(POWER(19,16)): rust=21 kotlin=11", "ROUND(SUM(C2:B1),ISTEXT(AVERAGE(C2))): rust=-1 kotlin=0")
-        fun diff() = Oracle.diff(wb.sheets).filterNot { d -> known.any { d.endsWith(it) } }
+        // COUNT leaves errors out, as Excel does; the old engine gave the error of a cell in the range.
+        val count = Regex(""".* =COUNT\(.*: rust=\d+ kotlin=#[A-Z/0!?]+""")
+        fun diff() = Oracle.diff(wb.sheets).filterNot { d -> known.any { d.endsWith(it) } || count.matches(d) }
         assertEquals(emptyList<String>(), diff())
         // And after edits, structural changes and a sort.
         wb.sheets[0].set(0, 0, "42"); wb.sheets[1].insertRow(2); wb.sheets[0].deleteCol(1); wb.sheets[1].sortBy(4, true, false)
