@@ -748,7 +748,8 @@ class ScreenFlowsTest : ScreenTestBase() {
         // the second line (the first body line): numbered, then the third indented under it
         rule.onAllNodesWithContentDescription(str(R.string.format_line))[1].performScrollTo().performClick(); settle()
         rule.onNodeWithContentDescription(str(R.string.numbered_list)).performScrollTo().performClick(); settle()
-        rule.onNode(hasText(str(R.string.theme_font)) and hasClickAction()).performScrollTo().performClick(); settle()
+        // the button names the font that shows: the one of the theme until the line has its own
+        rule.onNode(hasText("Calibri") and hasClickAction()).performScrollTo().performClick(); settle()
         rule.onNodeWithText("Georgia").performClick(); settle()
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/ScreenFlowsTest-flow-deck-lists.png")
         rule.onNodeWithText(str(R.string.save)).performClick(); settle(30)
