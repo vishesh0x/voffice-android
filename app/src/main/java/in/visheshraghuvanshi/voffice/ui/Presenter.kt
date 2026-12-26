@@ -552,10 +552,11 @@ private fun ShowTools(st: ShowState, tint: Color, onPreview: () -> Unit, onSaveI
 @Composable
 private fun InkBar(st: ShowState, page: Int, tint: Color) {
     if (st.tool != ShowState.PEN && st.tool != ShowState.ERASER) return
-    Row(
+    // It wraps on a phone: the last colour, Undo and Clear were off the screen.
+    androidx.compose.foundation.layout.FlowRow(
         Modifier.background(Color.Black.copy(alpha = 0.55f), androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
             .padding(horizontal = 8.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        itemVerticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         val names = listOf(R.string.ink_red, R.string.ink_blue, R.string.ink_green, R.string.ink_orange,
