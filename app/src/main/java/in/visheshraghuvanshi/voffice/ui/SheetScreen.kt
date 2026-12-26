@@ -429,6 +429,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                     val rowGroups = outlineRuns(s.rowOutline)
                     val colGroups = outlineRuns(s.colOutline)
                     val gutterW = if (rowGroups.isEmpty()) 0.dp else 22.dp * zf
+                    val darkGrid = onDarkPage()
                     // One cell, or the part of a merged range on row r from column c to column `to` (the value and format are the anchor's,
                     // shown on the range's first row; lines inside the range are not drawn).
                     @Composable fun cell(r: Int, c: Int, m: Merge? = null, to: Int = c) {
@@ -449,12 +450,22 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                         // what is actually behind it (a file's black text on the dark theme's grid, dark ink on a selected light fill).
                         val base = if (cf.fill != 0) Color(cf.fill) else if (header && r == 0) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surface
                         val inPreview = fillPreview?.let { (pr, pc) -> r in r1..pr && c in c1..pc && !(r in r1..r2 && c in c1..c2) } == true
-                        val tint = if (sel) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
-                            else if (inPreview) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
-                            else if (inRange) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f) else null
+                        val tint = when {
+                            !sel && !inPreview && !inRange -> null
+                            // Dark theme: a selected cell gets lighter on the dark grid. On a cell with a light fill of its own the light
+                            // theme's tint is used: the dark one made yellow brown, with white text at 2.4:1. The range was also almost
+                            // the same black as the grid (1.1:1).
+                            darkGrid -> if (base.luminance() > 0.4f) Color.Black.copy(alpha = if (sel) 0.10f else 0.16f)
+                                else MaterialTheme.colorScheme.primary.copy(alpha = if (sel) 0.12f else if (inPreview) 0.26f else 0.18f)
+                            sel -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+                            inPreview -> MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+                            else -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f)
+                        }
                         val behind = tint?.compositeOver(base) ?: base
                         val ink = cellInk(cf.color, behind, cf.fill == 0, MaterialTheme.colorScheme.onSurface)
-                        val selInk = MaterialTheme.colorScheme.primary
+                        // On a cell with a light fill the outline, the filter arrow and an error take the light theme's colours, in dark mode too.
+                        val on = if (base.luminance() > 0.4f) `in`.visheshraghuvanshi.voffice.ui.theme.LocalPaperScheme.current else MaterialTheme.colorScheme
+                        val selInk = on.primary
                         val alignIdx = when (cf.align) { 1 -> 0; 2 -> 1; 3 -> 2; else -> if (numV != null) 2 else 0 }
                         // valign: 1 top, 2 middle, 3 bottom, 0 default (middle, as the grid has always drawn).
                         val contentAlign = listOf(
@@ -490,7 +501,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                                 // The cell's own borders, per side: 1 thin, 2 medium, 3 thick, 4 double, 5 dashed, 6 dotted, 7 hair.
                                 fun side(b: BorderFmt, horizontal: Boolean, start: Boolean) {
                                     if (b.style == 0) return
-                                    val col = if (b.color != 0) Color(b.color) else borderInk
+                                    val col = cellLine(b.color, behind, borderInk)
                                     val wd = when (b.style) { 2 -> 2.dp; 3 -> 3.5.dp; else -> 1.dp }.toPx()
                                     val effect = when (b.style) {
                                         5 -> PathEffect.dashPathEffect(floatArrayOf(6f, 4f))
@@ -556,7 +567,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                                 overflow = if (cf.wrap) TextOverflow.Clip else TextOverflow.Ellipsis,
                                 textAlign = when (alignIdx) { 1 -> TextAlign.Center; 2 -> TextAlign.End; else -> TextAlign.Start },
                                 color = when {
-                                    v is SheetErr -> MaterialTheme.colorScheme.error
+                                    v is SheetErr -> on.error
                                     cf.num == 15 && numV != null && numV < 0 -> readable(Color(0xFFC00000), behind)
                                     else -> ink
                                 },
@@ -605,10 +616,10 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                                 }
                             val f = s.filter
                             if (m == null && f != null && r == f.row && c in f.c1..f.c2) {
-                                val on = c in f.cols || c in f.otherCols || f.colorCols.any { it.col == c }
+                                val filtered = c in f.cols || c in f.otherCols || f.colorCols.any { it.col == c }
                                 ExIconButton(onClick = { filterCol = c }, modifier = Modifier.align(Alignment.CenterEnd).size(28.dp)) {
-                                    Icon(if (on) Icons.Rounded.FilterAlt else Icons.Rounded.ArrowDropDown, stringResource(R.string.filter_column, colName(c)), Modifier.size(18.dp),
-                                        tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Icon(if (filtered) Icons.Rounded.FilterAlt else Icons.Rounded.ArrowDropDown, stringResource(R.string.filter_column, colName(c)), Modifier.size(18.dp),
+                                        tint = if (filtered) on.primary else on.onSurfaceVariant)
                                 }
                             }
                             // Fill handle on the selection's bottom-right corner: drag down / right to fill, with a live preview.
@@ -1000,6 +1011,20 @@ internal fun cellInk(argb: Int, behind: Color, plainGrid: Boolean, theme: Color)
     if (argb == 0) return auto
     val own = Color(argb)
     return if (contrast(own, behind) >= 2.2f) own else auto
+}
+
+/**
+ * A cell border's colour on [behind]: the file's own where it shows (2:1), else a lighter tone of it on a dark cell, so a dark blue line
+ * stays blue. Automatic and black borders take [auto] on the dark grid (black could not be seen there) and black on a light fill.
+ */
+internal fun cellLine(argb: Int, behind: Color, auto: Color): Color {
+    val own = Color(argb)
+    return when {
+        argb != 0 && (behind.luminance() > 0.4f || contrast(own, behind) >= 2f) -> own
+        argb != 0 && maxOf(own.red, own.green, own.blue) >= 0.2f -> androidx.compose.ui.graphics.lerp(own, Color.White, 0.45f)
+        contrast(auto, behind) >= 2f -> auto
+        else -> if (behind.luminance() > 0.4f) Color(0xFF1B1B1F) else Color.White
+    }
 }
 
 /** [c] where it reads on [behind] (3:1), else a lighter tone of it for a dark cell: Excel's dark red was 2.7:1 on the dark grid. */
