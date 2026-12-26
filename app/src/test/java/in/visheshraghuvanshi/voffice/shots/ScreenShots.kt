@@ -56,7 +56,7 @@ abstract class ScreenTestBase {
     @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
     private fun captureStep() {
         if (!TestTheme.dark || System.getProperty("roborazzi.test.record") != "true") return
-        val f = File("build/outputs/dark-steps/${javaClass.simpleName}-${testName.methodName}-${"%02d".format(step)}.png")
+        val f = File("build/outputs/dark-steps/${javaClass.simpleName}-${testName.methodName}-${step.toString().padStart(2, '0')}.png")
         f.parentFile!!.mkdirs()
         runCatching { com.github.takahirom.roborazzi.captureScreenRoboImage(f) }.onFailure { println("step ${f.name}: $it"); return }
         val sum = f.takeIf { it.isFile }?.readBytes()?.contentHashCode()?.toString()

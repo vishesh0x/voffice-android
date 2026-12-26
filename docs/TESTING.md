@@ -7,6 +7,7 @@ files the app writes are opened by other software (LibreOffice, pikepdf, pypdf).
 ./gradlew :shared:test -PhostOnly=true     # shared module tests on a plain JVM (no Android/NDK): models/glue, every corpus format
 ./gradlew testDebugUnitTest            # 659 Android tests under Robolectric (features, screens, journeys, rendering)
 ./gradlew testDebugUnitTest -Pshots    # also writes screenshots of every screen to app/build/outputs/roborazzi
+./gradlew testDebugUnitTest -Pshots -Pdark   # the same in dark mode, and a picture after every step in app/build/outputs/dark-steps
 ./gradlew lintDebug                        # Android lint, 0 errors expected
 cd ../voffice-core/rust && cargo test --workspace   # the Rust tests (in voffice-core)
 python3 app/src/test/resources/check_pdfs.py   # every PDF the tests wrote, opened by pikepdf + pypdf (after the JVM tests)
@@ -27,6 +28,7 @@ bash app/src/test/resources/check_interop.sh   # every document / sheet / deck t
 | Templates, notes, layout | `shared: TemplatesTest`, `NotesTest`, `HeaderFooterNotesTest`, `CommentsTest`, `SheetFeaturesTest` | every template builds without formula errors and saves to every format; speaker notes from python-pptx / LibreOffice and through saving; headers, footers, page fields and footnotes through docx / odt / md and from LibreOffice files; column widths and frozen panes through xlsx / ods; comments from python-docx / LibreOffice and through saving; tracked changes shown accepted |
 | Keyboard and mouse | `shots/KeyboardMouseTest`, `shared: DesktopEditingTest` | spreadsheet: Shift+arrows ranges, Ctrl+C / V (tab-separated text for other apps, formulas move with the paste), typing starts editing, Ctrl+Z / Y; documents: Ctrl+Z / Y across paragraphs |
 | Journeys | `shots/JourneysTest` | open from another app -> edit -> save -> find on Home -> reopen; attachment without extension; present a deck; rotate a PDF and open the result |
+| Dark mode | `shots/DarkModeTest` | the screens and states the other tests do not reach, in dark mode (PDF viewer and tools, scan review and crop, table / picture / text box tools on the page, dark reading page, cell ranges and borders); the same change saved in light and in dark mode gives the same file |
 | Looks | `shots/ScreenShots`, `TabletShots`, `SlideRenders`, `DocPdfRenders` | every screen composes (phone / tablet, light / dark); slides, document pages and sheet print pages drawn by the real renderers |
 | 2.1 / 2.2 features | `features/Release22FeaturesTest`, `shared: Release22BreakTest` | file tags (blank, long, emoji, remove), signature pad and the 8-signature store, ID card copies of every card shape stay on the A4 page, every licence has its text, PDF highlight / strike-out round trip and refused bad input (page out of range, unknown kind, NaN boxes), widget and tile declared and the widget builds; business-card fields, scan names, book split, smart batch, reading view and text selection with worst-case input |
 
