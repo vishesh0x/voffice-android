@@ -68,5 +68,5 @@ internal fun Context.openStorePage(): Boolean {
         Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName")).setPackage(PLAY_STORE),
         Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$packageName")),
     )
-    return places.any { try { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT)); true } catch (_: ActivityNotFoundException) { false } }
+    return places.any { try { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NEW_DOCUMENT)); true } catch (_: ActivityNotFoundException) { false } }
 }
