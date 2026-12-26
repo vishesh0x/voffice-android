@@ -9,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import `in`.visheshraghuvanshi.voffice.core.DocEntry
 import `in`.visheshraghuvanshi.voffice.core.deleteLibraryForever
+import `in`.visheshraghuvanshi.voffice.core.libraryEntries
 import `in`.visheshraghuvanshi.voffice.core.saveToLibrary
 import `in`.visheshraghuvanshi.voffice.core.trashedEntries
 import kotlinx.coroutines.runBlocking
@@ -27,17 +28,19 @@ class DeleteFlowOnDeviceTest {
     private fun nodes() = ins.uiAutomation.windows.mapNotNull { it.root }.ifEmpty { listOfNotNull(ins.uiAutomation.rootInActiveWindow) }.flatMap { it.all() }
     private fun words() = nodes().mapNotNull { n -> n.text?.toString() ?: n.contentDescription?.toString() }
 
-    private fun find(what: String, part: Boolean = false, wait: Long = 20_000): AccessibilityNodeInfo {
+    private fun find(what: String, part: Boolean = false, scroll: Boolean = false, wait: Long = 20_000): AccessibilityNodeInfo {
         val end = SystemClock.uptimeMillis() + wait
         while (true) {
             nodes().firstOrNull { n -> listOf(n.text, n.contentDescription).any { it != null && (it.toString() == what || part && what in it) } }?.let { return it }
             if (SystemClock.uptimeMillis() > end) throw AssertionError("no \"$what\" on the screen: ${words()}\nin the trash: ${ctx.trashedEntries()}")
-            SystemClock.sleep(200)
+            // What is below the edge of the screen has no node yet.
+            if (scroll) nodes().firstOrNull { it.isScrollable && it.actionList.contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD) }?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+            SystemClock.sleep(400)
         }
     }
 
-    private fun press(what: Int, part: Boolean = false) {
-        var n: AccessibilityNodeInfo? = find(ctx.getString(what), part)
+    private fun press(what: Int, scroll: Boolean = false) {
+        var n: AccessibilityNodeInfo? = find(ctx.getString(what), scroll = scroll)
         while (n != null && !n.isClickable) n = n.parent
         assertTrue("\"${ctx.getString(what)}\" can be pressed", n != null && n.performAction(AccessibilityNodeInfo.ACTION_CLICK)); SystemClock.sleep(700)
     }
@@ -64,5 +67,23 @@ class DeleteFlowOnDeviceTest {
         } finally { ctx.deleteLibraryForever(uri) }
     }
 
-    @Test fun aScanDeletedOnTheScansTab() = deletedFileIsInTheTrash("Scan deleted here.pdf") { press(R.string.scans); find("deleted here", part = true); press(R.string.more_actions) }
+    /** Android 10 has no trash: the app asks first, says that it cannot be undone, and then the file is gone. */
+    @Test fun withoutATrashTheAppAsksFirst() {
+        assumeTrue("no trash", Build.VERSION.SDK_INT < 30)
+        val name = "Scan deleted for good.pdf"
+        val uri = ctx.saveToLibrary(name) { it.write("%PDF-1.4".toByteArray()) }
+        try {
+            runBlocking { ctx.prefs.setOnboarded(true) }
+            ActivityScenario.launch(MainActivity::class.java).use {
+                press(R.string.scans); press(R.string.more_actions, scroll = true); press(R.string.delete_file)
+                find(ctx.getString(R.string.delete_file_title, name))
+                assertTrue("still there", ctx.libraryEntries().any { it.uri == uri.toString() })
+                press(R.string.delete)
+                val end = SystemClock.uptimeMillis() + 10_000
+                while (ctx.libraryEntries().any { it.uri == uri.toString() }) { assertTrue("gone", SystemClock.uptimeMillis() < end); SystemClock.sleep(200) }
+            }
+        } finally { ctx.deleteLibraryForever(uri) }
+    }
+
+    @Test fun aScanDeletedOnTheScansTab() = deletedFileIsInTheTrash("Scan deleted here.pdf") { press(R.string.scans); find("deleted here", part = true); press(R.string.more_actions, scroll = true) }
 }

@@ -3,6 +3,7 @@ package `in`.visheshraghuvanshi.voffice
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -14,6 +15,8 @@ import `in`.visheshraghuvanshi.voffice.core.trashLibrary
 import `in`.visheshraghuvanshi.voffice.core.trashedEntries
 import `in`.visheshraghuvanshi.voffice.core.untrashLibrary
 import org.junit.After
+import org.junit.Before
+import org.junit.Assume.assumeTrue
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -51,6 +54,9 @@ class TrashOnDeviceTest {
         }.onFailure { out.append("\n$name: ").append(it) }
         return out.toString()
     }
+
+    @Before
+    fun trashOnly() = assumeTrue("Android has a trash", Build.VERSION.SDK_INT >= 30)
 
     @After
     fun clean() = made.forEach { ctx.deleteLibraryForever(it) }
