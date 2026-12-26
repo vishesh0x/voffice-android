@@ -74,11 +74,7 @@ fun RedactScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
             saving = true
             val r = withContext(Dispatchers.IO) { runCatching {
                 val flat = marked.mapValues { (pi, list) ->
-                    val bm = s.render(pi, 1654).copy(Bitmap.Config.ARGB_8888, true)
-                    val c = android.graphics.Canvas(bm); val paint = android.graphics.Paint().apply { color = android.graphics.Color.BLACK; style = android.graphics.Paint.Style.FILL }
-                    val w = bm.width.toFloat(); val h = bm.height.toFloat()
-                    list.forEach { b -> c.drawRect(b.l * w - 2f, b.t * h - 2f, b.r * w + 2f, b.b * h + 2f, paint) }
-                    bm
+                    PdfOps.blackOut(s.render(pi, 1654), list)
                 }
                 ctx.publish(PdfOps.redact(ctx, s.effectiveUri, flat, uniqueFile(ctx.libraryDir(), ctx.queryMeta(uri).name.substringBeforeLast('.') + " (redacted).pdf")))
             } }

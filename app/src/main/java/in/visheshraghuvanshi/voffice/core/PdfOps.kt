@@ -270,6 +270,15 @@ object PdfOps {
             .filter { a -> have.none { it.l == a.l && it.t == a.t && it.r == a.r && it.b == a.b } }
     }
 
+    /** A copy of the page picture [page] with a black box over each of [boxes], two pixels larger on every side. */
+    fun blackOut(page: Bitmap, boxes: List<RedactBox>): Bitmap {
+        val bm = page.copy(Bitmap.Config.ARGB_8888, true)
+        val c = android.graphics.Canvas(bm); val paint = android.graphics.Paint().apply { color = android.graphics.Color.BLACK; style = android.graphics.Paint.Style.FILL }
+        val w = bm.width.toFloat(); val h = bm.height.toFloat()
+        boxes.forEach { b -> c.drawRect(b.l * w - 2f, b.t * h - 2f, b.r * w + 2f, b.b * h + 2f, paint) }
+        return bm
+    }
+
     /** Replaces each listed page by a picture of it (the black boxes are already burned into the bitmap), so nothing underneath survives. */
     fun redact(ctx: Context, uri: Uri, pages: Map<Int, Bitmap>, out: File, quality: Int = 88): File {
         val jpegs = pages.mapValues { (_, bmp) -> ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.JPEG, quality, it) }.toByteArray() }
