@@ -5,7 +5,7 @@ No account, no cloud, no ads and **no internet permission**.
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-* Version 2.5.0 (versionCode 15)
+* Version 2.5.1 (versionCode 16)
 * Download: Google Play (the only store)
 * Package: `in.visheshraghuvanshi.voffice` · min SDK 29 · target SDK 37 · compile SDK 37.2
 * Built with Kotlin, Jetpack Compose (Material 3 Expressive) and a Rust core
@@ -36,9 +36,9 @@ The store screenshots are made from the screen tests; see `tools/store-media/REA
 | Kind | Open | Save |
 |---|---|---|
 | PDF | `.pdf` | `.pdf` |
-| Documents | `.docx` `.doc`¹ `.odt` `.fodt` `.rtf` `.wps` `.html` `.txt` `.md` `.markdown` `.epub`² | `.docx` `.odt` `.rtf` `.html` `.txt` `.md` `.pdf` |
-| Slides | `.pptx` `.ppt` `.pps` `.pot` `.odp` `.fodp` | `.pptx` `.odp` `.pdf` |
-| Sheets | `.xlsx` `.xls`¹ `.ods` `.fods` `.csv` `.tsv` | `.xlsx` `.ods` `.csv` `.pdf` |
+| Documents | `.docx` `.docm` `.doc`¹ `.odt` `.fodt` `.sxw` `.rtf` `.wps` `.html` `.txt` `.md` `.markdown` `.epub`² | `.docx` `.docm` `.odt` `.rtf` `.html` `.txt` `.md` `.pdf` |
+| Slides | `.pptx` `.ppt` `.pps` `.pot` `.odp` `.fodp` `.sxi` | `.pptx` `.odp` `.pdf` |
+| Sheets | `.xlsx` `.xlsm` `.xlsb` `.xls`¹ `.ods` `.fods` `.sxc` `.csv` `.tsv` `.slk` `.dif` | `.xlsx` `.xlsm` `.ods` `.csv` `.tsv` `.pdf` |
 | Images | `.jpg` `.jpeg` `.png` `.webp` `.heic` `.heif` `.gif` `.bmp` `.avif` | via PDF / scan |
 
 ¹ Legacy binary files open with their text, values, basic formulas (`.xls`) and bold/italic/underline (`.doc`); saving writes a modern copy.
@@ -56,7 +56,7 @@ web, EPUB and pictures). A damaged file opens with what can be read, as a copy, 
 password-protected Word, Excel, PowerPoint, OpenDocument or PDF file asks for its password, and a save keeps the password. An
 old .doc, .xls or .ppt with a password, or a file type that Voffice cannot open, gives a plain message and an "Open in
 another app" button.
-See `docs/RELEASE_NOTES_2.4.0.md` and, in voffice-core, `docs/ROBUSTNESS.md`. For version 2.5 (Word features and a design review of every screen), see `docs/RELEASE_NOTES_2.5.0.md`.
+See `docs/RELEASE_NOTES_2.4.0.md` and, in voffice-core, `docs/ROBUSTNESS.md`. For version 2.5 (Word features and a design review of every screen), see `docs/RELEASE_NOTES_2.5.0.md`. For version 2.5.1 (saves that keep the whole file), see `docs/RELEASE_NOTES_2.5.1.md`.
 
 ## Builds
 There is one build, for Google Play. Text recognition is Google ML Kit Text Recognition v2 with the bundled models (Latin, Devanagari,
