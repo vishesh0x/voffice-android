@@ -60,6 +60,28 @@ val InkColor = Color(0xFF000000)
 /** The editor's own marks on the page (cursor, selected picture): the app's document ink, fixed because the page is always white. */
 val PageAccent = Color(0xFF2B5BA6)
 
+/**
+ * The tools that show on the page itself (under a selected table, picture or text box) in colours for that page: in dark mode the
+ * theme's near-white labels, icons and sliders could not be seen on the white page, nor ink ones on the dark reading page.
+ */
+@androidx.compose.runtime.Composable
+fun OnPage(content: @androidx.compose.runtime.Composable () -> Unit) {
+    val cs = if (LocalDocRender.current.mode == 2) `in`.visheshraghuvanshi.voffice.ui.theme.DarkScheme else `in`.visheshraghuvanshi.voffice.ui.theme.LocalPaperScheme.current
+    MaterialTheme(colorScheme = cs, shapes = MaterialTheme.shapes, typography = MaterialTheme.typography) {
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides cs.onSurface, content = content)
+    }
+}
+
+/**
+ * The text cursor's handles and the selected text on a page. In dark mode the theme's near-white could not be seen on the white page, so
+ * they take the light colours; on the dark reading page ([DocRender.mode] 2) the dark theme's.
+ */
+@androidx.compose.runtime.Composable
+fun pageSelection(mode: Int): androidx.compose.foundation.text.selection.TextSelectionColors {
+    val c = if (mode == 2) `in`.visheshraghuvanshi.voffice.ui.theme.DarkScheme.primary else `in`.visheshraghuvanshi.voffice.ui.theme.LocalPaperScheme.current.primary
+    return androidx.compose.foundation.text.selection.TextSelectionColors(handleColor = c, backgroundColor = c.copy(alpha = 0.4f))
+}
+
 fun fontFamilyOf(name: String?): FontFamily = `in`.visheshraghuvanshi.voffice.office.DocFonts.family(name) ?: when (DocLooks.family(name)) { 1 -> FontFamily.Serif; 2 -> FontFamily.Monospace; else -> FontFamily.SansSerif }
 
 /** The text style of a paragraph from its look (and its own direct spacing / alignment). */
@@ -313,7 +335,7 @@ fun DocRuler(pageWPt: Float, marginLPt: Float, marginRPt: Float, scale: Float, m
 /** Faint half-inch gridlines over the page, as Word's gridlines view. Takes no touches. */
 @Composable
 fun DocGridlines(scale: Float, modifier: Modifier = Modifier) {
-    val line = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+    val line = (if (LocalDocRender.current.mode == 2) MaterialTheme.colorScheme else `in`.visheshraghuvanshi.voffice.ui.theme.LocalPaperScheme.current).outlineVariant.copy(alpha = 0.55f)
     androidx.compose.foundation.Canvas(modifier) {
         val step = 36f * scale * density
         if (step < 8f) return@Canvas

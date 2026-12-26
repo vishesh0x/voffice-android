@@ -506,7 +506,8 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                         Box(Modifier.fillMaxSize().liveZoom(zoom, androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)).horizontalScroll(hScroll), contentAlignment = Alignment.TopCenter) {
                         // The page keeps the document's own direction: an English document stays left to right when the phone is set to Arabic or
                         // Hebrew (each paragraph still takes its direction from its own text).
-                        CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr, LocalDocRender provides render, LocalSpeller provides speller.takeIf { spellOn && it.available }, LocalSpellRound provides spellRound) {
+                        CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr, LocalDocRender provides render,
+                            androidx.compose.foundation.text.selection.LocalTextSelectionColors provides pageSelection(render.mode), LocalSpeller provides speller.takeIf { spellOn && it.available }, LocalSpellRound provides spellRound) {
                         LazyColumn(state = listState, modifier = Modifier.padding(horizontal = gutter).width(paperW), contentPadding = PaddingValues(top = gutter, bottom = if (showFormat) 460.dp else 140.dp)) {
                             // Header, as on every printed page (tap to edit)
                             if (m.trackedChanges > 0 && !changesSeen) item(key = "changes") {

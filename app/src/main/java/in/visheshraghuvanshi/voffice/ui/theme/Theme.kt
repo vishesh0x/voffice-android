@@ -189,6 +189,14 @@ val LocalAppTheme = staticCompositionLocalOf { AppThemes.default }
 /** Control shapes of the current theme (read by ExButton, BoxSwitch, ExIconButton and the rest of Components.kt). */
 val LocalControls = staticCompositionLocalOf { AppThemes.default.controls }
 
+/**
+ * The light colours of the current theme. Pages, slides and scans stay white in dark mode, so what the app draws on them (selections,
+ * frames, handles, badges) takes its colours from here: the dark theme's near-white primary cannot be seen on a white page.
+ */
+val LocalPaperScheme = staticCompositionLocalOf { LightScheme }
+/** File-type inks for use on white paper, in light and dark mode. */
+val LocalPaperKinds = staticCompositionLocalOf { LightKinds }
+
 @Composable
 fun VofficeTheme(mode: ThemeMode, dynamic: Boolean, themeId: String? = null, content: @Composable () -> Unit) {
     val theme = AppThemes.byId(themeId)
@@ -200,6 +208,7 @@ fun VofficeTheme(mode: ThemeMode, dynamic: Boolean, themeId: String? = null, con
         dark -> theme.dark
         else -> theme.light
     }
+    val paper = if (!dark) scheme else if (dynamic && Build.VERSION.SDK_INT >= 31) dynamicLightColorScheme(ctx) else theme.light
     if (mode == ThemeMode.AMOLED) {
         scheme = scheme.copy(
             background = Color.Black, surface = Color.Black,
@@ -227,7 +236,8 @@ fun VofficeTheme(mode: ThemeMode, dynamic: Boolean, themeId: String? = null, con
         bodyMediumEmphasized = theme.type.bodyMediumEmphasized.copy(fontFamily = custom),
         bodySmallEmphasized = theme.type.bodySmallEmphasized.copy(fontFamily = custom),
     )
-    CompositionLocalProvider(LocalKindColors provides if (dark) theme.darkKinds else theme.lightKinds, LocalAppTheme provides theme, LocalControls provides theme.controls) {
+    CompositionLocalProvider(LocalKindColors provides if (dark) theme.darkKinds else theme.lightKinds, LocalAppTheme provides theme, LocalControls provides theme.controls,
+        LocalPaperScheme provides paper, LocalPaperKinds provides theme.lightKinds) {
         MaterialExpressiveTheme(colorScheme = scheme, motionScheme = MotionScheme.standard(), shapes = theme.shapes, typography = type, content = content)
     }
 }
