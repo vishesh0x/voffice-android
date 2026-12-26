@@ -9,7 +9,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -153,20 +152,22 @@ private fun SignaturePad(ink: Int, onDone: (Bitmap) -> Unit, onDismiss: () -> Un
                     actions = {
                         ExIconButton(onClick = { strokes = strokes.dropLast(1) }, enabled = strokes.isNotEmpty()) { Icon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.undo)) }
                         ExTextButton(enabled = strokes.isNotEmpty(), onClick = { strokes = emptyList() }) { Text(stringResource(R.string.clear)) }
-                        ExButton(enabled = strokes.isNotEmpty(), modifier = Modifier.padding(end = 8.dp), onClick = { strokesToBitmap(strokes, ink, widthPx)?.let(onDone) }) { Text(stringResource(R.string.save)) }
+                        ExButton(enabled = strokes.sumOf { it.size } > 1, modifier = Modifier.padding(end = 8.dp), onClick = { strokesToBitmap(strokes, ink, widthPx)?.let(onDone) }) { Text(stringResource(R.string.save)) }
                     })
                 Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Canvas(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White)
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
                         .pointerInput(Unit) {
-                            detectDragGestures(onDragStart = { live = listOf(it) }, onDragEnd = { strokes = strokes + listOf(live); live = emptyList() },
-                                onDragCancel = { live = emptyList() }) { ch, _ -> ch.consume(); live = live + ch.position }
+                            // From the touch itself: the first 8 dp of each stroke were missing, and a dot (on an i) did not come at all.
+                            dragFromTouch(atOnce = true, onStart = { live = listOf(it) }, onEnd = { strokes = strokes + listOf(live); live = emptyList() },
+                                onCancel = { live = emptyList() }) { live = live + it }
                         }) {
                         // The line to sign on, a quarter from the bottom.
                         drawLine(Color(0xFFBDBDBD), Offset(16.dp.toPx(), size.height * 0.75f), Offset(size.width - 16.dp.toPx(), size.height * 0.75f), 1.dp.toPx())
                         (strokes + listOf(live)).forEach { s ->
                             if (s.size > 1) drawPath(Path().apply { moveTo(s[0].x, s[0].y); s.drop(1).forEach { lineTo(it.x, it.y) } }, Color(ink),
                                 style = Stroke(widthPx, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                            else if (s.size == 1) drawCircle(Color(ink), widthPx / 2, s[0])
                         }
                     }
                     Text(stringResource(R.string.signature_kept_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
