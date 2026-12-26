@@ -415,10 +415,16 @@ val hasTrash: Boolean get() = android.os.Build.VERSION.SDK_INT >= 30
 
 private fun trashArgs(match: Int) = android.os.Bundle().apply { putInt(android.provider.MediaStore.QUERY_ARG_MATCH_TRASHED, match) }
 
-/** Puts one of this app's library files in the system trash. False where there is no trash or the system refuses (then delete it after the undo time). */
-fun Context.trashLibrary(uri: Uri): Boolean = hasTrash && runCatching {
-    contentResolver.update(uri, ContentValues().apply { put(android.provider.MediaStore.MediaColumns.IS_TRASHED, 1) }, null) > 0
-}.getOrDefault(false)
+/**
+ * Puts one of this app's library files in the system trash. False where there is no trash or the system refuses (then delete it after
+ * the undo time). Call off the main thread. The name in the trash holds the second of the delete, and Android 17 refuses a second file of
+ * the same name in that same second, so a refusal of that kind is tried once more in the next second.
+ */
+fun Context.trashLibrary(uri: Uri): Boolean {
+    if (!hasTrash) return false
+    fun put() = contentResolver.update(uri, ContentValues().apply { put(android.provider.MediaStore.MediaColumns.IS_TRASHED, 1) }, null) > 0
+    return runCatching { try { put() } catch (e: IllegalArgumentException) { Thread.sleep(1100); put() } }.getOrDefault(false)
+}
 
 /** Takes a library file out of the trash, back to its folder. */
 fun Context.untrashLibrary(uri: Uri): Boolean = hasTrash && runCatching {
