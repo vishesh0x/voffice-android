@@ -113,7 +113,8 @@ fun SignatureSheet(ink: Int, onPick: (Bitmap) -> Unit, onImport: () -> Unit, onD
                             Image(b.asImageBitmap(), stringResource(R.string.signature_image), Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                         }
                         ExIconButton(onClick = { removing = f }, modifier = Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-8).dp)) {   // full touch size, set off the tile corner
-                            Icon(Icons.Rounded.Delete, stringResource(R.string.remove_x, stringResource(R.string.signature_image)), Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Delete, stringResource(R.string.remove_x, stringResource(R.string.signature_image)), Modifier.size(18.dp),
+                                tint = `in`.visheshraghuvanshi.voffice.ui.theme.LocalPaperScheme.current.onSurfaceVariant)   // on the white tile
                         }
                     }
                 }

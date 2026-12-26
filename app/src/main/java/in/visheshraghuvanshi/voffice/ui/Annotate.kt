@@ -406,7 +406,7 @@ fun AnnotateScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
                             ExIconButton(onClick = { stampMenu = true }) { Icon(Icons.Rounded.Approval, stringResource(R.string.annot_stamps)) }
                             DropdownMenu(stampMenu, { stampMenu = false }) {
                                 PresetStamps.forEach { (label, name, rgb) ->
-                                    DropdownMenuItem(text = { Text(stringResource(name)) }, leadingIcon = { Icon(Icons.Rounded.Approval, null, tint = Color(0xFF000000.toInt() or rgb)) },
+                                    DropdownMenuItem(text = { Text(stringResource(name)) }, leadingIcon = { Icon(Icons.Rounded.Approval, null, tint = readable(Color(0xFF000000.toInt() or rgb), MaterialTheme.colorScheme.surfaceContainer)) },
                                         onClick = { stampMenu = false; tool = MarkTool.PEN; stampLabel(label, rgb) })
                                 }
                             }
