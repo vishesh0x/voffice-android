@@ -265,7 +265,7 @@ private fun Swatches(label: String, colors: List<Int>, current: Int, noneLabel: 
             Box(Modifier.size(36.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch).clickable(onClickLabel = label) { onPick(c) }
                 .semantics { contentDescription = spoken; selected = on }.testTag(if (c == 0) "none" else "#%06X".format(c and 0xFFFFFF)), contentAlignment = Alignment.Center) {
                 Box(Modifier.size(26.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch).background(if (c == 0) Color.White else Color(c))
-                    .border(if (on) 3.dp else 1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch), contentAlignment = Alignment.Center) {
+                    .pickRing(on, `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch), contentAlignment = Alignment.Center) {
                     if (c == 0) Box(Modifier.size(18.dp, 2.dp).background(Color(0xFFD93025)))
                 }
             }

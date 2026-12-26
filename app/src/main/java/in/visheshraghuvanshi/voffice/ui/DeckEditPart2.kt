@@ -127,7 +127,7 @@ internal fun Swatch(c: Int, on: Boolean, label: String, onClick: () -> Unit) {
     val spoken = colourName(c)
     Box(Modifier.size(40.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch).clickable(onClickLabel = label, onClick = onClick).semantics { contentDescription = spoken; selected = on }.testTag("#%06X".format(c and 0xFFFFFF)),
         contentAlignment = Alignment.Center) {
-        Box(Modifier.size(28.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch).background(Color(c)).border(if (on) 3.dp else 1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch))
+        Box(Modifier.size(28.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch).background(Color(c)).pickRing(on, `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch))
     }
 }
 
@@ -472,7 +472,7 @@ private fun ColourRow(label: String, current: Int?, noneLabel: String, set: (Int
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.width(72.dp), style = MaterialTheme.typography.labelMedium)
         Box(Modifier.size(40.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch).clickable(onClickLabel = noneLabel) { set(null) }.semantics { contentDescription = noneLabel; selected = current == null }, contentAlignment = Alignment.Center) {
-            Box(Modifier.size(28.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch).border(if (current == null) 3.dp else 1.dp, if (current == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(28.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch).pickRing(current == null, `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch), contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.FormatColorReset, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -680,11 +680,9 @@ internal fun SlideFilmstrip(deck: Deck, current: Int, go: (Int) -> Unit, move: (
                         ) { ch, d -> ch.consume(); dragX += d.x }
                     }
                     .clickable { if (System.currentTimeMillis() - lastDragEnd > 350) go(i) }) {
-                Box(Modifier.fillMaxWidth().border(
-                    if (target == i && dragging != null && dragging != i) 3.dp else if (i == current) 2.dp else 0.dp,
-                    if (target == i && dragging != null && dragging != i) MaterialTheme.colorScheme.tertiary
-                    else if (i == current) MaterialTheme.colorScheme.primary else Color.Transparent,
-                    MaterialTheme.shapes.small)) {
+                val dropHere = target == i && dragging != null && dragging != i
+                Box(Modifier.fillMaxWidth().then(if (dropHere) Modifier.border(3.dp, MaterialTheme.colorScheme.tertiary, MaterialTheme.shapes.small)
+                    else Modifier.pickRing(i == current, MaterialTheme.shapes.small, Color.Transparent))) {
                     SlideCanvas(s, deck, Modifier.fillMaxWidth().graphicsLayer { alpha = if (s.hidden) 0.45f else 1f }, border = false)
                 }
                 Text("${i + 1}", style = MaterialTheme.typography.labelSmall,

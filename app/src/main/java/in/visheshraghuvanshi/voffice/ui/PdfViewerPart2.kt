@@ -348,7 +348,7 @@ fun SidePanel(src: PdfSource, current: Int, onGo: (Int) -> Unit, onEdit: ((PdfEd
                             // The tile takes the page's own shape (a fixed A4 shape squashed landscape pages and slides).
                             val ratio = b?.let { (it.width.toFloat() / it.height.coerceAtLeast(1)).coerceIn(0.3f, 3f) } ?: 0.707f
                             Box(Modifier.width(132.dp).aspectRatio(ratio).clip(RoundedCornerShape(6.dp)).background(Color.White)
-                                .border(if (i == current) 3.dp else 1.dp, if (i == current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(6.dp))) {
+                                .pickRing(i == current, RoundedCornerShape(6.dp), MaterialTheme.colorScheme.outlineVariant)) {
                                 b?.let { Image(it.asImageBitmap(), stringResource(R.string.page_n_thumbnail, i + 1), Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
                             }
                             Text("${i + 1}", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp))

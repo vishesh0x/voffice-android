@@ -591,7 +591,7 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                                         }
                                     }
                                     SlideCanvas(s, d, Modifier.fillMaxWidth().graphicsLayer { alpha = if (s.hidden) 0.45f else 1f }
-                                        .border(if (i == current) 3.dp else 0.dp, if (i == current) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(8.dp)))
+                                        .pickRing(i == current, RoundedCornerShape(8.dp), Color.Transparent))
                                     if (s.hidden) Icon(Icons.Rounded.VisibilityOff, stringResource(R.string.hidden_slide), Modifier.align(Alignment.Center).size(28.dp), tint = MaterialTheme.colorScheme.onSurface)
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -667,7 +667,7 @@ private fun Thumb(i: Int, s: SlideM, d: Deck, on: Boolean, menu: @Composable Col
     var open by remember { mutableStateOf(false) }
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.onSecondaryClick { open = true }.clickable(onClickLabel = stringResource(R.string.go_to_slide_n, i + 1)) { onClick() }) {
         DropdownMenu(open, { open = false }) { menu { open = false } }
-        Box(Modifier.width(150.dp).border(if (on) 3.dp else 0.dp, if (on) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(10.dp)).padding(2.dp)) {
+        Box(Modifier.width(150.dp).pickRing(on, RoundedCornerShape(8.dp), Color.Transparent).padding(2.dp)) {
             SlideCanvas(s, d, Modifier.fillMaxWidth().graphicsLayer { alpha = if (s.hidden) 0.45f else 1f })
             if (s.hidden) Icon(Icons.Rounded.VisibilityOff, stringResource(R.string.hidden_slide), Modifier.align(Alignment.Center).size(28.dp).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.icon).padding(4.dp), tint = MaterialTheme.colorScheme.onSurface)
         }

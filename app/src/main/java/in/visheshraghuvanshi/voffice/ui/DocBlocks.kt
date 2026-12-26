@@ -9,6 +9,7 @@ import androidx.compose.material.icons.automirrored.rounded.RotateRight
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.collectionInfo
@@ -170,9 +171,8 @@ fun TextBoxBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged
                 val swatchName = if (c == 0) stringResource(R.string.no_fill) else colourName(c)   // spoken by TalkBack
                 Surface(onClick = { tb.fill = c; onChanged() }, shape = MaterialTheme.shapes.small,
                     color = if (c == 0) render.paper else Color(c),
-                    border = androidx.compose.foundation.BorderStroke(if (tb.fill == c) 2.dp else 1.dp,
-                        if (tb.fill == c) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline),
-                    modifier = Modifier.minimumInteractiveComponentSize().size(32.dp).semantics { contentDescription = swatchName }) {}
+                    modifier = Modifier.minimumInteractiveComponentSize().size(32.dp).semantics { contentDescription = swatchName; this.selected = tb.fill == c }) {
+                    Box(Modifier.fillMaxSize().pickRing(tb.fill == c, MaterialTheme.shapes.small)) }
             }
             AssistChip(onClick = onDelete, label = { Text(stringResource(R.string.delete_text_box)) },
                 leadingIcon = { Icon(Icons.Rounded.Delete, null, Modifier.size(18.dp)) })
@@ -348,9 +348,8 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                         val k = TableData.richKey(cell.first, cell.second)
                         if (c == 0) t.shading.remove(k) else t.shading[k] = c; bump()
                     }, shape = MaterialTheme.shapes.small, color = if (c == 0) render.paper else Color(c),
-                        border = androidx.compose.foundation.BorderStroke(if (cur == c) 2.dp else 1.dp,
-                            if (cur == c) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline),
-                        modifier = Modifier.minimumInteractiveComponentSize().size(32.dp).semantics { contentDescription = swatchName }) {}
+                        modifier = Modifier.minimumInteractiveComponentSize().size(32.dp).semantics { contentDescription = swatchName; this.selected = cur == c }) {
+                        Box(Modifier.fillMaxSize().pickRing(cur == c, MaterialTheme.shapes.small)) }
                 }
                 Text(stringResource(R.string.cell_padding), style = MaterialTheme.typography.labelMedium)
                 ExIconButton(onClick = { t.cellPad = (t.cellPad - 1f).coerceAtLeast(0f); bump() }) {

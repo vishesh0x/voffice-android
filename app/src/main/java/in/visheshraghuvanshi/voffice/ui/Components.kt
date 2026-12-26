@@ -588,6 +588,30 @@ fun MenuHeader(text: String) {
         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
 }
 
+/**
+ * A frame drawn on a page or a slide: [color] with a thin white line inside it, so it reads on white paper and on a dark slide
+ * alike. [strength] fades the whole frame (objects that are not selected).
+ */
+fun Modifier.pageFrame(color: Color, width: Dp, strength: Float = 1f): Modifier = drawWithContent {
+    drawContent()
+    val w = width.toPx(); val halo = 1.dp.toPx()
+    fun line(c: Color, inset: Float, t: Float) = drawRect(c, androidx.compose.ui.geometry.Offset(inset, inset),
+        androidx.compose.ui.geometry.Size((size.width - inset * 2).coerceAtLeast(0f), (size.height - inset * 2).coerceAtLeast(0f)), style = androidx.compose.ui.graphics.drawscope.Stroke(t), alpha = strength)
+    line(color, w / 2, w)
+    line(Color.White, w + halo / 2, halo)
+}
+
+/**
+ * The edge of a colour swatch: a hairline, or for the picked one a ring with a line of the surface colour inside it. The ring alone
+ * could not be seen on a swatch of nearly its own colour: pale fills in dark mode, black in light mode. Also the edge of page and
+ * slide thumbnails, which are white in dark mode too.
+ */
+@Composable
+fun Modifier.pickRing(on: Boolean, shape: Shape, rest: Color = MaterialTheme.colorScheme.outline): Modifier {
+    val cs = MaterialTheme.colorScheme
+    return if (on) border(3.dp, cs.primary, shape).padding(3.dp).border(2.dp, cs.surface, shape) else border(1.dp, rest, shape)
+}
+
 /** One colour to pick: a [size] swatch inside a 48dp touch area, said by its colour name, with the picked one marked. */
 @Composable
 fun ColourSwatch(argb: Int, name: String, selected: Boolean, onClickLabel: String?, onClick: () -> Unit, size: androidx.compose.ui.unit.Dp = 36.dp,
@@ -596,7 +620,7 @@ fun ColourSwatch(argb: Int, name: String, selected: Boolean, onClickLabel: Strin
     Box(modifier.semantics { contentDescription = name; this.selected = selected }
         .clickable(onClickLabel = onClickLabel, role = Role.RadioButton, onClick = onClick).minimumInteractiveComponentSize(), contentAlignment = Alignment.Center) {
         Box(Modifier.size(size).clip(shape).background(if (argb == 0) androidx.compose.ui.graphics.Color.Transparent else androidx.compose.ui.graphics.Color(argb))
-            .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, shape),
+            .pickRing(selected, shape),
             contentAlignment = Alignment.Center, content = content)
     }
 }

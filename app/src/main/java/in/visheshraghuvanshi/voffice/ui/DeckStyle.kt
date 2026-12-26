@@ -66,7 +66,7 @@ private fun LookSwatch(c: Int, on: Boolean, label: String, size: androidx.compos
     val spoken = colourName(c)   // TalkBack read the hex code
     Box(Modifier.size(size + 8.dp).clip(shape).clickable(onClickLabel = label, onClick = onClick).semantics { contentDescription = spoken; selected = on }.testTag("#%06X".format(c and 0xFFFFFF)),
         contentAlignment = Alignment.Center) {
-        Box(Modifier.size(size).clip(shape).background(Color(c)).border(if (on) 3.dp else 1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, shape))
+        Box(Modifier.size(size).clip(shape).background(Color(c)).pickRing(on, shape))
     }
 }
 

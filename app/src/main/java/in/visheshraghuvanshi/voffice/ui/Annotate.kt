@@ -589,7 +589,7 @@ private fun StylePanel(ink: Int, onInk: (Int) -> Unit, width: Float, range: Clos
                     Box(Modifier.size(48.dp).selectable(selected = c == ink, role = androidx.compose.ui.semantics.Role.RadioButton) { onInk(c) }
                         .semantics { contentDescription = name }, contentAlignment = Alignment.Center) {
                         Box(Modifier.size(if (c == ink) 32.dp else 28.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch).background(Color(c))
-                            .border(if (c == ink) 3.dp else 1.dp, MaterialTheme.colorScheme.outline, `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch))
+                            .pickRing(c == ink, `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch))
                     }
                 }
             }

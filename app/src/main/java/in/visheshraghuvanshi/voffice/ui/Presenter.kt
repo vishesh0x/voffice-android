@@ -506,7 +506,7 @@ private fun SlideGrid(d: Deck, page: Int, go: (Int) -> Unit, close: () -> Unit) 
                     horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(d.slides.size) { i ->
                         Column(Modifier.clickable(onClickLabel = stringResource(R.string.go_to_slide_n, i + 1)) { go(i) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                            SlideCanvas(d.slides[i], d, Modifier.fillMaxWidth().then(if (i == page) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.RoundedCornerShape(6.dp)) else Modifier), border = false)
+                            SlideCanvas(d.slides[i], d, Modifier.fillMaxWidth().pickRing(i == page, androidx.compose.foundation.shape.RoundedCornerShape(6.dp), Color.Transparent), border = false)
                             Text("${i + 1}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp))
                         }
                     }
@@ -571,8 +571,11 @@ private fun InkBar(st: ShowState, page: Int, tint: Color) {
                     .clickable(onClickLabel = stringResource(names[i]), role = androidx.compose.ui.semantics.Role.RadioButton) { st.inkColor = c; if (st.tool == ShowState.ERASER) st.tool = ShowState.PEN },
                 contentAlignment = Alignment.Center,
             ) {
-                Box(Modifier.size(30.dp).background(c, androidx.compose.foundation.shape.CircleShape)
-                    .border(if (on) 3.dp else 1.dp, if (on) tint else tint.copy(alpha = 0.5f), androidx.compose.foundation.shape.CircleShape))
+                // The ring of the chosen colour has a gap to the dot: a white ring on the white dot could not be seen.
+                val round = androidx.compose.foundation.shape.CircleShape
+                Box(Modifier.size(38.dp).then(if (on) Modifier.border(2.5.dp, tint, round) else Modifier), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(28.dp).background(c, round).border(1.dp, tint.copy(alpha = 0.5f), round))
+                }
             }
         }
         ExIconButton(onClick = { st.undoStroke(page) }, enabled = st.ink[page].orEmpty().isNotEmpty()) {

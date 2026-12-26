@@ -141,7 +141,7 @@ fun FilterSheet(s: Sheet, col: Int, onChange: () -> Unit, onDismiss: () -> Unit)
                                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Box(Modifier.size(32.dp).clip(MaterialTheme.shapes.small)
                                         .background(if (argb == 0) Color.Transparent else Color(argb))
-                                        .border(if (on) 3.dp else 1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small)
+                                        .pickRing(on, MaterialTheme.shapes.small)
                                         .clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
                                         if (argb == 0) Text("∅", style = MaterialTheme.typography.labelMedium)
                                         else if (isFont) Text("A", color = Color(argb), style = MaterialTheme.typography.labelLarge)

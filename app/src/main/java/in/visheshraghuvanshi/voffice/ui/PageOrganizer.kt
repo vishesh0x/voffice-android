@@ -176,7 +176,7 @@ fun PageOrganizerScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.semantics { this.selected = on }.clickable(onClickLabel = stringResource(R.string.select_page, idx + 1)) { selected = if (on) selected - idx else selected + idx }) {
                             Box(Modifier.fillMaxWidth().aspectRatio(0.75f).clip(RoundedCornerShape(10.dp)).background(Color.White)
-                                .border(if (on) 3.dp else 1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                                .pickRing(on, RoundedCornerShape(10.dp), MaterialTheme.colorScheme.outlineVariant), contentAlignment = Alignment.Center) {
                                 bmp?.let { Image(it.asImageBitmap(), stringResource(R.string.page_n, idx + 1), Modifier.fillMaxSize().graphicsLayer {
                                     // Turned and made smaller so the whole turned page fits the tile (a quarter turn cut off its top and bottom).
                                     val a = angle.value; rotationZ = a
