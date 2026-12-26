@@ -450,21 +450,17 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                         // what is actually behind it (a file's black text on the dark theme's grid, dark ink on a selected light fill).
                         val base = if (cf.fill != 0) Color(cf.fill) else if (header && r == 0) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surface
                         val inPreview = fillPreview?.let { (pr, pc) -> r in r1..pr && c in c1..pc && !(r in r1..r2 && c in c1..c2) } == true
+                        // On a cell with a light fill the outline, the filter arrow and an error take the light theme's colours, in dark mode too.
+                        val on = if (base.luminance() > 0.4f) `in`.visheshraghuvanshi.voffice.ui.theme.LocalPaperScheme.current else MaterialTheme.colorScheme
+                        // Selected cells: a light one gets darker and a dark one lighter, in both themes. The range had almost the colour of
+                        // the grid (1.1:1), and the dark theme's tint made a yellow cell brown, with white text at 2.4:1.
                         val tint = when {
                             !sel && !inPreview && !inRange -> null
-                            // Dark theme: a selected cell gets lighter on the dark grid. On a cell with a light fill of its own the light
-                            // theme's tint is used: the dark one made yellow brown, with white text at 2.4:1. The range was also almost
-                            // the same black as the grid (1.1:1).
-                            darkGrid -> if (base.luminance() > 0.4f) Color.Black.copy(alpha = if (sel) 0.10f else 0.16f)
-                                else MaterialTheme.colorScheme.primary.copy(alpha = if (sel) 0.12f else if (inPreview) 0.26f else 0.18f)
-                            sel -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
-                            inPreview -> MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
-                            else -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f)
+                            base.luminance() > 0.4f -> on.primary.copy(alpha = if (sel) 0.10f else if (inPreview) 0.22f else 0.16f)
+                            else -> (if (darkGrid) on.primary else Color.White).copy(alpha = if (sel) 0.12f else if (inPreview) 0.26f else 0.18f)
                         }
                         val behind = tint?.compositeOver(base) ?: base
                         val ink = cellInk(cf.color, behind, cf.fill == 0, MaterialTheme.colorScheme.onSurface)
-                        // On a cell with a light fill the outline, the filter arrow and an error take the light theme's colours, in dark mode too.
-                        val on = if (base.luminance() > 0.4f) `in`.visheshraghuvanshi.voffice.ui.theme.LocalPaperScheme.current else MaterialTheme.colorScheme
                         val selInk = on.primary
                         val alignIdx = when (cf.align) { 1 -> 0; 2 -> 1; 3 -> 2; else -> if (numV != null) 2 else 0 }
                         // valign: 1 top, 2 middle, 3 bottom, 0 default (middle, as the grid has always drawn).
