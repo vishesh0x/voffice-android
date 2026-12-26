@@ -329,7 +329,7 @@ internal fun JumpBackIn(entries: List<DocEntry>, starred: Set<String>, onOpen: (
                         val paper = if (aspect >= 1f) Modifier.fillMaxWidth().aspectRatio(aspect) else Modifier.fillMaxHeight().aspectRatio(aspect, matchHeightConstraintsFirst = true)
                         Box(paper.shadow(1.dp, MaterialTheme.shapes.extraSmall).clip(MaterialTheme.shapes.extraSmall).background(androidx.compose.ui.graphics.Color.White), contentAlignment = Alignment.Center) {
                             if (b != null) Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
-                            else Icon(st.icon, null, Modifier.size(40.dp), tint = st.accent)
+                            else Icon(st.icon, null, Modifier.size(40.dp), tint = e.kind.paperInk())
                         }
                     }
                     // The carousel narrows items at its edges by masking, not by laying them out again, so a label would be cut in the

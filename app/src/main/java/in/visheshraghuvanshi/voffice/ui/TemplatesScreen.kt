@@ -131,7 +131,7 @@ fun TemplatesScreen(kind: Kind, onBack: () -> Unit, onPick: (String) -> Unit) {
                                 val bmp by produceState<Bitmap?>(null, id) { value = withContext(Dispatchers.Default) { preview(kind, id, 520) } }
                                 val b = bmp
                                 if (b != null) Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
-                                else LoadingIndicator(Modifier.size(36.dp))   // the box was plain white while the picture was made
+                                else LoadingIndicator(Modifier.size(36.dp), color = `in`.visheshraghuvanshi.voffice.ui.theme.LocalPaperScheme.current.primary)   // the box was plain white while the picture was made
                             }
                         }
                         Text(name, style = MaterialTheme.typography.titleSmallEmphasized, maxLines = 1, modifier = Modifier.padding(horizontal = 4.dp), overflow = TextOverflow.Ellipsis)

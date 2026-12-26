@@ -73,6 +73,13 @@ fun Kind.style(): KindStyle {
     }
 }
 
+/** The kind's ink for white paper (previews and thumbnails stay white in dark mode, where [KindStyle.accent] is a pale tone). */
+@Composable
+fun Kind.paperInk(): Color {
+    val k = `in`.visheshraghuvanshi.voffice.ui.theme.LocalPaperKinds.current
+    return when (this) { Kind.PDF -> k.pdf; Kind.DOC -> k.doc; Kind.SLIDES -> k.slides; Kind.SHEET -> k.sheet; Kind.IMAGE -> k.image }.color
+}
+
 /** Brand colours (docs/brand/README.md): they do not follow the app theme. */
 private val BrandInk = Color(0xFF1A1917)
 private val BrandPaper = Color(0xFFF7F5F0)
@@ -256,9 +263,9 @@ fun DocThumb(uri: Uri, kind: Kind, size: Dp = 56.dp, version: Long = 0) {
     if (stack) Box(Modifier.align(Alignment.BottomEnd).size(sheet).clip(shape).background(Color.White).border(1.dp, cs.outlineVariant, shape))
     // A small sheet of paper: the real first page on white, a hairline edge, and a spine in the file type's ink.
     Box(Modifier.align(Alignment.TopStart).size(sheet).clip(shape).background(Color.White).border(1.dp, cs.outlineVariant, shape)) {
-        if (shown < 1f) Icon(st.icon, null, Modifier.align(Alignment.Center).size(size * 0.42f), tint = st.accent)
+        if (shown < 1f) Icon(st.icon, null, Modifier.align(Alignment.Center).size(size * 0.42f), tint = kind.paperInk())
         if (b != null) Image(b.asImageBitmap(), null, Modifier.fillMaxSize().graphicsLayer { alpha = shown }, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
-        Box(Modifier.align(Alignment.CenterStart).fillMaxHeight().width((size * 0.07f).coerceAtLeast(3.dp)).background(st.accent))
+        Box(Modifier.align(Alignment.CenterStart).fillMaxHeight().width((size * 0.07f).coerceAtLeast(3.dp)).background(kind.paperInk()))
     }
     if (stack && size >= 48.dp) Text("$pages", Modifier.align(Alignment.BottomEnd).background(cs.inverseSurface, RoundedCornerShape(4.dp)).padding(horizontal = 4.dp),
         style = MaterialTheme.typography.labelSmall, color = cs.inverseOnSurface, maxLines = 1)
