@@ -159,24 +159,44 @@ fun HairCard(
 /** Expressive connected button group (replaces the deprecated segmented button). */
 @Composable
 fun ConnectedChoice(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-        options.forEachIndexed { i, label ->
-            val src = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-            ToggleButton(
-                checked = selected == i, onCheckedChange = { onSelect(i) },
-                modifier = Modifier.weight(1f).pressFeedback(src, 0.97f).semantics { role = Role.RadioButton },
-                interactionSource = src,
-                shapes = connectedShapes(i, options.size),
-                contentPadding = PaddingValues(horizontal = 6.dp),
-            ) {
-                // Labels shrink a little, then go to a second line, when four choices share a narrow row ("As printed", "Bottom right"):
-                // at 10sp on one line they were hard to read and still cut at large text sizes.
-                androidx.compose.foundation.text.BasicText(label, maxLines = 2,
-                    style = LocalTextStyle.current.copy(color = LocalContentColor.current, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = LocalTextStyle.current.fontSize))
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val gap = ButtonGroupDefaults.ConnectedSpaceBetween
+    val small = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp)
+    // The longest word at the smallest size: a box must be as wide, or the word would break in the middle ("Bookm arks", "AMOL ED").
+    val word = androidx.compose.runtime.remember(options, small, density) {
+        with(density) { (options.flatMap { it.split(' ') }.maxOfOrNull { measurer.measure(it, small, softWrap = false, maxLines = 1).size.width } ?: 0).toDp() } + 14.dp
+    }
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier) {
+        val n = options.size
+        fun fits(cols: Int) = (maxWidth - gap * (cols - 1)) / cols >= word
+        val cols = listOf(n, (n + 1) / 2).firstOrNull { it > 0 && fits(it) } ?: 1
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            options.indices.chunked(cols.coerceAtLeast(1)).forEach { line ->
+                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    line.forEach { i -> ChoiceBox(options[i], selected == i, { onSelect(i) }, connectedShapes(i - line.first(), line.size), Modifier.weight(1f)) }
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun ChoiceBox(label: String, checked: Boolean, onSelect: () -> Unit, shapes: ToggleButtonShapes, modifier: Modifier) {
+    val src = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    ToggleButton(
+        checked = checked, onCheckedChange = { onSelect() },
+        modifier = modifier.pressFeedback(src, 0.97f).semantics { role = Role.RadioButton },
+        interactionSource = src,
+        shapes = shapes,
+        contentPadding = PaddingValues(horizontal = 6.dp),
+    ) {
+        // Labels shrink a little, then go to a second line, when four choices share a narrow row ("As printed", "Bottom right"):
+        // at 10sp on one line they were hard to read and still cut at large text sizes.
+        androidx.compose.foundation.text.BasicText(label, maxLines = 2,
+            style = LocalTextStyle.current.copy(color = LocalContentColor.current, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = LocalTextStyle.current.fontSize))
     }
 }
 
