@@ -473,7 +473,9 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                         val spillTo = if (m == null && numV == null && v !is SheetErr && !cf.wrap && !cf.shrink && cf.rotation == 0 && alignIdx == 0
                             && spark == null && icon == null && shownText.isNotEmpty()) textSpill(s, r, c, cols) else c
                         val spillW = if (spillTo > c) (c + 1..spillTo).fold(0.dp) { a, k -> a + colW(k) } else 0.dp
-                        Box(Modifier.size(w, rowHFor(r)).then(if (spillW > 0.dp) Modifier.zIndex(1f) else if (cf.wrap) Modifier.clipToBounds() else Modifier)
+                        // The fill handle sits half outside the cell, as in Excel, so this cell and its row are drawn over the next ones.
+                        val handle = m == null && r == r2 && c == c2 && !(s.sheetProtected && s.isLocked(r, c))
+                        Box(Modifier.size(w, rowHFor(r)).then(if (spillW > 0.dp || handle) Modifier.zIndex(1f) else if (cf.wrap) Modifier.clipToBounds() else Modifier)
                             .background(base).then(if (tint != null) Modifier.background(tint) else Modifier)
                             .drawBehind {
                                 // Data bar behind the value.
@@ -619,10 +621,10 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                                 }
                             }
                             // Fill handle on the selection's bottom-right corner: drag down / right to fill, with a live preview.
-                            if (m == null && r == r2 && c == c2 && !(s.sheetProtected && s.isLocked(r, c)))
-                                // A 28dp touch area with the 16dp square in its corner: the bare square was hard to hit with a finger.
+                            if (handle)
+                                // A 28dp touch area with the square on its corner: the bare square was hard to hit with a finger.
                                 // (16dp when the cell also has a filter arrow, which the larger area covered)
-                                Box(Modifier.align(Alignment.BottomEnd).size(if (f != null && r == f.row && c in f.c1..f.c2) 16.dp else 28.dp)
+                                Box(Modifier.align(Alignment.BottomEnd).offset(6.dp, 6.dp).size(if (f != null && r == f.row && c in f.c1..f.c2) 16.dp else 28.dp)
                                     .semantics { contentDescription = fillHandleLabel }
                                     .pointerInput(r, c, s, zf, r1, c1, r2, c2) {
                                         detectDragGestures(
@@ -645,7 +647,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                                             fillPreview = (r2 + dR) to (c2 + dC)
                                         }
                                     }, contentAlignment = Alignment.BottomEnd) {
-                                    Box(Modifier.size(16.dp).background(MaterialTheme.colorScheme.primary).border(1.5.dp, MaterialTheme.colorScheme.surface))
+                                    Box(Modifier.size(12.dp).background(MaterialTheme.colorScheme.primary).border(1.5.dp, MaterialTheme.colorScheme.surface))   // inside, a 16dp one hid the last digit
                                 }
                         }
                     }
@@ -699,9 +701,9 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                         }
                     }
                     /** The scrolling part of a row: only the columns in view, moved by the scroll position. */
-                    @Composable fun scrolled(modifier: Modifier = Modifier, content: @Composable (Int, Int) -> Unit) {
+                    @Composable fun scrolled(modifier: Modifier = Modifier, below: Boolean = false, content: @Composable (Int, Int) -> Unit) {
                         val (a, b) = shown
-                        Box(modifier.clipToBounds()) {
+                        Box(modifier.then(if (below) Modifier.clip(HandleRoom) else Modifier.clipToBounds())) {
                             Row(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).offset { IntOffset((xs[a - fCols] - hPos.floatValue).roundToInt(), 0) }) { content(a, b) }
                         }
                     }
@@ -714,7 +716,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                         }
                     }
                     @Composable fun gridRow(r: Int) {
-                        Row(Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth().then(if (r == r2) Modifier.zIndex(1f) else Modifier)) {
                             val on = if (wholeRows) r in r1..r2 else r == selR
                             // Outline gutter: a bracket along grouped rows and a +/− button on the summary row after each group.
                             if (gutterW > 0.dp) {
@@ -743,7 +745,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                             }
                             cells(r, 0, fCols)
                             if (fCols > 0) Box(Modifier.width(2.dp).height(rowHFor(r)).background(frozenEdge))
-                            scrolled(Modifier.weight(1f)) { a, b -> cells(r, a, b) }
+                            scrolled(Modifier.weight(1f), below = r == r2) { a, b -> cells(r, a, b) }
                         }
                     }
                     val gridList = rememberLazyListState()
@@ -755,7 +757,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                     // new zoom once, when they lift. Laying out every cell, header and wrapped text at every pinch step lagged on slow phones.
                     LazyColumn(Modifier.fillMaxSize().liveZoom(zoom), state = gridList) {
                         stickyHeader {
-                            Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
+                            Column(Modifier.zIndex(2f).background(MaterialTheme.colorScheme.surface)) {
                                 // Column outline gutter: +/− on the summary column after each group.
                                 if (colGroups.isNotEmpty()) {
                                     @Composable fun colGutter(c: Int) {
@@ -1028,6 +1030,12 @@ internal fun cellLine(argb: Int, behind: Color, auto: Color): Color {
 /** [c] where it reads on [behind] (3:1), else a lighter tone of it for a dark cell: Excel's dark red was 2.7:1 on the dark grid. */
 internal fun readable(c: Color, behind: Color): Color =
     if (contrast(c, behind) >= 3f) c else androidx.compose.ui.graphics.lerp(c, Color.White, 0.45f)
+
+/** The clip of a grid row whose last selected cell has the fill handle: open below, where half of the handle is. */
+private val HandleRoom = object : androidx.compose.ui.graphics.Shape {
+    override fun createOutline(size: androidx.compose.ui.geometry.Size, layoutDirection: androidx.compose.ui.unit.LayoutDirection, density: androidx.compose.ui.unit.Density) =
+        androidx.compose.ui.graphics.Outline.Rectangle(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height + with(density) { 8.dp.toPx() }))
+}
 
 /** Dp per character of column width (Excel's default 8.43 characters is about the default 104 dp column). */
 private const val CHAR_DP = 12.3f
