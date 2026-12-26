@@ -88,7 +88,7 @@ fun ImageBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                             translationY = (0.5f - (im.cropT + keepH / 2f)) * size.height * scaleY
                         }, contentScale = ContentScale.FillBounds)
                 }
-            } else if (tried) Text(stringResource(R.string.picture_cant_be_shown), style = MaterialTheme.typography.bodySmall,
+            } else if (tried) Text(stringResource(R.string.picture_cant_be_shown), style = MaterialTheme.typography.bodySmall, color = render.muted,
                 modifier = Modifier.align(Alignment.Center))
             if (im.wrap >= 3) Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.small,
                 modifier = Modifier.align(Alignment.TopStart).padding(4.dp)) {
@@ -96,7 +96,7 @@ fun ImageBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                     style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
             }
         }
-        if (selected) {
+        if (selected) OnPage {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Rounded.PhotoSizeSelectLarge, null, Modifier.padding(end = 8.dp))
                 ExSlider(im.frac, { im.frac = it; onChanged() }, Modifier.weight(1f), valueRange = 0.15f..1f)
@@ -161,7 +161,8 @@ fun TextBoxBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged
                     fontSize = (11f * render.scale).coerceAtLeast(13f).sp)
             }
         }
-        if (selected) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp),
+        if (selected) OnPage {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically) {
             listOf(R.string.shape_rectangle, R.string.shape_rounded, R.string.shape_oval, R.string.shape_line)
                 .forEachIndexed { v, id ->
@@ -176,7 +177,7 @@ fun TextBoxBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged
             }
             AssistChip(onClick = onDelete, label = { Text(stringResource(R.string.delete_text_box)) },
                 leadingIcon = { Icon(Icons.Rounded.Delete, null, Modifier.size(18.dp)) })
-        }
+        } }
     }
 }
 
@@ -295,7 +296,7 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
         // The tools follow the app's own direction (the page is always laid out left to right), each row fades at its end when it
         // scrolls, and Delete table sits alone at the end in the error colour (it was one tap from Row below, in the same style).
         if (selected) androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides
-            (if (androidx.compose.ui.platform.LocalConfiguration.current.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr)) {
+            (if (androidx.compose.ui.platform.LocalConfiguration.current.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr)) { OnPage {
             val rowsScroll = rememberScrollState()
             Row(Modifier.scrollFade(rowsScroll).horizontalScroll(rowsScroll), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AssistChip(onClick = { t.addRow(cell.first + 1); bump() }, label = { Text(stringResource(R.string.row_below)) }, leadingIcon = { Icon(Icons.Rounded.Add, null, Modifier.size(18.dp)) })
@@ -367,7 +368,7 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
             HorizontalDivider()
             AssistChip(onClick = onDelete, label = { Text(stringResource(R.string.delete_table)) }, leadingIcon = { Icon(Icons.Rounded.Delete, null, Modifier.size(18.dp)) },
                 colors = AssistChipDefaults.assistChipColors(labelColor = MaterialTheme.colorScheme.error, leadingIconContentColor = MaterialTheme.colorScheme.error))
-        }
+        } }
     }
 }
 
