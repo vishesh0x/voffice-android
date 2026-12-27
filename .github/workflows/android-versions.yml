@@ -82,6 +82,7 @@ jobs:
             sleep 8
             adb shell am instrument -w -e class in.visheshraghuvanshi.voffice.EdgeToEdgeOnDeviceTest -e edge gestures in.visheshraghuvanshi.voffice.test/androidx.test.runner.AndroidJUnitRunner
             adb pull /sdcard/Android/data/in.visheshraghuvanshi.voffice/files/edge edge
+            tail -n +1 edge/*/report.txt
       - uses: actions/upload-artifact@v6
         if: always()
         with:
