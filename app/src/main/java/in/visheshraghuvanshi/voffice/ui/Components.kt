@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.offset
 
 import `in`.visheshraghuvanshi.voffice.R
 import androidx.compose.ui.input.pointer.isSecondaryPressed
+import `in`.visheshraghuvanshi.voffice.core.quietly
 import `in`.visheshraghuvanshi.voffice.core.shareUri
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -578,7 +579,7 @@ fun GoToPageDialog(count: Int, onGo: (Int) -> Unit, title: Int = R.string.go_to_
     val ok = n != null && n in 1..count
     val goNow = { if (ok) { onGo(n!! - 1); onDismiss() } }
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { quietly { focus.requestFocus() } }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(title)) },
         text = { OutlinedTextField(t, { t = it.filter(Char::isDigit).take(7) }, Modifier.focusRequester(focus), singleLine = true, label = { Text("1 – $count") },
             isError = t.isNotEmpty() && !ok, supportingText = if (t.isNotEmpty() && !ok) { { Text(stringResource(R.string.page_between, count)) } } else null,

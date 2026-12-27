@@ -192,8 +192,6 @@ class DarkModeTest : ScreenTestBase() {
     @Test fun sheetRange() {
         val f = copyOf("sales.xlsx")
         dark("sheet") { SheetScreen(Uri.fromFile(f), {}) }
-        rule.onNodeWithContentDescription("B2", useUnmergedTree = true, substring = false).let { runCatching { it.performClick() } }
-        rule.onAllNodesWithText("1", useUnmergedTree = true).onFirst()
         rule.onRoot().performTouchInput { click(Offset(width * 0.2f, height * 0.33f)) }; snap("sheet-cell", 6)
         rule.onRoot().performTouchInput { longClick(Offset(width * 0.75f, height * 0.5f)) }; snap("sheet-range", 8)
         rule.mainClock.autoAdvance = true

@@ -19,6 +19,6 @@ object NightMode {
     }
 
     fun follow(ctx: Context, theme: ThemeMode) {
-        if (Build.VERSION.SDK_INT >= 31) runCatching { ctx.getSystemService(UiModeManager::class.java)?.setApplicationNightMode(of(theme)) }
+        if (Build.VERSION.SDK_INT >= 31) quietly { ctx.getSystemService(UiModeManager::class.java)?.setApplicationNightMode(of(theme)) }
     }
 }

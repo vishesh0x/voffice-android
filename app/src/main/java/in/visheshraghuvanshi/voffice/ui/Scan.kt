@@ -462,7 +462,9 @@ fun ScanScreen(vm: ScanViewModel, onBack: () -> Unit, onReview: () -> Unit) {
                     Icon(Icons.Rounded.NoPhotography, null, Modifier.size(48.dp))
                     Text(stringResource(if (blocked) R.string.camera_blocked_hint else R.string.camera_access_is_needed_to), style = MaterialTheme.typography.bodyMedium)
                     if (blocked) ExButton(onClick = {
-                        runCatching { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", ctx.packageName, null))) }
+                        // Without a page for one app, the phone's own settings open: the press always does something.
+                        try { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", ctx.packageName, null))) }
+                        catch (_: android.content.ActivityNotFoundException) { quietly { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS)) } }
                     }) { Text(stringResource(R.string.open_app_settings)) }
                     else ExButton(onClick = { perm.launch(Manifest.permission.CAMERA) }) { Text(stringResource(R.string.allow_camera)) }
                 }

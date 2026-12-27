@@ -35,27 +35,27 @@ class DocxParityTest {
         if (m.endnotes.isEmpty()) return Pair({ t: String -> t }, m.footnotes.toList())
         val all = ArrayList<String>()
         val digits = "⁰¹²³⁴⁵⁶⁷⁸⁹"
-        val fix = { t: String ->
-            buildString {
-                var i = 0
-                while (i < t.length) {
-                    val c = t[i]
-                    val kind = if (c in digits) 1 else if (Notes.isEndMark(c)) 2 else 0
-                    if (kind == 0) { append(c); i++; continue }
-                    var j = i
-                    while (j < t.length && (if (kind == 1) t[j] in digits else Notes.isEndMark(t[j]))) j++
-                    val mark = t.substring(i, j)
-                    val n = if (kind == 1) Notes.number(mark) else documents.core.endnoteNumber(mark)
-                    val list = if (kind == 1) m.footnotes else m.endnotes
-                    if (n in 1..list.size) { all += list[n - 1]; append(Notes.sup(all.size)) } else append(mark)
-                    i = j
-                }
+        /** Writes [t] to [to] with the new marks, and puts the text of each note that it refers to in the list. */
+        fun number(t: String, to: StringBuilder) = with(to) {
+            var i = 0
+            while (i < t.length) {
+                val c = t[i]
+                val kind = if (c in digits) 1 else if (Notes.isEndMark(c)) 2 else 0
+                if (kind == 0) { append(c); i++; continue }
+                var j = i
+                while (j < t.length && (if (kind == 1) t[j] in digits else Notes.isEndMark(t[j]))) j++
+                val mark = t.substring(i, j)
+                val n = if (kind == 1) Notes.number(mark) else documents.core.endnoteNumber(mark)
+                val list = if (kind == 1) m.footnotes else m.endnotes
+                if (n in 1..list.size) { all += list[n - 1]; append(Notes.sup(all.size)) } else append(mark)
+                i = j
             }
         }
         // Number the marks in reading order first, so the list is complete.
-        for (p in m.paras) { fix(p.text); p.table?.let { t -> for (row in t.cells) for (cell in row) fix(cell) } }
+        val unread = StringBuilder()
+        for (p in m.paras) { number(p.text, unread); p.table?.let { t -> for (row in t.cells) for (cell in row) number(cell, unread) } }
         val notes = all.toList(); all.clear()
-        return Pair(fix, notes)
+        return Pair({ t: String -> buildString { number(t, this) } }, notes)
     }
 
     /** The text of a document: each paragraph, picture, table cell, footnote and comment on its own line. */
