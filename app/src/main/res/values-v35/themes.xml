@@ -1,0 +1,6 @@
+<resources>
+    <!-- Edge to edge is the rule here: the system makes the bars transparent. -->
+    <style name="Theme.Voffice" parent="Theme.Voffice.Base">
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+    </style>
+</resources>
