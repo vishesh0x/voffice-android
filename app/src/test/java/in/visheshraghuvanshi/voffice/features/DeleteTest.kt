@@ -5,7 +5,7 @@ import android.graphics.Bitmap
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -57,8 +57,10 @@ class DeleteTest {
         var left = 0
         rule.setContent { ScanEditScreen(vm, {}, { left++ }, {}) }
         rule.onNodeWithText(ctx.getString(R.string.delete_page)).performScrollTo().performClick()
+        rule.waitForIdle()
         assertEquals(1, vm.pages.size)
         rule.onNodeWithText(ctx.getString(R.string.cancel)).performClick()
+        rule.waitForIdle()
         assertTrue(f.exists())
         rule.onNodeWithText(ctx.getString(R.string.delete_page)).performScrollTo().performClick()
         rule.onNode(hasText(ctx.getString(R.string.discard))).performClick()
