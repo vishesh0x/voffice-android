@@ -69,6 +69,26 @@ class OfficePasswordTest {
         assertEquals(text, again.paras.joinToString("\n") { p -> p.runs.joinToString("") { it.text } })
     }
 
+    /** Office 97 to 2003: the first open asks, a wrong password asks again, and the right one shows what is in the file. */
+    @Test fun oldOfficeFilesOpenWithTheirPassword() {
+        fun check(name: String, secret: String, read: (ByteArray, String) -> String, expected: String) {
+            val f = File(ctx.cacheDir, "protected-$name").also { File("../voffice-core/rust/core/tests/fixtures/encrypted/$name").copyTo(it, overwrite = true) }
+            val uri = Uri.fromFile(f)
+            val format = Formats.detect(f.name) { f.inputStream() }
+            assertEquals(name.substringAfterLast('.'), format)
+            val first = runCatching { read(f.readBytes(), format) }.exceptionOrNull() ?: throw AssertionError("$name opened without its password")
+            assertTrue(name, OfficePassword.shouldAsk(ctx, uri, first, null))
+            val wrong = runCatching { OfficePassword.open(ctx, uri, "wrong") }.exceptionOrNull()!!
+            assertTrue(name, OfficePassword.shouldAsk(ctx, uri, wrong, "wrong"))
+            val text = read(OfficePassword.open(ctx, uri, secret), format)
+            assertTrue("$name: $text", expected in text)
+        }
+        check("rc4-tika.doc", "tika", { b, k -> Formats.readDoc(b.inputStream(), k).paras.joinToString { p -> p.runs.joinToString("") { it.text } } }, "This is an encrypted Word 2007 File.")
+        check("xor-abc.xls", "abc", { b, k -> Formats.readSheet(b.inputStream(), k).sheets[0].let { s -> (0..2).joinToString { s.raw(it, 0) } } }, "1, 2, 3")
+        // As the slides screen does it: real slides, or the text where they cannot be read.
+        check("rc4-hello.ppt", "hello", { b, _ -> runCatching { Formats.openDeck(b, "ppt") }.getOrNull()?.deck()?.slides?.joinToString { d -> d.shapes.joinToString { x -> x.lines.joinToString { it.text } } } ?: Formats.legacy { `in`.visheshraghuvanshi.voffice.office.Legacy.readPpt(b) }.toString() }, "This is a protected document")
+    }
+
     @Test fun anOrdinaryDamagedFileDoesNotAskForAPassword() {
         val f = File(ctx.cacheDir, "broken.docx").apply { writeBytes(ByteArray(64)) }
         val e = runCatching { f.inputStream().use { Formats.readDoc(it, "docx") } }.exceptionOrNull()!!

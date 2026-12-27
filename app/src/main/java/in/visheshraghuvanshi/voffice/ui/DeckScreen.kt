@@ -258,7 +258,7 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
             // In-place editing keeps every part of the package, so .pptm / .ppsx / .potx save back as themselves.
             when (withContext(Dispatchers.IO) { Formats.detect(ctx, uri, nm) }) {
                 "ppt" -> { // legacy binary: read as real slides into the full editor; Save writes a .pptx copy
-                    val bytes = withContext(Dispatchers.IO) { ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes() } }
+                    val bytes = withContext(Dispatchers.IO) { password?.let { p -> OfficePassword.open(ctx, uri, p) } ?: ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes() } }
                     val imported = withContext(Dispatchers.IO) { runCatching { Formats.openDeck(bytes, "ppt") }.getOrNull() }
                     if (imported != null) doc = imported
                     else { outline.addAll(withContext(Dispatchers.IO) { Formats.legacy { Legacy.readPpt(bytes) } }); outlineMode = true }   // damaged drawing: the text at least
