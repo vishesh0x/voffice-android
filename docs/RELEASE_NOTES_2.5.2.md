@@ -40,6 +40,7 @@ Changes from 2.5.1 (tag `v2.5.1`, f05cad6). Core 2.5.2.
 ## Files
 - Old .doc, .xls and .ppt files with a password open.
 - Word: a save keeps each paragraph, table, header and page setting that nobody changed exactly as the file had it.
+- Mail merge: a field in the header or footer has the data of each letter, also in a PDF. Cells keep their formats, and pictures stay.
 - The core reads .odt, .ods and .xls files better: text from right to left, pictures and text boxes, cell styles, row heights, print
   areas and margins.
 

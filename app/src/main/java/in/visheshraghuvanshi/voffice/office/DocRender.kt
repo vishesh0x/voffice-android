@@ -29,9 +29,9 @@ fun Docx.layoutPages(doc: DocModel, begin: (Int) -> android.graphics.Canvas, end
         val m = doc.accepted()   // pages print the text with its tracked changes accepted
         DocFonts.use(m.fonts)
         // "Page {PAGE} of {PAGES}" needs the page count before the first page is drawn: lay out once without drawing to count.
-        val total = if ((m.header + m.footer + m.firstHeader + m.firstFooter + m.evenHeader + m.evenFooter).contains(Notes.PAGES)) {
+        val total = if ((m.header + m.footer + m.firstHeader + m.firstFooter + m.evenHeader + m.evenFooter + m.sections.joinToString { it.header + it.footer }).contains(Notes.PAGES)) {
             val scratch = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
-            var n = 0; layoutBody(m, { n = it; android.graphics.Canvas(scratch) }, {}); n
+            var n = 0; layoutBody(m, { p, _ -> n = p; android.graphics.Canvas(scratch) }, {}); n
         } else 0
         val pg = m.looks.page.sane()
         val hfPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 9f; color = 0xFF555555.toInt(); textAlign = Paint.Align.CENTER }
@@ -82,20 +82,22 @@ fun Docx.layoutPages(doc: DocModel, begin: (Int) -> android.graphics.Canvas, end
             c.save(); c.rotate(-Math.toDegrees(Math.atan2(pg.hPt.toDouble(), pg.wPt.toDouble())).toFloat(), pg.wPt / 2, pg.hPt / 2)
             c.drawText(wm, pg.wPt / 2, pg.hPt / 2 - (wmPaint.descent() + wmPaint.ascent()) / 2, wmPaint); c.restore()
         }
-        layoutBody(m, begin = { n -> begin(n).also { c ->
+        layoutBody(m, begin = { n, sec -> begin(n).also { c ->
             // The page colour under everything on the page.
             if (pg.color != 0) c.drawColor(pg.color)
             watermark(c)
-            val footer = m.footerOn(n)
+            // A section with a header or footer of its own shows it, as each letter of a mail merge.
+            val header = m.headerOfSection(sec).takeIf { it != m.header } ?: m.headerOn(n)
+            val footer = m.footerOfSection(sec).takeIf { it != m.footer } ?: m.footerOn(n)
             // The file's logo and lines go with the default header and footer (not a different first page's or even pages').
             val own = m.hfKindOn(n) == 0
-            hf(c, m.headerOn(n), pg.top / 2 + 3f, n, if (own) m.headerArt else HfArt(), artBitmaps[0], header = true)
+            hf(c, header, pg.top / 2 + 3f, n, if (own) m.headerArt else HfArt(), artBitmaps[0], header = true)
             hf(c, footer, pg.hPt - pg.bottom / 2 - (footer.split("\n").size - 1) * 11f + 3f, n, if (own) m.footerArt else HfArt(), artBitmaps[1], header = false)
         } }, end = end)
     }
 
     /** The body of [layoutPages]: paragraphs, tables and pictures page by page, then the footnotes and the endnotes. */
-private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end: () -> Unit, onPara: ((Int, Int) -> Unit)? = null) {
+private fun layoutBody(m: DocModel, begin: (Int, Int) -> android.graphics.Canvas, end: () -> Unit, onPara: ((Int, Int) -> Unit)? = null) {
         val pg = m.looks.page.sane()
         val top = pg.top; val bottomY = pg.hPt - pg.bottom
         // Newspaper columns: text fills a column top to bottom, then the next, then the next page.
@@ -105,9 +107,10 @@ private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end
         var left = pg.left
         var pageNo = 1
         class Pg(val canvas: android.graphics.Canvas)
-        var page = Pg(begin(pageNo))
+        var section = 0   // of the paragraph now laid out
+        var page = Pg(begin(pageNo, section))
         var y = top
-        fun newPage() { end(); pageNo++; page = Pg(begin(pageNo)); y = top; col = 0; left = pg.left }
+        fun newPage() { end(); pageNo++; page = Pg(begin(pageNo, section)); y = top; col = 0; left = pg.left }
         /** Where text goes when the current column is full: the next column, or the next page. */
         fun nextFrame() { if (col < cols - 1) { col++; left = pg.left + col * (width + gap); y = top } else newPage() }
         fun ensure(h: Float) { if (y + h > bottomY && y > top) nextFrame() }
@@ -217,6 +220,7 @@ private fun layoutBody(m: DocModel, begin: (Int) -> android.graphics.Canvas, end
             }
         }
         for ((idx, p) in all.withIndex()) {
+            if (idx in 1..m.paras.lastIndex && all[idx - 1].sectionBreak) section++
             if (p.pageBreak && idx > 0 && y > top) newPage()
             val im = p.image; val tb = p.table
             if (onPara != null && idx < m.paras.size && (im != null || tb != null)) onPara(idx, if (y > top && y + 14f > bottomY) pageNo + 1 else pageNo)
@@ -340,7 +344,7 @@ private fun drawStrikes(c: android.graphics.Canvas, l: StaticLayout, strikes: Li
 fun Docx.pagesOf(m: DocModel): IntArray {
     val pages = IntArray(m.paras.size) { 1 }
     val scratch = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
-    layoutBody(m.accepted(), { android.graphics.Canvas(scratch) }, {}) { i, n -> pages[i] = n }
+    layoutBody(m.accepted(), { _, _ -> android.graphics.Canvas(scratch) }, {}) { i, n -> pages[i] = n }
     scratch.recycle()
     return pages
 }

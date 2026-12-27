@@ -570,7 +570,7 @@ class DocModel(paras: List<Para> = listOf(Para()), looks: DocLooks = DocLooks.De
         val copy = DocModel(snapshot().map { s -> s.copy(runs = Runs.resolve(s.runs, true)).toPara() }, looks)
         copy.header = header; copy.footer = footer; copy.firstPage = firstPage; copy.firstHeader = firstHeader; copy.firstFooter = firstFooter
         copy.watermark = watermark; copy.headerArt = headerArt; copy.footerArt = footerArt; copy.fonts = fonts; copy.footnotes.addAll(footnotes); copy.sections.addAll(sections)
-        copy.endnotes.addAll(endnotes)
+        copy.endnotes.addAll(endnotes); copy.sections.addAll(sections)
         copy.kept = kept; copy.leftOut = leftOut; copy.textForm = textForm; copy.damaged = damaged
         copy.evenOdd = evenOdd; copy.evenHeader = evenHeader; copy.evenFooter = evenFooter
         for (b in bookmarks) copy.bookmarks += Bookmark(b.name, paras.indexOfFirst { it === b.para }.let { copy.paras.getOrNull(it) })
