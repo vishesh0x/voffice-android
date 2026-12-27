@@ -154,7 +154,7 @@ internal fun SelectionBar(
 ) {
     val some = chosen.isNotEmpty()
     val canMerge = chosen.size >= 2 && chosen.all { it.kind == Kind.PDF } && !merging
-    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxWidth().windowInsetsPadding(belowTheBar()).padding(bottom = 16.dp), contentAlignment = Alignment.Center) {
         HorizontalFloatingToolbar(expanded = true, shape = `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.toolbar,
             leadingContent = {
                 ExIconButton(onClear) { Icon(Icons.Rounded.Close, stringResource(R.string.clear_selection)) }

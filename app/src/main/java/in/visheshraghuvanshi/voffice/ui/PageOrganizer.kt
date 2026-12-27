@@ -116,7 +116,7 @@ fun PageOrganizerScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
         },
         bottomBar = {
             val some = sel.isNotEmpty()
-            Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().windowInsetsPadding(belowTheBar()).padding(bottom = 16.dp), contentAlignment = Alignment.Center) {
                 HorizontalFloatingToolbar(expanded = true, shape = `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.toolbar,
                     leadingContent = {
                         IconBtn(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, stringResource(R.string.move_earlier), some && sel.first() > 0) {
