@@ -112,28 +112,6 @@
     </issue>
 
     <issue
-        id="NewerVersionAvailable"
-        message="A newer version of io.github.takahirom.roborazzi:roborazzi than 1.81.0 is available: 1.82.0"
-        errorLine1="roborazzi = &quot;1.81.0&quot;"
-        errorLine2="            ~~~~~~~~">
-        <location
-            file="$HOME/work/voffice-android/voffice-android/gradle/libs.versions.toml"
-            line="25"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of io.github.takahirom.roborazzi:roborazzi-compose than 1.81.0 is available: 1.82.0"
-        errorLine1="roborazzi = &quot;1.81.0&quot;"
-        errorLine2="            ~~~~~~~~">
-        <location
-            file="$HOME/work/voffice-android/voffice-android/gradle/libs.versions.toml"
-            line="25"
-            column="13"/>
-    </issue>
-
-    <issue
         id="LocalContextResourcesRead"
         message="Reading Resources using LocalContext.current.resources is not configuration-aware and may return stale values if the Configuration changes"
         errorLine1="                one == null -> ctx.resources.getQuantityString(R.plurals.files_removed, gone.size, gone.size)"
@@ -153,17 +131,6 @@
             file="src/main/java/in/visheshraghuvanshi/voffice/ui/Redact.kt"
             line="145"
             column="19"/>
-    </issue>
-
-    <issue
-        id="LocalContextResourcesRead"
-        message="Reading Resources using LocalContext.current.resources is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="                                    if (n >= 0) { dirty = true; toast(ctx.resources.getQuantityString(R.plurals.files_removed, n, n)) } else toast(ctx.getString(R.string.unmerge_cells)) })"
-        errorLine2="                                                                      ~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/in/visheshraghuvanshi/voffice/ui/SheetScreen.kt"
-            line="464"
-            column="71"/>
     </issue>
 
     <issue
@@ -668,17 +635,6 @@
         <location
             file="src/main/res/values/strings.xml"
             line="1271"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.bates_prefix_hint` appears to be unused"
-        errorLine1="    &lt;string name=&quot;bates_prefix_hint&quot;>Prefix, e.g. ACME- (numbering starts at 1, six digits)&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="1285"
             column="13"/>
     </issue>
 
