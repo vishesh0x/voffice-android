@@ -88,9 +88,11 @@ class EdgeToEdgeOnDeviceTest {
             val r = Rect().also(n::getBoundsInScreen)
             bars.firstOrNull { it.second.contains(r.centerX(), r.centerY()) }?.let { "${it.first}: ${n.contentDescription ?: n.text ?: n.className} $r" }
         }
+        // Where the parts that scroll end: above the keyboard.
+        val ends = OnScreen.nodes().filter { it.packageName == ctx.packageName && it.isVisibleToUser && it.isScrollable }.map { n -> Rect().also(n::getBoundsInScreen).bottom }
         // The background of the two bars, as the corner of the screen shows it: the same colour as the page, no black or grey band.
         fun at(x: Int, y: Int) = "#%06x".format(soft.getPixel(x, y) and 0xFFFFFF)
-        val band = "colours: under the status bar ${at(soft.width / 2, 3)}, middle ${at(4, soft.height / 2)}, over the navigation bar ${at(soft.width / 4, soft.height - 3)}, icons at the top ${ink(soft)}"
+        val band = "colours: under the status bar ${at(soft.width / 2, 3)}, middle ${at(4, soft.height / 2)}, over the navigation bar ${at(soft.width / 4, soft.height - 3)}, icons at the top ${ink(soft)}, scroll areas end at $ends"
         File(dir, "report.txt").appendText("$name $band ${bars.map { it.first + it.second.toShortString() }}\n" + under.joinToString("") { "    $it\n" })
     }
 
