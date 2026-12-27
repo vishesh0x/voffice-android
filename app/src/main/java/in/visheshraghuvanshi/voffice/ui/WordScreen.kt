@@ -352,6 +352,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
     fun fmt(attr: Int) { cur?.let { it.toggle(attr); changed() } }
 
     // The screen itself takes keyboard focus, so Ctrl+S / Ctrl+P / zoom keys work before any paragraph is tapped.
+    val aboveToolbar = keepClearOf(80.dp)   // the text cursor stays above the floating toolbar, not only above the keyboard
     val rootFocus = remember { FocusRequester() }
     LaunchedEffect(model != null) { quietly { rootFocus.requestFocus() } }
     Scaffold(
@@ -507,7 +508,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                         // The page keeps the document's own direction: an English document stays left to right when the phone is set to Arabic or
                         // Hebrew (each paragraph still takes its direction from its own text).
                         CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr, LocalDocRender provides render,
-                            androidx.compose.foundation.text.selection.LocalTextSelectionColors provides pageSelection(render.mode), LocalSpeller provides speller.takeIf { spellOn && it.available }, LocalSpellRound provides spellRound) {
+                            androidx.compose.foundation.text.selection.LocalTextSelectionColors provides pageSelection(render.mode), LocalSpeller provides speller.takeIf { spellOn && it.available }, LocalSpellRound provides spellRound, androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides aboveToolbar) {
                         LazyColumn(state = listState, modifier = Modifier.padding(horizontal = gutter).width(paperW), contentPadding = PaddingValues(top = gutter, bottom = if (showFormat) 460.dp else 140.dp)) {
                             // Header, as on every printed page (tap to edit)
                             if (m.trackedChanges > 0 && !changesSeen) item(key = "changes") {

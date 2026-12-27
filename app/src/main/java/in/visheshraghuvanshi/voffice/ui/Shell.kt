@@ -70,10 +70,15 @@ fun NavShell(current: Dest?, onNavigate: (Dest) -> Unit, onAdd: () -> Unit, cont
     // One shell for the whole app: it stays put while screens move, and slides away on full-screen destinations.
     var last by remember { mutableStateOf(Dest.Files) }
     if (current != null) last = current
-    val visible = current != null
+    // The window is drawn behind the keyboard too, so the shell keeps every screen above it: a field or the text cursor that is typed
+    // in stays in view, and the end of a list can be reached. The bar of tabs gives its place to the screen meanwhile.
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val ime = WindowInsets.ime
+    val typing by remember(density, ime) { derivedStateOf { ime.getBottom(density) > 0 } }
+    val visible = current != null && !(typing && win.compact)
     if (win.compact) {
         // The bar takes the navigation-bar inset itself, so the screen above it does not pad for it again.
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().imePadding()) {
             Box(Modifier.weight(1f).fillMaxWidth().then(if (visible) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)) { content() }
             AnimatedVisibility(visible,
                 enter = expandVertically(Motion.enter(), expandFrom = Alignment.Top) + fadeIn(Motion.enter()),
@@ -106,7 +111,7 @@ fun NavShell(current: Dest?, onNavigate: (Dest) -> Unit, onAdd: () -> Unit, cont
         }
         // The rail takes the start-side system bar and cutout insets itself, so the page beside it does not pad for them again.
         val railInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Start)
-        Row(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxSize().imePadding()) {
             // The rail's width change re-lays out the page beside it every frame, so it uses short fixed tweens (no spring tail).
             AnimatedVisibility(visible, enter = expandHorizontally(Motion.enter()) + fadeIn(Motion.enter()), exit = shrinkHorizontally(Motion.exit()) + fadeOut(Motion.exit())) {
             if (short) WideNavigationRail(state = state, contentPadding = PaddingValues(top = 8.dp)) {
