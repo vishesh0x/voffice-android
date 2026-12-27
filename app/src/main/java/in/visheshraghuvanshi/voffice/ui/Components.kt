@@ -577,7 +577,7 @@ fun GoToPageDialog(count: Int, onGo: (Int) -> Unit, title: Int = R.string.go_to_
     var t by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }   // kept when the phone turns
     val n = t.toIntOrNull()
     val ok = n != null && n in 1..count
-    val goNow = { if (ok) { onGo(n!! - 1); onDismiss() } }
+    val goNow = { if (ok) { onGo(n - 1); onDismiss() } }
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(Unit) { quietly { focus.requestFocus() } }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(title)) },
