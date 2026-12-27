@@ -144,9 +144,9 @@ private fun SignaturePad(ink: Int, onDone: (Bitmap) -> Unit, onDismiss: () -> Un
     val widthPx = with(LocalDensity.current) { 3.dp.toPx() }
     // A full-screen pad: in a dialog the 200dp pad with its title and buttons did not fit a phone held sideways, and it was
     // narrow for a signature. The pad takes all the room left under the bar.
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+    FullPage(onDismiss) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-            Column(Modifier.fillMaxSize().systemBarsPadding()) {
+            Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 TopAppBar(title = { Text(stringResource(R.string.draw_signature), Modifier.screenTitle(), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                     navigationIcon = { ExIconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, stringResource(R.string.cancel)) } },
                     actions = {

@@ -40,7 +40,7 @@ fun LicencesDialog(onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     val all = remember { readLicences(ctx) }
     var open by remember { mutableStateOf<Licence?>(null) }
-    Dialog(onDismissRequest = { if (open != null) open = null else onDismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    FullPage({ if (open != null) open = null else onDismiss() }) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column {
                 TopAppBar(
@@ -50,10 +50,10 @@ fun LicencesDialog(onDismiss: () -> Unit) {
                 val shown = open
                 if (shown != null) {
                     val text = remember(shown) { runCatching { ctx.assets.open("licenses/texts/" + shown.text).bufferedReader().readText() }.getOrNull() }
-                    SelectionContainer(Modifier.weight(1f)) {
+                    SelectionContainer(Modifier.weight(1f).windowInsetsPadding(belowTheBar())) {
                         Text(text ?: shown.licence, Modifier.verticalScroll(rememberScrollState()).padding(16.dp), style = MaterialTheme.typography.bodySmall)
                     }
-                } else LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp)) {
+                } else LazyColumn(Modifier.weight(1f).windowInsetsPadding(belowTheBar()), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp)) {
                     item { Text(stringResource(R.string.licences_intro), Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     all.groupBy { it.group }.forEach { (group, rows) ->
                         item(key = "g:$group") {

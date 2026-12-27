@@ -49,7 +49,7 @@ fun TrashDialog(onDismiss: () -> Unit, onChanged: () -> Unit) {
 
     fun changed() { tick++; onChanged() }
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    FullPage(onDismiss) {
         Scaffold(containerColor = MaterialTheme.colorScheme.background, snackbarHost = { SnackbarHost(snack) }, topBar = {
             TopAppBar(title = { Text(stringResource(R.string.trash), Modifier.screenTitle()) },
                 navigationIcon = { ExIconButton(onDismiss) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) } },
