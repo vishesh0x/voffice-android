@@ -1,0 +1,9 @@
+Voffice 2.5.2
+• The keyboard does not cover the text that you type
+• Dark mode: selections, handles and tools are clear on white pages
+• Trash shows your deleted files on Android 17
+• Scan crop: the magnified view shows the exact point
+• Find and redact covers the whole word in bold and slanted fonts
+• Old .doc, .xls and .ppt files with a password open
+• Word: a save keeps the parts that you did not change
+• Trash, the reading view and the signature pad fill the whole screen
