@@ -1,0 +1,137 @@
+package `in`.visheshraghuvanshi.voffice
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Rect
+import android.net.Uri
+import android.os.SystemClock
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.core.view.WindowInsetsCompat
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import `in`.visheshraghuvanshi.voffice.core.ThemeMode
+import `in`.visheshraghuvanshi.voffice.core.quietly
+import `in`.visheshraghuvanshi.voffice.ui.*
+import `in`.visheshraghuvanshi.voffice.ui.theme.VofficeTheme
+import kotlinx.coroutines.runBlocking
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+
+/**
+ * A picture of each screen in the app's own window, upright and sideways, light and dark, and with the keyboard, to look at how the
+ * screens keep clear of the system bars, the camera cut-out and the keyboard. Only on request, as it takes minutes:
+ * `am instrument -e edge <name of the folder>`. Next to the pictures, report.txt lists what can be pressed but is under a bar.
+ */
+@RunWith(AndroidJUnit4::class)
+class EdgeToEdgeOnDeviceTest {
+    private val ins = InstrumentationRegistry.getInstrumentation()
+    private val ctx: Context get() = ins.targetContext
+    private var content by mutableStateOf<@Composable () -> Unit>({})
+    private var theme by mutableStateOf(ThemeMode.LIGHT)
+    private var round by mutableStateOf(0)
+    private lateinit var dir: File
+    private lateinit var scenario: ActivityScenario<MainActivity>
+
+    private fun asset(name: String): Uri = Uri.fromFile(File(ctx.cacheDir, name).also { f -> ins.context.assets.open(name).use { i -> f.outputStream().use { i.copyTo(it) } } })
+    private fun str(id: Int, vararg a: Any) = ctx.getString(id, *a)
+
+    private fun show(c: @Composable () -> Unit) { ins.runOnMainSync { content = c; round++ }; SystemClock.sleep(2200) }
+
+    private fun shot(name: String) {
+        val b = ins.uiAutomation.takeScreenshot() ?: return
+        val soft = b.copy(Bitmap.Config.ARGB_8888, false)
+        val w = if (soft.width < soft.height) 420 else 840
+        Bitmap.createScaledBitmap(soft, w, soft.height * w / soft.width, true).let { s -> File(dir, "$name.jpg").outputStream().use { s.compress(Bitmap.CompressFormat.JPEG, 85, it) } }
+        // What can be pressed, with its middle under a bar, the cut-out or the keyboard.
+        var bars = emptyList<Pair<String, Rect>>()
+        scenario.onActivity { a ->
+            val v = a.window.decorView; val i = WindowInsetsCompat.toWindowInsetsCompat(v.rootWindowInsets ?: return@onActivity)
+            bars = listOf("status bar" to WindowInsetsCompat.Type.statusBars(), "navigation bar" to WindowInsetsCompat.Type.tappableElement(), "cut-out" to WindowInsetsCompat.Type.displayCutout(), "keyboard" to WindowInsetsCompat.Type.ime())
+                .flatMap { (n, t) -> val e = i.getInsets(t); listOf(n to Rect(0, 0, v.width, e.top), n to Rect(0, v.height - e.bottom, v.width, v.height), n to Rect(0, 0, e.left, v.height), n to Rect(v.width - e.right, 0, v.width, v.height)) }
+                .filter { !it.second.isEmpty }
+        }
+        OnScreen.fresh(); SystemClock.sleep(300)
+        val under = OnScreen.nodes().filter { it.packageName == ctx.packageName && it.isVisibleToUser && (it.isClickable || it.isEditable) }.mapNotNull { n ->
+            val r = Rect().also(n::getBoundsInScreen)
+            bars.firstOrNull { it.second.contains(r.centerX(), r.centerY()) }?.let { "${it.first}: ${n.contentDescription ?: n.text ?: n.className} $r" }
+        }
+        File(dir, "report.txt").appendText("$name ${bars.map { it.first + it.second.toShortString() }}\n" + under.joinToString("") { "    $it\n" })
+    }
+
+    /** Presses the first text field, so that the keyboard opens. */
+    private fun keyboard(last: Boolean = false) {
+        OnScreen.fresh(); SystemClock.sleep(300)
+        val f = OnScreen.nodes().filter { it.packageName == ctx.packageName && it.isEditable && it.isVisibleToUser }.let { if (last) it.lastOrNull() else it.firstOrNull() } ?: return
+        val r = Rect().also(f::getBoundsInScreen)
+        OnScreen.shell("input tap ${r.centerX()} ${r.centerY()}"); SystemClock.sleep(2000)
+    }
+    private fun closeKeyboard() { scenario.onActivity { a -> androidx.core.view.WindowCompat.getInsetsController(a.window, a.window.decorView).hide(WindowInsetsCompat.Type.ime()) }; SystemClock.sleep(600) }
+    private fun tap(id: Int, vararg a: Any) = OnScreen.look(str(id, *a), wait = 6000)?.let { OnScreen.press(it); SystemClock.sleep(800) }
+
+    private fun tour(way: String) {
+        fun one(name: String, more: () -> Unit = {}, c: @Composable () -> Unit) = runCatching { show(c); shot("$name-$way"); more(); closeKeyboard() }
+            .onFailure { File(dir, "report.txt").appendText("$name-$way FAILED $it\n") }
+        val pdf = asset("letter.pdf"); val docx = asset("report.docx"); val xlsx = asset("sales.xlsx"); val pptx = asset("launch.pptx")
+        val photo = File(ctx.cacheDir, "photo.jpg").apply { outputStream().use { Bitmap.createBitmap(900, 1200, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF6B5A48.toInt()) }.compress(Bitmap.CompressFormat.JPEG, 90, it) } }
+        val scan = ScanViewModel().apply { pages.add(ScanPage(photo)) }
+        one("home", { keyboard(); shot("home-keyboard-$way"); closeKeyboard(); tap(R.string.create_or_open); shot("home-create-$way") }) { AppNav(null, {}) }
+        one("scans") { NavShell(Dest.Scan, {}, {}) { ScansScreen({}, {}, {}) } }
+        one("tools") { NavShell(Dest.Tools, {}, {}) { ToolsScreen({ _, _ -> }, {}) } }
+        one("tool", { keyboard(last = true); shot("tool-keyboard-$way") }) { ToolScreen(Tool.PROTECT, pdf, {}, {}) }
+        one("settings") { NavShell(Dest.Settings, {}, {}) { SettingsScreen() } }
+        one("onboarding") { OnboardingScreen {} }
+        one("lock") { LockScreen({}, {}) }
+        one("pdf", { tap(R.string.more_actions); shot("pdf-menu-$way") }) { PdfViewerScreen(pdf, {}, { _, _ -> }) }
+        one("annotate") { AnnotateScreen(pdf, onBack = {}, onSaved = {}) }
+        one("redact") { RedactScreen(pdf, {}, {}) }
+        one("organize") { PageOrganizerScreen(pdf, {}, {}) }
+        one("form", { keyboard(last = true); shot("form-keyboard-$way") }) { FormScreen(asset("form.pdf"), {}, {}) }
+        one("reading-view") { ReadingView(pdf, 0) {} }
+        one("word", { keyboard(last = true); shot("word-keyboard-$way") }) { WordScreen(docx, {}, {}) }
+        one("sheet", { tap(R.string.edit); keyboard(last = true); shot("sheet-keyboard-$way") }) { SheetScreen(xlsx, {}) }
+        one("slides", { tap(R.string.edit_text_slides); shot("slides-edit-$way") }) { DeckScreen(pptx, {}) }
+        one("slide-show", { tap(R.string.present); shot("slide-show-on-$way"); OnScreen.shell("input keyevent KEYCODE_ESCAPE") }) { DeckScreen(pptx, {}) }
+        one("image") { ImageScreen(Uri.fromFile(photo), {}, {}, {}) }
+        one("scan-edit", { tap(R.string.crop); shot("scan-crop-$way") }) { ScanEditScreen(scan, {}, {}, {}) }
+        one("camera") { ScanScreen(scan, {}, {}) }
+        one("trash") { TrashDialog({}, {}) }
+        one("licences") { LicencesDialog {} }
+        one("signature-sheet", { tap(R.string.draw_signature); shot("signature-pad-$way") }) { SignatureSheet(0xFF000000.toInt(), {}, {}, {}) }
+        one("comments", { keyboard(last = true); shot("comments-keyboard-$way") }) { CommentsSheet(androidx.compose.runtime.remember { `in`.visheshraghuvanshi.voffice.office.DocModel(listOf(`in`.visheshraghuvanshi.voffice.office.Para())) }, 0, {}, {}, {}) }
+        one("name-dialog", { keyboard(); shot("name-dialog-keyboard-$way") }) { NameDialog(R.string.add_bookmark_here, R.string.bookmark_name, "", {}, {}) }
+        one("blank") {}
+    }
+
+    @Test fun pictures() {
+        val name = InstrumentationRegistry.getArguments().getString("edge"); assumeTrue("only on request", name != null)
+        dir = File(ctx.getExternalFilesDir(null), "edge/$name").apply { deleteRecursively(); mkdirs() }
+        runBlocking { ctx.prefs.setOnboarded(true) }
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            scenario.onActivity { a ->
+                a.setContent {
+                    VofficeTheme(theme, dynamic = false) {
+                        CompositionLocalProvider(LocalWin provides rememberWinInfo()) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { key(round) { content() } } }
+                    }
+                }
+            }
+            for ((way, turn, mode) in listOf(Triple("upright", android.app.UiAutomation.ROTATION_FREEZE_0, ThemeMode.LIGHT), Triple("sideways", android.app.UiAutomation.ROTATION_FREEZE_90, ThemeMode.DARK))) {
+                ins.uiAutomation.setRotation(turn); ins.runOnMainSync { theme = mode }; SystemClock.sleep(1500)
+                tour(way)
+            }
+        } finally { quietly { ins.uiAutomation.setRotation(android.app.UiAutomation.ROTATION_FREEZE_0) }; scenario.close() }
+    }
+}

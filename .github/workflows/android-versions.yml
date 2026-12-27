@@ -1,7 +1,13 @@
 # The emulator tests on the Android versions that the app supports. By hand: Actions, Android versions, Run workflow.
 name: Android versions
+# With "pictures", it makes a picture of each screen instead: with gestures and with three buttons, a camera cut-out and the keyboard.
 on:
   workflow_dispatch:
+    inputs:
+      pictures:
+        description: Pictures of each screen instead of the tests
+        type: boolean
+        default: false
 concurrency:
   group: android-versions
   cancel-in-progress: true
@@ -38,7 +44,52 @@ jobs:
             app/build/outputs/apk/debug/*.apk
             app/build/outputs/apk/androidTest/debug/*.apk
           retention-days: 3
+  pictures:
+    if: inputs.pictures
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: ["29", "33", "34", "35", "37.0"]
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: apks
+          path: apks
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Pictures on Android API ${{ matrix.api }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: |
+            find apks -name '*.apk' -exec adb install -t {} \;
+            adb shell settings put secure show_ime_with_hard_keyboard 1
+            adb shell pm grant in.visheshraghuvanshi.voffice android.permission.CAMERA
+            adb shell cmd overlay enable-exclusive --category com.android.internal.display.cutout.emulation.tall
+            adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton
+            sleep 8
+            adb shell am instrument -w -e class in.visheshraghuvanshi.voffice.EdgeToEdgeOnDeviceTest -e edge buttons in.visheshraghuvanshi.voffice.test/androidx.test.runner.AndroidJUnitRunner
+            adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural
+            sleep 8
+            adb shell am instrument -w -e class in.visheshraghuvanshi.voffice.EdgeToEdgeOnDeviceTest -e edge gestures in.visheshraghuvanshi.voffice.test/androidx.test.runner.AndroidJUnitRunner
+            adb pull /sdcard/Android/data/in.visheshraghuvanshi.voffice/files/edge edge
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: pictures-${{ matrix.api }}
+          path: edge
+          if-no-files-found: ignore
   test:
+    if: ${{ !inputs.pictures }}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 25

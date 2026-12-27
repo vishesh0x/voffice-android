@@ -107,6 +107,11 @@ android {
             resources.directories.add(project(":shared").projectDir.resolve("src/test/resources").path)
             resources.directories.add((project.extensions.extraProperties.get("vofficeCoreDir") as File).resolve("rust/core/tests/fixtures").path)
         }
+        // The emulator tests open a few of them too (form.pdf is the one of the app tests).
+        getByName("androidTest") {
+            assets.directories.add((project.extensions.extraProperties.get("vofficeCoreDir") as File).resolve("rust/core/tests/fixtures/corpus").path)
+            assets.directories.add(projectDir.resolve("src/test/resources/pdf").path)
+        }
     }
 
     androidResources { generateLocaleConfig = true } // lets Android 13+ show per-app language choices
