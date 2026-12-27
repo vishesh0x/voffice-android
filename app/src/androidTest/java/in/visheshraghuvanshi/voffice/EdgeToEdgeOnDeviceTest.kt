@@ -88,7 +88,16 @@ class EdgeToEdgeOnDeviceTest {
             val r = Rect().also(n::getBoundsInScreen)
             bars.firstOrNull { it.second.contains(r.centerX(), r.centerY()) }?.let { "${it.first}: ${n.contentDescription ?: n.text ?: n.className} $r" }
         }
-        File(dir, "report.txt").appendText("$name ${bars.map { it.first + it.second.toShortString() }}\n" + under.joinToString("") { "    $it\n" })
+        // The background of the two bars, as the corner of the screen shows it: the same colour as the page, no black or grey band.
+        fun at(x: Int, y: Int) = "#%06x".format(soft.getPixel(x, y) and 0xFFFFFF)
+        val band = "colours: under the status bar ${at(soft.width / 2, 3)}, middle ${at(4, soft.height / 2)}, over the navigation bar ${at(soft.width / 4, soft.height - 3)}, icons at the top ${ink(soft)}"
+        File(dir, "report.txt").appendText("$name $band ${bars.map { it.first + it.second.toShortString() }}\n" + under.joinToString("") { "    $it\n" })
+    }
+
+    /** The darkest and the lightest pixel of the left part of the status bar, where the clock is: icons that show differ from the page. */
+    private fun ink(b: Bitmap): String {
+        val lum = (0 until b.width / 3 step 2).flatMap { x -> (0 until minOf(b.height / 12, 200) step 2).map { y -> androidx.core.graphics.ColorUtils.calculateLuminance(b.getPixel(x, y)) } }
+        return "%.2f to %.2f".format(lum.min(), lum.max())
     }
 
     /** Presses the first text field, so that the keyboard opens. */
@@ -102,16 +111,16 @@ class EdgeToEdgeOnDeviceTest {
     private fun tap(id: Int, vararg a: Any) = OnScreen.look(str(id, *a), wait = 6000)?.let { OnScreen.press(it); pause(800) }
 
     private fun tour(way: String) {
-        fun one(name: String, more: () -> Unit = {}, c: @Composable () -> Unit) = if (only != null && name !in only && "$name-$way" !in only) Unit else runCatching { show(c); shot("$name-$way"); more(); closeKeyboard() }
+        fun one(name: String, more: () -> Unit = {}, shell: Boolean = false, c: @Composable () -> Unit) = if (only != null && name !in only && "$name-$way" !in only) Unit else runCatching { show { if (shell) c() else NavShell(null, {}, {}) { c() } }; shot("$name-$way"); more(); closeKeyboard() }
             .onFailure { File(dir, "report.txt").appendText("$name-$way FAILED $it\n") }.let { }
         val pdf = asset("letter.pdf"); val docx = asset("report.docx"); val xlsx = asset("sales.xlsx"); val pptx = asset("launch.pptx")
         val photo = File(ctx.cacheDir, "photo.jpg").apply { outputStream().use { Bitmap.createBitmap(900, 1200, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF6B5A48.toInt()) }.compress(Bitmap.CompressFormat.JPEG, 90, it) } }
         val scan = ScanViewModel().apply { pages.add(ScanPage(photo)) }
-        one("home", { keyboard(); shot("home-keyboard-$way"); closeKeyboard(); tap(R.string.create_or_open); shot("home-create-$way") }) { AppNav(null, {}) }
-        one("scans") { NavShell(Dest.Scan, {}, {}) { ScansScreen({}, {}, {}) } }
-        one("tools") { NavShell(Dest.Tools, {}, {}) { ToolsScreen({ _, _ -> }, {}) } }
+        one("home", { keyboard(); shot("home-keyboard-$way"); closeKeyboard(); tap(R.string.create_or_open); shot("home-create-$way") }, shell = true) { AppNav(null, {}) }
+        one("scans", shell = true) { NavShell(Dest.Scan, {}, {}) { ScansScreen({}, {}, {}) } }
+        one("tools", shell = true) { NavShell(Dest.Tools, {}, {}) { ToolsScreen({ _, _ -> }, {}) } }
         one("tool", { keyboard(last = true); shot("tool-keyboard-$way") }) { ToolScreen(Tool.PROTECT, pdf, {}, {}) }
-        one("settings") { NavShell(Dest.Settings, {}, {}) { SettingsScreen() } }
+        one("settings", shell = true) { NavShell(Dest.Settings, {}, {}) { SettingsScreen() } }
         one("onboarding") { OnboardingScreen {} }
         one("lock") { LockScreen({}, {}) }
         one("pdf", { tap(R.string.more_actions); shot("pdf-menu-$way") }) { PdfViewerScreen(pdf, {}, { _, _ -> }) }
