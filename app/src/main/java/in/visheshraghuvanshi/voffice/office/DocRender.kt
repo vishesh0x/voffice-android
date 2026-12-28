@@ -97,7 +97,7 @@ fun Docx.layoutPages(doc: DocModel, begin: (Int) -> android.graphics.Canvas, end
     }
 
     /** The body of [layoutPages]: paragraphs, tables and pictures page by page, then the footnotes and the endnotes. */
-private fun layoutBody(m: DocModel, begin: (Int, Int) -> android.graphics.Canvas, end: () -> Unit, onPara: ((Int, Int) -> Unit)? = null) {
+private fun layoutBody(m: DocModel, begin: (Int, Int) -> android.graphics.Canvas, end: () -> Unit, onPara: ((Int, Int, Float) -> Unit)? = null) {
         val pg = m.looks.page.sane()
         val top = pg.top; val bottomY = pg.hPt - pg.bottom
         // Newspaper columns: text fills a column top to bottom, then the next, then the next page.
@@ -223,7 +223,12 @@ private fun layoutBody(m: DocModel, begin: (Int, Int) -> android.graphics.Canvas
             if (idx in 1..m.paras.lastIndex && all[idx - 1].sectionBreak) section++
             if (p.pageBreak && idx > 0 && y > top) newPage()
             val im = p.image; val tb = p.table
-            if (onPara != null && idx < m.paras.size && (im != null || tb != null)) onPara(idx, if (y > top && y + 14f > bottomY) pageNo + 1 else pageNo)
+            if (onPara != null && idx < m.paras.size && (im != null || tb != null)) { val over = y > top && y + 14f > bottomY; onPara(idx, if (over) pageNo + 1 else pageNo, if (over) top else y) }
+            if (im != null && onPara != null) {   // only the places count: the picture need not be read
+                val dh = width * im.frac * im.hPx.coerceAtLeast(1) / im.wPx.coerceAtLeast(1)
+                ensure(dh); y += dh + 6f
+                continue
+            }
             if (im != null) {
                 val bm = `in`.visheshraghuvanshi.voffice.core.ImageProc.decodeBytes(im.bytes, 2000)   // the page is 595 pt wide: 2000 px is sharp in print
                 if (bm != null) {
@@ -263,7 +268,7 @@ private fun layoutBody(m: DocModel, begin: (Int, Int) -> android.graphics.Canvas
                 y += 6f
                 continue
             }
-            if (p.vanishes) { if (onPara != null && idx < m.paras.size) onPara(idx, pageNo); continue }
+            if (p.vanishes) { if (onPara != null && idx < m.paras.size) onPara(idx, pageNo, y); continue }
             val t = built(idx)
             val layout = t.layout; val look = t.look; val paint = t.paint; val label = t.label; val mark = t.mark; val markW = t.markW
             // Keep with next: this paragraph, the ones after it that keep with next too, and the lines of the one after them
@@ -296,7 +301,7 @@ private fun layoutBody(m: DocModel, begin: (Int, Int) -> android.graphics.Canvas
             // a call into the core for each paragraph (a 100,000-line text file is laid out again while typing).
             var plan = if (t.heights.isNotEmpty() && t.heights.sum() <= bottomY - y) listOf(t.heights.size.toUInt())
                 else documents.core.docSplitLines(t.heights, bottomY - y, frame, y <= top, keepLines, widow)
-            if (onPara != null && idx < m.paras.size) onPara(idx, if (y > top && plan.firstOrNull() == 0u) pageNo + 1 else pageNo)
+            if (onPara != null && idx < m.paras.size) { val over = y > top && plan.firstOrNull() == 0u; onPara(idx, if (over) pageNo + 1 else pageNo, if (over) top else y) }
             if (plan.firstOrNull() == 0u) { nextFrame(); plan = documents.core.docSplitLines(t.heights, bottomY - y, frame, true, keepLines, widow) }
             if (label.isNotEmpty() && layout.lineCount > 0) {   // the list label hangs in the indent, on the first line
                 ensure((layout.getLineBottom(0) - layout.getLineTop(0)).toFloat())
@@ -341,10 +346,16 @@ private fun drawStrikes(c: android.graphics.Canvas, l: StaticLayout, strikes: Li
 }
 
 /** The page (1-based) each of the document's paragraphs starts on, as the PDF export and printing lay it out. */
-fun Docx.pagesOf(m: DocModel): IntArray {
-    val pages = IntArray(m.paras.size) { 1 }
+fun Docx.pagesOf(m: DocModel): IntArray = placesOf(m).pages
+
+/** Where each paragraph starts in print: its page (1-based), and in points from the top of that page. */
+class DocPlaces(val pages: IntArray, val tops: FloatArray)
+
+fun Docx.placesOf(m: DocModel): DocPlaces {
+    val n = m.paras.size
+    val at = DocPlaces(IntArray(n) { 1 }, FloatArray(n))
     val scratch = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
-    layoutBody(m.accepted(), { _, _ -> android.graphics.Canvas(scratch) }, {}) { i, n -> pages[i] = n }
+    layoutBody(m.accepted(), { _, _ -> android.graphics.Canvas(scratch) }, {}) { i, page, y -> if (i < n) { at.pages[i] = page; at.tops[i] = y } }
     scratch.recycle()
-    return pages
+    return at
 }

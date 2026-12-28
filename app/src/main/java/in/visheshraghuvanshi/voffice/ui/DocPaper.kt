@@ -4,12 +4,15 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -183,32 +186,38 @@ fun spacing(m: DocModel, i: Int, top: Boolean): Dp {
 }
 
 /**
- * One block of the page: white paper with the page margins left and right, the page's top margin on the first block and bottom
- * margin on the last, and at a page break the bottom of one sheet, a gap showing the desk, and the top of the next.
+ * One block of the page: white paper with the page margins left and right. With [newSheet] a new sheet starts here: the rest of the
+ * sheet before ([restBefore], its bottom margin included), a gap that shows the desk, and the top margin of this one. [top] is the
+ * top margin over the first block of the document. [onHeight] gets the height of the block with its spacing, without these.
  */
 @Composable
-fun PaperRow(first: Boolean, last: Boolean, pageBreak: Boolean, spaceTop: Dp, spaceBottom: Dp, indent: Float, lineNo: Int? = null, content: @Composable () -> Unit) {
+fun PaperRow(newSheet: Boolean, restBefore: () -> Dp, top: Dp, spaceTop: Dp, spaceBottom: Dp, indent: Float, lineNo: Int? = null, onHeight: (Int) -> Unit = {}, content: @Composable () -> Unit) {
     val r = LocalDocRender.current
     Column(Modifier.fillMaxWidth()) {
-        if (pageBreak) {
-            Spacer(Modifier.fillMaxWidth().height(r.marginB).background(r.paper))
+        if (newSheet) {
+            Spacer(Modifier.fillMaxWidth().height(restBefore()).background(r.paper))
             Spacer(Modifier.fillMaxWidth().height(16.dp))
             Spacer(Modifier.fillMaxWidth().height(r.marginT).background(r.paper))
-        }
-        Box(Modifier.fillMaxWidth().background(r.paper)) {
-            Box(Modifier.fillMaxWidth()
-                .padding(start = r.marginL + (indent * r.scale).dp, end = r.marginR, top = spaceTop + if (first) r.marginT else 0.dp, bottom = spaceBottom + if (last) r.marginB else 0.dp)) {
+        } else if (top > 0.dp) Spacer(Modifier.fillMaxWidth().height(top).background(r.paper))
+        Box(Modifier.fillMaxWidth().onSizeChanged { onHeight(it.height) }.background(r.paper)) {
+            Box(Modifier.fillMaxWidth().padding(start = r.marginL + (indent * r.scale).dp, end = r.marginR, top = spaceTop, bottom = spaceBottom)) {
                 content()
             }
             // Line numbers (view only) sit in the left margin, level with their paragraph.
             if (lineNo != null) androidx.compose.material3.Text(lineNo.toString(), color = r.muted,
                 fontSize = (8f * r.scale).coerceIn(9f, 13f).sp,
-                modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart)
-                    .padding(start = (r.marginL - 30.dp).coerceAtLeast(2.dp), top = spaceTop + if (first) r.marginT else 0.dp))
+                modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart).padding(start = (r.marginL - 30.dp).coerceAtLeast(2.dp), top = spaceTop))
         }
     }
 }
 
+/** The empty paper from the end of the text to the end of its sheet. A tap puts the cursor at the end of the text, as in Word. */
+@Composable
+fun SheetEnd(height: () -> Dp, onTap: () -> Unit) {
+    val r = LocalDocRender.current
+    val tap = androidx.compose.runtime.rememberUpdatedState(onTap)
+    Spacer(Modifier.fillMaxWidth().height(height()).background(r.paper).pointerInput(Unit) { detectTapGestures { tap.value() } })
+}
 
 /** A header or footer on the paper, as on every printed page ({PAGE} shown as 1); tap to edit. [art] adds the file's logo and
  *  its line (under a header, over a footer). */
@@ -270,7 +279,7 @@ fun HeaderFooterStrip(text: String, art: `in`.visheshraghuvanshi.voffice.office.
 fun FootnotesBlock(m: `in`.visheshraghuvanshi.voffice.office.DocModel, onChange: () -> Unit) {
     val r = LocalDocRender.current
     val ink = r.ink
-    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().background(r.paper).padding(start = r.marginL, end = r.marginR, top = 8.dp, bottom = r.marginB),
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().background(r.paper).padding(start = r.marginL, end = r.marginR, top = 8.dp, bottom = 4.dp),
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
         Spacer(Modifier.width(80.dp).height(1.dp).background(r.muted))
         m.footnotes.forEachIndexed { k, t ->
@@ -292,7 +301,7 @@ fun FootnotesBlock(m: `in`.visheshraghuvanshi.voffice.office.DocModel, onChange:
 fun EndnotesBlock(m: `in`.visheshraghuvanshi.voffice.office.DocModel, onChange: () -> Unit) {
     val r = LocalDocRender.current
     val ink = r.ink
-    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().background(r.paper).padding(start = r.marginL, end = r.marginR, top = 8.dp, bottom = r.marginB),
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().background(r.paper).padding(start = r.marginL, end = r.marginR, top = 8.dp, bottom = 4.dp),
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
         androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(`in`.visheshraghuvanshi.voffice.R.string.endnotes), color = ink, fontSize = 13.sp,
             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)

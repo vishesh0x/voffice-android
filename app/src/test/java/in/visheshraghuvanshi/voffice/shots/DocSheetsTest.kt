@@ -1,0 +1,109 @@
+package `in`.visheshraghuvanshi.voffice.shots
+
+import android.net.Uri
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.test.core.app.ApplicationProvider
+import `in`.visheshraghuvanshi.voffice.office.DocLooks
+import `in`.visheshraghuvanshi.voffice.office.DocModel
+import `in`.visheshraghuvanshi.voffice.office.Formats
+import `in`.visheshraghuvanshi.voffice.office.PStyle
+import `in`.visheshraghuvanshi.voffice.office.PageSetup
+import `in`.visheshraghuvanshi.voffice.office.Para
+import `in`.visheshraghuvanshi.voffice.office.Templates
+import `in`.visheshraghuvanshi.voffice.ui.WordScreen
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.robolectric.annotation.Config
+import java.io.File
+
+/**
+ * The editor draws the paper of a document as high as its page. In 2.5.2 the paper ended under the last line, so a new letter looked
+ * about as high as wide, and a long document was one endless sheet.
+ */
+@Config(sdk = [36], qualifiers = "w412dp-h1000dp-mdpi")
+class DocSheetsTest : ScreenTestBase() {
+    /** The heights of the white sheets on screen, read down the left margin of the paper, where no text is. */
+    private fun sheets(x: Int = 14): List<Int> {
+        val bm = rule.onRoot().captureToImage().asAndroidBitmap()
+        val out = ArrayList<Int>(); var run = 0
+        for (y in 0 until bm.height) if (bm.getPixel(x, y) == android.graphics.Color.WHITE) run++ else { if (run > 20) out += run; run = 0 }
+        if (run > 20) out += run
+        return out
+    }
+
+    private fun file(m: DocModel): Uri {
+        val f = File(ApplicationProvider.getApplicationContext<android.content.Context>().filesDir, "sheets-${System.nanoTime()}.docx")
+        f.outputStream().use { Formats.writeDoc(m, f.name, it) }
+        return Uri.fromFile(f)
+    }
+
+    private fun open(m: DocModel) = shot("sheets") { WordScreen(file(m), {}, {}) }
+
+    /** The paper is 392 px wide here: the window without 10 px at each side. */
+    private val a4 = 392 * 841.9f / 595.3f
+
+    private fun template(id: String) { shot("template-$id") { WordScreen(null, {}, {}, template = id) }; assertEquals(id, a4, sheets().single().toFloat(), 3f) }
+    @Test fun blankIsA4() = template("blank")
+    @Test fun letterIsA4() = template("letter")
+    @Test fun resumeIsA4() = template("resume")
+    @Test fun meetingIsA4() = template("meeting")
+    @Test fun reportIsA4() = template("report")
+    @Test fun proposalIsA4() = template("proposal")
+
+    /** The saved file has the same page. */
+    @Test fun theSavedFileIsA4() {
+        for (id in Templates.docIds) {
+            val out = java.io.ByteArrayOutputStream().also { Formats.writeDoc(Templates.doc(id), "t.docx", it) }
+            val p = Formats.readDoc(out.toByteArray().inputStream(), "docx").looks.page
+            assertEquals(id, 595.3f, p.wPt, 0.5f); assertEquals(id, 841.9f, p.hPt, 0.5f)
+        }
+    }
+
+    @Test fun anotherPaperSizeAndHeaderAndFooter() {
+        val m = DocModel(listOf(Para(PStyle.BODY, "Short")), DocLooks(DocLooks.Default.byStyle, page = PageSetup(wPt = 612f, hPt = 792f)))
+        m.header = "Header line"; m.footer = "Page {PAGE}"
+        open(m)
+        assertEquals(392 * 792f / 612f, sheets().single().toFloat(), 3f)
+    }
+
+    @Test fun aPageBreakLeavesAFullSheet() {
+        val m = DocModel(listOf(Para(PStyle.BODY, "One"), Para(PStyle.BODY, "Two").also { it.pageBreak = true }))
+        open(m)
+        assertEquals("the first sheet", a4, sheets().first().toFloat(), 3f)
+        assertEquals(2, sheets().size)
+    }
+
+    /** A long document has a sheet for each page of the print. */
+    @Test fun aLongDocumentHasSheets() {
+        open(DocModel(List(120) { Para(PStyle.BODY, "Paragraph $it") }))
+        assertEquals(a4, sheets().first().toFloat(), 40f)
+        assertTrue("a second sheet starts on the screen: ${sheets()}", sheets().size == 2)
+        repeat(8) { rule.onAllNodes(hasScrollAction())[1].performTouchInput { swipeUp() }; settle(3) }
+        assertEquals("the last sheet: ${sheets()}", a4, sheets().last().toFloat(), 40f)
+    }
+
+    /** The empty paper under the text takes a tap: the cursor goes to the end of the text. */
+    @Test fun aTapOnTheEmptyPaper() {
+        open(DocModel(listOf(Para(PStyle.BODY, "First"), Para(PStyle.BODY, "Last"))))
+        rule.onRoot().performTouchInput { down(Offset(200f, 500f)); up() }
+        settle(5)
+        assertEquals(1, rule.onAllNodes(hasSetTextAction() and isFocused() and hasText("Last")).fetchSemanticsNodes().size)
+    }
+
+    /** A text file has no pages: its paper follows the text, as before. */
+    @Test fun aTextFileHasNoSheets() {
+        val f = File(ApplicationProvider.getApplicationContext<android.content.Context>().filesDir, "plain.txt").apply { writeText("one line") }
+        shot("plain") { WordScreen(Uri.fromFile(f), {}, {}) }
+        assertTrue("${sheets()}", sheets(12).all { it < 200 })
+    }
+}

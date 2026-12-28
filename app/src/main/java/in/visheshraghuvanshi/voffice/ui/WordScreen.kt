@@ -502,6 +502,24 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                         val paperW = (page.wPt * scale).dp
                         val render = DocRender(looks, scale, (page.left * scale).dp.coerceAtLeast(0.dp), (page.right * scale).dp.coerceAtLeast(0.dp),
                             (page.top * scale).dp.coerceAtLeast(0.dp), (page.bottom * scale).dp.coerceAtLeast(0.dp), mode = readingMode)
+                        val sheets = rememberDocSheets(m, edits, pages = !screenPage)
+                        val density = androidx.compose.ui.platform.LocalDensity.current
+                        fun pt(px: Int) = px / density.density / scale
+                        val head = m.headerOn(1); val headArt = if (m.firstPage) `in`.visheshraghuvanshi.voffice.office.HfArt() else m.headerArt
+                        val hasHead = head.isNotBlank() || headArt.pic != null || headArt.rule.isNotEmpty()
+                        val hasFoot = m.footer.isNotBlank() || m.footerArt.pic != null || m.footerArt.rule.isNotEmpty()
+                        fun partHeight(part: SheetPart, on: Boolean) = if (on) sheets.height(part) else 0f
+                        // The header and the footer lie in the margins of the page, as in print, so they do not make the sheet longer.
+                        fun marginOver() = (page.top - partHeight(SheetPart.HEADER, hasHead)).coerceAtLeast(if (hasHead) 6f else 0f)
+                        fun marginUnder() = (page.bottom - partHeight(SheetPart.FOOTER, hasFoot)).coerceAtLeast(if (hasFoot) 6f else 0f)
+                        /** The paper under the text of the sheet that starts at paragraph [from] and ends at [to], margin included. */
+                        fun restOf(from: Int, to: Int, last: Boolean): Float {
+                            val over = if (from == sheets.plan.first) partHeight(SheetPart.HEADER, hasHead) + marginOver() else page.top
+                            val under = if (last) marginUnder() + partHeight(SheetPart.FOOTER, hasFoot) else page.bottom
+                            val notes = if (last) partHeight(SheetPart.NOTES, m.footnotes.isNotEmpty()) + partHeight(SheetPart.ENDNOTES, m.endnotes.isNotEmpty()) else 0f
+                            val rest = if (screenPage) 0f else sheets.rest(from, to, page.hPt - over - under - notes)
+                            return rest + if (last) marginUnder() else page.bottom
+                        }
                         val hScroll = androidx.compose.foundation.rememberScrollState()
                         // A pinch scales the pages as drawn (around the top middle, where the page stays) and lays them out once at the end.
                         Box(Modifier.fillMaxSize().liveZoom(zoom, androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)).horizontalScroll(hScroll), contentAlignment = Alignment.TopCenter) {
@@ -530,16 +548,16 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                                     }
                                 }
                             }
-                            run {
-                                val h = m.headerOn(1); val art = if (m.firstPage) `in`.visheshraghuvanshi.voffice.office.HfArt() else m.headerArt
-                                if (h.isNotBlank() || art.pic != null || art.rule.isNotEmpty()) item(key = "header") { HeaderFooterStrip(h, art, header = true) { showHF = true } }
-                            }
+                            if (hasHead) item(key = "header") { SheetPartBox(sheets, SheetPart.HEADER, ::pt) { HeaderFooterStrip(head, headArt, header = true) { showHF = true } } }
                             val listNumbers = DocLists.numbers(m.paras)
+                            val plan = sheets.plan
                             val lineNos = if (page.lineNumbers) { var n = 0; m.paras.map { p -> if (p.pageBreak) n = 0; ++n } } else null
                             itemsIndexed(m.paras, key = { _, p -> System.identityHashCode(p) }) { i, p ->
                               // Hidden text stays in the document, and takes no place on the page.
                               if (!p.vanishes) Box {
-                              PaperRow(first = i == 0, last = i == m.paras.lastIndex, pageBreak = p.pageBreak && i > 0,
+                              PaperRow(newSheet = if (screenPage) p.pageBreak && i > 0 else plan.starts.getOrElse(i) { -1 } >= 0,
+                                restBefore = { ((if (screenPage) page.bottom else restOf(plan.starts[i], i - 1, last = false)) * scale).dp },
+                                top = if (i == plan.first) (marginOver() * scale).dp else 0.dp, onHeight = { sheets.measured(p, pt(it)) },
                                 spaceTop = spacing(m, i, top = true), spaceBottom = spacing(m, i, top = false), indent = p.indent,
                                 lineNo = lineNos?.getOrNull(i)) {
                                 if (p.image != null) { ImageBlockView(p, touched && focused == i, { focused = i; touched = true }, { changed() }, { m.paras.removeAt(i); if (m.paras.isEmpty()) m.paras.add(Para()); changed() }); return@PaperRow }
@@ -566,9 +584,12 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                               }
                               }
                             }
-                            if (m.footnotes.isNotEmpty()) item(key = "notes") { FootnotesBlock(m) { changed() } }
-                            if (m.endnotes.isNotEmpty()) item(key = "endnotes") { EndnotesBlock(m) { changed() } }
-                            if (m.footer.isNotBlank() || m.footerArt.pic != null || m.footerArt.rule.isNotEmpty()) item(key = "footer") { HeaderFooterStrip(m.footer, m.footerArt, header = false) { showHF = true } }
+                            if (m.footnotes.isNotEmpty()) item(key = "notes") { SheetPartBox(sheets, SheetPart.NOTES, ::pt) { FootnotesBlock(m) { changed() } } }
+                            if (m.endnotes.isNotEmpty()) item(key = "endnotes") { SheetPartBox(sheets, SheetPart.ENDNOTES, ::pt) { EndnotesBlock(m) { changed() } } }
+                            item(key = "sheet-end") {
+                                SheetEnd({ (restOf(plan.lastSheet, plan.last, last = true) * scale).dp }) { m.paras.getOrNull(plan.last)?.takeIf { !it.isBlock }?.let { focusPara = it } }
+                            }
+                            if (hasFoot) item(key = "footer") { SheetPartBox(sheets, SheetPart.FOOTER, ::pt) { HeaderFooterStrip(m.footer, m.footerArt, header = false) { showHF = true } } }
                         }
                         }
                         if (gridOn) DocGridlines(scale, Modifier.padding(horizontal = gutter).width(paperW).fillMaxHeight())
@@ -577,7 +598,6 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                         if (m.watermark.isNotBlank()) {
                             // Only over the paper: down to the document's end when that is on screen.
                             val paperEnd by remember { derivedStateOf { listState.layoutInfo.let { li -> li.visibleItemsInfo.lastOrNull()?.takeIf { it.index == li.totalItemsCount - 1 }?.let { it.offset + it.size } } } }
-                            val density = androidx.compose.ui.platform.LocalDensity.current
                             WatermarkOverlay(m.watermark, Modifier.padding(horizontal = gutter).width(paperW).then(paperEnd?.let { e -> Modifier.height(with(density) { e.toDp() }) } ?: Modifier.fillMaxHeight()))
                         }
                         }
