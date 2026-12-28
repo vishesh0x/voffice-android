@@ -90,16 +90,16 @@ internal fun LineFormatRow(l: SLine, set: (LineFmt) -> Unit) {
                 ExIconButton(onClick = { set(LineFmt(sizePt = stepSize(l.sizePt, -1))) }) { Icon(Icons.Rounded.Remove, stringResource(R.string.smaller_text)) }
                 Text(l.sizePt.roundToInt().toString(), style = MaterialTheme.typography.titleSmall)
                 ExIconButton(onClick = { set(LineFmt(sizePt = stepSize(l.sizePt, 1))) }) { Icon(Icons.Rounded.Add, stringResource(R.string.larger_text)) }
-                ExIconToggle(l.align == 0, { set(LineFmt(align = 0)) }) { Icon(Icons.AutoMirrored.Rounded.FormatAlignLeft, stringResource(R.string.align_left)) }
-                ExIconToggle(l.align == 1, { set(LineFmt(align = 1)) }) { Icon(Icons.Rounded.FormatAlignCenter, stringResource(R.string.align_centre)) }
-                ExIconToggle(l.align == 2, { set(LineFmt(align = 2)) }) { Icon(Icons.AutoMirrored.Rounded.FormatAlignRight, stringResource(R.string.align_right)) }
             }
-            // Lists, indent, font and spacing
+            // Lists, indent, alignment, font and spacing
             Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
                 ExIconToggle(l.bullet && !l.numbered, { set(LineFmt(list = if (it) Lists.BULLET else Lists.NONE)) }) { Icon(Icons.AutoMirrored.Rounded.FormatListBulleted, stringResource(R.string.bulleted_list)) }
                 ExIconToggle(l.numbered, { set(LineFmt(list = if (it) Lists.NUMBER else Lists.NONE)) }) { Icon(Icons.Rounded.FormatListNumbered, stringResource(R.string.numbered_list)) }
                 ExIconButton(enabled = l.level > 0, onClick = { set(LineFmt(level = l.level - 1)) }) { Icon(Icons.AutoMirrored.Rounded.FormatIndentDecrease, stringResource(R.string.decrease_indent)) }
                 ExIconButton(enabled = l.level < 4 && (l.bullet || l.numbered), onClick = { set(LineFmt(level = l.level + 1)) }) { Icon(Icons.AutoMirrored.Rounded.FormatIndentIncrease, stringResource(R.string.increase_indent)) }
+                ExIconToggle(l.align == 0, { set(LineFmt(align = 0)) }) { Icon(Icons.AutoMirrored.Rounded.FormatAlignLeft, stringResource(R.string.align_left)) }
+                ExIconToggle(l.align == 1, { set(LineFmt(align = 1)) }) { Icon(Icons.Rounded.FormatAlignCenter, stringResource(R.string.align_centre)) }
+                ExIconToggle(l.align == 2, { set(LineFmt(align = 2)) }) { Icon(Icons.AutoMirrored.Rounded.FormatAlignRight, stringResource(R.string.align_right)) }
                 var fonts by remember { mutableStateOf(false) }
                 Box {
                     ExTextButton(onClick = { fonts = true }) { Icon(Icons.Rounded.FontDownload, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(l.font ?: stringResource(R.string.theme_font), maxLines = 1) }
