@@ -48,9 +48,13 @@ internal class DocSheets(private val m: DocModel) {
     fun height(what: Any): Float = heights[what] ?: 0f
 
     /** [first]: the first paragraph that shows. [starts]: for each paragraph, the paragraph that starts the sheet before, or -1 where no new sheet starts. */
-    class Plan(val first: Int, val last: Int, val starts: IntArray, val lastSheet: Int)
+    class Plan(val first: Int, val last: Int, val starts: IntArray, val lastSheet: Int) {
+        // The same plan after a key is typed is no change: without this the whole list was made again for each key (100,000 lines).
+        override fun equals(other: Any?) = other is Plan && first == other.first && last == other.last && lastSheet == other.lastSheet && starts.contentEquals(other.starts)
+        override fun hashCode() = ((first * 31 + last) * 31 + lastSheet) * 31 + starts.contentHashCode()
+    }
 
-    val plan: Plan by derivedStateOf {
+    val plan: Plan by derivedStateOf(androidx.compose.runtime.structuralEqualityPolicy()) {
         val at = places; val paras = m.paras
         // A text file can have 100,000 paragraphs, and this runs again while a person types: only its two ends count.
         if (!paged) { val f = paras.indexOfFirst { !it.vanishes }; return@derivedStateOf Plan(f, paras.indexOfLast { !it.vanishes }, IntArray(0), f) }
