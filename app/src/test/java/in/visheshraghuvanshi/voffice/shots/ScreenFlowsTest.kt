@@ -629,7 +629,7 @@ class ScreenFlowsTest : ScreenTestBase() {
         // format the box's line: bold, centred, larger
         rule.onAllNodesWithContentDescription(str(R.string.format_line)).onLast().performScrollTo().performClick(); settle()
         rule.onNodeWithContentDescription(str(R.string.bold)).performScrollTo().performClick(); settle()
-        rule.onNodeWithContentDescription(str(R.string.align_center)).performScrollTo().performClick(); settle()
+        rule.onNodeWithContentDescription(str(R.string.align_centre)).performScrollTo().performClick(); settle()
         rule.onNodeWithContentDescription(str(R.string.larger_text)).performScrollTo().performClick(); settle()
         // drag the new box to the left on the slide
         rule.onAllNodesWithTag("obj:text").onLast().performTouchInput { swipe(center, center + androidx.compose.ui.geometry.Offset(-150f, 120f), 400) }; settle()
@@ -770,8 +770,7 @@ class ScreenFlowsTest : ScreenTestBase() {
         val word = f.inputStream().use { PptxDoc(readZip(it)) }.deck().slides[0].shapes.flatMap { it.lines }.filter { it.ref != null }
             .flatMap { it.words.split(' ') }.first { it.length > 3 && it.all(Char::isLetter) }
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/ScreenFlowsTest-flow-deck-setup.png")
-        rule.onNodeWithContentDescription(str(R.string.more_actions)).performClick(); settle(5)
-        rule.onNodeWithText(str(R.string.find_replace)).performClick(); settle()
+        rule.onNodeWithContentDescription(str(R.string.find_and_replace)).performClick(); settle()
         rule.onAllNodes(hasSetTextAction() and hasText(str(R.string.find))).onLast().performTextInput(word); settle()
         rule.onNode(hasSetTextAction() and hasText(str(R.string.replace_with))).performTextInput("Zqx"); settle()
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/ScreenFlowsTest-flow-deck-find.png")

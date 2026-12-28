@@ -194,7 +194,7 @@ internal fun FindReplaceDialog(sh: Sheet, selR: Int, selC: Int, onDismiss: () ->
         if (sh.cells.size > 20_000) kotlinx.coroutines.delay(250)
         value = withContext(Dispatchers.Default) { findCells(sh, q, FIND_LIMIT) }
     }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.find_replace)) },
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.find_and_replace)) },
         text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(q, { q = it }, singleLine = true, label = { Text(stringResource(R.string.find)) },
                 supportingText = { if (q.isNotEmpty() && hits.isEmpty()) Text(stringResource(R.string.no_matches)) else if (hits.size >= FIND_LIMIT) Text(stringResource(R.string.matches_many, FIND_LIMIT - 1)) else if (hits.isNotEmpty()) Text(pluralStringResource(R.plurals.matches, hits.size, hits.size)) })

@@ -415,6 +415,8 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                         ExIconButton(onClick = { undoStep() }, enabled = h >= 0 && history.canUndo) { Icon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.undo)) }
                         if (!win.compact || history.canRedo) ExIconButton(onClick = { redoStep() }, enabled = h >= 0 && history.canRedo) { Icon(Icons.AutoMirrored.Rounded.Redo, stringResource(R.string.redo)) }
                     }
+                    // On a phone Find is in More, so the file name has room.
+                    if (editing && !outlineMode && doc != null && !win.compact) ExIconButton(onClick = { showFind = true }) { Icon(Icons.Rounded.FindReplace, stringResource(R.string.find_and_replace)) }
                     if ((outlineMode || editing) && win.compact) ExIconButton(onClick = { showEditor = true }) { Icon(Icons.Rounded.Edit, stringResource(R.string.edit_slide)) }
                     // Editing has its own button in the bar (it was an item in More, and a phone then needed a second tap on Edit).
                     if (!editing && !outlineMode && staticDeck == null) ExIconButton(onClick = { editing = true; if (win.compact) showEditor = true }) {
@@ -435,7 +437,7 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                             })
                             if (editing && win.compact) DropdownMenuItem(text = { Text(stringResource(R.string.present)) }, leadingIcon = { Icon(Icons.Rounded.PlayArrow, null) }, enabled = count > 0, onClick = { menu = false; presenting = true })
                             if (!outlineMode && staticDeck == null) DropdownMenuItem(text = { Text(if (editing) stringResource(R.string.done_editing) else stringResource(R.string.edit_text_slides)) }, leadingIcon = { Icon(Icons.Rounded.Edit, null) }, onClick = { menu = false; editing = !editing })
-                            if (editing && !outlineMode && doc != null) DropdownMenuItem(text = { Text(stringResource(R.string.find_replace)) }, leadingIcon = { Icon(Icons.Rounded.FindReplace, null) }, onClick = { menu = false; showFind = true })
+                            if (editing && !outlineMode && doc != null && win.compact) DropdownMenuItem(text = { Text(stringResource(R.string.find_and_replace)) }, leadingIcon = { Icon(Icons.Rounded.FindReplace, null) }, onClick = { menu = false; showFind = true })
                             DropdownMenuItem(text = { Text(stringResource(R.string.print)) }, leadingIcon = { Icon(Icons.Rounded.Print, null) }, onClick = { menu = false; printDeck() })
                             DropdownMenuItem(text = { Text(stringResource(R.string.export_as_pdf)) }, leadingIcon = { Icon(Icons.Rounded.PictureAsPdf, null) }, onClick = { menu = false; showPdfOptions = true }, enabled = count > 0)
                             DropdownMenuItem(text = { Text(stringResource(R.string.notes_page)) }, leadingIcon = { Icon(Icons.Rounded.EditNote, null) }, onClick = { menu = false; showNotesPage = true }, enabled = count > 0)
@@ -682,7 +684,7 @@ private fun Thumb(i: Int, s: SlideM, d: Deck, on: Boolean, menu: @Composable Col
 private fun FindReplaceDialog(d: DeckDoc, onDismiss: () -> Unit, onReplace: (String, String) -> Unit) {
     var find by remember { mutableStateOf("") }; var rep by remember { mutableStateOf("") }
     val n = remember(find, d.version) { d.countMatches(find) }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.find_replace)) },
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.find_and_replace)) },
         text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(find, { find = it }, singleLine = true, label = { Text(stringResource(R.string.find)) }, supportingText = { if (find.isNotEmpty()) Text(pluralStringResource(R.plurals.matches, n, n)) })
             OutlinedTextField(rep, { rep = it }, singleLine = true, label = { Text(stringResource(R.string.replace_with)) })

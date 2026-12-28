@@ -91,7 +91,7 @@ internal fun LineFormatRow(l: SLine, set: (LineFmt) -> Unit) {
                 Text(l.sizePt.roundToInt().toString(), style = MaterialTheme.typography.titleSmall)
                 ExIconButton(onClick = { set(LineFmt(sizePt = stepSize(l.sizePt, 1))) }) { Icon(Icons.Rounded.Add, stringResource(R.string.larger_text)) }
                 ExIconToggle(l.align == 0, { set(LineFmt(align = 0)) }) { Icon(Icons.AutoMirrored.Rounded.FormatAlignLeft, stringResource(R.string.align_left)) }
-                ExIconToggle(l.align == 1, { set(LineFmt(align = 1)) }) { Icon(Icons.Rounded.FormatAlignCenter, stringResource(R.string.align_center)) }
+                ExIconToggle(l.align == 1, { set(LineFmt(align = 1)) }) { Icon(Icons.Rounded.FormatAlignCenter, stringResource(R.string.align_centre)) }
                 ExIconToggle(l.align == 2, { set(LineFmt(align = 2)) }) { Icon(Icons.AutoMirrored.Rounded.FormatAlignRight, stringResource(R.string.align_right)) }
             }
             // Lists, indent, font and spacing

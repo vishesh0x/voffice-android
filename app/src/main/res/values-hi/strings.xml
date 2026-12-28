@@ -65,7 +65,6 @@
     <string name="find">खोजें</string>
     <string name="find_and_replace">खोजें और बदलें</string>
     <string name="find_in_document">दस्तावेज़ में खोजें</string>
-    <string name="find_replace">खोजें और बदलें</string>
     <string name="first_row_holds_names">पहली पंक्ति में नाम हैं</string>
     <string name="flatten_pages_to_images">पेजों को तस्वीरों में बदलें</string>
     <string name="go">जाएँ</string>
@@ -671,7 +670,6 @@
     <string name="layout_title_only">केवल शीर्षक</string>
     <string name="layout_blank">खाली</string>
     <string name="default_bg">थीम</string>
-    <string name="align_center">बीच में</string>
     <string name="tr_none">कोई नहीं</string>
     <string name="tr_fade">फ़ेड</string>
     <string name="tr_push">पुश</string>

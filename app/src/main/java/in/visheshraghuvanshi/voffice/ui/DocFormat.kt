@@ -89,7 +89,7 @@ val HighlightColors = listOf(0xFFFFFF00, 0xFF00FF00, 0xFF00FFFF, 0xFFFF00FF, 0xF
  * from the text, so the selection stays and the change shows at once.
  */
 @Composable
-fun FormatPanel(p: Para, look: Look, onChange: () -> Unit, onLink: () -> Unit, modifier: Modifier = Modifier, paragraphTools: Boolean = false) {
+fun FormatPanel(p: Para, look: Look, onChange: () -> Unit, onLink: () -> Unit, modifier: Modifier = Modifier) {
     val here = p.formatHere()
     fun set(f: (Run) -> Run) { p.format(f); onChange() }
     Surface(modifier.widthIn(max = 560.dp), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -197,27 +197,25 @@ fun FormatPanel(p: Para, look: Look, onChange: () -> Unit, onLink: () -> Unit, m
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 2.dp), color = MaterialTheme.colorScheme.outlineVariant)
-            // Paragraph: indent, line spacing, space after, page break
+            // Paragraph: list, indent, alignment, line spacing, space after, page break
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (paragraphTools) {
-                    ExIconButton(onClick = { p.align = (p.align + 1) % 4; onChange() }) {
-                        Icon(when (p.align) { 1 -> Icons.Rounded.FormatAlignCenter; 2 -> Icons.AutoMirrored.Rounded.FormatAlignRight; 3 -> Icons.Rounded.FormatAlignJustify; else -> Icons.AutoMirrored.Rounded.FormatAlignLeft }, stringResource(R.string.alignment)) }
-                    ExIconToggle(p.style == PStyle.BULLET, { p.style = if (p.style == PStyle.BULLET) PStyle.BODY else PStyle.BULLET; onChange() }) { Icon(Icons.AutoMirrored.Rounded.FormatListBulleted, stringResource(R.string.bulleted_list)) }
-                    ExIconToggle(p.style == PStyle.NUMBER, { p.style = if (p.style == PStyle.NUMBER) PStyle.BODY else PStyle.NUMBER; onChange() }) { Icon(Icons.Rounded.FormatListNumbered, stringResource(R.string.style_numbered_list)) }
-                    // The number of a numbered item: start a list again at 1, at another number, or go on from the list before.
-                    if (p.style == PStyle.NUMBER) {
-                        var askStart by remember { mutableStateOf(false) }
-                        ExIconButton(onClick = { askStart = true }) { Icon(Icons.Rounded.Numbers, stringResource(R.string.list_start_title)) }
-                        if (askStart) ListStartDialog(p.start, onDismiss = { askStart = false }) { n -> askStart = false; p.start = n; onChange() }
-                    }
-                    Divider()
+                ExIconToggle(p.style == PStyle.BULLET, { p.style = if (p.style == PStyle.BULLET) PStyle.BODY else PStyle.BULLET; onChange() }) { Icon(Icons.AutoMirrored.Rounded.FormatListBulleted, stringResource(R.string.bulleted_list)) }
+                ExIconToggle(p.style == PStyle.NUMBER, { p.style = if (p.style == PStyle.NUMBER) PStyle.BODY else PStyle.NUMBER; onChange() }) { Icon(Icons.Rounded.FormatListNumbered, stringResource(R.string.style_numbered_list)) }
+                // The number of a numbered item: start a list again at 1, at another number, or go on from the list before.
+                if (p.style == PStyle.NUMBER) {
+                    var askStart by remember { mutableStateOf(false) }
+                    ExIconButton(onClick = { askStart = true }) { Icon(Icons.Rounded.Numbers, stringResource(R.string.list_start_title)) }
+                    if (askStart) ListStartDialog(p.start, onDismiss = { askStart = false }) { n -> askStart = false; p.start = n; onChange() }
                 }
+                Divider()
                 // In a list, indent changes the list level (1. → a. → i.); elsewhere the paragraph's left indent.
                 val inList = `in`.visheshraghuvanshi.voffice.office.DocLists.isList(p)
                 ExIconButton(onClick = { if (inList) p.level = (p.level - 1).coerceAtLeast(0) else p.indent = (p.indent - 36f).coerceAtLeast(0f); onChange() }, enabled = if (inList) p.level > 0 else p.indent > 0f) {
                     Icon(Icons.AutoMirrored.Rounded.FormatIndentDecrease, stringResource(R.string.decrease_indent)) }
                 ExIconButton(onClick = { if (inList) p.level = (p.level + 1).coerceAtMost(`in`.visheshraghuvanshi.voffice.office.DocLists.MAX) else p.indent = (p.indent + 36f).coerceAtMost(288f); onChange() }) {
                     Icon(Icons.AutoMirrored.Rounded.FormatIndentIncrease, stringResource(R.string.increase_indent)) }
+                ExIconButton(onClick = { p.align = (p.align + 1) % 4; onChange() }) {
+                    Icon(when (p.align) { 1 -> Icons.Rounded.FormatAlignCenter; 2 -> Icons.AutoMirrored.Rounded.FormatAlignRight; 3 -> Icons.Rounded.FormatAlignJustify; else -> Icons.AutoMirrored.Rounded.FormatAlignLeft }, stringResource(R.string.alignment)) }
                 var spacing by remember { mutableStateOf(false) }
                 Box {
                     ExIconButton(onClick = { spacing = true }) { Icon(Icons.Rounded.FormatLineSpacing, stringResource(R.string.line_spacing)) }

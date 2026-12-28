@@ -613,7 +613,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                         enter = androidx.compose.animation.expandVertically(Motion.enter(), expandFrom = Alignment.Bottom) + androidx.compose.animation.fadeIn(Motion.enter()),
                         exit = androidx.compose.animation.shrinkVertically(Motion.exit(), shrinkTowards = Alignment.Bottom) + androidx.compose.animation.fadeOut(Motion.exit())) {
                         // At most 45 % of the window, and it scrolls, so a phone held sideways shows the page and the whole panel.
-                        if (fp != null) FormatPanel(fp, (model?.looks ?: DocLooks.Default).of(fp), onChange = { changed() }, onLink = { showLink = true }, paragraphTools = win.compact,
+                        if (fp != null) FormatPanel(fp, (model?.looks ?: DocLooks.Default).of(fp), onChange = { changed() }, onLink = { showLink = true },
                             modifier = Modifier.heightIn(max = (win.heightDp * 0.45f).dp).verticalScroll(androidx.compose.foundation.rememberScrollState()))
                     }
                     HorizontalFloatingToolbar(expanded = true, shape = `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.toolbar,
@@ -647,11 +647,13 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                             }
                         },
                         trailingContent = {
-                            // On phones alignment and lists live in the format panel, so Insert always fits on the toolbar.
+                            // The wide bar has the lists and the alignment too; on a phone they are in the format panel only, so Insert always fits.
                             if (!win.compact) {
+                                fun list(s: PStyle) { cur?.let { it.style = if (it.style == s) PStyle.BODY else s; changed() } }
+                                ToggleIcon(Icons.AutoMirrored.Rounded.FormatListBulleted, stringResource(R.string.bulleted_list), cur?.style == PStyle.BULLET) { list(PStyle.BULLET) }
+                                ToggleIcon(Icons.Rounded.FormatListNumbered, stringResource(R.string.numbered_list), cur?.style == PStyle.NUMBER) { list(PStyle.NUMBER) }
                                 ExIconButton(onClick = { cur?.let { it.align = (it.align + 1) % 4; changed() } }) {
                                     Icon(when (cur?.align) { 1 -> Icons.Rounded.FormatAlignCenter; 2 -> Icons.AutoMirrored.Rounded.FormatAlignRight; 3 -> Icons.Rounded.FormatAlignJustify; else -> Icons.AutoMirrored.Rounded.FormatAlignLeft }, stringResource(R.string.alignment)) }
-                                ExIconButton(onClick = { cur?.let { it.style = if (it.style == PStyle.BULLET) PStyle.BODY else PStyle.BULLET; changed() } }) { Icon(Icons.AutoMirrored.Rounded.FormatListBulleted, stringResource(R.string.bulleted_list)) }
                             }
                             Box {
                                 ExIconButton(onClick = { insertMenu = true }) { Icon(Icons.Rounded.AddCircleOutline, stringResource(R.string.insert)) }

@@ -65,7 +65,6 @@
     <string name="find">Buscar</string>
     <string name="find_and_replace">Buscar y reemplazar</string>
     <string name="find_in_document">Buscar en el documento</string>
-    <string name="find_replace">Buscar y reemplazar</string>
     <string name="first_row_holds_names">La primera fila tiene los nombres</string>
     <string name="flatten_pages_to_images">Convertir páginas en imágenes</string>
     <string name="go">Ir</string>
@@ -673,7 +672,6 @@
     <string name="layout_title_only">Solo título</string>
     <string name="layout_blank">En blanco</string>
     <string name="default_bg">Tema</string>
-    <string name="align_center">Centro</string>
     <string name="tr_none">Ninguna</string>
     <string name="tr_fade">Desvanecer</string>
     <string name="tr_push">Empujar</string>

@@ -65,7 +65,6 @@
     <string name="find">Cari</string>
     <string name="find_and_replace">Cari dan ganti</string>
     <string name="find_in_document">Cari di dokumen</string>
-    <string name="find_replace">Cari dan ganti</string>
     <string name="first_row_holds_names">Baris pertama berisi nama</string>
     <string name="flatten_pages_to_images">Ratakan halaman menjadi gambar</string>
     <string name="go">Buka</string>
@@ -649,7 +648,6 @@
     <string name="layout_title_only">Hanya judul</string>
     <string name="layout_blank">Kosong</string>
     <string name="default_bg">Tema</string>
-    <string name="align_center">Tengah</string>
     <string name="tr_none">Tidak ada</string>
     <string name="tr_fade">Memudar</string>
     <string name="tr_push">Dorong</string>
