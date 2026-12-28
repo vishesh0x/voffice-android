@@ -394,13 +394,24 @@ fun ExSlider(value: Float, onValueChange: (Float) -> Unit, modifier: Modifier = 
  * The gesture that opens the menu is consumed, so the release does not also open the file. Other pointer input (taps, scrolling,
  * carousel swipes) is left alone: a finger that moves more than the touch slop before the long-press time is not a long press.
  *
- * The pointer input is keyed on [action]. Rows of a lazy list reuse their nodes for other files; with a fixed key, a reused row kept
- * the first file's action, so a right-click on it did nothing.
+ * The pointer input stays the same one while the menu opens. It was keyed on the action itself, and that is a new object at each
+ * composition: the open menu composed the card again, a new pointer input took the place of the one that waited for the release, and
+ * the release opened the file. It is keyed on the holder of the action now, which a row of a lazy list that takes another file makes
+ * again (with a fixed key, a reused row kept the first file's action).
  */
+@androidx.compose.runtime.Composable
 fun Modifier.onSecondaryClick(onLongPress: (() -> Unit)? = null, action: () -> Unit) = onContextPress(onLongPress) { action() }
 
 /** [onSecondaryClick] that also gives the press position (to open a menu at the pointer or the finger). */
-fun Modifier.onContextPress(onLongPress: (() -> Unit)? = null, action: (androidx.compose.ui.geometry.Offset) -> Unit) = pointerInput(action, onLongPress) {
+@androidx.compose.runtime.Composable
+fun Modifier.onContextPress(onLongPress: (() -> Unit)? = null, action: (androidx.compose.ui.geometry.Offset) -> Unit): Modifier {
+    val open = androidx.compose.runtime.rememberUpdatedState(action)
+    val hold = androidx.compose.runtime.rememberUpdatedState(onLongPress)
+    return pointerInput(open, hold) { contextPress(open, hold) }
+}
+
+private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.contextPress(
+    open: androidx.compose.runtime.State<(androidx.compose.ui.geometry.Offset) -> Unit>, hold: androidx.compose.runtime.State<(() -> Unit)?>) {
     val initial = androidx.compose.ui.input.pointer.PointerEventPass.Initial
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = initial)
@@ -416,7 +427,9 @@ fun Modifier.onContextPress(onLongPress: (() -> Unit)? = null, action: (androidx
         } ?: true
         if (opened) {
             // A right-click always opens the menu; a long press does [onLongPress] where there is one (start selection).
-            down.consume(); if (down.type != androidx.compose.ui.input.pointer.PointerType.Mouse && onLongPress != null) onLongPress() else action(down.position)
+            down.consume()
+            val long = hold.value
+            if (down.type != androidx.compose.ui.input.pointer.PointerType.Mouse && long != null) long() else open.value(down.position)
             // Swallow the rest of the gesture, so the release is not also a tap on the file.
             do { val ev = awaitPointerEvent(initial); ev.changes.forEach { it.consume() } } while (ev.changes.any { it.pressed })
         }
