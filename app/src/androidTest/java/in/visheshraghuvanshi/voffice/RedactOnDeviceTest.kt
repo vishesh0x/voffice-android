@@ -72,7 +72,7 @@ class RedactOnDeviceTest {
         assertTrue("three on every page", boxes.values.all { it.size == 3 })
 
         val out = File(ctx.cacheDir, "secret-redacted.pdf")
-        open(ctx, file) { s -> PdfOps.redact(ctx, Uri.fromFile(file), boxes.mapValues { (i, b) -> PdfOps.blackOut(s.render(i, WIDTH), b) }, out) }
+        open(ctx, file) { s -> PdfOps.redact(ctx, Uri.fromFile(file), boxes, out) { s.render(it, WIDTH) } }
 
         val without = pdf(ctx, "without.pdf", shown = false)
         for (i in fonts.indices) {
@@ -91,6 +91,9 @@ class RedactOnDeviceTest {
             }
             assertTrue("${fonts[i]}: points of the word that stay visible: $left, boxes ${boxes.getValue(i).map { listOf(it.l * w, it.t * h, it.r * w, it.b * h) }}", left.isEmpty())
         }
+        // The words round it can still be selected, on every page.
+        assertEquals("the other words are text", fonts.indices.toSet(), RustPdf.search(out.path, "Account holder in Mumbai").keys)
+        assertEquals(fonts.indices.toSet(), RustPdf.search(out.path, "This line has the name").keys)
         assertTrue("the word is not in the text of the file", RustPdf.search(out.path, "Montgomery").isEmpty())
         val raw = out.readBytes().toString(Charsets.ISO_8859_1)
         assertFalse("nor anywhere in its bytes", raw.contains("Montgomery") || raw.contains("Wilhelmina"))

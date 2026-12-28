@@ -35,7 +35,7 @@ import androidx.compose.ui.res.stringResource
 import `in`.visheshraghuvanshi.voffice.R
 import androidx.compose.ui.res.pluralStringResource
 
-/** Black out sensitive areas. Affected pages become flat images, so the hidden content is really removed. */
+/** Black out sensitive areas. Affected pages become pictures, so the hidden content is really removed; the other words stay as text. */
 @Composable
 fun RedactScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
     val ctx = LocalContext.current
@@ -72,10 +72,7 @@ fun RedactScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
         scope.launch {
             saving = true
             val r = withContext(Dispatchers.IO) { runCatching {
-                val flat = marked.mapValues { (pi, list) ->
-                    PdfOps.blackOut(s.render(pi, 1654), list)
-                }
-                ctx.publish(PdfOps.redact(ctx, s.effectiveUri, flat, uniqueFile(ctx.libraryDir(), ctx.queryMeta(uri).name.substringBeforeLast('.') + " (redacted).pdf")))
+                ctx.publish(PdfOps.redact(ctx, s.effectiveUri, marked, uniqueFile(ctx.libraryDir(), ctx.queryMeta(uri).name.substringBeforeLast('.') + " (redacted).pdf")) { s.render(it, 1654) })
             } }
             saving = false
             r.onSuccess { onSaved(it) }.onFailure { ctx.saveFailed() }   // the boxes stay on screen

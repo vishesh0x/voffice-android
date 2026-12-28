@@ -4,7 +4,6 @@ import documents.core.OcrLineRec
 import documents.core.PageEditRec
 import documents.core.PdfImageEditor
 import documents.core.PageMarksRec
-import documents.core.RedactPageRec
 import documents.core.ScanPdfBuilder
 import documents.core.StampRec
 import documents.core.StrokeRec
@@ -18,7 +17,6 @@ import documents.core.pdfOutline
 import documents.core.pdfOrganize
 import documents.core.pdfPageNumbers
 import documents.core.pdfProtect
-import documents.core.pdfRedact
 import documents.core.pdfRotateAll
 import documents.core.pdfSearch
 import documents.core.pdfText
@@ -101,8 +99,15 @@ object RustPdf : PdfBackend {
         pdfAnnotate(input, marks, output)
     }
 
-    override fun redact(input: String, pages: Map<Int, ByteArray>, output: String) =
-        pdfRedact(input, pages.toSortedMap().map { (page, jpeg) -> RedactPageRec(page.toUInt(), jpeg) }, output)
+    override fun redactedPage(page: Int, jpeg: ByteArray, boxes: List<NRect>, rgba: ByteArray, width: Int, height: Int): RedactedPage {
+        val g = documents.core.pdfPageGray(rgba, width.toUInt(), height.toUInt())
+        return RedactedPage(page, jpeg, boxes, g.px, g.width.toInt(), g.height.toInt())
+    }
+
+    override fun redact(input: String, pages: List<RedactedPage>, output: String) = documents.core.pdfRedactKeepText(input, pages.map { p ->
+        documents.core.RedactKeepRec(p.page.toUInt(), p.jpeg, p.boxes.flatMap { listOf(it.l, it.t, it.r, it.b) },
+            documents.core.GrayRec(p.gray, p.grayWidth.toUInt(), p.grayHeight.toUInt()))
+    }, output)
 
     override fun protect(input: String, password: String, output: String) = pdfProtect(input, password, output)
 

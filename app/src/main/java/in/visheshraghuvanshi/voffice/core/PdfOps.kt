@@ -279,10 +279,19 @@ object PdfOps {
         return bm
     }
 
-    /** Replaces each listed page by a picture of it (the black boxes are already burned into the bitmap), so nothing underneath survives. */
-    fun redact(ctx: Context, uri: Uri, pages: Map<Int, Bitmap>, out: File, quality: Int = 88): File {
-        val jpegs = pages.mapValues { (_, bmp) -> ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.JPEG, quality, it) }.toByteArray() }
-        withCopy(ctx, uri) { rust.redact(it, jpegs, out.path) }
+    /**
+     * Replaces each page that has [boxes] by a picture of it with the boxes in black, so nothing under them survives. [picture] draws a
+     * page. The words that no box touches stay as text that can be selected and searched (the core decides which, from the boxes
+     * and from what the picture shows). The pages are drawn one after the other: a page picture needs 15 MB.
+     */
+    fun redact(ctx: Context, uri: Uri, boxes: Map<Int, List<RedactBox>>, out: File, quality: Int = 88, picture: (Int) -> Bitmap): File {
+        val pages = boxes.toSortedMap().map { (i, list) ->
+            val bmp = blackOut(picture(i), list)
+            val rgba = java.nio.ByteBuffer.allocate(bmp.byteCount).also { bmp.copyPixelsToBuffer(it) }.array()
+            val jpeg = ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.JPEG, quality, it) }.toByteArray()
+            rust.redactedPage(i, jpeg, list.map { NRect(it.l, it.t, it.r, it.b) }, rgba, bmp.width, bmp.height).also { bmp.recycle() }
+        }
+        withCopy(ctx, uri) { rust.redact(it, pages, out.path) }
         return out
     }
 

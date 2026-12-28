@@ -12,6 +12,7 @@ import documents.core.pdfText
 import `in`.visheshraghuvanshi.voffice.core.PageEdit
 import `in`.visheshraghuvanshi.voffice.core.PdfOps
 import `in`.visheshraghuvanshi.voffice.core.Pt
+import `in`.visheshraghuvanshi.voffice.core.RedactBox
 import `in`.visheshraghuvanshi.voffice.core.RustPdf
 import `in`.visheshraghuvanshi.voffice.core.Stamp
 import `in`.visheshraghuvanshi.voffice.core.Stroke
@@ -96,11 +97,9 @@ class SamplePdfOpsTest {
             val ann = PdfOps.annotate(ctx, u, mapOf(0 to listOf(Stroke(listOf(Pt(0.1f, 0.1f), Pt(0.9f, 0.2f)), Color.RED, 3f), Stroke(listOf(Pt(0.1f, 0.3f), Pt(0.6f, 0.3f)), Color.YELLOW, 14f, 0.4f))),
                 out("$b-annotate"), stamps = mapOf(0 to listOf(Stamp(sig, 0.7f, 0.9f, 0.3f))))
             same(ann, "annotate")
-            val box = Bitmap.createBitmap(612, 792, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
-            Canvas(box).drawRect(0f, 0f, 612f, 200f, Paint().apply { color = Color.BLACK })
-            val red = PdfOps.redact(ctx, u, mapOf(0 to box), out("$b-redact"))
+            val red = PdfOps.redact(ctx, u, mapOf(0 to listOf(RedactBox(0f, 0f, 1f, 0.25f))), out("$b-redact")) { Bitmap.createBitmap(612, 792, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) } }
             assertEquals(n, pages(red))
-            assertFalse("redacted page has no text layer left", text(red).split('\u000c').first().let { words(it).containsAll(words(t.split('\u000c').first())) })
+            assertFalse("the page gives no text that its picture does not show", text(red).split('\u000c').first().let { words(it).containsAll(words(t.split('\u000c').first())) })
             // Forms (none in these files): reading them is safe and empty-handed
             PdfOps.formFields(ctx, u)
         }

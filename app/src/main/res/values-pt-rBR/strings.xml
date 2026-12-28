@@ -252,9 +252,9 @@
     </plurals>
     <string name="redact_whole_document">O documento inteiro também muda. Marcadores, arquivos anexos, scripts, o título e o autor e o texto para leitores de tela são removidos. Os campos de formulário viram texto fixo.</string>
     <plurals name="redact_confirm">
-        <item quantity="one">%1$d página vai virar uma imagem plana com as áreas marcadas em preto. O texto dela não poderá mais ser selecionado nem pesquisado. O arquivo original não muda.</item>
-        <item quantity="many">%1$d páginas vão virar imagens planas com as áreas marcadas em preto. O texto delas não poderá mais ser selecionado nem pesquisado. O arquivo original não muda.</item>
-        <item quantity="other">%1$d páginas vão virar imagens planas com as áreas marcadas em preto. O texto delas não poderá mais ser selecionado nem pesquisado. O arquivo original não muda.</item>
+        <item quantity="one">%1$d página vai virar uma imagem plana com as áreas marcadas em preto. O restante do texto ainda poderá ser selecionado e pesquisado. O arquivo original não muda.</item>
+        <item quantity="many">%1$d páginas vão virar imagens planas com as áreas marcadas em preto. O restante do texto ainda poderá ser selecionado e pesquisado. O arquivo original não muda.</item>
+        <item quantity="other">%1$d páginas vão virar imagens planas com as áreas marcadas em preto. O restante do texto ainda poderá ser selecionado e pesquisado. O arquivo original não muda.</item>
     </plurals>
     <plurals name="doc_has_pages">
         <item quantity="one">O documento tem %1$d página</item>
