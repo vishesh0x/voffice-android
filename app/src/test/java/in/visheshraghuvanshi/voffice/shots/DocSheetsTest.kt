@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
@@ -90,6 +91,18 @@ class DocSheetsTest : ScreenTestBase() {
         assertTrue("a second sheet starts on the screen: ${sheets()}", sheets().size == 2)
         repeat(8) { rule.onAllNodes(hasScrollAction())[1].performTouchInput { swipeUp() }; settle(3) }
         assertEquals("the last sheet: ${sheets()}", a4, sheets().last().toFloat(), 40f)
+    }
+
+    /** Text at the right and in the middle stands there also when it is one short line: the letter has its address at the right. */
+    @Test fun rightAndCentreShowInTheEditor() {
+        open(DocModel(listOf(Para(PStyle.BODY, "Left"), Para(PStyle.BODY, "Middle").also { it.align = 1 }, Para(PStyle.BODY, "Right").also { it.align = 2 })))
+        val left = listOf("Left", "Middle", "Right").map { word ->
+            val got = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            rule.onNode(hasSetTextAction() and hasText(word)).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(got) }
+            got.single().getLineLeft(0)
+        }
+        assertEquals("left of the line: $left", 0f, left[0], 1f)
+        assertTrue("left of the line: $left", left[1] > 80f && left[2] > left[1] + 80f)
     }
 
     /** The empty paper under the text takes a tap: the cursor goes to the end of the text. */

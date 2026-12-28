@@ -208,7 +208,8 @@ internal fun ParaField(
                         else -> false
                     } },
             decorationBox = { inner ->
-                Box { if (p.text.isEmpty() && hint) Text(when (p.style) { PStyle.TITLE -> stringResource(R.string.title); PStyle.BODY -> stringResource(R.string.write_something); else -> p.style.localLabel() }, style = style.copy(color = render.muted)); inner() }
+                // The text gets the full width: a line in the middle or at the right was as wide as its words only, so it stood at the left.
+                Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) { if (p.text.isEmpty() && hint) Text(when (p.style) { PStyle.TITLE -> stringResource(R.string.title); PStyle.BODY -> stringResource(R.string.write_something); else -> p.style.localLabel() }, style = style.copy(color = render.muted)); inner() }
             })
         TextEditMenu(menuAt, tfv, { v -> change(v); quietly { fr.requestFocus() } }, onDismiss = { menuAt = null }) { close ->
             // Bold, italic and underline act on the selected text (or what is typed next), as the toolbar buttons do.
