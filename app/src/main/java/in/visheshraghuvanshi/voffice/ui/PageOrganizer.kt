@@ -175,7 +175,8 @@ fun PageOrganizerScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
                             if (d != 0f) { if (still) angle.snapTo(angle.value + d) else angle.animateTo(angle.value + d, spin) }
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.semantics { this.selected = on }.clickable(onClickLabel = stringResource(R.string.select_page, idx + 1)) { selected = if (on) selected - idx else selected + idx }) {
-                            Box(Modifier.fillMaxWidth().aspectRatio(0.75f).clip(RoundedCornerShape(10.dp)).background(Color.White)
+                            // A4, and grey beside a page of another shape: on a white 3:4 tile no page showed where it ends.
+                            Box(Modifier.fillMaxWidth().aspectRatio(0.707f).clip(RoundedCornerShape(10.dp)).background(if (e.src < 0 || bmp == null) Color.White else MaterialTheme.colorScheme.surfaceContainerHighest)
                                 .pickRing(on, RoundedCornerShape(10.dp), MaterialTheme.colorScheme.outlineVariant), contentAlignment = Alignment.Center) {
                                 bmp?.let { Image(it.asImageBitmap(), stringResource(R.string.page_n, idx + 1), Modifier.fillMaxSize().graphicsLayer {
                                     // Turned and made smaller so the whole turned page fits the tile (a quarter turn cut off its top and bottom).

@@ -20,6 +20,7 @@ import `in`.visheshraghuvanshi.voffice.office.PStyle
 import `in`.visheshraghuvanshi.voffice.office.PageSetup
 import `in`.visheshraghuvanshi.voffice.office.Para
 import `in`.visheshraghuvanshi.voffice.office.Templates
+import `in`.visheshraghuvanshi.voffice.office.pagesOf
 import `in`.visheshraghuvanshi.voffice.ui.WordScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -93,12 +94,33 @@ class DocSheetsTest : ScreenTestBase() {
         assertEquals("the last sheet: ${sheets()}", a4, sheets().last().toFloat(), 40f)
     }
 
+    /** The page thumbnails are the pages of the print, in the shape of the paper (they were a guess of 42 lines to a page). */
+    @Test fun thumbnailsAreThePagesOfThePrint() {
+        val m = DocModel(List(120) { Para(PStyle.BODY, "Paragraph $it") }, DocLooks(DocLooks.Default.byStyle, page = PageSetup(wPt = 612f, hPt = 792f)))
+        val printed = `in`.visheshraghuvanshi.voffice.office.Docx.pagesOf(m).last()
+        assertTrue("$printed pages", printed >= 3)
+        rule.setContent { `in`.visheshraghuvanshi.voffice.ui.PageThumbs(m, androidx.compose.ui.graphics.Color.White, androidx.compose.ui.graphics.Color.Black) {} }
+        settle(10)
+        val shown = rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Page", substring = true)).fetchSemanticsNodes()
+        assertEquals(printed, shown.size)
+        shown.first().size.let { assertEquals(612f / 792f, it.width.toFloat() / it.height, 0.02f) }
+    }
+
+    /** The picture of a document or a PDF in Recents has the shape of A4. */
+    @Test fun picturesInRecentsAreA4() {
+        val kinds = listOf(`in`.visheshraghuvanshi.voffice.core.Kind.DOC, `in`.visheshraghuvanshi.voffice.core.Kind.PDF)
+        for (k in kinds) assertEquals(595.3f / 841.9f, `in`.visheshraghuvanshi.voffice.ui.Previews.aspect(k), 0.005f)
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val b = `in`.visheshraghuvanshi.voffice.ui.Previews.render(ctx, file(DocModel(listOf(Para(PStyle.BODY, "A")))), kinds[0], 400)!!
+        assertEquals(565.7f, b.height.toFloat(), 1f)
+    }
+
     /** Text at the right and in the middle stands there also when it is one short line: the letter has its address at the right. */
     @Test fun rightAndCentreShowInTheEditor() {
         open(DocModel(listOf(Para(PStyle.BODY, "Left"), Para(PStyle.BODY, "Middle").also { it.align = 1 }, Para(PStyle.BODY, "Right").also { it.align = 2 })))
         val left = listOf("Left", "Middle", "Right").map { word ->
             val got = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-            rule.onNode(hasSetTextAction() and hasText(word)).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(got) }
+            rule.onNode(hasSetTextAction() and hasText(word)).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { read -> assertTrue(read(got)) }
             got.single().getLineLeft(0)
         }
         assertEquals("left of the line: $left", 0f, left[0], 1f)

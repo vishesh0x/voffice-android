@@ -65,6 +65,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import `in`.visheshraghuvanshi.voffice.R
 import `in`.visheshraghuvanshi.voffice.office.DocModel
 import `in`.visheshraghuvanshi.voffice.office.RustDoc
@@ -74,6 +76,7 @@ import `in`.visheshraghuvanshi.voffice.office.Run
 import `in`.visheshraghuvanshi.voffice.office.Runs
 import `in`.visheshraghuvanshi.voffice.office.TextCase
 import `in`.visheshraghuvanshi.voffice.office.Docx
+import `in`.visheshraghuvanshi.voffice.office.pagesOf
 import `in`.visheshraghuvanshi.voffice.office.Html
 import `in`.visheshraghuvanshi.voffice.office.exportPdf
 import `in`.visheshraghuvanshi.voffice.office.layoutPages
@@ -536,26 +539,16 @@ fun TextBoxDialog(onInsert: (shape: Int, text: String, fill: Int) -> Unit, onDis
 }
 
 /**
- * Page thumbnails: pages split at page breaks, or (with no breaks) chunked by an estimate of their lines.
- * Each thumbnail shows the page's first lines small; tapping one jumps to its first paragraph. An honest
- * approximation of the printed pagination, not a render of it.
+ * Page thumbnails: one for each page of the print, in the shape of the paper. Each shows the page's first lines small, not a picture
+ * of the page; tapping one jumps to its first paragraph.
  */
 @Composable
 fun PageThumbs(m: DocModel, paper: androidx.compose.ui.graphics.Color, ink: androidx.compose.ui.graphics.Color, onGo: (Int) -> Unit) {
-    val pages = remember(m, m.paras.size) {
-        val starts = ArrayList<Int>()
-        m.paras.forEachIndexed { i, p -> if (i == 0 || p.pageBreak) starts += i }
-        if (starts.size > 1) starts
-        else {
-            // No page breaks: about 42 estimated lines to a page (70 characters a line, blocks count as ten).
-            val out = ArrayList<Int>(); var lines = 0
-            m.paras.forEachIndexed { i, p ->
-                val n = if (p.isBlock) 10 else (p.text.length / 70 + 1)
-                if (i == 0 || lines + n > 42) { out += i; lines = n } else lines += n
-            }
-            out.ifEmpty { listOf(0) }
-        }
+    // The pages of the print. Until they are laid out, the pages at the page breaks (it was a guess of 42 lines to a page).
+    val pages by androidx.compose.runtime.produceState(remember(m) { m.paras.indices.filter { it == 0 || m.paras[it].pageBreak }.ifEmpty { listOf(0) } }, m, m.paras.size) {
+        value = withContext(Dispatchers.Default) { runCatching { Docx.pagesOf(m).let { at -> at.indices.filter { it == 0 || at[it] != at[it - 1] } } }.getOrNull()?.ifEmpty { null } } ?: value
     }
+    val shape = remember(m.looks) { m.looks.page.sane().let { it.wPt / it.hPt } }
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         Text(stringResource(R.string.page_thumbnails), style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(bottom = 10.dp))
@@ -568,7 +561,7 @@ fun PageThumbs(m: DocModel, paper: androidx.compose.ui.graphics.Color, ink: andr
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Surface(onClick = { onGo(start) }, color = paper, shape = MaterialTheme.shapes.extraSmall,
                         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.fillMaxWidth().aspectRatio(0.707f).semantics { contentDescription = pageLabel }) {
+                        modifier = Modifier.fillMaxWidth().aspectRatio(shape).semantics { contentDescription = pageLabel }) {
                         Column(Modifier.padding(6.dp).clearAndSetSemantics { }) {
                             for (i in start until minOf(end, start + 14)) {
                                 val p = m.paras[i]
