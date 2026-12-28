@@ -68,7 +68,7 @@ class LongPressMenuTest {
         show { StarredStrip(listOf(file), onOpen = { opened += it.name }, onUnstar = { opened += "unstar" }) }
         rule.onNode(hasText("Letter.docx") and hasClickAction()).longPress()
         assertEquals(emptyList<String>(), opened)
-        rule.onNodeWithText("Unstar").performClick()
+        rule.onNodeWithText("Remove star").performClick()
         assertEquals(listOf("unstar"), opened)
     }
 
