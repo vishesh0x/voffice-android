@@ -1824,4 +1824,15 @@
     <string name="review_later">Pas maintenant</string>
     <string name="review_never">Ne plus afficher</string>
     <string name="review_no_store">Impossible d’ouvrir Google Play sur cet appareil</string>
+    <string name="sticker_doc">DOC</string>
+    <string name="sticker_sheet">FEUIL</string>
+    <string name="sticker_slides">DIAPOS</string>
+    <string name="sticker_pdf">PDF</string>
+    <string name="sticker_text">TEXTE</string>
+    <string name="sticker_picture">IMG</string>
+    <string name="stamp_saved">ENREGISTRÉ</string>
+    <string name="stamp_exported">EXPORTÉ</string>
+    <string name="stamp_signed">SIGNÉ</string>
+    <string name="stamp_split">DIVISÉ</string>
+    <string name="stamp_smaller">PLUS PETIT</string>
 </resources>

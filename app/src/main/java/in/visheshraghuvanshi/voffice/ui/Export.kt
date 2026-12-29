@@ -17,7 +17,9 @@ import java.io.OutputStream
  */
 fun CoroutineScope.exportFile(ctx: Context, dst: Uri, done: String?, say: (String) -> Unit, write: (OutputStream) -> Unit) = launch {
     val ok = withContext(Dispatchers.IO) { ctx.writeBack(dst, write) }
-    if (ok) done?.let(say) else say(ctx.getString(R.string.export_failed))
+    // A copy is a new file that is saved; every other kind of file is an export.
+    if (ok) { Stamps.land(ctx, if (done == ctx.getString(R.string.saved)) R.string.stamp_saved else R.string.stamp_exported); done?.let(say) }
+    else say(ctx.getString(R.string.export_failed))
 }
 
 /** A long message that stays readable after the screen it came from closes. */

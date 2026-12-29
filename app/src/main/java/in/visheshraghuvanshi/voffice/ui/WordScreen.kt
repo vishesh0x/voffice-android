@@ -847,7 +847,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                 scope.launch {
                     // A failed write (full storage, a name the folder refuses) keeps the work and says so; it must not stop the app.
                     val saved = withContext(Dispatchers.IO) { runCatching { ctx.saveToLibrary(fname) { writeDoc(model!!, fname, it) } } }
-                    saved.onSuccess { docUri = it; dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(R.string.saved_to_folder, APP_FOLDER)); nameAfter?.invoke(); nameAfter = null }
+                    saved.onSuccess { Stamps.land(ctx, R.string.stamp_saved); docUri = it; dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(R.string.saved_to_folder, APP_FOLDER)); nameAfter?.invoke(); nameAfter = null }
                         .onFailure { toast(ctx.getString(R.string.save_failed_try_again)) }
                 }
             }) { Text(stringResource(R.string.save)) } },

@@ -111,7 +111,7 @@ internal fun DocRow(
         color = if (hi) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
         border = androidx.compose.foundation.BorderStroke(1.dp, if (hi) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant)) {
         Row(Modifier.padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            DocThumb(Uri.parse(e.uri), e.kind, 52.dp, version = e.time xor e.size)
+            DocThumb(Uri.parse(e.uri), e.kind, 52.dp, version = e.time xor e.size, name = e.name)
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(e.name, Modifier.weight(1f, fill = false), style = (if (selected) MaterialTheme.typography.titleMediumEmphasized else MaterialTheme.typography.titleMedium).asName(), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -276,7 +276,7 @@ internal fun StarredStrip(entries: List<DocEntry>, onOpen: (DocEntry) -> Unit, o
                     border = androidx.compose.foundation.BorderStroke(1.dp, cs.outlineVariant),
                     modifier = Modifier.width(208.dp).originBounds("starred", e.uri, MaterialTheme.shapes.large).bouncy(src, 0.97f).onSecondaryClick { menu = true }) {
                     Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        DocThumb(uri, e.kind, 40.dp, version = e.time xor e.size)
+                        DocThumb(uri, e.kind, 40.dp, version = e.time xor e.size, name = e.name)
                         Column(Modifier.weight(1f)) {
                             Text(e.name, style = MaterialTheme.typography.titleSmall.asName(), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(stringResource(e.kind.label), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -332,9 +332,12 @@ internal fun JumpBackIn(entries: List<DocEntry>, starred: Set<String>, onOpen: (
                     val aspect = Previews.aspect(e.kind)
                     Box(Modifier.weight(1f).fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp), contentAlignment = if (aspect >= 1f) Alignment.Center else Alignment.TopCenter) {
                         val paper = if (aspect >= 1f) Modifier.fillMaxWidth().aspectRatio(aspect) else Modifier.fillMaxHeight().aspectRatio(aspect, matchHeightConstraintsFirst = true)
-                        Box(paper.shadow(1.dp, MaterialTheme.shapes.extraSmall).clip(MaterialTheme.shapes.extraSmall).background(androidx.compose.ui.graphics.Color.White), contentAlignment = Alignment.Center) {
-                            if (b != null) Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
-                            else Icon(st.icon, null, Modifier.size(40.dp), tint = e.kind.paperInk())
+                        Box(paper) {
+                            Box(Modifier.fillMaxSize().shadow(1.dp, MaterialTheme.shapes.extraSmall).clip(MaterialTheme.shapes.extraSmall).background(androidx.compose.ui.graphics.Color.White), contentAlignment = Alignment.Center) {
+                                if (b != null) Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
+                                else Icon(st.icon, null, Modifier.size(40.dp), tint = e.kind.paperInk())
+                            }
+                            KindSticker(e.kind, e.name, Modifier.align(Alignment.BottomEnd).offset(5.dp, 4.dp))
                         }
                     }
                     // The carousel narrows items at its edges by masking, not by laying them out again, so a label would be cut in the

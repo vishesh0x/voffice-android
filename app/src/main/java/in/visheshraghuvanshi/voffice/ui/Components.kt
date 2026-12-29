@@ -266,7 +266,7 @@ fun EmptyState(icon: ImageVector, title: String, body: String, modifier: Modifie
  * cropped to a rounded square. The family badge shows while it loads and when the file cannot be read.
  */
 @Composable
-fun DocThumb(uri: Uri, kind: Kind, size: Dp = 56.dp, version: Long = 0) {
+fun DocThumb(uri: Uri, kind: Kind, size: Dp = 56.dp, version: Long = 0, name: String = "") {
     val ctx = LocalContext.current
     val st = kind.style()
     val px = with(androidx.compose.ui.platform.LocalDensity.current) { (size * 2.4f).roundToPx() }
@@ -292,6 +292,8 @@ fun DocThumb(uri: Uri, kind: Kind, size: Dp = 56.dp, version: Long = 0) {
     }
     if (stack && size >= 48.dp) Text("$pages", Modifier.align(Alignment.BottomEnd).background(cs.inverseSurface, RoundedCornerShape(4.dp)).padding(horizontal = 4.dp),
         style = MaterialTheme.typography.labelSmall, color = cs.inverseOnSurface, maxLines = 1)
+    // At the start side, because the number of pages is at the other side.
+    KindSticker(kind, name, Modifier.align(Alignment.BottomStart).offset((-4).dp, 3.dp).wrapContentWidth(Alignment.Start, unbounded = true))
     }
 }
 

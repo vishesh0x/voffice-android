@@ -267,6 +267,7 @@ fun AppNav(external: Uri?, onExternalConsumed: () -> Unit, note: String? = null,
             }
             }
             }
+            StampPlace(Modifier.align(Alignment.BottomCenter))
         }
     }
     if (showCreate) CreateSheet(

@@ -1782,4 +1782,15 @@
     <string name="review_later">Nanti saja</string>
     <string name="review_never">Jangan tampilkan lagi</string>
     <string name="review_no_store">Tidak dapat membuka Google Play di perangkat ini</string>
+    <string name="sticker_doc">DOK</string>
+    <string name="sticker_sheet">LEMBAR</string>
+    <string name="sticker_slides">SLIDE</string>
+    <string name="sticker_pdf">PDF</string>
+    <string name="sticker_text">TEKS</string>
+    <string name="sticker_picture">GBR</string>
+    <string name="stamp_saved">DISIMPAN</string>
+    <string name="stamp_exported">DIEKSPOR</string>
+    <string name="stamp_signed">DITANDATANGANI</string>
+    <string name="stamp_split">TERPISAH</string>
+    <string name="stamp_smaller">MENGECIL</string>
 </resources>

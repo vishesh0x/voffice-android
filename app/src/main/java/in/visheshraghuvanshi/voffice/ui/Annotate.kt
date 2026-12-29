@@ -344,7 +344,7 @@ fun AnnotateScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
             }
             saving = false
             // A failed save keeps the marks on screen (the error screen would hide them): it is said in a short message instead.
-            r.onSuccess { onSaved(it) }.onFailure { ctx.saveFailed() }
+            r.onSuccess { if (pending.any { p -> p.pic != null }) Stamps.land(ctx, R.string.stamp_signed); onSaved(it) }.onFailure { ctx.saveFailed() }
         }
     }
 

@@ -644,7 +644,7 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
             text = { OutlinedTextField(name, { name = it }, singleLine = true, suffix = { Text(ext) }, label = { Text(stringResource(R.string.file_name)) }) },
             confirmButton = { ExTextButton(enabled = name.isNotBlank(), onClick = {
                 val fname = name.trim().replace('/', '-') + ext; showName = false
-                scope.launch { docUri = withContext(Dispatchers.IO) { ctx.saveToLibrary(fname) { val pd = doc; if (pd != null && !outlineMode) pd.write(it) else Pptx.write(deck!!, it) } }; dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(R.string.saved_to_folder, APP_FOLDER)); nameAfter?.invoke(); nameAfter = null }
+                scope.launch { docUri = withContext(Dispatchers.IO) { ctx.saveToLibrary(fname) { val pd = doc; if (pd != null && !outlineMode) pd.write(it) else Pptx.write(deck!!, it) } }; Stamps.land(ctx, R.string.stamp_saved); dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(R.string.saved_to_folder, APP_FOLDER)); nameAfter?.invoke(); nameAfter = null }
             }) { Text(stringResource(R.string.save)) } }, dismissButton = { ExTextButton(onClick = { showName = false; nameAfter = null }) { Text(stringResource(R.string.cancel)) } })
     }
     askPassword?.let { wrong ->

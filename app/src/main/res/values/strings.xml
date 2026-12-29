@@ -1815,4 +1815,16 @@
     <string name="review_later">Not now</string>
     <string name="review_never">Don’t show again</string>
     <string name="review_no_store">Can’t open Google Play on this device</string>
+    <!-- Stickers on the pictures of files, and the stamp when work is done: capitals, as short as possible (as in Linux and Windows) -->
+    <string name="sticker_doc">DOC</string>
+    <string name="sticker_sheet">SHEET</string>
+    <string name="sticker_slides">SLIDES</string>
+    <string name="sticker_pdf">PDF</string>
+    <string name="sticker_text">TEXT</string>
+    <string name="sticker_picture">PIC</string>
+    <string name="stamp_saved">SAVED</string>
+    <string name="stamp_exported">EXPORTED</string>
+    <string name="stamp_signed">SIGNED</string>
+    <string name="stamp_split">SPLIT</string>
+    <string name="stamp_smaller">SMALLER</string>
 </resources>
