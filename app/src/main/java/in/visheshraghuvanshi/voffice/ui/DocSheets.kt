@@ -97,16 +97,19 @@ internal class DocSheets(private val m: DocModel) {
     private companion object { const val ONE_LINE = 14f }
 }
 
-/** The sheets of [m], laid out again a moment after an edit. [pages] false: the document has no pages (a text file, the web layout). */
+/**
+ * The sheets of [m], laid out again a moment after an edit. [pages] false: the document has no pages (a text file, the web layout).
+ * [edits] is a function, so that the caller is not composed again for each key: the page is made with a list of all paragraphs.
+ */
 @Composable
-internal fun rememberDocSheets(m: DocModel, edits: Int, pages: Boolean): DocSheets {
+internal fun rememberDocSheets(m: DocModel, edits: () -> Int, pages: Boolean): DocSheets {
     val sheets = remember(m) { DocSheets(m) }
     if (sheets.paged != pages) sheets.paged = pages
     val now by rememberUpdatedState(edits)
     LaunchedEffect(sheets, pages) {
         if (!pages) return@LaunchedEffect
         var wait = 0L
-        snapshotFlow { now to m.looks }.collectLatest {
+        snapshotFlow { now() to m.looks }.collectLatest {
             delay(wait)
             val t = System.nanoTime()
             withContext(Dispatchers.Default) { runCatching { sheets.lay() } }

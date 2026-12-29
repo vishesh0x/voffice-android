@@ -502,7 +502,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                         val paperW = (page.wPt * scale).dp
                         val render = DocRender(looks, scale, (page.left * scale).dp.coerceAtLeast(0.dp), (page.right * scale).dp.coerceAtLeast(0.dp),
                             (page.top * scale).dp.coerceAtLeast(0.dp), (page.bottom * scale).dp.coerceAtLeast(0.dp), mode = readingMode)
-                        val sheets = rememberDocSheets(m, edits, pages = !screenPage)
+                        val sheets = rememberDocSheets(m, { edits }, pages = !screenPage)
                         val density = androidx.compose.ui.platform.LocalDensity.current
                         fun pt(px: Int) = px / density.density / scale
                         val head = m.headerOn(1); val headArt = if (m.firstPage) `in`.visheshraghuvanshi.voffice.office.HfArt() else m.headerArt
