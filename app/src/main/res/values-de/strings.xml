@@ -1812,4 +1812,14 @@
     <string name="stamp_signed">UNTERSCHRIEBEN</string>
     <string name="stamp_split">GETEILT</string>
     <string name="stamp_smaller">KLEINER</string>
+    <string name="tap_add_title">Tippen, um Titel hinzuzufügen</string>
+    <string name="tap_add_subtitle">Tippen, um Untertitel hinzuzufügen</string>
+    <string name="tap_add_text">Tippen, um Text hinzuzufügen</string>
+    <string name="tap_add_picture">Tippen, um ein Bild hinzuzufügen</string>
+    <string name="tap_add_table">Tippen, um eine Tabelle hinzuzufügen</string>
+    <string name="tap_add_chart">Tippen, um ein Diagramm hinzuzufügen</string>
+    <string name="layouts_of_this_file">Layouts dieser Datei</string>
+    <string name="other_layouts">Weitere Layouts</string>
+    <string name="edit_the_text">Text bearbeiten</string>
+    <string name="tap_text_hint">Tippen Sie auf einen Text, um ihn zu ändern</string>
 </resources>

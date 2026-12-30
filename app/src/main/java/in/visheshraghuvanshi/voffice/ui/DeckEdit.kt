@@ -55,7 +55,7 @@ internal val SlideTextColors = listOf(0xFF000000.toInt(), 0xFFFFFFFF.toInt()) + 
 private val SlideBgColors = listOf(0xFFFFFFFF, 0xFFF3F1EC, 0xFFFFF3E7, 0xFFEAF6EC, 0xFFE8F0FE, 0xFF203040, 0xFF161512, 0xFF5B2A86).map { it.toInt() }
 
 /** Layout names, in [SlideLayouts] order. */
-@Composable private fun layoutName(l: Int) = stringResource(when (l) {
+@Composable internal fun layoutName(l: Int) = stringResource(when (l) {
     SlideLayouts.TITLE -> R.string.layout_title; SlideLayouts.CONTENT -> R.string.layout_content; SlideLayouts.SECTION -> R.string.layout_section
     SlideLayouts.TITLE_ONLY -> R.string.layout_title_only; SlideLayouts.TWO_CONTENT -> R.string.layout_two_content
     SlideLayouts.COMPARISON -> R.string.layout_comparison; SlideLayouts.CONTENT_CAPTION -> R.string.layout_content_caption
@@ -71,28 +71,22 @@ private val SlideBgColors = listOf(0xFFFFFFFF, 0xFFF3F1EC, 0xFFFFF3E7, 0xFFEAF6E
  * [edit] runs a change (recording an undo step first; [edit]'s first argument is true for typing, which groups keystrokes).
  */
 @Composable
-fun SlideEditPanel(d: DeckDoc, deck: Deck, current: Int, modifier: Modifier, edit: (Boolean, (DeckDoc) -> Unit) -> Unit, go: (Int) -> Unit,
+internal fun SlideEditPanel(d: DeckDoc, deck: Deck, current: Int, modifier: Modifier, on: SlideInsert, edit: (Boolean, (DeckDoc) -> Unit) -> Unit, go: (Int) -> Unit,
                    selected: Int? = null, onSelect: (Int?) -> Unit = {}, onBgPicture: (() -> Unit)? = null,
                    // Slide add/duplicate/delete/move; DeckScreen routes these through the core edit layer
                    // while CoreEditFlags.deckHistory is on. Null: the DeckDoc edit, as before.
-                   slideCommand: ((DeckSlideCommand, (DeckDoc) -> Unit) -> Unit)? = null, onPicture: () -> Unit) {
+                   slideCommand: ((DeckSlideCommand, (DeckDoc) -> Unit) -> Unit)? = null) {
     val slideCmd: (DeckSlideCommand, (DeckDoc) -> Unit) -> Unit = slideCommand ?: { _, fallback -> edit(false, fallback) }
     val slide = deck.slides.getOrNull(current) ?: return
     val count = deck.slides.size
-    // The canvas overlay edits this slide's text in place and marquee-selects on it (see SlideCanvasBridge).
-    SideEffect {
-        SlideCanvasBridge.register(current, slide.shapes,
-            { l, text -> edit(true) { it.setText(l, text) } },
-            { l, f -> edit(false) { it.formatLine(l, f) } })
-    }
+    SideEffect { SlideCanvasBridge.register(current) }
     val theme = remember(d, d.version) { if (d.supportsStyles) d.theme() else null }
     val swatches = rememberThemeSwatches(theme)
     var themes by remember { mutableStateOf(false) }
     var sizing by remember { mutableStateOf(false) }
     if (themes) ThemeDialog(theme, { themes = false }) { t -> edit(false) { it.applyTheme(t) }; themes = false }
     if (sizing) SlideSizeDialog(deck.wPt, deck.hPt, { sizing = false }) { w, h, fit -> edit(false) { it.setSlideSize(w, h, fit) }; sizing = false }
-    val titleT = stringResource(R.string.ph_title); val subT = stringResource(R.string.ph_subtitle); val bodyT = stringResource(R.string.ph_body); val textT = stringResource(R.string.ph_text)
-    val headingT = stringResource(R.string.ph_heading); val pictureT = stringResource(R.string.ph_picture)
+    val aspect = deck.wPt / deck.hPt
     // The panel is one long scroll (text, insert, design, transition, animations, notes): a row of chips at the top jumps to each part.
     val panelScroll = rememberScrollState()
     val jumpScope = rememberCoroutineScope()
@@ -104,13 +98,7 @@ fun SlideEditPanel(d: DeckDoc, deck: Deck, current: Int, modifier: Modifier, edi
             var layouts by remember { mutableStateOf(false) }
             Box {
                 ExTonalButton(onClick = { layouts = true }) { Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.new_slide)) }
-                DropdownMenu(layouts, { layouts = false }) {
-                    SlideLayouts.ALL.forEach { l ->
-                        DropdownMenuItem(text = { Text(layoutName(l)) }, leadingIcon = { LayoutGlyph(l) }, onClick = {
-                            layouts = false; slideCmd(DeckSlideCommand.Add(current, l)) { it.addSlide(current, l, listOf(titleT, subT, bodyT, bodyT, headingT, headingT, pictureT)) }; go(current + 1)
-                        })
-                    }
-                }
+                LayoutMenu(layouts, { layouts = false }, d, aspect, on.newSlide, on.newGeneralSlide)
             }
         }
 
@@ -124,68 +112,37 @@ fun SlideEditPanel(d: DeckDoc, deck: Deck, current: Int, modifier: Modifier, edi
             }
         }
 
-        // Text, line by line
+        // Text, box by box, also the empty places of the layout
         Spacer(Modifier.part(0))
-        val lines = slide.shapes.flatMap { it.lines }.filter { it.ref != null }
-        if (lines.isEmpty()) Text(stringResource(R.string.this_slide_has_no_editable), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        val texts = slide.shapes.withIndex().filter { (_, s) -> !s.waitsForObject && s.lines.any { it.ref != null } }
+        if (texts.isEmpty()) Text(stringResource(R.string.this_slide_has_no_editable), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         var open by remember(current) { mutableStateOf<Int?>(null) }
-        lines.forEachIndexed { i, l ->
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                OutlinedTextField(l.words, { v -> edit(true) { it.setText(l, v) } }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.text_n, i + 1)) },
-                    prefix = if (l.numbered) ({ Text(l.prefix, color = MaterialTheme.colorScheme.onSurfaceVariant) }) else if (l.bullet) ({ Text(l.bulletChar + " ", color = MaterialTheme.colorScheme.onSurfaceVariant) }) else null,
-                    trailingIcon = { ExIconToggle(open == i, { open = if (it) i else null }) { Icon(Icons.Rounded.TextFormat, stringResource(R.string.format_line)) } })
-                if (open == i) LineFormatRow(l) { f -> edit(false) { it.formatLine(l, f) } }
-            }
-        }
+        texts.forEachIndexed { n, (k, s) -> key(k) { SlideTextBoxField(d, current, k, s, n + 1, open == k, { open = if (it) k else null }, edit) } }
 
         if (d.supportsObjects) {
             HorizontalDivider(Modifier.part(1))
             Text(stringResource(R.string.pictures_shapes), style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ExOutlinedButton(onClick = { edit(false) { it.addTextBox(current, textT) } }) { Icon(Icons.Rounded.TextFields, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.text_box)) }
-                ExOutlinedButton(onClick = onPicture) { Icon(Icons.Rounded.AddPhotoAlternate, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.picture)) }
-                MediaInsertButton(d, current, edit, onSelect)
+                ExOutlinedButton(onClick = on.textBox) { Icon(Icons.Rounded.TextFields, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.text_box)) }
+                var shapes by remember { mutableStateOf(false) }
+                Box {
+                    ExOutlinedButton(onClick = { shapes = true }) { Icon(Icons.Rounded.Category, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.insert_shape)) }
+                    ShapeMenu(shapes, { shapes = false }, on.shape)
+                }
+                ExOutlinedButton(onClick = on.picture) { Icon(Icons.Rounded.AddPhotoAlternate, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.picture)) }
                 if (d.supportsTables) {
                     var tables by remember { mutableStateOf(false) }
                     Box {
                         ExOutlinedButton(onClick = { tables = true }) { Icon(Icons.Rounded.TableChart, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.insert_table)) }
-                        DropdownMenu(tables, { tables = false }) {
-                            listOf(2 to 2, 3 to 2, 3 to 3, 4 to 3, 5 to 4, 6 to 5).forEach { (r, c) ->
-                                DropdownMenuItem(text = { Text(stringResource(R.string.table_rows_cols, r, c)) }, leadingIcon = { TableGlyph(r, c) }, onClick = {
-                                    tables = false; var id: Int? = null; edit(false) { id = it.addTable(current, r, c) }; onSelect(id)
-                                })
-                            }
-                        }
+                        TableMenu(tables, { tables = false }, on.table)
                     }
                 }
                 if (d.supportsCharts) {
                     var chartDlg by remember { mutableStateOf(false) }
                     ExOutlinedButton(onClick = { chartDlg = true }) { Icon(Icons.Rounded.BarChart, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.add_chart)) }
-                    if (chartDlg) ChartInsertDialog({ chartDlg = false }) { kind, cats, series, title ->
-                        chartDlg = false; var id: Int? = null; edit(false) { id = it.addChart(current, kind, cats, series, title) }; onSelect(id)
-                    }
+                    if (chartDlg) ChartInsertDialog({ chartDlg = false }) { kind, cats, series, title -> chartDlg = false; on.chart(kind, cats, series, title) }
                 }
-                var shapes by remember { mutableStateOf(false) }
-                Box {
-                    ExOutlinedButton(onClick = { shapes = true }) { Icon(Icons.Rounded.Category, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.insert_shape)) }
-                    DropdownMenu(shapes, { shapes = false }) {
-                        // Every preset of the shared shape engine, in groups; each is shown as its own small drawing.
-                        SlideShapes.menu.forEach { (group, kinds) ->
-                            Text(shapeGroupName(group), Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                            FlowRow(Modifier.widthIn(max = 336.dp).padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                kinds.forEach { k ->
-                                    val label = presetName(k)
-                                    Box(Modifier.size(48.dp).clip(MaterialTheme.shapes.small).clickable(onClickLabel = label) {
-                                        shapes = false
-                                        var id: Int? = null
-                                        edit(false) { dd -> id = if (SlideShapes.isLine(k)) dd.addLine(current, k, ObjColors[5], 0, if (k == "line") 0 else 1) else { dd.addShape(current, k, ObjColors[0]); null } }
-                                        onSelect(id ?: d.objects(current).lastOrNull()?.id)
-                                    }.semantics { contentDescription = label }, contentAlignment = Alignment.Center) { ShapeGlyph(k) }
-                                }
-                            }
-                        }
-                    }
-                }
+                MediaInsertButton(d, current, edit, onSelect)
             }
             val objs = remember(d, d.version, current) { d.objects(current) }
             var several by remember(current) { mutableStateOf(false) }
@@ -268,13 +225,7 @@ fun SlideEditPanel(d: DeckDoc, deck: Deck, current: Int, modifier: Modifier, edi
             var layouts by remember { mutableStateOf(false) }
             Box {
                 ExTonalButton(onClick = { layouts = true }) { Icon(Icons.AutoMirrored.Rounded.ViewQuilt, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.change_layout)) }
-                DropdownMenu(layouts, { layouts = false }) {
-                    SlideLayouts.ALL.forEach { l ->
-                        DropdownMenuItem(text = { Text(layoutName(l)) }, leadingIcon = { LayoutGlyph(l) }, onClick = {
-                            layouts = false; edit(false) { it.changeLayout(current, l) }
-                        })
-                    }
-                }
+                LayoutMenu(layouts, { layouts = false }, d, aspect, { l -> edit(false) { it.changeLayout(current, l) } }, { l -> edit(false) { it.changeLayout(current, l) } })
             }
         }
         Spacer(Modifier.part(3))
@@ -299,6 +250,31 @@ fun SlideEditPanel(d: DeckDoc, deck: Deck, current: Int, modifier: Modifier, edi
             ExOutlinedButton(enabled = current > 0, onClick = { slideCmd(DeckSlideCommand.Move(current, current - 1)) { it.move(current, current - 1) }; go(current - 1) }) { Icon(Icons.Rounded.ArrowUpward, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.move_earlier)) }
             ExOutlinedButton(enabled = current < count - 1, onClick = { slideCmd(DeckSlideCommand.Move(current, current + 1)) { it.move(current, current + 1) }; go(current + 1) }) { Icon(Icons.Rounded.ArrowDownward, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.move_later)) }
             ExOutlinedButton(enabled = count > 1, onClick = { slideCmd(DeckSlideCommand.Delete(current)) { it.delete(current) }; go((current).coerceAtMost(count - 2).coerceAtLeast(0)) }) { Icon(Icons.Rounded.Delete, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.delete)) }
+        }
+    }
+}
+
+/** One text box of the slide in the panel: all its lines, with the format tools for the selected words or the line of the caret. */
+@Composable
+private fun SlideTextBoxField(d: DeckDoc, slide: Int, shape: Int, s: SShape, n: Int, tools: Boolean, setTools: (Boolean) -> Unit, edit: (Boolean, (DeckDoc) -> Unit) -> Unit) {
+    val words = SlideText.words(s.lines, true)
+    var v by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(words)) }
+    // The core can make another text of a change (Enter in an empty list item), and an undo or the slide itself can change it too.
+    if (v.text != words) v = v.copy(words, androidx.compose.ui.text.TextRange(v.selection.end.coerceAtMost(words.length)), null)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        @Suppress("DEPRECATION")
+        OutlinedTextField(v, { nv ->
+            val was = v; v = nv
+            if (nv.text != was.text) edit(true) { it.setShapeText(slide, shape, nv.text, nv.selection.end, was.selection.end) }
+        }, Modifier.fillMaxWidth(), label = { Text(s.place?.let { p -> s.prompt?.takeIf { it.isNotBlank() } ?: placeWords(p) } ?: stringResource(R.string.text_n, n), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+            trailingIcon = { ExIconToggle(tools, setTools) { Icon(Icons.Rounded.TextFormat, stringResource(R.string.format_line)) } })
+        if (tools) {
+            // With no words selected: the line of the caret.
+            val a = v.selection.min; val b = v.selection.max
+            val from = if (a == b) words.lastIndexOf('\n', a - 1) + 1 else a
+            val to = if (a == b) words.indexOf('\n', a).let { if (it < 0) words.length else it } else b
+            val look = remember(d, d.version, slide, shape, from, to) { d.lookAt(slide, shape, from, to) }
+            if (look != null) LineFormatRow(look) { f -> edit(false) { it.formatShapeText(slide, shape, from, to, f) } }
         }
     }
 }
@@ -396,7 +372,7 @@ private fun triggerName(t: Int) = when (t) { SlideFx.WITH_PREVIOUS -> R.string.t
  */
 @Composable
 private fun BuildList(slide: SlideM, set: (List<documents.core.SlideAnim>) -> Unit) {
-    val groups = slide.shapes.filter { it.key != null }.groupBy { it.key!! }
+    val groups = slide.shapes.filter { it.key != null && it.place == null }.groupBy { it.key!! }
     if (groups.isEmpty()) return
     val picture = stringResource(R.string.picture); val table = stringResource(R.string.anim_table); val chart = stringResource(R.string.anim_chart); val shape = stringResource(R.string.anim_shape)
     val labels = groups.mapValues { (_, g) -> g.firstNotNullOfOrNull { sh -> sh.lines.firstOrNull { it.text.isNotBlank() }?.text }
@@ -490,7 +466,7 @@ private fun LinkEditor(link: String?, set: (String?) -> Unit) {
  * ("Name: 1, 2, 3"; a line without a name is numbered). Values line up with the categories.
  */
 @Composable
-private fun ChartInsertDialog(onDismiss: () -> Unit, onInsert: (Int, List<String>, List<Pair<String, List<Double>>>, String) -> Unit) {
+internal fun ChartInsertDialog(onDismiss: () -> Unit, onInsert: (Int, List<String>, List<Pair<String, List<Double>>>, String) -> Unit) {
     var kind by remember { mutableIntStateOf(0) }
     var title by remember { mutableStateOf("") }
     var cats by remember { mutableStateOf("Q1, Q2, Q3") }

@@ -1833,4 +1833,14 @@
     <string name="stamp_signed">SIGNÉ</string>
     <string name="stamp_split">DIVISÉ</string>
     <string name="stamp_smaller">PLUS PETIT</string>
+    <string name="tap_add_title">Appuyez pour ajouter un titre</string>
+    <string name="tap_add_subtitle">Appuyez pour ajouter un sous-titre</string>
+    <string name="tap_add_text">Appuyez pour ajouter du texte</string>
+    <string name="tap_add_picture">Appuyez pour ajouter une image</string>
+    <string name="tap_add_table">Appuyez pour ajouter un tableau</string>
+    <string name="tap_add_chart">Appuyez pour ajouter un graphique</string>
+    <string name="layouts_of_this_file">Dispositions de ce fichier</string>
+    <string name="other_layouts">Autres dispositions</string>
+    <string name="edit_the_text">Modifier le texte</string>
+    <string name="tap_text_hint">Appuyez sur un texte pour le modifier</string>
 </resources>

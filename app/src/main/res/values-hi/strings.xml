@@ -1822,4 +1822,14 @@
     <string name="stamp_signed">हस्ताक्षरित</string>
     <string name="stamp_split">बँटी</string>
     <string name="stamp_smaller">छोटी हुई</string>
+    <string name="tap_add_title">शीर्षक जोड़ने के लिए टैप करें</string>
+    <string name="tap_add_subtitle">उपशीर्षक जोड़ने के लिए टैप करें</string>
+    <string name="tap_add_text">टेक्स्ट जोड़ने के लिए टैप करें</string>
+    <string name="tap_add_picture">तस्वीर जोड़ने के लिए टैप करें</string>
+    <string name="tap_add_table">तालिका जोड़ने के लिए टैप करें</string>
+    <string name="tap_add_chart">चार्ट जोड़ने के लिए टैप करें</string>
+    <string name="layouts_of_this_file">इस फ़ाइल के लेआउट</string>
+    <string name="other_layouts">अन्य लेआउट</string>
+    <string name="edit_the_text">टेक्स्ट संपादित करें</string>
+    <string name="tap_text_hint">टेक्स्ट बदलने के लिए उस पर टैप करें</string>
 </resources>

@@ -275,7 +275,8 @@ run {
     tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(buildRustCore) }
     tasks.withType<Test>().configureEach {
         dependsOn(buildRustCore)
-        systemProperty("jna.library.path", rustDir.resolve("target/debug").absolutePath)
+        // RUSTLIB=<folder> runs the tests against another build of the library (for example target/release, for large files).
+        systemProperty("jna.library.path", (System.getenv("RUSTLIB") ?: rustDir.resolve("target/debug").absolutePath))
         // Screenshots: ./gradlew testDebugUnitTest -Pshots  writes PNGs to app/build/outputs/roborazzi
         systemProperty("roborazzi.test.record", if (project.hasProperty("shots")) "true" else "false")
         // -Pdark runs the screen tests in dark mode; with -Pshots it also writes a picture of each step to app/build/outputs/dark-steps.

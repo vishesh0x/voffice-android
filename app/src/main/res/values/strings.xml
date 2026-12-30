@@ -1825,4 +1825,14 @@
     <string name="stamp_signed">SIGNED</string>
     <string name="stamp_split">SPLIT</string>
     <string name="stamp_smaller">SMALLER</string>
+    <string name="tap_add_title">Tap to add title</string>
+    <string name="tap_add_subtitle">Tap to add subtitle</string>
+    <string name="tap_add_text">Tap to add text</string>
+    <string name="tap_add_picture">Tap to add a picture</string>
+    <string name="tap_add_table">Tap to add a table</string>
+    <string name="tap_add_chart">Tap to add a chart</string>
+    <string name="layouts_of_this_file">Layouts of this file</string>
+    <string name="other_layouts">Other layouts</string>
+    <string name="edit_the_text">Edit text</string>
+    <string name="tap_text_hint">Tap a text to change it</string>
 </resources>

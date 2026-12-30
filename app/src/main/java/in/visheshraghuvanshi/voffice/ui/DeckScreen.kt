@@ -52,8 +52,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -71,6 +75,7 @@ import androidx.compose.ui.semantics.semantics
 import `in`.visheshraghuvanshi.voffice.R
 import `in`.visheshraghuvanshi.voffice.office.detect
 import `in`.visheshraghuvanshi.voffice.office.draw
+import `in`.visheshraghuvanshi.voffice.office.drawPlaces
 import `in`.visheshraghuvanshi.voffice.office.exportPdf
 
 @Composable
@@ -182,17 +187,19 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
     var showNotesPage by remember { mutableStateOf(false) }
     var showPreview by remember { mutableStateOf(false) }
     var pdfOptions by remember { mutableStateOf(SlidePdfOptions()) }
-    // Undo / redo behind the EditorHistory seam (docs/CORE_EDIT_MIGRATION.md): today whole-package snapshots,
-    // later the core DeckEdit history, with no change to the calls below.
+    // Undo / redo behind the EditorHistory seam (docs/CORE_EDIT_MIGRATION.md): moments of the core that share the
+    // parts of the file that did not change, later the core DeckEdit history, with no change to the calls below.
     var historyVer by remember(uri) { mutableIntStateOf(0) }
     var selectedObj by remember(uri) { mutableStateOf<Int?>(null) }
-    LaunchedEffect(current) { selectedObj = null }
+    val lastKept = remember(uri) { arrayOfNulls<documents.core.DeckMoment>(1) }
+    /** The deck as it is now, for undo: only the parts that changed since the step before take room. */
+    fun keep(d: DeckDoc) = d.keep(lastKept[0])?.also { lastKept[0] = it }
     fun snap(d: DeckDoc) = java.io.ByteArrayOutputStream().also { d.write(it) }.toByteArray()
     fun reopen(b: ByteArray, like: DeckDoc): DeckDoc = if (like is OdpDoc) OdpDoc(readZip(b.inputStream())) else PptxDoc(readZip(b.inputStream()))
     val history = remember(uri) {
         DeckSnapshotHistory(
-            snapshot = { doc?.let { snap(it) } },
-            restore = { b -> doc?.let { doc = reopen(b, it) } },
+            snapshot = { doc?.let { keep(it) } },
+            restore = { m -> doc?.goBack(m) },
         )
     }
     // Slide commands in the core (flag default off, docs/CORE_EDIT_MIGRATION.md) run one after the other, off the main thread.
@@ -202,14 +209,18 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
         history.record(typing); historyVer++
         block(d); dirty = true
     }
-    fun undoStep() { if (history.undo()) { dirty = true; selectedObj = null; historyVer++ } }
-    fun redoStep() { if (history.redo()) { dirty = true; selectedObj = null; historyVer++ } }
+    // The text that is open for typing on the slide.
+    val text = remember(uri) { SlideTextEdit { typing, block -> edit(typing, block) } }
+    fun undoStep() { if (history.undo()) { dirty = true; if (!text.isOpen) selectedObj = null; historyVer++ } }
+    fun redoStep() { if (history.redo()) { dirty = true; if (!text.isOpen) selectedObj = null; historyVer++ } }
+    // The empty place of the layout that the next picture, table or chart goes into (null: the first one for it, or none).
+    var into by remember(uri) { mutableStateOf<Int?>(null) }
     val pickPicture = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u ->
         if (u != null) scope.launch {
             val img = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openInputStream(u)!!.use { ImageBlock.from(it.readBytes(), maxSide = 2000) } }.getOrNull() }
-            var ok = false
-            if (img != null) edit(false) { ok = it.addPicture(current, img) }
-            if (!ok) snack.showSnackbar(ctx.getString(R.string.cant_add_picture))
+            var id: Int? = null
+            if (img != null) edit(false) { id = it.addPicture(current, img, into) }
+            if (id != null) selectedObj = id else snack.showSnackbar(ctx.getString(R.string.cant_add_picture))
         }
     }
     // A picture as the slide's background, stretched over the slide.
@@ -236,10 +247,11 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
             slideCommands.withLock {
                 val d = doc ?: return@withLock
                 val from = d.version
-                val done = withContext(Dispatchers.IO) { runCatching { snap(d).let { b -> b to CoreDeck.run(b, title, command)?.let { reopen(it, d) } } }.getOrNull() }
+                val before = keep(d)
+                val done = withContext(Dispatchers.IO) { runCatching { before to CoreDeck.run(snap(d), title, command)?.let { reopen(it, d) } }.getOrNull() }
                 when {
                     doc !== d || d.version != from || done == null -> edit(false, fallback)   // edited in the meantime, or the core cannot read the deck
-                    else -> done.second?.let { after -> history.record(done.first); doc = after; dirty = true; historyVer++ }
+                    else -> done.second?.let { after -> done.first?.let(history::record); doc = after; dirty = true; historyVer++ }
                 }
             }
         }
@@ -286,7 +298,11 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
         if (error == null && draft == null && ctx.queryMeta(uri).name.substringAfterLast('.', "").lowercase() in setOf("ppsx", "ppsm", "pps")) presenting = true
     }
     val d0 = doc; val ver = d0?.version
-    val importedDeck = remember(d0, ver) { d0?.deck() }
+    // A letter typed on the slide shows at once in its text field. The slides are read and drawn again when the typing rests.
+    var rested by remember(d0) { mutableStateOf(ver) }
+    LaunchedEffect(d0, ver) { if (text.typedVersion() == ver) kotlinx.coroutines.delay(400); rested = ver }
+    val readVer = if (text.typedVersion() == ver) rested else ver
+    val importedDeck = remember(d0, readVer) { d0?.deck() }
     val outlineDeck by remember { derivedStateOf { outlineToDeck(outline.toList(), BThemes[themeIdx]) } }   // re-built only when the outline changes
     val deck: Deck? = if (outlineMode) outlineDeck else (staticDeck ?: importedDeck)
     val count = deck?.slides?.size ?: 0
@@ -375,19 +391,49 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
         }
     }
 
+    // The insert tools, for the bar under the slide and for the panel. A new object is selected, a new text box opens for typing.
+    var tableFor by remember { mutableStateOf<Int?>(null) }; var chartFor by remember { mutableStateOf<Int?>(null) }
+    // The words that the general layouts put into their boxes. They are only there to say what goes in a box, so a tap picks them whole.
+    val samples = listOf(R.string.ph_title, R.string.ph_subtitle, R.string.ph_body, R.string.ph_body, R.string.ph_heading, R.string.ph_heading, R.string.ph_picture).map { stringResource(it) }
+    val insert = SlideInsert(
+        newSlide = { l -> text.close(); var ok = false; edit(false) { ok = it.addSlide(current, l) }; if (ok) current += 1 },
+        newGeneralSlide = { l -> text.close(); slideCommand(DeckSlideCommand.Add(current, l)) { it.addSlide(current, l, samples) }; current += 1 },
+        textBox = {
+            text.close()
+            var ok = false; edit(false) { ok = it.addTextBox(current, "") }
+            val dd = doc; val id = if (ok) dd?.objects(current)?.lastOrNull()?.id else null
+            if (dd != null && id != null) { selectedObj = id; showEditor = false; text.open(dd, current, id, fresh = true) }
+        },
+        shape = { k ->
+            text.close()
+            var id: Int? = null
+            edit(false) { dd -> id = if (SlideShapes.isLine(k)) dd.addLine(current, k, ObjColors[5], 0, if (k == "line") 0 else 1) else { dd.addShape(current, k, ObjColors[0]); null } }
+            selectedObj = id ?: doc?.objects(current)?.lastOrNull()?.id
+        },
+        picture = { text.close(); into = null; pickPicture.launch(arrayOf("image/*")) },
+        table = { r, c -> text.close(); var id: Int? = null; edit(false) { id = it.addTable(current, r, c, tableFor) }; selectedObj = id },
+        chart = { kind, cats, series, name -> text.close(); var id: Int? = null; edit(false) { id = it.addChart(current, kind, cats, series, name, chartFor) }; selectedObj = id })
+
     fun textPanel(m: Modifier) = @Composable {
         val d = doc; val dk = deck
-        if (d != null && dk != null) SlideEditPanel(d, dk, current, m, ::edit, { current = it.coerceIn(0, (d.deck().slides.size - 1).coerceAtLeast(0)) }, selectedObj, { selectedObj = it }, { pickBackground.launch(arrayOf("image/*")) }, slideCommand = ::slideCommand) { pickPicture.launch(arrayOf("image/*")) }
+        if (d != null && dk != null) SlideEditPanel(d, dk, current, m, insert, ::edit, { current = it.coerceIn(0, (d.deck().slides.size - 1).coerceAtLeast(0)) }, selectedObj, { selectedObj = it }, { pickBackground.launch(arrayOf("image/*")) }, slideCommand = ::slideCommand)
     }
+
+    // The open text goes with the slide, the undo steps and the other tools.
+    LaunchedEffect(current) { selectedObj = null }
+    LaunchedEffect(doc, ver, current, editing, outlineMode) { if (!editing || outlineMode) text.close() else text.follow(doc, current) }
+    LaunchedEffect(presenting) { if (presenting) text.close() }
+    BackHandler(enabled = text.isOpen) { text.close() }
 
     // The screen itself takes keyboard focus, so F5 / Ctrl+S / Ctrl+P work before anything is clicked.
     val rootFocus = remember { FocusRequester() }
+    var slideFocus by remember { mutableStateOf(false) }   // the keys go to the slide, not to a field of the panel
     LaunchedEffect(Unit) { quietly { rootFocus.requestFocus() } }
     val slideZoom = remember(uri) { ZoomState() }
     KeepScreenOn()
     LaunchedEffect(current, editing) { if (editing) slideZoom.reset() }
     Scaffold(
-        modifier = Modifier.focusRequester(rootFocus).focusTarget().onPreviewKeyEvent { e ->
+        modifier = Modifier.focusRequester(rootFocus).onFocusChanged { slideFocus = it.isFocused }.focusTarget().onPreviewKeyEvent { e ->
             if (e.type != KeyEventType.KeyDown || presenting) return@onPreviewKeyEvent false
             if (!editing && !outlineMode && zoomKey(e, slideZoom)) return@onPreviewKeyEvent true
             when {
@@ -395,6 +441,10 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                 e.isCtrlPressed && e.key == Key.P -> { printDeck(); true }
                 editing && e.isCtrlPressed && e.key == Key.Z -> { if (e.isShiftPressed) redoStep() else undoStep(); true }
                 editing && e.isCtrlPressed && e.key == Key.Y -> { redoStep(); true }
+                // The selected object: Delete takes it away, F2 opens its text, Escape lets it go.
+                editing && !text.isOpen && slideFocus && selectedObj != null && (e.key == Key.Delete || e.key == Key.Backspace) -> { val o = selectedObj!!; edit(false) { it.removeObject(current, o) }; selectedObj = null; true }
+                editing && !text.isOpen && slideFocus && selectedObj != null && e.key == Key.F2 -> { doc?.let { text.open(it, current, selectedObj!!) }; true }
+                editing && !text.isOpen && slideFocus && selectedObj != null && e.key == Key.Escape -> { selectedObj = null; true }
                 e.key == Key.F5 -> { if (count > 0) { if (!e.isShiftPressed) current = 0; presenting = true }; true }   // F5 from the start, Shift+F5 from here
                 else -> false
             }
@@ -417,9 +467,9 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                     }
                     // On a phone Find is in More, so the file name has room.
                     if (editing && !outlineMode && doc != null && !win.compact) ExIconButton(onClick = { showFind = true }) { Icon(Icons.Rounded.FindReplace, stringResource(R.string.find_and_replace)) }
-                    if ((outlineMode || editing) && win.compact) ExIconButton(onClick = { showEditor = true }) { Icon(Icons.Rounded.Edit, stringResource(R.string.edit_slide)) }
-                    // Editing has its own button in the bar (it was an item in More, and a phone then needed a second tap on Edit).
-                    if (!editing && !outlineMode && staticDeck == null) ExIconButton(onClick = { editing = true; if (win.compact) showEditor = true }) {
+                    if (outlineMode && win.compact) ExIconButton(onClick = { showEditor = true }) { Icon(Icons.Rounded.Edit, stringResource(R.string.edit_slide)) }
+                    // Editing has its own button in the bar. On a phone the slide itself comes first: tap a text to change it. The panel is one tap away.
+                    if (!editing && !outlineMode && staticDeck == null) ExIconButton(onClick = { editing = true }) {
                         Icon(Icons.Rounded.Edit, stringResource(R.string.edit_text_slides)) }
                     // While editing on a phone, Present moves to More so the file name keeps room in the bar.
                     if (!(editing && win.compact)) ExIconButton(onClick = { presenting = true }, enabled = count > 0) { Icon(Icons.Rounded.PlayArrow, stringResource(R.string.present)) }
@@ -483,23 +533,46 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                         }
                     }
                     val stage: @Composable (Modifier) -> Unit = { m ->
-                        Box(m.padding(16.dp), contentAlignment = Alignment.Center) { d.slides.getOrNull(current)?.let { sl ->
+                        val onSlide = editing && !outlineMode && doc?.supportsObjects == true   // its stage has its own edges, so a zoomed slide reaches them
+                        Box(if (onSlide) m else m.padding(16.dp), contentAlignment = Alignment.Center) { d.slides.getOrNull(current)?.let { sl ->
                             val dd = doc
                             if (editing && !outlineMode && dd != null && dd.supportsObjects) {
-                                // Objects added here can be moved and resized right on the slide.
-                                // The slide fits inside the stage both ways: as wide as it can be, but never taller than the stage (a phone held
-                                // sideways is wide and short, and a full-width slide ran off the bottom).
-                                Box(Modifier.widthIn(max = 1000.dp).aspectRatio(d.wPt / d.hPt)) {
-                                    SlideCanvas(sl, d, Modifier.fillMaxSize())
-                                    val objs = remember(dd, dd.version, current) { dd.objects(current) }
-                                    ObjectOverlay(objs, selectedObj, { selectedObj = it }, { o, x, y, w, h -> edit(false) { it.updateObject(current, o.id, x, y, w, h, null) } }, Modifier.matchParentSize(),
-                                        // A long press or a right-click on an object: duplicate, order and delete it.
+                                val objs = remember(dd, readVer, current) { dd.objects(current) }
+                                // The empty places of the layout, by the object that each one is.
+                                val places = remember(sl, objs) { val by = sl.shapes.filter { it.place != null && it.key != null }.associate { it.key!! to it.place!! }
+                                    objs.mapNotNull { o -> o.key?.let { by[it] }?.let { p -> o.id to p } }.toMap() }
+                                fun open(o: SObject, at: androidx.compose.ui.geometry.Offset?) {
+                                    val shape = sl.shapes.firstOrNull { it.key != null && it.key == o.key }
+                                    if (shape?.waitsForObject == true) when (shape.place) {
+                                        "tbl" -> tableFor = o.id
+                                        "chart" -> chartFor = o.id
+                                        else -> { into = o.id; pickPicture.launch(arrayOf("image/*")) }
+                                    } else text.open(dd, current, o.id, at)
+                                }
+                                val words = PlaceKinds.associateWith { placeWords(it) }
+                                val primary = `in`.visheshraghuvanshi.voffice.ui.theme.LocalPaperScheme.current.primary.toArgb()
+                                SlideStage(d.wPt / d.hPt, d.wPt, text, Modifier.fillMaxSize()) { w, _ ->
+                                    val shown = text.backing?.takeIf { text.isOpen } ?: sl
+                                    SlideCanvas(shown, d, Modifier.fillMaxSize())
+                                    Canvas(Modifier.matchParentSize()) { drawIntoCanvas { c -> Pptx.drawPlaces(c.nativeCanvas, shown, size.width, size.height, d.wPt, (primary and 0xFFFFFF) or 0x80000000.toInt(), if (text.isOpen) text.shape else -1) { words[it] ?: words.getValue("body") } } }
+                                    ObjectOverlay(objs, selectedObj, { selectedObj = it; if (it != text.id) text.close() }, { o, x, y, ow, oh -> edit(false) { it.updateObject(current, o.id, x, y, ow, oh, null) } }, Modifier.matchParentSize(),
+                                        // A long press or a right-click on an object: edit its text, duplicate, order and delete it.
                                         menu = { o, close ->
+                                            if (o.kind !in setOf("picture", "table", "chart", "line")) MenuRow(R.string.edit_the_text, Icons.Rounded.Edit) { close(); open(o, null) }
                                             MenuRow(R.string.duplicate, Icons.Rounded.ContentCopy) { close(); var id: Int? = null; edit(false) { id = it.duplicateObject(current, o.id) }; selectedObj = id }
                                             MenuRow(R.string.bring_forward, Icons.Rounded.FlipToFront) { close(); edit(false) { it.reorderObject(current, o.id, true) } }
                                             MenuRow(R.string.send_backward, Icons.Rounded.FlipToBack) { close(); edit(false) { it.reorderObject(current, o.id, false) } }
                                             MenuRow(R.string.delete, Icons.Rounded.Delete) { close(); edit(false) { it.removeObject(current, o.id) }; selectedObj = null }
-                                        })
+                                        }, places = places,
+                                        hasWords = { o, p -> sl.shapes.any { s -> s.key != null && s.key == o.key && s.lines.any { it.ref != null && it.words.isNotBlank() } &&
+                                            p.x in s.x..(s.x + s.w) && p.y in s.y..(s.y + s.h) } },
+                                        onOpen = ::open) { ow, oh ->
+                                        SlideTextField(text, sl.bg, ow, oh, d.wPt, primary, samples) { redo -> if (redo) redoStep() else undoStep() }
+                                    }
+                                    // The size of a table for an empty place, at that place.
+                                    tableFor?.let { id -> objs.firstOrNull { it.id == id }?.let { o ->
+                                        Box(Modifier.offset { androidx.compose.ui.unit.IntOffset((o.x * w).toInt(), (o.y * w * d.hPt / d.wPt).toInt()) }) { TableMenu(true, { tableFor = null }) { r, c -> tableFor = id; insert.table(r, c); tableFor = null } } } }
+                                    if (chartFor != null) ChartInsertDialog({ chartFor = null }) { kind, cats, series, name -> insert.chart(kind, cats, series, name); chartFor = null }
                                 }
                             } else androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 // Reading: pinch, Ctrl + wheel or Ctrl + = to look closer at small text, then drag to pan.
@@ -537,12 +610,26 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                             }
                         }
                         }
-                    } else if (win.compact) Column(Modifier.fillMaxSize()) { stage(Modifier.weight(1f).fillMaxWidth()); thumbs() }
+                    } else if (win.compact) Column(Modifier.fillMaxSize().imePadding()) {
+                        stage(Modifier.weight(1f).fillMaxWidth())
+                        val dd = doc
+                        if (editing && !outlineMode && dd != null) {
+                            if (text.isOpen) SlideTextBar(text, Modifier.fillMaxWidth())
+                            else {
+                                if (selectedObj == null) Text(stringResource(R.string.tap_text_hint), Modifier.align(Alignment.CenterHorizontally).padding(bottom = 6.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                SlideInsertBar(dd, d.wPt / d.hPt, insert, Modifier.fillMaxWidth()) { showEditor = true }
+                                thumbs()
+                            }
+                        } else thumbs()
+                    }
                     else Row(Modifier.fillMaxSize()) {
                         // A medium window (tablet upright, foldable) with the 340dp edit panel open had no room left for the slide
                         // beside a 200dp thumbnail column: there the column is left out (the panel has its own slide row).
                         if (win.expanded || !(outlineMode || editing)) { thumbs(); VerticalDivider() }
-                        stage(Modifier.weight(1f).fillMaxHeight())
+                        Column(Modifier.weight(1f).fillMaxHeight().imePadding()) {
+                            if (text.isOpen) SlideTextBar(text, Modifier.fillMaxWidth())
+                            stage(Modifier.weight(1f).fillMaxWidth())
+                        }
                         if (outlineMode) { VerticalDivider(); editorPanel(Modifier.width(340.dp).fillMaxHeight())() } else if (editing) { VerticalDivider(); textPanel(Modifier.width(340.dp).fillMaxHeight())() }
                     }
                 }
@@ -663,6 +750,9 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
         }, onDiscard = { draft = null; Drafts.clear(ctx, draftKey) })
     }
 }
+
+/** The kinds of empty places that a layout can have. */
+private val PlaceKinds = listOf("title", "ctrTitle", "subTitle", "body", "pic", "clipArt", "tbl", "chart")
 
 @Composable
 private fun Thumb(i: Int, s: SlideM, d: Deck, on: Boolean, menu: @Composable ColumnScope.(close: () -> Unit) -> Unit, onClick: () -> Unit) {

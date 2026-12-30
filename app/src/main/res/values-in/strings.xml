@@ -1791,4 +1791,14 @@
     <string name="stamp_signed">DITANDATANGANI</string>
     <string name="stamp_split">TERPISAH</string>
     <string name="stamp_smaller">MENGECIL</string>
+    <string name="tap_add_title">Ketuk untuk menambah judul</string>
+    <string name="tap_add_subtitle">Ketuk untuk menambah subjudul</string>
+    <string name="tap_add_text">Ketuk untuk menambah teks</string>
+    <string name="tap_add_picture">Ketuk untuk menambah gambar</string>
+    <string name="tap_add_table">Ketuk untuk menambah tabel</string>
+    <string name="tap_add_chart">Ketuk untuk menambah diagram</string>
+    <string name="layouts_of_this_file">Tata letak file ini</string>
+    <string name="other_layouts">Tata letak lain</string>
+    <string name="edit_the_text">Edit teks</string>
+    <string name="tap_text_hint">Ketuk teks untuk mengubahnya</string>
 </resources>

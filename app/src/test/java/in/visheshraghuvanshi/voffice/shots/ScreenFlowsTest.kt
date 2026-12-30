@@ -616,7 +616,7 @@ class ScreenFlowsTest : ScreenTestBase() {
         rule.onNodeWithContentDescription(str(R.string.more_actions)).performClick(); settle(5)
         rule.onNodeWithText(str(R.string.edit_text_slides)).performClick(); settle()
         rule.onNodeWithText(str(R.string.new_slide)).performClick(); settle(5)
-        rule.onNodeWithText(str(R.string.layout_content)).performClick(); settle()
+        rule.onAllNodesWithText(str(R.string.layout_content), ignoreCase = true).onLast().performClick(); settle()
         rule.onNodeWithText(str(R.string.slide_n, 2)).assertExists()
         rule.onNode(hasSetTextAction() and hasText(str(R.string.ph_title))).performTextReplacement("Agenda"); settle()
         // a text box, undone and redone
@@ -626,6 +626,7 @@ class ScreenFlowsTest : ScreenTestBase() {
         rule.onAllNodesWithTag("obj:text").assertCountEquals(2)
         rule.onNodeWithContentDescription(str(R.string.redo)).performClick(); settle()
         rule.onAllNodesWithTag("obj:text").assertCountEquals(3)
+        rule.onNode(hasSetTextAction() and hasText(str(R.string.text_n, 3))).performScrollTo().performTextReplacement("Text"); settle()
         // format the box's line: bold, centred, larger
         rule.onAllNodesWithContentDescription(str(R.string.format_line)).onLast().performScrollTo().performClick(); settle()
         rule.onNodeWithContentDescription(str(R.string.bold)).performScrollTo().performClick(); settle()
@@ -646,7 +647,7 @@ class ScreenFlowsTest : ScreenTestBase() {
         val d = doc.deck()
         assertEquals(6, d.slides.size)
         val s = d.slides[1]
-        assertEquals(listOf("Agenda", str(R.string.ph_body), str(R.string.ph_text)), s.shapes.flatMap { it.lines }.map { it.text })
+        assertEquals(listOf("Agenda", str(R.string.ph_body), "Text"), s.shapes.flatMap { it.lines }.map { it.text })
         val box = s.shapes.flatMap { it.lines }.last()
         assertTrue(box.bold); assertEquals(1, box.align); assertEquals(26f, box.sizePt, 0.1f)
         val o = doc.objects(1).last()

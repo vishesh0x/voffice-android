@@ -11,7 +11,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -41,14 +40,9 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -82,43 +76,7 @@ internal fun fmtSpacing(v: Float) = if (v == v.roundToInt().toFloat()) "${v.roun
 @Composable
 internal fun LineFormatRow(l: SLine, set: (LineFmt) -> Unit) {
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Column(Modifier.padding(vertical = 4.dp)) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-                ExIconToggle(l.bold, { set(LineFmt(bold = it)) }) { Icon(Icons.Rounded.FormatBold, stringResource(R.string.bold)) }
-                ExIconToggle(l.italic, { set(LineFmt(italic = it)) }) { Icon(Icons.Rounded.FormatItalic, stringResource(R.string.italic)) }
-                ExIconToggle(l.underline, { set(LineFmt(underline = it)) }) { Icon(Icons.Rounded.FormatUnderlined, stringResource(R.string.underline)) }
-                ExIconButton(onClick = { set(LineFmt(sizePt = stepSize(l.sizePt, -1))) }) { Icon(Icons.Rounded.Remove, stringResource(R.string.smaller_text)) }
-                Text(l.sizePt.roundToInt().toString(), style = MaterialTheme.typography.titleSmall)
-                ExIconButton(onClick = { set(LineFmt(sizePt = stepSize(l.sizePt, 1))) }) { Icon(Icons.Rounded.Add, stringResource(R.string.larger_text)) }
-            }
-            // Lists, indent, alignment, font and spacing
-            Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-                ExIconToggle(l.bullet && !l.numbered, { set(LineFmt(list = if (it) Lists.BULLET else Lists.NONE)) }) { Icon(Icons.AutoMirrored.Rounded.FormatListBulleted, stringResource(R.string.bulleted_list)) }
-                ExIconToggle(l.numbered, { set(LineFmt(list = if (it) Lists.NUMBER else Lists.NONE)) }) { Icon(Icons.Rounded.FormatListNumbered, stringResource(R.string.numbered_list)) }
-                ExIconButton(enabled = l.level > 0, onClick = { set(LineFmt(level = l.level - 1)) }) { Icon(Icons.AutoMirrored.Rounded.FormatIndentDecrease, stringResource(R.string.decrease_indent)) }
-                ExIconButton(enabled = l.level < 4 && (l.bullet || l.numbered), onClick = { set(LineFmt(level = l.level + 1)) }) { Icon(Icons.AutoMirrored.Rounded.FormatIndentIncrease, stringResource(R.string.increase_indent)) }
-                ExIconToggle(l.align == 0, { set(LineFmt(align = 0)) }) { Icon(Icons.AutoMirrored.Rounded.FormatAlignLeft, stringResource(R.string.align_left)) }
-                ExIconToggle(l.align == 1, { set(LineFmt(align = 1)) }) { Icon(Icons.Rounded.FormatAlignCenter, stringResource(R.string.align_centre)) }
-                ExIconToggle(l.align == 2, { set(LineFmt(align = 2)) }) { Icon(Icons.AutoMirrored.Rounded.FormatAlignRight, stringResource(R.string.align_right)) }
-                var fonts by remember { mutableStateOf(false) }
-                Box {
-                    ExTextButton(onClick = { fonts = true }) { Icon(Icons.Rounded.FontDownload, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(l.font ?: stringResource(R.string.theme_font), maxLines = 1) }
-                    DropdownMenu(fonts, { fonts = false }) {
-                        SlideFonts.forEach { f -> DropdownMenuItem(text = { Text(f) }, trailingIcon = { if (l.font == f) Icon(Icons.Rounded.Check, null) }, onClick = { fonts = false; set(LineFmt(font = f)) }) }
-                    }
-                }
-                var spacing by remember { mutableStateOf(false) }
-                Box {
-                    ExTextButton(onClick = { spacing = true }) { Icon(Icons.Rounded.FormatLineSpacing, stringResource(R.string.line_spacing), Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.spacing_x, fmtSpacing(l.spacing))) }
-                    DropdownMenu(spacing, { spacing = false }) {
-                        listOf(1f, 1.15f, 1.5f, 2f).forEach { v -> DropdownMenuItem(text = { Text(stringResource(R.string.spacing_x, fmtSpacing(v))) }, trailingIcon = { if (kotlin.math.abs(l.spacing - v) < 0.01f) Icon(Icons.Rounded.Check, null) }, onClick = { spacing = false; set(LineFmt(spacing = v)) }) }
-                    }
-                }
-            }
-            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                SlideTextColors.forEach { c -> Swatch(c, l.color == c, stringResource(R.string.text_color)) { set(LineFmt(color = c)) } }
-            }
-        }
+        FlowRow(Modifier.fillMaxWidth().padding(4.dp), itemVerticalAlignment = Alignment.CenterVertically) { SlideTextToolItems(l, set) }
     }
 }
 
@@ -154,78 +112,40 @@ internal fun LayoutGlyph(l: Int) {
 
 /**
  * What the canvas overlay and the edit panel share. The stage (DeckScreen) shows [ObjectOverlay] over the slide while the
- * panel ([SlideEditPanel]) sits beside or below it, and neither is given the other's state: the panel registers the
- * current slide's shapes and text callbacks here, and a marquee selection made on the canvas is picked up by the panel's
- * "select several" tools. [ObjectOverlay] also takes the same things as parameters, which win over this when given.
+ * panel ([SlideEditPanel]) sits beside or below it: a marquee selection made on the canvas is picked up by the panel's
+ * "select several" tools.
  */
 internal object SlideCanvasBridge {
     var slide by mutableStateOf(-1)
-    var shapes by mutableStateOf<List<SShape>>(emptyList())
-    var setText: ((SLine, String) -> Unit)? = null
-    var formatLine: ((SLine, LineFmt) -> Unit)? = null
     /** Objects picked by a marquee (or the panel's chips), by [SObject.id]. */
     var multi by mutableStateOf<Set<Int>>(emptySet())
     /** While one of [multi] is dragged on the canvas: how far, and which one the finger holds. */
     var groupDrag by mutableStateOf(Offset.Zero)
     var groupDragId by mutableStateOf<Int?>(null)
 
-    fun register(slide: Int, shapes: List<SShape>, setText: (SLine, String) -> Unit, formatLine: (SLine, LineFmt) -> Unit) {
+    fun register(slide: Int) {
         if (this.slide != slide) { multi = emptySet(); groupDrag = Offset.Zero; groupDragId = null }
-        this.slide = slide; this.shapes = shapes; this.setText = setText; this.formatLine = formatLine
+        this.slide = slide
     }
 }
 
 /**
- * Handles over the objects added in this app, on the slide itself: tap one to select it, drag it to move, drag its corner to
- * resize, double-tap its text to edit it in place, and drag on empty slide to marquee-select several (dragging one of
- * those then moves them all). The slide picture is redrawn when a gesture ends. [slide], [onSetText] and [onFormatLine]
- * feed the in-place text editor; when they are not given, the panel's registration in [SlideCanvasBridge] is used.
+ * Handles over the objects of the slide, on the slide itself: tap one to select it, drag it to move, drag its corner to
+ * resize, and drag on empty slide to marquee-select several (dragging one of those then moves them all). A tap on words
+ * ([hasWords]), on an empty place of the layout, or on the selected object goes to [onOpen] with the point of the tap in
+ * fractions of the slide: text opens for typing there. The slide picture is redrawn when a gesture ends. [content] is drawn over the objects.
  */
 @Composable
 fun ObjectOverlay(objs: List<SObject>, selected: Int?, onSelect: (Int?) -> Unit, onMoved: (SObject, Float, Float, Float, Float) -> Unit, modifier: Modifier = Modifier,
                   menu: (@Composable androidx.compose.foundation.layout.ColumnScope.(SObject, close: () -> Unit) -> Unit)? = null,
-                  slide: SlideM? = null, onSetText: ((SLine, String) -> Unit)? = null, onFormatLine: ((SLine, LineFmt) -> Unit)? = null) {
+                  places: Map<Int, String> = emptyMap(), hasWords: (SObject, Offset) -> Boolean = { _, _ -> false }, onOpen: ((SObject, Offset) -> Unit)? = null, content: @Composable BoxScope.(Float, Float) -> Unit = { _, _ -> }) {
     var menuFor by remember { mutableStateOf<Int?>(null) }
-    // In-place text editing: the object being edited, its editable lines as they were, and the draft.
-    var editingId by remember { mutableStateOf<Int?>(null) }
-    var editLines by remember { mutableStateOf<List<SLine>>(emptyList()) }
-    var draft by remember { mutableStateOf("") }
-    // Counts the times the editor opened: each opening gives the text field a new state with the draft and the cursor at the start.
-    var editOpens by remember { mutableIntStateOf(0) }
     // The marquee rectangle being dragged on empty slide, in pixels.
     var marquee by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
-    val shapes = slide?.shapes ?: SlideCanvasBridge.shapes
-    val setText = onSetText ?: SlideCanvasBridge.setText
-    val formatLine = onFormatLine ?: SlideCanvasBridge.formatLine
-    fun shapeOf(o: SObject): SShape? = shapes.firstOrNull { it.key == o.id && it.lines.any { l -> l.ref != null } }
-        ?: shapes.filter { it.lines.any { l -> l.ref != null } }
-            .minByOrNull { kotlin.math.abs(it.x - o.x) + kotlin.math.abs(it.y - o.y) + kotlin.math.abs(it.w - o.w) + kotlin.math.abs(it.h - o.h) }
-            ?.takeIf { kotlin.math.abs(it.x - o.x) < 0.03f && kotlin.math.abs(it.y - o.y) < 0.03f }
-    fun openEditor(o: SObject) {
-        if (setText == null) return
-        val lines = shapeOf(o)?.lines?.filter { it.ref != null }.orEmpty()
-        if (lines.isEmpty()) return
-        editingId = o.id; editLines = lines; draft = lines.joinToString("\n") { it.words }; editOpens++; onSelect(o.id)
-    }
-    fun commitEditor() {
-        val lines = editLines; val put = setText
-        editingId = null; editLines = emptyList()
-        if (put == null || lines.isEmpty()) return
-        // Paragraphs only (the model has no runs to keep): extra typed lines join the last paragraph, missing ones clear.
-        val parts = draft.split("\n")
-        lines.forEachIndexed { i, l ->
-            val text = when {
-                i < lines.lastIndex -> parts.getOrElse(i) { "" }
-                parts.size > lines.size -> parts.drop(i).joinToString(" ")
-                else -> parts.getOrElse(i) { "" }
-            }
-            if (text != l.words) put(l, text)
-        }
-    }
     // Guide lines while a shape snaps to the slide's centre or edges, or to another shape (shared arrange logic).
     var guides by remember { mutableStateOf(emptyList<documents.core.SlideGuide>()) }
     BoxWithConstraints(modifier
-        .pointerInput(objs) { detectTapGestures { onSelect(null); SlideCanvasBridge.multi = emptySet(); if (editingId != null) commitEditor() } }
+        .pointerInput(objs) { detectTapGestures { onSelect(null); SlideCanvasBridge.multi = emptySet() } }
         .pointerInput(objs) {
             dragFromTouch(atOnce = false,
                 onStart = { marquee = androidx.compose.ui.geometry.Rect(it, it) },
@@ -289,16 +209,24 @@ fun ObjectOverlay(objs: List<SObject>, selected: Int?, onSelect: (Int?) -> Unit,
                 SlideCanvasBridge.groupDrag = Offset.Zero; SlideCanvasBridge.groupDragId = null
                 onMoved(o, nx, ny, (wNow / wPx).coerceIn(0.03f, 1f), (hNow / hPx).coerceIn(0.03f, 1f))
             }
-            val spoken = objectName(o)   // TalkBack read the code word ("roundRect", "rightArrow")
+            val place = places[o.id]
+            // TalkBack read the code word ("roundRect", "rightArrow"); an empty place says what to do.
+            val spoken = if (place != null) placeWords(place) else objectName(o)
+            val tap = rememberUpdatedState { at: Offset ->
+                // Words open at once, as on the desktop. A shape with no words is picked first, and the next tap goes into it.
+                val p = Offset(o.x + at.x / wPx, o.y + at.y / hPx)
+                val open = onOpen != null && (selected == o.id || place != null || hasWords(o, p)) && SlideCanvasBridge.multi.size < 2
+                onSelect(o.id)
+                if (open) onOpen(o, p)
+            }
             Box(Modifier.offset { IntOffset(((snap?.let { it.x * wPx } ?: (o.x * wPx + move.x)) + follow.x).roundToInt(), ((snap?.let { it.y * hPx } ?: (o.y * hPx + move.y)) + follow.y).roundToInt()) }
                 .size(with(density) { w.toDp() }, with(density) { boxH.toDp() })
-                .pageFrame(primary, if (on || inMulti) 2.dp else 1.dp, if (on || inMulti) 1f else if (o.fromFile) 0.22f else 0.35f)
+                .pageFrame(primary, if (on || inMulti) 2.dp else 1.dp, if (on || inMulti) 1f else if (place != null) 0f else if (o.fromFile) 0.22f else 0.35f)
                 .background(if (inMulti && !on) primary.copy(alpha = 0.10f) else Color.Transparent)
                 .background(if (on && (move != Offset.Zero || grow != Offset.Zero)) primary.copy(alpha = 0.12f) else Color.Transparent)
                 .semantics { contentDescription = spoken; this.selected = on }.testTag("obj:" + o.kind)
                 .then(if (menu != null) Modifier.onRightClick { onSelect(o.id); menuFor = o.id } else Modifier)
-                .pointerInput(o) { detectTapGestures(onLongPress = if (menu != null) ({ onSelect(o.id); menuFor = o.id }) else null,
-                    onDoubleTap = { openEditor(o) }) { onSelect(o.id) } }
+                .pointerInput(o) { detectTapGestures(onLongPress = if (menu != null) ({ onSelect(o.id); menuFor = o.id }) else null) { tap.value(it) } }
                 .pointerInput(o) { detectDragGestures(onDragStart = { onSelect(o.id); if (o.id in SlideCanvasBridge.multi) { SlideCanvasBridge.groupDragId = o.id; SlideCanvasBridge.groupDrag = Offset.Zero } },
                     onDragEnd = { commit.value() },
                     onDragCancel = { move = Offset.Zero; snap = null; guides = emptyList(); SlideCanvasBridge.groupDrag = Offset.Zero; SlideCanvasBridge.groupDragId = null }) { ch, d ->
@@ -318,36 +246,7 @@ fun ObjectOverlay(objs: List<SObject>, selected: Int?, onSelect: (Int?) -> Unit,
                 .size(with(density) { norm.width.toDp() }, with(density) { norm.height.toDp() })
                 .background(primary.copy(alpha = 0.12f)).pageFrame(primary, 1.dp))
         }
-        // The in-place text editor, over the shape being edited (double-tap opened it).
-        val editing = objs.firstOrNull { it.id == editingId }
-        if (editing != null && editLines.isNotEmpty()) {
-            val focus = remember(editing.id) { FocusRequester() }
-            LaunchedEffect(editing.id) { quietly { focus.requestFocus() } }
-            val first = editLines.first()
-            val boxW = maxOf(editing.w * wPx, with(density) { 260.dp.toPx() }).coerceAtMost(wPx)
-            val left = (editing.x * wPx).coerceIn(0f, (wPx - boxW).coerceAtLeast(0f))
-            // With the keyboard open the editor sits at the top of the stage, so the keyboard cannot cover it.
-            val imeOpen = androidx.compose.foundation.layout.WindowInsets.isImeVisible
-            Surface(Modifier.offset { IntOffset(left.roundToInt(), if (imeOpen) 0 else (editing.y * hPx).roundToInt()) }
-                .width(with(density) { boxW.toDp() }), shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 6.dp) {
-                Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    val field = remember(editOpens) { androidx.compose.foundation.text.input.TextFieldState(draft, androidx.compose.ui.text.TextRange.Zero) }
-                    LaunchedEffect(field) { snapshotFlow { field.text.toString() }.collect { draft = it } }
-                    // No more lines than the box has paragraphs: extra lines were joined into the last one when Done was pressed.
-                    val maxBreaks = editLines.size - 1
-                    BasicTextField(field, Modifier.fillMaxWidth().heightIn(min = 48.dp).focusRequester(focus),
-                        inputTransformation = androidx.compose.foundation.text.input.InputTransformation { if (asCharSequence().count { it == '\n' } > maxBreaks) revertAllChanges() },
-                        textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp),
-                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary))
-                    if (formatLine != null) LineFormatRow(first) { f -> formatLine(first, f) }
-                    Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-                        ExIconButton(onClick = { editingId = null; editLines = emptyList() }) { Icon(Icons.Rounded.Close, stringResource(R.string.cancel)) }
-                        ExIconButton(onClick = { commitEditor() }) { Icon(Icons.Rounded.Check, stringResource(R.string.done)) }
-                    }
-                }
-            }
-        }
+        content(wPx, hPx)
         if (guides.isNotEmpty()) {
             val guide = MaterialTheme.colorScheme.tertiary
             androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
@@ -365,6 +264,12 @@ fun ObjectOverlay(objs: List<SObject>, selected: Int?, onSelect: (Int?) -> Unit,
 private const val SNAP_TOL = 0.012f
 
 internal val ObjColors = listOf(0xFF4F7CAC, 0xFFE07A5F, 0xFF81B29A, 0xFFF2CC8F, 0xFF9B72AA, 0xFF181816, 0xFFFFFFFF).map { it.toInt() }
+
+/** What an empty place of a layout says when the layout has no words for it. */
+internal fun placeText(kind: String): Int = when (kind) {
+    "title", "ctrTitle" -> R.string.tap_add_title; "subTitle" -> R.string.tap_add_subtitle; "pic", "clipArt" -> R.string.tap_add_picture
+    "tbl" -> R.string.tap_add_table; "chart" -> R.string.tap_add_chart; else -> R.string.tap_add_text }
+@Composable internal fun placeWords(kind: String): String = stringResource(placeText(kind))
 
 /** What a shape is called in the editor: its own text when it has some, else its kind. */
 @Composable

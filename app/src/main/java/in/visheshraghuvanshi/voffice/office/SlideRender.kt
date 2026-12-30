@@ -161,6 +161,7 @@ fun Pptx.draw(c: Canvas, s: SlideM, w: Float, h: Float, wPt: Float, frames: Map<
         val fillP = Paint(Paint.ANTI_ALIAS_FLAG)
         val lineP = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = (1.2f * k).coerceAtLeast(1f) }
         for (sh in s.shapes) {
+            if (sh.place != null) continue   // an empty place of the layout is only for the editor (drawPlaces)
             val l = sh.x * w; val t = sh.y * h; val bw = sh.w * w; val bh = sh.h * h
             c.save()
             if (sh.rotation != 0f) c.rotate(sh.rotation, l + bw / 2, t + bh / 2)
@@ -176,7 +177,7 @@ fun Pptx.draw(c: Canvas, s: SlideM, w: Float, h: Float, wPt: Float, frames: Map<
             }
             sh.table?.let { drawTable(c, it, l, t, bw, bh, k, sh.line ?: 0xFF333333.toInt(), dark, sh.tableFill) }
             sh.chart?.let { drawChart(c, it, l, t, bw, bh, k, dark) }
-            if (sh.lines.isNotEmpty()) drawText(c, sh, l, t, bw, bh, k, sh.fill?.let { luminance(it) < 0.4 } ?: dark)
+            SlideText.lay(sh, bw, bh, k, textOnDark(sh, bg))?.let { SlideText.draw(c, it, l, t, bw, bh) }
             c.restore()
         }
     }
@@ -209,70 +210,42 @@ private fun drawPicture(c: Canvas, sh: SShape, img: Picture, l: Float, t: Float,
     c.restore()
 }
 
-/** The Android family closest to a font named in a file: serif and monospace faces map to those, the rest to sans. */
-private fun familyOf(font: String?): Typeface {
-    val f = font?.lowercase() ?: return Typeface.SANS_SERIF
-    return when {
-        listOf("times", "georgia", "garamond", "cambria", "serif", "book antiqua", "palatino", "baskerville").any { it in f } && "sans" !in f -> Typeface.SERIF
-        listOf("courier", "mono", "consolas", "menlo").any { it in f } -> Typeface.MONOSPACE
-        else -> Typeface.SANS_SERIF
+/** Whether the text of a shape stands on a dark colour, so that text with no colour of its own is white. */
+internal fun textOnDark(sh: SShape, bg: Int?): Boolean = (sh.fill?.let { luminance(it) } ?: luminance(bg ?: Color.WHITE)) < 0.4
+
+/**
+ * The empty places of a slide, for the editor: the fill and outline of the layout, a dashed frame in [frame], and the words
+ * that say what goes there. [prompt] gives the words of the app for a kind of place whose layout has none. The place at
+ * [open] (its number in the shapes) is being typed in, so it shows no words.
+ */
+fun Pptx.drawPlaces(c: Canvas, s: SlideM, w: Float, h: Float, wPt: Float, frame: Int, open: Int = -1, prompt: (String) -> String) {
+    val k = w / wPt
+    val fillP = Paint(Paint.ANTI_ALIAS_FLAG)
+    val lineP = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = (1.2f * k).coerceAtLeast(1f) }
+    s.shapes.forEachIndexed { i, sh ->
+        val kind = sh.place ?: return@forEachIndexed
+        val l = sh.x * w; val t = sh.y * h; val bw = sh.w * w; val bh = sh.h * h
+        c.save()
+        if (sh.rotation != 0f) c.rotate(sh.rotation, l + bw / 2, t + bh / 2)
+        val hasFill = fillPaint(fillP, sh, l, t, bw, bh); val hasLine = linePaint(lineP, sh, k)
+        if (hasFill || hasLine) drawOutline(c, sh, l, t, bw, bh, if (hasFill) fillP else null, if (hasLine) lineP else null)
+        val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = frame; strokeWidth = maxOf(1f, w / 900f); pathEffect = DashPathEffect(floatArrayOf(w / 130f, w / 180f), 0f) }
+        c.drawRect(l, t, l + bw, t + bh, edge)
+        if (i != open) {
+            val words = sh.prompt?.takeIf { it.isNotBlank() } ?: prompt(kind)
+            val like = sh.lines.firstOrNull()
+            val lines = words.split('\n').map { line ->
+                if (like != null) SLine(line, like.sizePt, like.bold, color = like.color, italic = like.italic, align = like.align, underline = like.underline, font = like.font, spacing = like.spacing,
+                    bullet = like.list == Lists.BULLET, bulletChar = like.bulletChar, para = like.para)
+                else SLine(line, 16f, align = 1)
+            }
+            SlideText.lay(sh, bw, bh, k, textOnDark(sh, s.bg), lines, pale = true)?.let { laid ->
+                SlideText.draw(c, if (like == null) LaidText(laid.layout, laid.paint, laid.left, (bh - laid.layout.height) / 2f, laid.width, laid.boxW, laid.boxH, 0f, laid.k) else laid, l, t, bw, bh)
+            }
+        }
+        c.restore()
     }
 }
-
-private fun drawText(c: Canvas, sh: SShape, l: Float, t: Float, bw: Float, bh: Float, k: Float, dark: Boolean) {
-        // The file's insets (PowerPoint's defaults when it gives none).
-        val ins = sh.insets.takeIf { it.size == 4 }
-        val insL = (ins?.get(0) ?: 7.2f) * k; val insT = (ins?.get(1) ?: 3.6f) * k; val insR = (ins?.get(2) ?: 7.2f) * k; val insB = (ins?.get(3) ?: 3.6f) * k
-        val insetX = insL; val insetY = insT
-        val innerW = bw - insL - insR
-        // PowerPoint shrinks text only when the file asks for it ("shrink text on overflow"); text with no autofit, or in a box that
-        // grows, keeps its size and runs over the box. Files that do not say (-1) are shrunk to fit, as before.
-        val shrink = sh.textFit == -1 || sh.textFit == 1
-        var scale = 1f
-        var layouts: List<Triple<StaticLayout, Float, Float>> = emptyList()   // layout, gap after, x indent
-        var total = 0f
-        for (attempt in 0 until 10) {   // shrink to fit, like PowerPoint's "shrink text on overflow"
-            layouts = sh.lines.map { ln ->
-                val size = (ln.sizePt * k * scale).coerceAtLeast(2f)
-                val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                    textSize = size
-                    color = ln.color ?: if (dark) Color.WHITE else 0xFF111111.toInt()
-                    typeface = Typeface.create(familyOf(ln.font), when { ln.bold && ln.italic -> Typeface.BOLD_ITALIC; ln.bold -> Typeface.BOLD; ln.italic -> Typeface.ITALIC; else -> Typeface.NORMAL })
-                    isUnderlineText = ln.underline
-                }
-                val indent = ln.level * 27f * k * scale + if (ln.bullet) size * 1.1f else 0f
-                val align = when (if (ln.align >= 0) ln.align else if (sh.center) 1 else 0) { 1 -> Layout.Alignment.ALIGN_CENTER; 2 -> Layout.Alignment.ALIGN_OPPOSITE; else -> Layout.Alignment.ALIGN_NORMAL }
-                val inner = (innerW - indent).toInt().coerceAtLeast(8)
-                // wrap="none": each paragraph on one line, as wide as it needs; it stays placed by its alignment in the box.
-                val width = if (sh.wrap) inner else maxOf(inner, ln.text.split('\n').maxOf { kotlin.math.ceil(Layout.getDesiredWidth(it, tp)).toInt() } + 1)
-                val lay = StaticLayout.Builder.obtain(ln.text, 0, ln.text.length, tp, width).setAlignment(align).setLineSpacing(0f, 0.95f * ln.spacing).setIncludePad(false).build()
-                val shift = if (width <= inner) 0f else when (align) { Layout.Alignment.ALIGN_CENTER -> -(width - inner) / 2f; Layout.Alignment.ALIGN_OPPOSITE -> -(width - inner).toFloat(); else -> 0f }
-                // The gap after a paragraph: the file's space after it and before the next (a fixed gap when it does not say).
-                val next = sh.lines.getOrNull(sh.lines.indexOf(ln) + 1)
-                val gap = if (ln.spaceAfter < 0f && (next == null || next.spaceBefore < 0f)) size * 0.3f
-                    else (ln.spaceAfter.coerceAtLeast(0f) + (next?.spaceBefore ?: 0f).coerceAtLeast(0f)) * k * scale
-                // Line spacing also sets the height of a paragraph's last line (StaticLayout leaves it out).
-                val last = lay.lineCount - 1
-                val lastH = (lay.getLineBottom(last) - lay.getLineTop(last)).toFloat()
-                Triple(lay, gap + (0.95f * ln.spacing - 1f) * lastH, indent + shift)
-            }
-            total = layouts.sumOf { (it.first.height + it.second).toDouble() }.toFloat() - (layouts.lastOrNull()?.second ?: 0f)
-            if (!shrink || total <= bh - insT - insB) break
-            scale *= 0.9f
-        }
-        val anchor = if (sh.anchor >= 0) sh.anchor else if (sh.center) 1 else 0
-        var y = when (anchor) { 1 -> t + insT + (bh - insT - insB - total) / 2f; 2 -> t + bh - insB - total; else -> t + insT }
-        for ((i, tr) in layouts.withIndex()) {
-            val (lay, gap, indent) = tr; val ln = sh.lines[i]
-            if (ln.bullet) {
-                val bp = TextPaint(lay.paint).apply { isUnderlineText = false }
-                val lineLeft = lay.getLineLeft(0)
-                c.drawText(ln.bulletChar, l + insetX + indent - lay.paint.textSize * 1.1f + lineLeft, y - lay.paint.ascent(), bp)
-            }
-            c.save(); c.translate(l + insetX + indent, y); lay.draw(c); c.restore()
-            y += lay.height + gap
-        }
-    }
 
 private fun drawTable(c: Canvas, rows: List<List<String>>, l: Float, t: Float, bw: Float, bh: Float, k: Float, line: Int, dark: Boolean, fills: List<List<Int?>>? = null) {
         val nCols = rows.maxOf { it.size }.coerceAtLeast(1)
