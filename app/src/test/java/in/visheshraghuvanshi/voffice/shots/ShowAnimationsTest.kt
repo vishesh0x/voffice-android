@@ -24,6 +24,7 @@ import `in`.visheshraghuvanshi.voffice.shots.ShowOnScreen.deck
 import `in`.visheshraghuvanshi.voffice.shots.ShowOnScreen.look
 import `in`.visheshraghuvanshi.voffice.shots.ShowOnScreen.slide
 import `in`.visheshraghuvanshi.voffice.ui.LocalReducedMotion
+import `in`.visheshraghuvanshi.voffice.ui.SlidePlay
 import `in`.visheshraghuvanshi.voffice.ui.TransitionStage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -261,5 +262,46 @@ class ShowAnimationsTest {
         hidden("Before its click, the blue box", BLUE)
         go(1500); hidden("Before its click, the blue box", BLUE); near("left", 560f, solid("The red box", RED).at!!.left)
         click(); go(700); solid("The blue box", BLUE)
+    }
+
+    @Test fun textComesInLetterByLetter() {
+        // One paragraph, and a whole text box with two of them: each letter fades for 500 ms, and starts 500 ms after the one before it.
+        val fx = listOf(ShowOnScreen.each(ShowOnScreen.fadeIn(4, para = 0), "lt", 500), ShowOnScreen.each(ShowOnScreen.fadeIn(5), "lt", 500))
+        open(deck(slide(ShowOnScreen.text(4, listOf(RED), 10, 5, 80, 30) + ShowOnScreen.text(5, listOf(GREEN, BLUE), 10, 40, 80, 50), fx)))
+        hidden("Before the click, the first text", RED)
+        click(); go(700)
+        val some = solid("The first letter", RED).at!!
+        go(1000); val more = solid("Three letters", RED).at!!
+        assertTrue("More letters are there later: $some $more", more.right > some.right + 20 && more.left == some.left)
+        go(2000); val all = solid("All letters", RED).at!!
+        // Six letters of the same width; at 700 ms the second one is on its way.
+        near("The part that is there at first", all.width() / 3f, some.width(), all.width() / 12f)
+        near("The part that is there later", all.width() * 4 / 6f, more.width(), all.width() / 12f)
+        click(); go(1200); solid("The second text", GREEN); hidden("Its second paragraph has its turn later, it", BLUE)
+        go(3000); solid("Its second paragraph", BLUE); assertEquals("The first text stays", all, solid("The first text", RED).at)
+        go(2000); step = 1; go(32); hidden("One step back, the second text", GREEN); assertEquals(all, solid("The first text", RED).at)
+    }
+
+    @Test fun textThatWentByWordLooksAsTextThatFaded() {
+        fun one(fx: ShowOnScreen.Fx) = slide(ShowOnScreen.text(4, listOf(RED, GREEN), 10, 5, 80, 60), listOf(fx))
+        step = 1
+        open(deck(one(ShowOnScreen.each(ShowOnScreen.fadeIn(4), "wd", 100)), one(ShowOnScreen.fadeIn(4))))
+        go(1500); val byWord = shot()
+        page = 1; go(1500); val whole = shot()
+        assertTrue("There is text", look(whole, RED).at != null && look(whole, GREEN).at != null)
+        assertTrue("After its effects the text is the same", byWord.sameAs(whole))
+    }
+
+    @Test fun aLineThatIsNotThereYetShowsNoTopsUnderTheFirstLine() {
+        // Letters with high tops on the second line reach into the box of the first one.
+        fun first(words: String): Bitmap {
+            val d = deck(slide(ShowOnScreen.text(4, listOf(RED), 5, 5, 60, 90).replace("MMMMMM</a:t></a:r>", words), listOf(ShowOnScreen.each(ShowOnScreen.fadeIn(4), "wd", 1000))))
+            val out = Bitmap.createBitmap(800, 450, Bitmap.Config.ARGB_8888)
+            PieceText.of(d.slides[0], 0, 800f, 450f, d.wPt)!!.draw(android.graphics.Canvas(out), SlidePlay.of(d.slides[0]).runs(1, 700).values.first())
+            return out
+        }
+        val one = first("MMMM</a:t></a:r>"); val two = first("MMMM</a:t></a:r><a:br/><a:r><a:rPr sz=\"4000\" b=\"1\"/><a:t>\u0939\u093f\u0928\u094d\u0926\u0940 \u00c5fh</a:t></a:r>")
+        assertTrue("The first line is there", look(one, RED).at != null)
+        assertTrue("Only the first line is there: ${look(one, RED)} ${look(two, RED)}", one.sameAs(two))
     }
 }
