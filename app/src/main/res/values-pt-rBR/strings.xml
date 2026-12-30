@@ -683,7 +683,6 @@
     <string name="ph_body">Primeiro ponto</string>
     <string name="ph_text">Texto</string>
     <string name="format_line">Formatar linha</string>
-    <string name="find_next">Localizar próximo</string>
     <string name="sheet_name">Nome da planilha</string>
     <string name="sheet_name_taken">Use um nome novo sem [ ] : * ? / \\</string>
     <string name="sheet_options">Opções da planilha</string>
@@ -1704,7 +1703,6 @@
     <string name="level_low">Baixo</string>
     <string name="level_middle">Médio</string>
     <string name="level_high">Alto</string>
-    <string name="find_at_cell">%1$d de %2$d · %3$s: %4$s</string>
     <string name="delim_comma">Vírgula (,)</string>
     <string name="delim_semicolon">Ponto e vírgula (;)</string>
     <string name="delim_tab">Tabulação</string>

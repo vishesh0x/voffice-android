@@ -31,6 +31,25 @@ class SheetOpsTest {
         assertEquals(0, replaceCells(s, "nothing", "x"))
     }
 
+    /** The options of the Find bar, the same as in a document. */
+    @Test fun findAndReplaceWithCaseAndWholeWords() {
+        val s = book().sheets[0]; s.set(4, 0, "Pineapple")
+        assertEquals(listOf(0 to 0, 1 to 0, 4 to 0), findCells(s, "apple"))
+        assertEquals(listOf(1 to 0, 4 to 0), findCells(s, "apple", matchCase = true))
+        assertEquals(listOf(0 to 0, 1 to 0), findCells(s, "apple", wholeWords = true))
+        assertEquals(1, replaceCells(s, "apple", "plum", matchCase = true, wholeWords = true))
+        assertEquals(listOf("Apple pie", "plum", "Pineapple"), listOf(0, 1, 4).map { s.raw(it, 0) })
+        // Replace, not Replace all: only the selected cell.
+        assertEquals(1, replaceCells(s, "pear", "fig", only = 2 to 0)); assertEquals("fig", s.raw(2, 0))
+        assertEquals(0, replaceCells(s, "apple", "fig", only = 9 to 9)); assertEquals("Apple pie", s.raw(0, 0))
+    }
+
+    @Test fun theArrowsGoFromTheSelectedCell() {
+        val hits = listOf(1 to 1, 1 to 5, 4 to 0)
+        assertEquals(1 to 5, stepCell(hits, 1, 1, 1)); assertEquals(1 to 1, stepCell(hits, 4, 0, 1)); assertEquals(4 to 0, stepCell(hits, 0, 0, -1))
+        assertEquals(1 to 5, stepCell(hits, 1, 5, 0)); assertNull(stepCell(emptyList(), 0, 0, 1))
+    }
+
     @Test fun duplicateCopiesCellsAndFormats() {
         val wb = book()
         val c = wb.duplicateSheet(0)!!

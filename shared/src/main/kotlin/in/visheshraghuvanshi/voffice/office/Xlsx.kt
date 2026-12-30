@@ -563,23 +563,27 @@ fun renameSheetRefs(f: String, old: String, new: String): String = documents.cor
 /** A number as typed in a cell: the Rust core's parse_number rule (value.rs), which formulas use for the same text. */
 fun parseNumber(s: String): Double? = documents.core.sheetParseNumber(s)
 
-/** Cells of [s] whose text (the formula for formula cells) contains [q], ignoring case, row by row. */
-fun findCells(s: Sheet, q: String, limit: Int = Int.MAX_VALUE): List<Pair<Int, Int>> {
+/** Cells of [s] whose text (the formula for formula cells) or shown value contains [q], row by row: the Find bar's options are [matchCase] and [wholeWords]. */
+fun findCells(s: Sheet, q: String, limit: Int = Int.MAX_VALUE, matchCase: Boolean = false, wholeWords: Boolean = false): List<Pair<Int, Int>> {
     if (q.isEmpty()) return emptyList()
     val entries = s.cells.entries.toList()
     val keys = documents.core.findCellsPlan(
         entries.map { it.key }, entries.map { it.value },
         entries.map { s.shown((it.key shr 20).toInt(), (it.key and 0xFFFFF).toInt()) },
-        q, limit.toLong(),
+        q, matchCase, wholeWords, limit.toLong(),
     )
     return keys.map { (it shr 20).toInt() to (it and 0xFFFFF).toInt() }
 }
 
-/** Replaces [q] (ignoring case, literally) with [with] in every cell's text; returns how many cells changed. */
-fun replaceCells(s: Sheet, q: String, with: String): Int {
+/** The match that an arrow of the Find bar goes to from cell ([r], [c]): the next ([step] 1), the one before (-1), or the cell itself if it is one (0). */
+fun stepCell(hits: List<Pair<Int, Int>>, r: Int, c: Int, step: Int): Pair<Int, Int>? =
+    hits.getOrNull(documents.core.nextCell(hits.map { cellKey(it.first, it.second) }, r, c, step))
+
+/** Replaces [q] (literally) with [with] in the text of every cell, or of the cell [only]; returns how many cells changed. */
+fun replaceCells(s: Sheet, q: String, with: String, matchCase: Boolean = false, wholeWords: Boolean = false, only: Pair<Int, Int>? = null): Int {
     if (q.isEmpty()) return 0
-    val entries = s.cells.entries.toList()
-    val replaced = documents.core.replaceCellsPlan(entries.map { it.value }, q, with)
+    val entries = s.cells.entries.filter { only == null || it.key == cellKey(only.first, only.second) }
+    val replaced = documents.core.replaceCellsPlan(entries.map { it.value }, q, with, matchCase, wholeWords)
     var n = 0
     entries.forEachIndexed { i, e ->
         if (replaced[i] != e.value) { s.set((e.key shr 20).toInt(), (e.key and 0xFFFFF).toInt(), replaced[i]); n++ }

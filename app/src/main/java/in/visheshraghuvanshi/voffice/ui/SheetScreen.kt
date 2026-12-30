@@ -1,7 +1,9 @@
 package `in`.visheshraghuvanshi.voffice.ui
 
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.gestures.scrollable
+import kotlinx.coroutines.flow.first
 import `in`.visheshraghuvanshi.voffice.ui.theme.asName
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.IntOffset
@@ -289,6 +291,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                 if (e.key == Key.Escape) { editing = false; edit = sheet?.editable(selR, selC) ?: ""; quietly { fr.requestFocus() }; return@onPreviewKeyEvent true }
                 return@onPreviewKeyEvent false
             }
+            if (st.finding) return@onPreviewKeyEvent false
             if (e.isCtrlPressed) return@onPreviewKeyEvent when (e.key) {
                 Key.C -> copyCells()
                 Key.X -> { if (copyCells()) clearCells(); true }
@@ -327,7 +330,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
         topBar = {
             // A phone held sideways: no system bars and a 48dp app bar, so the grid shows more rows.
             HideSystemBarsWhen(win.shortH)
-            TopAppBar(
+            Column { TopAppBar(
                 expandedHeight = if (win.shortH) 48.dp else TopAppBarDefaults.TopAppBarExpandedHeight,
                 navigationIcon = { ExIconButton(onClick = { if (dirty) showDiscard = true else onBack() }) { Icon(if (closeIcon) Icons.Rounded.Close else Icons.AutoMirrored.Rounded.ArrowBack, stringResource(if (closeIcon) R.string.close else R.string.back)) } },
                 title = { Text((if (dirty) "● " else "") + title, Modifier.unsavedTitle(title, dirty), maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLarge.asName()) },
@@ -347,6 +350,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                         }
                     }
                 })
+            if (showFind) sheet?.let { SheetFindBar(st, it, onClose = { showFind = false; quietly { fr.requestFocus() } }) } }
         },
     ) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
@@ -751,6 +755,23 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                         }
                     }
                     val gridList = rememberLazyListState()
+                    // The selected row stays in view too (Find, Go to, the arrow keys and Enter), under the headers and the frozen rows.
+                    LaunchedEffect(selR, s) {
+                        if (selR < fRows || !s.rowVisible(selR) || st.wholeCols) return@LaunchedEffect
+                        androidx.compose.runtime.snapshotFlow { gridList.layoutInfo.visibleItemsInfo.isNotEmpty() }.first { it }
+                        val info = gridList.layoutInfo; val head = info.visibleItemsInfo.firstOrNull { it.key !is Int }?.size ?: 0
+                        val first = info.visibleItemsInfo.firstOrNull { it.key is Int }?.key as Int?
+                        val row = info.visibleItemsInfo.firstOrNull { it.key == selR }
+                        when {
+                            row != null && row.offset < head -> gridList.scrollBy((row.offset - head).toFloat())
+                            row != null -> (row.offset + row.size - info.viewportEndOffset).let { if (it > 0) gridList.scrollBy(it.toFloat()) }
+                            else -> {
+                                val at = 1 + (fRows until selR).count { s.rowVisible(it) }   // the headers are item 0
+                                val room = if (first != null && selR < first) head else info.viewportEndOffset - with(density) { rowHFor(selR).roundToPx() }
+                                gridList.scrollToItem(at, -room)
+                            }
+                        }
+                    }
                     // The grid runs left to right (column A at the left, as in the file), also when the phone is set to a right-to-left
                     // language: it was drawn mirrored, with column A at the right.
                     CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
@@ -963,11 +984,6 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
         MultiSortDialog(selC, colCount = maxOf(sh.cols, selC + 1), labelOf = { c -> val h = if (headerRow == 0) sh.display(0, c) else ""; if (h.isBlank()) colName(c) else colName(c) + " · " + h },
             onDismiss = { showMultiSort = false }) { keys ->
             if (keys.isNotEmpty() && !blocked()) { push(); if (sortRowsBy(sh, keys, header)) dirty = true }
-        }
-    }
-    if (showFind) sheet?.let { sh ->
-        FindReplaceDialog(sh, selR, selC, onDismiss = { showFind = false }, onJump = { r, c -> selR = r; selC = c; ancR = -1; ancC = -1 }) { q, rep ->
-            if (!blocked()) { push(); val n = replaceCells(sh, q, rep); if (n > 0) dirty = true; showFind = false; toast(ctx.getString(R.string.replaced_n, n)) }
         }
     }
     if (renaming >= 0) wb?.sheets?.getOrNull(renaming)?.let { sh -> RenameSheetDialog(st, sh) }

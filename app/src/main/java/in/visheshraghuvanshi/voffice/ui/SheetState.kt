@@ -59,6 +59,7 @@ internal class SheetState(uri: Uri?, private val ctx: Context) {
     var fillMenu by mutableStateOf(false)
     var inkMenu by mutableStateOf(false)
     var showFind by mutableStateOf(false)
+    var finding = false   // the Find bar has the keyboard
     var tabMenu by mutableIntStateOf(-1)
     var renaming by mutableIntStateOf(-1)
     var ancR by mutableIntStateOf(-1)

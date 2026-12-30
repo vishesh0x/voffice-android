@@ -681,7 +681,6 @@
     <string name="ph_body">पहला बिंदु</string>
     <string name="ph_text">टेक्स्ट</string>
     <string name="format_line">पंक्ति फ़ॉर्मैट करें</string>
-    <string name="find_next">अगला ढूँढें</string>
     <string name="sheet_name">शीट का नाम</string>
     <string name="sheet_name_taken">[ ] : * ? / \\ के बिना नया नाम लिखें</string>
     <string name="sheet_options">शीट विकल्प</string>
@@ -1693,7 +1692,6 @@
     <string name="level_low">कम</string>
     <string name="level_middle">मध्यम</string>
     <string name="level_high">ज़्यादा</string>
-    <string name="find_at_cell">%2$d में से %1$d · %3$s: %4$s</string>
     <string name="delim_comma">कॉमा (,)</string>
     <string name="delim_semicolon">सेमीकोलन (;)</string>
     <string name="delim_tab">टैब</string>

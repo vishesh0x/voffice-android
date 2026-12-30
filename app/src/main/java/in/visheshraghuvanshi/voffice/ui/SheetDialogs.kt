@@ -27,22 +27,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import `in`.visheshraghuvanshi.voffice.R
 import `in`.visheshraghuvanshi.voffice.office.*
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 // The sheet editor's dialogs that need only a few of its states: go to, pivot table, text to columns, sort by
 // several columns, find and replace. The editor keeps the state and does the edit in the callbacks.
@@ -179,44 +173,6 @@ internal fun MultiSortDialog(firstCol: Int, colCount: Int = firstCol + 1, labelO
         }) { Text(stringResource(R.string.apply)) } },
         dismissButton = { ExTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
 }
-
-/**
- * Find and replace in [sh]. Find next goes to the first match after ([selR], [selC]) through [onJump]; [onReplaceAll]
- * gets the text to find and the new text, and closes the dialog when it replaces.
- */
-@Composable
-internal fun FindReplaceDialog(sh: Sheet, selR: Int, selC: Int, onDismiss: () -> Unit, onJump: (Int, Int) -> Unit, onReplaceAll: (String, String) -> Unit) {
-    var q by remember { mutableStateOf("") }; var rep by remember { mutableStateOf("") }
-    var at by remember { mutableStateOf<Pair<Int, Int>?>(null) }
-    // Found off the main thread after a short pause in a large sheet (each cell's shown value can need a formula worked out).
-    val hits by produceState(emptyList<Pair<Int, Int>>(), q) {
-        if (q.isEmpty()) { value = emptyList(); return@produceState }
-        if (sh.cells.size > 20_000) kotlinx.coroutines.delay(250)
-        value = withContext(Dispatchers.Default) { findCells(sh, q, FIND_LIMIT) }
-    }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.find_and_replace)) },
-        text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedTextField(q, { q = it }, singleLine = true, label = { Text(stringResource(R.string.find)) },
-                supportingText = { if (q.isNotEmpty() && hits.isEmpty()) Text(stringResource(R.string.no_matches)) else if (hits.size >= FIND_LIMIT) Text(stringResource(R.string.matches_many, FIND_LIMIT - 1)) else if (hits.isNotEmpty()) Text(pluralStringResource(R.plurals.matches, hits.size, hits.size)) })
-            OutlinedTextField(rep, { rep = it }, singleLine = true, label = { Text(stringResource(R.string.replace_with)) })
-            // The dialog covers the grid, so the match that Find next selected is shown here: which one, its cell and its text.
-            at?.takeIf { it in hits }?.let { (r, c) ->
-                Text(stringResource(R.string.find_at_cell, hits.indexOf(r to c) + 1, hits.size, refName(r, c), sh.shown(r, c).take(80)),
-                    Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
-                    style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            }
-        } },
-        confirmButton = { Row {
-            ExTextButton(enabled = hits.isNotEmpty(), onClick = {
-                val (fr, fc) = at ?: (selR to selC)
-                val next = hits.firstOrNull { (r, c) -> r > fr || (r == fr && c > fc) } ?: hits.first()
-                at = next
-                onJump(next.first, next.second)
-            }) { Text(stringResource(R.string.find_next)) }
-            ExTextButton(enabled = hits.isNotEmpty(), onClick = { onReplaceAll(q, rep) }) { Text(stringResource(R.string.replace_all)) }
-        } }, dismissButton = { ExTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
-}
-
 
 /** The comment of cell ([cr], [cc]) of [sh]: add, change or delete it. */
 @Composable

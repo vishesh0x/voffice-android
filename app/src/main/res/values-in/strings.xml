@@ -659,7 +659,6 @@
     <string name="ph_body">Poin pertama</string>
     <string name="ph_text">Teks</string>
     <string name="format_line">Format garis</string>
-    <string name="find_next">Cari berikutnya</string>
     <string name="sheet_name">Nama lembar</string>
     <string name="sheet_name_taken">Gunakan nama baru tanpa [ ] : * ? / \\</string>
     <string name="sheet_options">Opsi lembar</string>
@@ -1662,7 +1661,6 @@
     <string name="level_low">Rendah</string>
     <string name="level_middle">Sedang</string>
     <string name="level_high">Tinggi</string>
-    <string name="find_at_cell">%1$d dari %2$d · %3$s: %4$s</string>
     <string name="delim_comma">Koma (,)</string>
     <string name="delim_semicolon">Titik koma (;)</string>
     <string name="delim_tab">Tab</string>

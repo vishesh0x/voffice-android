@@ -698,7 +698,6 @@
     <string name="ph_body">First point</string>
     <string name="ph_text">Text</string>
     <string name="format_line">Format line</string>
-    <string name="find_next">Find next</string>
     <string name="sheet_name">Sheet name</string>
     <string name="sheet_name_taken">Use a new name without [ ] : * ? / \\</string>
     <string name="sheet_options">Sheet options</string>
@@ -1695,7 +1694,6 @@
     <string name="level_low">Low</string>
     <string name="level_middle">Middle</string>
     <string name="level_high">High</string>
-    <string name="find_at_cell">%1$d of %2$d · %3$s: %4$s</string>
     <string name="delim_comma">Comma (,)</string>
     <string name="delim_semicolon">Semicolon (;)</string>
     <string name="delim_tab">Tab</string>

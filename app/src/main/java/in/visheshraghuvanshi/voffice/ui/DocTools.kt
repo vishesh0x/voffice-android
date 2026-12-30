@@ -28,12 +28,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -54,9 +50,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,7 +75,6 @@ import `in`.visheshraghuvanshi.voffice.office.Html
 import `in`.visheshraghuvanshi.voffice.office.exportPdf
 import `in`.visheshraghuvanshi.voffice.office.layoutPages
 import `in`.visheshraghuvanshi.voffice.office.Odf
-import `in`.visheshraghuvanshi.voffice.office.Rtf
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -99,53 +92,30 @@ import java.util.Locale
 @Composable
 fun FindBar(m: DocModel, onJump: (para: Int, start: Int, end: Int) -> Unit, onChanged: () -> Unit, onClose: () -> Unit, edits: Int = 0) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    var find by remember { mutableStateOf("") }
-    var rep by remember { mutableStateOf("") }
-    var matchCase by remember { mutableStateOf(false) }
-    var whole by remember { mutableStateOf(false) }
-    var showReplace by remember { mutableStateOf(false) }
+    val q = remember { FindState() }
     var at by remember { mutableIntStateOf(-1) }
     var ver by remember { mutableIntStateOf(0) }
     // Matches are found off the main thread (a short pause first in a long document, so each key does not search it all), and at most
     // [FIND_LIMIT] are kept: one letter can match millions of times in a large file.
     var hits by remember { mutableStateOf<List<Triple<Int, Int, Int>>>(emptyList()) }
     var more by remember { mutableStateOf(false) }
-    LaunchedEffect(find, matchCase, whole, ver, edits, m) {
-        if (find.isEmpty()) { hits = emptyList(); more = false; return@LaunchedEffect }
+    LaunchedEffect(q.find, q.matchCase, q.whole, ver, edits, m) {
+        if (q.find.isEmpty()) { hits = emptyList(); more = false; return@LaunchedEffect }
         if (m.paras.size > 2_000) kotlinx.coroutines.delay(250)
-        val found = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { m.matches(find, matchCase, whole, FIND_LIMIT + 1) }
+        val found = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { m.matches(q.find, q.matchCase, q.whole, FIND_LIMIT + 1) }
         more = found.size > FIND_LIMIT; hits = if (more) found.subList(0, FIND_LIMIT) else found
     }
     fun go(i: Int) { if (hits.isEmpty()) return; at = ((i % hits.size) + hits.size) % hits.size; val (p, s, e) = hits[at]; onJump(p, s, e) }
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                OutlinedTextField(find, { find = it; at = -1 }, Modifier.weight(1f), singleLine = true, label = { Text(stringResource(R.string.find)) },
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { go(at + 1) }),
-                    supportingText = { if (find.isNotEmpty()) Text(if (hits.isEmpty()) stringResource(R.string.no_matches) else if (at >= 0) stringResource(R.string.n_of_m_matches, at + 1, hits.size) else if (more) stringResource(R.string.matches_many, FIND_LIMIT) else pluralStringResource(R.plurals.matches, hits.size, hits.size)) })
-                ExIconButton(onClick = { go(at - 1) }, enabled = hits.isNotEmpty()) { Icon(Icons.Rounded.KeyboardArrowUp, stringResource(R.string.previous_match)) }
-                ExIconButton(onClick = { go(at + 1) }, enabled = hits.isNotEmpty()) { Icon(Icons.Rounded.KeyboardArrowDown, stringResource(R.string.next_match)) }
-                ExIconButton(onClick = onClose) { Icon(Icons.Rounded.Close, stringResource(R.string.close)) }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                FilterChip(matchCase, { matchCase = !matchCase; at = -1 }, label = { Text(stringResource(R.string.match_case)) })
-                FilterChip(whole, { whole = !whole; at = -1 }, label = { Text(stringResource(R.string.whole_words)) })
-                FilterChip(showReplace, { showReplace = !showReplace }, label = { Text(stringResource(R.string.replace)) })
-            }
-            if (showReplace) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                OutlinedTextField(rep, { rep = it }, Modifier.weight(1f), singleLine = true, label = { Text(stringResource(R.string.replace_with)) })
-                ExTextButton(enabled = hits.isNotEmpty(), onClick = {
-                    val i = at.coerceAtLeast(0); val (p, s, e) = hits[i]
-                    m.replaceAt(p, s, e, rep); onChanged(); ver++
-                    // Stay on the next match after the replaced one.
-                    val again = m.matches(find, matchCase, whole, FIND_LIMIT); val next = again.indexOfFirst { (pp, ss, _) -> pp > p || (pp == p && ss >= s + rep.length) }
-                    if (next >= 0) { at = next; val (np, ns, ne) = again[next]; onJump(np, ns, ne) } else at = -1
-                }) { Text(stringResource(R.string.replace)) }
-                ExTextButton(enabled = hits.isNotEmpty(), onClick = { val n = m.replaceAll(find, rep, matchCase, whole); onChanged(); ver++; at = -1
-                    android.widget.Toast.makeText(ctx, ctx.getString(R.string.replaced_n, n), android.widget.Toast.LENGTH_SHORT).show() }) { Text(stringResource(R.string.replace_all)) }   // it gave no count and no sign
-            }
-        }
-    }
+    FindBarView(q, at, hits.size, more, onQuery = { at = -1 }, onStep = { go(at + it) }, onReplace = {
+        val i = at.coerceAtLeast(0); val (p, s, e) = hits[i]
+        m.replaceAt(p, s, e, q.replace); onChanged(); ver++
+        // Stay on the next match after the replaced one.
+        val again = m.matches(q.find, q.matchCase, q.whole, FIND_LIMIT); val next = again.indexOfFirst { (pp, ss, _) -> pp > p || (pp == p && ss >= s + q.replace.length) }
+        if (next >= 0) { at = next; val (np, ns, ne) = again[next]; onJump(np, ns, ne) } else at = -1
+    }, onReplaceAll = {
+        val n = m.replaceAll(q.find, q.replace, q.matchCase, q.whole); onChanged(); ver++; at = -1
+        android.widget.Toast.makeText(ctx, ctx.getString(R.string.replaced_n, n), android.widget.Toast.LENGTH_SHORT).show()   // it gave no count and no sign
+    }, onClose = onClose)
 }
 
 /** Characters people reach for most (punctuation, currency, maths, arrows, Greek, marks). */
