@@ -42,17 +42,19 @@ class OdpMasterTest {
         assertTrue("master placeholder text is not drawn", s.shapes.none { sh -> sh.lines.any { it.text.contains("Click to add") } })
     }
 
-    @Test fun lineBreaksSplitStylesAndEditKeepsTheOtherLine() {
+    /** A line break stays inside its paragraph, each side keeps its look, and typing on one side leaves the other as it is. */
+    @Test fun lineBreaksKeepTheirPartsAndEditKeepsTheOtherOne() {
         val doc = OdpDoc(odp())
-        val lines = doc.deck().slides.single().shapes.last().lines
-        assertEquals(listOf("Award recipient", "Parker campaign"), lines.map { it.text })
-        assertEquals(listOf(40f, 14f), lines.map { it.sizePt })
-        assertEquals(listOf(false, true), lines.map { it.italic })
-        doc.setText(lines[1], "Acme campaign")
+        fun line(d: OdpDoc) = d.deck().slides.single().shapes.last().lines.single()
+        assertEquals("Award recipient\nParker campaign", line(doc).words)
+        assertEquals(listOf(40f, 14f), line(doc).runs.map { it.sizePt })
+        assertEquals(listOf(false, true), line(doc).runs.map { it.italic })
+        val shape = doc.deck().slides.single().shapes.lastIndex
+        assertTrue(doc.setShapeText(0, shape, "Award recipient\nAcme campaign", 20, 22))
         val bo = ByteArrayOutputStream(); doc.write(bo)
-        val again = OdpDoc(readZip(bo.toByteArray().inputStream())).deck().slides.single().shapes.last().lines
-        assertEquals(listOf("Award recipient", "Acme campaign"), again.map { it.text })
-        assertEquals(14f, again[1].sizePt)
+        val again = line(OdpDoc(readZip(bo.toByteArray().inputStream())))
+        assertEquals("Award recipient\nAcme campaign", again.words)
+        assertEquals(listOf(40f, 14f), again.runs.map { it.sizePt })
         assertNull("master shapes are not editable", OdpDoc(odp()).deck().slides.single().shapes.first().lines.firstOrNull()?.ref)
     }
 }

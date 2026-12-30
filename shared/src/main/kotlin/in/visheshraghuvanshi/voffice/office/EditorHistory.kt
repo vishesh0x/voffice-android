@@ -26,25 +26,25 @@ interface EditorHistory {
 }
 
 /**
- * Deck history as whole-package snapshots: the state before each change is
- * the written package. This is the behaviour DeckScreen had inline; it is
- * also the most expensive history in the app (a full write per edit group,
- * up to [maxSteps] steps or [maxBytes] in total), which is why the deck is
- * the first editor to move to the core edit layer.
+ * Deck history as snapshots: the state before each change, up to [maxSteps]
+ * steps or [maxBytes] in total. DeckScreen keeps moments of the core
+ * (DeckDoc.keep), which share the parts of the file that did not change; a
+ * written package works too.
  *
- * [snapshot] writes the current deck; [restore] reopens a snapshot as the
- * current deck. The clock is injected so grouping is testable.
+ * [snapshot] keeps the current deck (sharing parts with [last]);
+ * [restore] makes a snapshot the current deck. The clock is injected so
+ * grouping is testable.
  */
-class DeckSnapshotHistory(
-    private val snapshot: () -> ByteArray?,
-    private val restore: (ByteArray) -> Unit,
+class DeckSnapshotHistory<T : Any>(
+    private val snapshot: () -> T?,
+    private val restore: (T) -> Unit,
     private val nowMs: () -> Long = System::currentTimeMillis,
     private val maxSteps: Int = 30,
     private val maxBytes: Long = 64L shl 20,
     private val groupMs: Long = 1500,
 ) : EditorHistory {
-    private val undos = ArrayDeque<ByteArray>()
-    private val redos = ArrayDeque<ByteArray>()
+    private val undos = ArrayDeque<T>()
+    private val redos = ArrayDeque<T>()
     private var lastTyped: Long? = null
 
     override val canUndo: Boolean get() = undos.isNotEmpty()
@@ -52,9 +52,12 @@ class DeckSnapshotHistory(
     val undoDepth: Int get() = undos.size
     val redoDepth: Int get() = redos.size
 
-    private fun push(stack: ArrayDeque<ByteArray>, b: ByteArray) {
+    /** The newest snapshot, which the next one can share parts with. */
+    fun last(): T? = undos.lastOrNull() ?: redos.lastOrNull()
+
+    private fun push(stack: ArrayDeque<T>, b: T) {
         stack.addLast(b)
-        while (stack.size > 1 && (stack.size > maxSteps || stack.sumOf { it.size.toLong() } > maxBytes)) {
+        while (stack.size > 1 && (stack.size > maxSteps || stack.sumOf { (it as? ByteArray)?.size?.toLong() ?: 0L } > maxBytes)) {
             stack.removeFirst()
         }
     }
@@ -68,8 +71,8 @@ class DeckSnapshotHistory(
         lastTyped = if (typing) now else null
     }
 
-    /** Records the state before an edit from its package, which the caller has already. */
-    fun record(before: ByteArray) {
+    /** Records the state before an edit, which the caller has already. */
+    fun record(before: T) {
         push(undos, before)
         redos.clear()
         lastTyped = null

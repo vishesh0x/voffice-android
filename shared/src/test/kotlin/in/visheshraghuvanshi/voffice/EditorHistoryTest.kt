@@ -47,7 +47,7 @@ class EditorHistoryTest {
     }
 
     @Test fun nullSnapshotRecordsNothing() {
-        val h = DeckSnapshotHistory(snapshot = { null }, restore = {})
+        val h = DeckSnapshotHistory<ByteArray>(snapshot = { null }, restore = {})
         h.record()
         assertFalse(h.canUndo)
         assertFalse(h.undo())

@@ -217,6 +217,45 @@ interface DeckDoc {
     /** Gives table [id] a style ([SlideTableStyles]; "none" removes it): header row and banded rows in that colour. */
     fun setTableStyle(slide: Int, id: Int, style: String): Boolean = false
 
+    // The text of a shape as one text. [shape] is its place in [SlideM.shapes], and places in the text count characters.
+    /**
+     * Opens the text of object [id] for typing: the place of its shape in [SlideM.shapes]. [x] and [y] are where the tap was
+     * (fractions of the slide): a group has more than one text. Null for an object that takes no words.
+     */
+    fun openText(slide: Int, id: Int, x: Float? = null, y: Float? = null): Int? = null
+    /** One shape of a slide with its lines and without its picture, for a screen that reads it after each letter. */
+    fun shape(slide: Int, shape: Int): SShape? = deck().slides.getOrNull(slide)?.shapes?.getOrNull(shape)
+    fun shapeText(slide: Int, shape: Int): SText = SText("", emptyList())
+    /**
+     * Gives a shape this text. [caret] is where the user is in it, and [was] where the user was before the change. Words that
+     * stay keep their look, and a new line is a new paragraph like the one before. Enter in an empty list item ends the list,
+     * so the text can be another one after this: read it again.
+     */
+    fun setShapeText(slide: Int, shape: Int, text: String, caret: Int, was: Int? = null): Boolean = false
+    /** Gives a part of the text a look; alignment, lists, levels and line spacing are for whole paragraphs. */
+    fun formatShapeText(slide: Int, shape: Int, from: Int, to: Int, f: LineFmt) {}
+    /** The look at a place of the text, for the buttons. */
+    fun lookAt(slide: Int, shape: Int, from: Int, to: Int): SLine? = null
+
+    // The layouts of the file and their empty places ([SShape.place])
+    /** The layouts that the file has itself. */
+    fun layouts(): List<SLayout> = emptyList()
+    /** Adds a slide with a layout of the file after slide [after]. */
+    fun addSlide(after: Int, layout: SLayout): Boolean = false
+    /** Gives the slide another layout of the file. */
+    fun changeLayout(slide: Int, layout: SLayout): Boolean = false
+    /** Adds a picture into the empty place [into], or the first one for a picture, else in the middle of the slide. Gives its id. */
+    fun addPicture(slide: Int, img: ImageBlock, into: Int?): Int? = null
+    /** Adds a table, as [addPicture] does. */
+    fun addTable(slide: Int, rows: Int, cols: Int, into: Int?): Int? = null
+    /** Adds a chart, as [addPicture] does. */
+    fun addChart(slide: Int, kind: Int, categories: List<String>, series: List<Pair<String, List<Double>>>, title: String, into: Int?): Int? = null
+
+    /** The deck as it is now, for undo; parts that did not change since [last] are shared with it. */
+    fun keep(last: documents.core.DeckMoment? = null): documents.core.DeckMoment? = null
+    /** Makes the deck what it was at that moment. */
+    fun goBack(to: documents.core.DeckMoment) {}
+
     /** How often [find] appears in the slides' editable text (case ignored). The matching is in the Rust core. */
     fun countMatches(find: String): Int =
         documents.core.findMatches(editableLines().map { it.words }, find, false, false, Int.MAX_VALUE.toLong()).size

@@ -16,11 +16,30 @@ class SLine(val text: String, val sizePt: Float, val bold: Boolean = false, val 
             /** The font family named in the file (null: the theme's), and the line spacing as a multiple of single. */
             val font: String? = null, val spacing: Float = 1f,
             /** Space before and after the paragraph in points; -1: the file does not say. */
-            val spaceBefore: Float = -1f, val spaceAfter: Float = -1f) {
+            val spaceBefore: Float = -1f, val spaceAfter: Float = -1f,
+            /** The parts of the words with their own look; empty: all as the fields above say. */
+            val runs: List<SRun> = emptyList(),
+            /** [Lists]; an empty list item shows no bullet, but has its kind here. */
+            val list: Int = Lists.NONE,
+            /** The measures of the paragraph as the file has them; null: placed by its [level]. */
+            val para: SPara? = null) {
     /** The words themselves, without a list number. */
     val words: String get() = text.removePrefix(prefix)
     val numbered: Boolean get() = prefix.isNotEmpty()
 }
+/**
+ * A part of the words of a line with its own look. It starts where the one before it ends; [end] counts characters.
+ * [caps]: 0 as written, 1 small capitals, 2 capitals. [rise]: raised (above 0) or lowered, in percent of its size.
+ */
+class SRun(val end: Int, val sizePt: Float, val bold: Boolean = false, val italic: Boolean = false, val underline: Boolean = false, val color: Int? = null,
+           val font: String? = null, val caps: Int = 0, val rise: Int = 0, val strike: Boolean = false, val letterPt: Float = 0f, val back: Int? = null)
+/**
+ * The measures of a paragraph, in points: [margin] is the space at the start side, [indent] how much further in (or out, below
+ * 0) the first line starts, where a bullet or number stands. [linePt] is the height of each line (0: from the font).
+ * [markSize]: above 0 a share of the text, below 0 points.
+ */
+class SPara(val margin: Float = 0f, val indent: Float = 0f, val endMargin: Float = 0f, val rtl: Boolean = false, val linePt: Float = 0f, val even: Boolean = false,
+            val justify: Boolean = false, val markColor: Int? = null, val markSize: Float = 0f)
 /** A chart drawn from the values cached in the file. [kind]: 0 column, 1 bar (horizontal), 2 line, 3 pie. */
 class SChart(val kind: Int, val categories: List<String>, val series: List<Pair<String, List<Double>>>, val title: String = "")
 /** Kinds of embedded media on a slide ([SMedia.kind]). */
@@ -92,7 +111,25 @@ class SShape(val x: Float, val y: Float, val w: Float, val h: Float, val lines: 
     var insets: List<Float> = emptyList()
     /** Text wraps at the box's width; false: one line per paragraph. */
     var wrap: Boolean = true
+    /** How far the text is turned in its shape, clockwise in degrees. */
+    var textTurn: Float = 0f
+    /** The text as a block stands in the middle of the width (its lines keep their side). */
+    var blockCenter: Boolean = false
+    /** An empty place of the layout, with what it waits for ("title", "body", "pic", "tbl", ...): only an editor shows it. */
+    var place: String? = null
+    /** The words of the layout for the empty place; null: the usual ones of the app. */
+    var prompt: String? = null
+    /** The place takes a picture, a table or a chart, and no words. */
+    val waitsForObject: Boolean get() = place in ObjectPlaces
 }
+/** Places of a layout that take no words. */
+private val ObjectPlaces = setOf("pic", "tbl", "chart", "dgm", "media", "clipArt")
+/** A slide layout that the file has itself: [part] names it for the editor, [name] is for the user, [boxes] are for a small picture. */
+class SLayout(val part: String, val name: String, val boxes: List<SLayoutBox>)
+/** A place of a layout, in fractions of the slide. */
+class SLayoutBox(val kind: String, val x: Float, val y: Float, val w: Float, val h: Float)
+/** The text of a shape as one text: "\n" is between two paragraphs, and also a line break inside one. [starts]: where each paragraph starts. */
+class SText(val text: String, val starts: List<Int>)
 
 /** Entrance effects for shapes that appear on click, written as PowerPoint's and Impress's own presets so both play them. */
 object Effects {
@@ -111,7 +148,9 @@ class SObject(val id: Int, val kind: String, val x: Float, val y: Float, val w: 
               /** The hyperlink a click on the object opens ([DeckDoc.linkOf]), or null. */
               val link: String? = null,
               /** Embedded audio/video ([DeckDoc.mediaOf]), alternative text, picture crop and connector attachment, when the object has them. */
-              val media: SMedia? = null, val altText: String? = null, val crop: SCrop? = null, val connector: SConnector? = null)
+              val media: SMedia? = null, val altText: String? = null, val crop: SCrop? = null, val connector: SConnector? = null,
+              /** The [SShape.key] of the shapes that this object is drawn as. */
+              val key: Int? = null)
 /** A slide as drawn, with its speaker notes (plain text, one paragraph per line) and the [transition] into it ([Transitions]). */
 class SlideM(val shapes: List<SShape>, val bg: Int? = null, val notes: String = "", val transition: Int = 0,
              /** Left out of the slide show (still edited and exported). */
@@ -215,7 +254,7 @@ object SlideShapes {
     val menu: List<Pair<String, List<String>>> by lazy {
         runCatching { documents.core.slideShapeMenu().map { it.name to it.shapes } }.getOrNull()?.takeIf { it.isNotEmpty() } ?: listOf("basic" to ALL) }
     /** Lines and connectors: added as lines, with no inside. */
-    fun isLine(kind: String) = kind == "line" || kind == "lineInv" || kind.contains("Connector")
+    fun isLine(kind: String) = kind == "line" || kind == "lineInv" || (kind.contains("Connector") && !kind.startsWith("flowChart"))   // the flow chart's connector is a circle
 }
 
 /** Editable outline slide used by the deck builder. */
