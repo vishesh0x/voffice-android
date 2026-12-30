@@ -518,6 +518,9 @@ private fun SlideGrid(d: Deck, page: Int, go: (Int) -> Unit, close: () -> Unit) 
 /** Pen, eraser, laser, blank, grid, replay and save-ink buttons, for the slide show on this screen and the presenter view. */
 @Composable
 private fun ShowTools(st: ShowState, tint: Color, onPreview: () -> Unit, onSaveInkPdf: () -> Unit, onSaveInkPng: () -> Unit) {
+/** The dark ground under the controls of the show: they lie over the slides, and a slide can have any colour. */
+private fun Modifier.showGround() = background(Color.Black.copy(alpha = 0.62f), androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
+
     @Composable fun toggle(on: Boolean, icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, click: () -> Unit) =
         androidx.compose.material3.IconToggleButton(on, { click() }, colors = androidx.compose.material3.IconButtonDefaults.iconToggleButtonColors(contentColor = tint, checkedContentColor = Color.Black, checkedContainerColor = Color.White)) { Icon(icon, label) }
     toggle(st.tool == ShowState.PEN, Icons.Rounded.Draw, stringResource(R.string.pen)) { st.toggle(ShowState.PEN) }
@@ -554,8 +557,7 @@ private fun InkBar(st: ShowState, page: Int, tint: Color) {
     if (st.tool != ShowState.PEN && st.tool != ShowState.ERASER) return
     // It wraps on a phone: the last colour, Undo and Clear were off the screen.
     androidx.compose.foundation.layout.FlowRow(
-        Modifier.background(Color.Black.copy(alpha = 0.55f), androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
-            .padding(horizontal = 8.dp, vertical = 2.dp),
+        Modifier.showGround().padding(horizontal = 8.dp, vertical = 2.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -574,7 +576,7 @@ private fun InkBar(st: ShowState, page: Int, tint: Color) {
                 // The ring of the chosen colour has a gap to the dot: a white ring on the white dot could not be seen.
                 val round = androidx.compose.foundation.shape.CircleShape
                 Box(Modifier.size(38.dp).then(if (on) Modifier.border(2.5.dp, tint, round) else Modifier), contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(28.dp).background(c, round).border(1.dp, tint.copy(alpha = 0.5f), round))
+                    Box(Modifier.size(28.dp).background(c, round).border(1.5.dp, tint.copy(alpha = 0.9f), round))
                 }
             }
         }
@@ -1084,12 +1086,12 @@ private fun AudienceOnDevice(d: Deck, page: Int, step: Int, st: ShowState, next:
         st.blank?.let { c -> Box(Modifier.fillMaxSize().background(c).pointerInput(Unit) { detectTapGestures { st.blank = null } }) }
         // Exit sits alone at the top start, so it is never pushed off a narrow screen; the tools wrap to a second line on a phone.
         // The show is drawn under the system bars, so the controls keep out of a camera cutout.
-        ExIconButton(onClick = onExit, modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.displayCutout).padding(12.dp)) { Icon(Icons.Rounded.Close, stringResource(R.string.exit_presentation), tint = Color.White) }
+        ExIconButton(onClick = onExit, modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.displayCutout).padding(12.dp).showGround()) { Icon(Icons.Rounded.Close, stringResource(R.string.exit_presentation), tint = Color.White) }
         androidx.compose.animation.AnimatedVisibility(toolsShown, Modifier.align(Alignment.TopEnd), enter = androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.fadeOut()) {
         Column(Modifier.windowInsetsPadding(WindowInsets.displayCutout).padding(start = 72.dp, top = 12.dp, end = 12.dp).pointerInput(Unit) { awaitPointerEventScope { while (true) { awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial); poke++ } } },
-            horizontalAlignment = Alignment.End) {
-            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.End) {
-                ShowTools(st, if (st.blank == Color.White) Color.Black else Color.White, onPreview, onSaveInkPdf, onSaveInkPng)
+            horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            androidx.compose.foundation.layout.FlowRow(Modifier.showGround().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.End) {
+                ShowTools(st, Color.White, onPreview, onSaveInkPdf, onSaveInkPng)
                 ExIconButton(onClick = onPresenter) { Icon(Icons.AutoMirrored.Rounded.SpeakerNotes, stringResource(R.string.presenter_view), tint = Color.White) }
             }
             InkBar(st, page, Color.White)
@@ -1104,7 +1106,8 @@ private fun AudienceOnDevice(d: Deck, page: Int, step: Int, st: ShowState, next:
                 color = Color.White, style = MaterialTheme.typography.labelLarge)
         }
         // A live region: TalkBack says the new slide number on each change (the show announced nothing).
-        Text(pageOf(page + 1, d.slides.size), Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.displayCutout).padding(12.dp).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }, color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall.counterDirection())
+        Text(pageOf(page + 1, d.slides.size), Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.displayCutout).padding(12.dp).showGround().padding(horizontal = 10.dp, vertical = 4.dp)
+            .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall.counterDirection())
     }
 }
 
