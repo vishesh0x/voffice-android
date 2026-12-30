@@ -309,7 +309,7 @@ private fun CreateSheet(onDismiss: () -> Unit, onOpen: () -> Unit, onScan: () ->
     data class Row_(@StringRes val title: Int, @StringRes val sub: Int, val icon: ImageVector, val bg: Color, val fg: Color, val go: () -> Unit)
     val rows = buildList {
         add(Row_(R.string.open_a_file, R.string.create_open_sub, Icons.Rounded.FileOpen, c.onSurface, c.onSurface, onOpen))
-        if (LocalScanEnabled.current) add(Row_(R.string.scan, R.string.create_scan_sub, Icons.Rounded.DocumentScanner, c.tertiary, c.tertiary, onScan))
+        if (LocalScanEnabled.current) add(Row_(R.string.scan, R.string.create_scan_sub, Icons.Rounded.DocumentScanner, `in`.visheshraghuvanshi.voffice.ui.theme.LocalAccentInk.current, `in`.visheshraghuvanshi.voffice.ui.theme.LocalAccentInk.current, onScan))
         add(Row_(R.string.images_to_pdf, R.string.images_to_pdf_sub, Icons.Rounded.PhotoLibrary, k.image.color, k.image.color, onImages))
     }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = c.background) {

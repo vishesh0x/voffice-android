@@ -387,7 +387,7 @@ fun ScanScreen(vm: ScanViewModel, onBack: () -> Unit, onReview: () -> Unit) {
                     // Auto: a ring around the shutter fills while the page is held still, so the photo does not come as a surprise.
                     val ringTarget = if (auto && live != null && !capturing) steady / STEADY_FRAMES.toFloat() else 0f
                     val ring by animateFloatAsState(ringTarget, if (reduce) tween(0) else MaterialTheme.motionScheme.fastEffectsSpec(), label = "autoRing")
-                    val ringColor = MaterialTheme.colorScheme.tertiary
+                    val ringColor = `in`.visheshraghuvanshi.voffice.ui.theme.LocalAccentInk.current
                     val shutterLabel = stringResource(R.string.capture_page)   // TalkBack read the shutter as an unnamed button
                     Box(Modifier.size(92.dp), contentAlignment = Alignment.Center) {
                     if (ring > 0f) Canvas(Modifier.fillMaxSize()) {
@@ -409,7 +409,7 @@ fun ScanScreen(vm: ScanViewModel, onBack: () -> Unit, onReview: () -> Unit) {
         val preview: @Composable (Modifier) -> Unit = { m ->
             Box(m.clip(MaterialTheme.shapes.extraLarge).border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.extraLarge).background(MaterialTheme.colorScheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
                 if (granted) {
-                    val edge = MaterialTheme.colorScheme.tertiary
+                    val edge = `in`.visheshraghuvanshi.voffice.ui.theme.LocalAccentInk.current
                     AndroidView(factory = { c -> PreviewView(c).also { it.scaleType = PreviewView.ScaleType.FIT_CENTER } },
                         update = { if (previewView !== it) previewView = it }, modifier = Modifier.fillMaxSize())
                     // Detected page outline, mapped into the letterboxed preview.

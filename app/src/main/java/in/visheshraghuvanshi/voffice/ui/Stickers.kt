@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import `in`.visheshraghuvanshi.voffice.R
 import `in`.visheshraghuvanshi.voffice.core.Kind
+import `in`.visheshraghuvanshi.voffice.ui.theme.LocalAccentInk
 import `in`.visheshraghuvanshi.voffice.ui.theme.LocalKindColors
 import `in`.visheshraghuvanshi.voffice.ui.theme.PaperMono
 
@@ -96,7 +97,7 @@ internal fun StampPlace(modifier: Modifier = Modifier) {
         fade.animateTo(0f, tween(if (still) 0 else 160))
         if (Stamps.last === stamp) Stamps.last = null
     }
-    val red = MaterialTheme.colorScheme.tertiary; val shape = RoundedCornerShape(4.dp)
+    val red = LocalAccentInk.current; val shape = RoundedCornerShape(4.dp)
     Box(modifier.navigationBarsPadding().imePadding().padding(bottom = 88.dp)) {
         Text(stringResource(stamp.word), Modifier.clearAndSetSemantics { testTag = "stamp" }.graphicsLayer {
             // It lands a little too hard and comes back.

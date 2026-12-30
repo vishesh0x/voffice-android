@@ -29,6 +29,7 @@ import `in`.visheshraghuvanshi.voffice.core.ThemeMode
 private val Ink = Color(0xFF1A1917)
 private val Paper = Color(0xFFF7F5F0)
 private val Vermilion = Color(0xFFC4421A)
+private val DarkAccentInk = Color(0xFFFF8F66)
 
 private val LightScheme = lightColorScheme(
     primary = Ink,
@@ -91,8 +92,8 @@ internal val DarkScheme = darkColorScheme(
     onSecondary = Color(0xFF1A1917),
     secondaryContainer = Color(0xFF34322E),
     onSecondaryContainer = Color(0xFFEDEAE3),
-    tertiary = Color(0xFFFF8F66),
-    onTertiary = Color(0xFF3D1000),
+    tertiary = Color(0xFFC94E22),   // as on the desktop, with white text (it was the light one of [DarkAccentInk], with dark text)
+    onTertiary = Color(0xFFFFFFFF),
     tertiaryContainer = Color(0xFF5C1E08),
     onTertiaryContainer = Color(0xFFFFDBCF),
     error = Color(0xFFF2B8B5),
@@ -171,6 +172,8 @@ val LocalKindColors = staticCompositionLocalOf { LightKinds }
     val id: String, @StringRes val name: Int,
     val light: ColorScheme, val dark: ColorScheme, val lightKinds: KindColors, val darkKinds: KindColors,
     val type: Typography, val shapes: Shapes, val controls: ControlShapes,
+    /** The accent for words and small pictures on the page. A button is filled with [ColorScheme.tertiary], which is too dark for them in dark mode. */
+    val lightAccentInk: Color = light.tertiary, val darkAccentInk: Color = DarkAccentInk,
 )
 
 object AppThemes {
@@ -195,6 +198,8 @@ val LocalControls = staticCompositionLocalOf { AppThemes.default.controls }
  * frames, handles, badges) takes its colours from here: the dark theme's near-white primary cannot be seen on a white page.
  */
 val LocalPaperScheme = staticCompositionLocalOf { LightScheme }
+/** The accent for words, lines and small pictures ([AppTheme.lightAccentInk]); with Material You it is the system's. */
+val LocalAccentInk = staticCompositionLocalOf { Vermilion }
 /** File-type inks for use on white paper, in light and dark mode. */
 val LocalPaperKinds = staticCompositionLocalOf { LightKinds }
 
@@ -241,6 +246,7 @@ fun VofficeTheme(mode: ThemeMode, dynamic: Boolean, themeId: String? = null, con
         bodySmallEmphasized = theme.type.bodySmallEmphasized.copy(fontFamily = custom),
     )
     CompositionLocalProvider(LocalKindColors provides if (dark) theme.darkKinds else theme.lightKinds, LocalAppTheme provides theme, LocalControls provides theme.controls,
+        LocalAccentInk provides if (dynamic && Build.VERSION.SDK_INT >= 31) scheme.tertiary else if (dark) theme.darkAccentInk else theme.lightAccentInk,
         LocalPaperScheme provides paper, LocalPaperKinds provides theme.lightKinds) {
         MaterialExpressiveTheme(colorScheme = scheme, motionScheme = MotionScheme.standard(), shapes = theme.shapes, typography = type, content = content)
     }

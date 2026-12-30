@@ -115,7 +115,7 @@ internal fun DocRow(
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(e.name, Modifier.weight(1f, fill = false), style = (if (selected) MaterialTheme.typography.titleMediumEmphasized else MaterialTheme.typography.titleMedium).asName(), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (starred) Icon(Icons.Rounded.Star, stringResource(R.string.starred_badge), Modifier.padding(start = 4.dp).size(15.dp), tint = MaterialTheme.colorScheme.tertiary)
+                    if (starred) Icon(Icons.Rounded.Star, stringResource(R.string.starred_badge), Modifier.padding(start = 4.dp).size(15.dp), tint = `in`.visheshraghuvanshi.voffice.ui.theme.LocalAccentInk.current)
                 }
                 // A content match: the line it is on, under the name.
                 snippet?.let { Text(it, style = MaterialTheme.typography.bodySmall.copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic), color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis) }
@@ -244,7 +244,7 @@ internal fun QuickActions(onScan: () -> Unit, onOpen: () -> Unit, onTools: () ->
         }
     }
     Row(modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (LocalScanEnabled.current) Act(stringResource(R.string.scan), Icons.Rounded.DocumentScanner, c.tertiary, onScan)
+        if (LocalScanEnabled.current) Act(stringResource(R.string.scan), Icons.Rounded.DocumentScanner, `in`.visheshraghuvanshi.voffice.ui.theme.LocalAccentInk.current, onScan)
         Act(stringResource(R.string.open), Icons.Rounded.FileOpen, c.onSurface, onOpen)
         Act(stringResource(R.string.convert), Icons.Rounded.SwapHoriz, c.onSurface, onConvert)
         Act(stringResource(R.string.pdf_tools), Icons.Rounded.Handyman, c.onSurface, onTools)
