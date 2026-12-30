@@ -152,8 +152,22 @@ private fun drawGeom(c: Canvas, geom: String, l: Float, t: Float, w: Float, h: F
         }
     }
 
-/** [frames]: pictures to draw in place of some of the slide's pictures (the frame on show of an animated GIF). */
-fun Pptx.draw(c: Canvas, s: SlideM, w: Float, h: Float, wPt: Float, frames: Map<Picture, android.graphics.Bitmap>? = null) {
+/** What a layer of the slide show draws of its shapes: all but the paragraphs [skip], or nothing but the paragraph [only] ([SLine.at]). */
+class ShapePart(val skip: Set<Int> = emptySet(), val only: Int? = null)
+
+/** Where the paragraph [at] of [sh] stands, in fractions of the slide (null: it has no words). */
+fun Pptx.paragraphBox(sh: SShape, at: Int, w: Float, h: Float, wPt: Float): RectF? {
+    val l = sh.x * w; val bw = sh.w * w
+    var box: RectF? = null
+    for (p in textPlaces(sh, l, sh.y * h, bw, sh.h * h, w / wPt, false)) if (sh.lines[p.line].at == at) {
+        val r = RectF(minOf(l, p.x), p.y, maxOf(l + bw, p.x + p.layout.width), p.y + p.layout.height)
+        box?.union(r) ?: run { box = r }
+    }
+    return box?.let { RectF(it.left / w, it.top / h, it.right / w, it.bottom / h) }
+}
+
+/** [frames]: pictures to draw in place of some of the slide's pictures (the frame on show of an animated GIF). [part]: what to draw of the shapes. */
+fun Pptx.draw(c: Canvas, s: SlideM, w: Float, h: Float, wPt: Float, frames: Map<Picture, android.graphics.Bitmap>? = null, part: ShapePart = ShapePart()) {
         val bg = s.bg ?: Color.WHITE
         if (!s.layer) c.drawColor(bg)   // a layer is drawn over its slide: only the shapes, text coloured for the slide's background
         val dark = luminance(bg) < 0.4
@@ -164,6 +178,8 @@ fun Pptx.draw(c: Canvas, s: SlideM, w: Float, h: Float, wPt: Float, frames: Map<
             val l = sh.x * w; val t = sh.y * h; val bw = sh.w * w; val bh = sh.h * h
             c.save()
             if (sh.rotation != 0f) c.rotate(sh.rotation, l + bw / 2, t + bh / 2)
+            val darkText = sh.fill?.let { luminance(it) < 0.4 } ?: dark
+            if (part.only != null) { drawText(c, sh, l, t, bw, bh, k, darkText, part); c.restore(); continue }
             sh.look?.shadow?.let { drawShadow(c, sh, it, l, t, bw, bh, k) }
             val hasFill = fillPaint(fillP, sh, l, t, bw, bh)
             val hasLine = sh.table == null && linePaint(lineP, sh, k)
@@ -176,7 +192,7 @@ fun Pptx.draw(c: Canvas, s: SlideM, w: Float, h: Float, wPt: Float, frames: Map<
             }
             sh.table?.let { drawTable(c, it, l, t, bw, bh, k, sh.line ?: 0xFF333333.toInt(), dark, sh.tableFill) }
             sh.chart?.let { drawChart(c, it, l, t, bw, bh, k, dark) }
-            if (sh.lines.isNotEmpty()) drawText(c, sh, l, t, bw, bh, k, sh.fill?.let { luminance(it) < 0.4 } ?: dark)
+            if (sh.lines.isNotEmpty()) drawText(c, sh, l, t, bw, bh, k, darkText, part)
             c.restore()
         }
     }
@@ -219,7 +235,10 @@ private fun familyOf(font: String?): Typeface {
     }
 }
 
-private fun drawText(c: Canvas, sh: SShape, l: Float, t: Float, bw: Float, bh: Float, k: Float, dark: Boolean) {
+/** A paragraph laid out in its shape: the number of its line in [SShape.lines], and its top left corner. */
+private class TextPlace(val line: Int, val layout: StaticLayout, val x: Float, val y: Float)
+
+private fun textPlaces(sh: SShape, l: Float, t: Float, bw: Float, bh: Float, k: Float, dark: Boolean): List<TextPlace> {
         // The file's insets (PowerPoint's defaults when it gives none).
         val ins = sh.insets.takeIf { it.size == 4 }
         val insL = (ins?.get(0) ?: 7.2f) * k; val insT = (ins?.get(1) ?: 3.6f) * k; val insR = (ins?.get(2) ?: 7.2f) * k; val insB = (ins?.get(3) ?: 3.6f) * k
@@ -262,15 +281,19 @@ private fun drawText(c: Canvas, sh: SShape, l: Float, t: Float, bw: Float, bh: F
         }
         val anchor = if (sh.anchor >= 0) sh.anchor else if (sh.center) 1 else 0
         var y = when (anchor) { 1 -> t + insT + (bh - insT - insB - total) / 2f; 2 -> t + bh - insB - total; else -> t + insT }
-        for ((i, tr) in layouts.withIndex()) {
-            val (lay, gap, indent) = tr; val ln = sh.lines[i]
+        return layouts.mapIndexed { i, (lay, gap, indent) -> TextPlace(i, lay, l + insetX + indent, y).also { y += lay.height + gap } }
+}
+
+private fun drawText(c: Canvas, sh: SShape, l: Float, t: Float, bw: Float, bh: Float, k: Float, dark: Boolean, part: ShapePart) {
+        for (p in textPlaces(sh, l, t, bw, bh, k, dark)) {
+            val lay = p.layout; val ln = sh.lines[p.line]
+            if (if (part.only != null) ln.at != part.only else ln.at in part.skip) continue
             if (ln.bullet) {
                 val bp = TextPaint(lay.paint).apply { isUnderlineText = false }
                 val lineLeft = lay.getLineLeft(0)
-                c.drawText(ln.bulletChar, l + insetX + indent - lay.paint.textSize * 1.1f + lineLeft, y - lay.paint.ascent(), bp)
+                c.drawText(ln.bulletChar, p.x - lay.paint.textSize * 1.1f + lineLeft, p.y - lay.paint.ascent(), bp)
             }
-            c.save(); c.translate(l + insetX + indent, y); lay.draw(c); c.restore()
-            y += lay.height + gap
+            c.save(); c.translate(p.x, p.y); lay.draw(c); c.restore()
         }
     }
 

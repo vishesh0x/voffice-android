@@ -21,6 +21,9 @@ object SlideFx {
     fun anim(key: Int, cls: Int, effect: Int, trigger: Int = ON_CLICK, delayMs: Int = 0, durationMs: Int = 0, path: String? = null) =
         SlideAnim(key.toUInt(), cls.toUByte(), effect.toUShort(), trigger.toUByte(), delayMs.coerceAtLeast(0).toUInt(), durationMs.coerceAtLeast(0).toUInt(), path)
 
+    /** [a] with another effect: the old one's length, side and amount are not for the new one (a turn of 90 is not a size of 90). */
+    fun withEffect(a: SlideAnim, cls: Int, effect: Int) = a.copy(`class` = cls.toUByte(), effect = effect.toUShort(), durationMs = 0u, sub = 0u, amount = 0f)
+
     /** Entrance-only on-click animations, one click per shape: what [DeckDoc.setBuilds] means. */
     fun builds(keys: List<Int>, effects: List<Int>): List<SlideAnim> = keys.distinct().mapIndexed { i, k -> anim(k, ENTRANCE, effects.getOrElse(i) { Effects.FADE }) }
 
