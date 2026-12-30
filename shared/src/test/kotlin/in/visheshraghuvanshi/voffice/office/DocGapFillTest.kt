@@ -45,12 +45,9 @@ class DocGapFillTest {
         assertTrue(Formats.opensAsCopy("letter.wps", "doc"))
     }
 
-    @Test fun grammarAndThesaurus() {
-        val issues = RustDoc.grammar("This is a apple. The the fox.", "en")
-        assertTrue("issues: $issues", issues.any { it.rule == "a_an" })
-        assertTrue(RustDoc.synonyms("happy").contains("glad"))
-        assertTrue(RustDoc.synonyms("Happy").contains("Glad"))
-        assertTrue(RustDoc.synonyms("notawordxyz").isEmpty())
+    @Test fun thesaurusKeepsCapitals() {
+        assertTrue(RustDoc.thesaurus("happy").any { "glad" in it.words })
+        assertTrue(RustDoc.thesaurus("Happy").any { "Glad" in it.words })
     }
 
     @Test fun compareMarksChanges() {

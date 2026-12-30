@@ -324,51 +324,6 @@ fun WatermarkDialog(current: String, onDone: (String) -> Unit, onDismiss: () -> 
 /** The most matches that find keeps and counts. */
 const val FIND_LIMIT = 10_000
 
-/** Grammar and typing problems in the document (Rust core), each tappable to jump to its paragraph. */
-@Composable
-fun GrammarDialog(m: DocModel, onJump: (Int) -> Unit, onDismiss: () -> Unit) {
-    // Checked away from the main thread: a long document froze the screen (and could show "App not responding").
-    val texts = remember(m) { m.paras.mapIndexedNotNull { i, p -> if (p.isBlock) null else i to p.text } }
-    val result by androidx.compose.runtime.produceState<List<Pair<Int, RustDoc.GrammarIssue>>?>(null, texts) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { texts.flatMap { (i, t) -> RustDoc.grammar(t).map { i to it } } }
-    }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.grammar)) },
-        text = {
-            val found = result
-            if (found == null) Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { androidx.compose.material3.CircularProgressIndicator(); Text(stringResource(R.string.checking_spelling)) }
-            else if (found.isEmpty()) Text(stringResource(R.string.grammar_ok))
-            else Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.grammar_found, found.size), style = MaterialTheme.typography.bodySmall)
-                found.forEach { (i, issue) ->
-                    val p = m.paras[i]
-                    val snippet = p.text.substring(issue.start.coerceIn(0, p.text.length), issue.end.coerceIn(0, p.text.length))
-                    ListItem(colors = dialogRow(),
-                        supportingContent = { Text(listOf(snippet, issue.suggestions.joinToString(", ")).filter { it.isNotBlank() }.joinToString(" → ")) },
-                        modifier = Modifier.clickable { onJump(i) }) { Text(issue.message) }
-                }
-            }
-        },
-        confirmButton = { ExTextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } })
-}
-
-/** Offline thesaurus for [word]; tapping a synonym replaces the word. */
-@Composable
-fun ThesaurusDialog(word: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
-    var query by remember { mutableStateOf(word) }
-    val synonyms = remember(query) { RustDoc.synonyms(query.trim()) }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.thesaurus)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(query, { query = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.thesaurus_word)) })
-                if (synonyms.isEmpty()) Text(stringResource(R.string.thesaurus_none, query.trim()))
-                else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    synonyms.forEach { s -> AssistChip(onClick = { onPick(s) }, label = { Text(s) }) }
-                }
-            }
-        },
-        confirmButton = { ExTextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } })
-}
-
 /** The first page as a PNG at twice page size (144 dpi), drawn by the same layout as PDF export. */
 private fun writeFirstPagePng(m: DocModel, o: OutputStream) {
     val pg = m.looks.page.sane()

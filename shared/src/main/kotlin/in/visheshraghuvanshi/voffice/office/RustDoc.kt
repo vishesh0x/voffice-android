@@ -179,15 +179,44 @@ object RustDoc {
     fun toEpub(m: DocModel, title: String, language: String = "en", id: String = "urn:uuid:voffice", modifiedUtc: String): ByteArray =
         io { documents.core.docToEpub(data(m.accepted()), title, language, id, modifiedUtc) }
 
-    /** One possible grammar/typing problem; [start]/[end] are UTF-16 offsets in the checked text. */
-    data class GrammarIssue(val start: Int, val end: Int, val rule: String, val message: String, val suggestions: List<String>)
+    /** The text of a document as it is now, for [grammar]: a long check then runs away from the main thread. */
+    class CheckText(m: DocModel) {
+        internal val paras = m.paras.indices.filter { !m.paras[it].isBlock }
+        internal val texts = paras.map { m.paras[it].text }
+        /** Text that Track Changes marked deleted: it still shows, and it is not checked. */
+        internal val deleted = paras.flatMapIndexed { k, i ->
+            var at = 0
+            m.paras[i].runs.mapNotNull { r -> val from = at; at += r.text.length
+                if (r.rev == 2) documents.core.DeletedText(k.toUInt(), from.toUInt(), at.toUInt()) else null }
+        }
+    }
 
-    /** Grammar and typing checks for one paragraph's text (Rust core; language-independent checks for unknown languages). */
-    fun grammar(text: String, language: String = "en"): List<GrammarIssue> =
-        documents.core.grammarCheck(text, language).map { GrammarIssue(it.start.toInt(), it.end.toInt(), it.rule, it.message, it.suggestions) }
+    /**
+     * One possible grammar or typing problem in paragraph [para], whose text was [text] at the check; [start] and [end] are UTF-16
+     * offsets in it. [before], [fault] and [after] are the words to show, and [labels] those for the button of each suggestion.
+     */
+    data class GrammarIssue(val para: Int, val text: String, val start: Int, val end: Int, val rule: String, val message: String,
+                            val suggestions: List<String>, val before: String, val fault: String, val after: String, val labels: List<String>)
 
-    /** Offline thesaurus (Rust core): synonyms for [word] in its case pattern, empty when unknown. */
-    fun synonyms(word: String): List<String> = documents.core.synonyms(word)
+    /** Grammar and typing checks for a document (Rust core). The text says its language; [language] (the app's) counts only where it cannot. */
+    fun grammar(t: CheckText, language: String): List<GrammarIssue> =
+        documents.core.grammarCheckDocument(t.texts, t.deleted, language).map { d ->
+            val i = d.issue; val k = d.paragraph.toInt()
+            GrammarIssue(t.paras[k], t.texts[k], i.start.toInt(), i.end.toInt(), i.rule, i.message, i.suggestions, d.before, d.fault, d.after, d.labels)
+        }
+
+    enum class WordKind { NOUN, VERB, ADJECTIVE, ADVERB }
+    /** Words for one meaning of a word. [meaning] is a few words, or empty. */
+    data class Sense(val kind: WordKind, val meaning: String, val words: List<String>)
+
+    /** Offline thesaurus (Rust core): the words for each meaning of [word], with its ending and capitals. Empty when unknown. */
+    fun thesaurus(word: String): List<Sense> =
+        documents.core.thesaurusLookup(word).map { Sense(WordKind.entries[it.kind.toInt()], it.meaning, it.words) }
+
+    /** The word to look up: the selection without the spaces around it, or the word at the caret. Empty when there is none. */
+    fun wordAt(text: String, from: Int, to: Int): IntRange =
+        documents.core.thesaurusWordAt(text, minOf(from, to).coerceIn(0, text.length).toUInt(), maxOf(from, to).coerceIn(0, text.length).toUInt())
+            .let { it[0].toInt() until it[1].toInt() }
 
     /** The result of [compare]: [doc] is the revised document with differences as tracked changes. */
     data class Comparison(val doc: DocModel, val insertions: Int, val deletions: Int, val changedParagraphs: Int)

@@ -1783,6 +1783,11 @@
     <string name="design">Diseño</string>
     <string name="jump_to_part">Ir a una parte del panel</string>
     <string name="thesaurus_word">Palabra que buscar</string>
+    <string name="ignore">Ignorar</string>
+    <string name="word_noun">Sustantivo</string>
+    <string name="word_verb">Verbo</string>
+    <string name="word_adjective">Adjetivo</string>
+    <string name="word_adverb">Adverbio</string>
     <string name="sheet_rotate_vertical">Vertical (apilado)</string>
     <string name="go_to_cell">Ir a celda o rango</string>
     <string name="points_n">%1$s pt</string>
