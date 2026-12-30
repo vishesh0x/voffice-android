@@ -41,13 +41,13 @@ internal object RustDeck {
     fun DeckLine.kotlin() = SLine(
         text, sizePt, bold, bullet, color, refId?.let { Node("a:p", mapOf("data-ref" to it.toString())) },
         italic, align, level, bulletChar, underline, prefix, font, spacing, spaceBefore, spaceAfter,
-        runs.map { SRun(it.end, it.sizePt, it.bold, it.italic, it.underline, it.color, it.font, it.caps, it.rise, it.strike, it.letterPt, it.back) }, list,
+        runs.map { SRun(it.end, it.sizePt, it.bold, it.italic, it.underline, it.color, it.font, it.caps, it.rise, it.strike, it.letterPt, it.back) }, list, at,
         para?.let { SPara(it.margin, it.indent, it.endMargin, it.rtl, it.linePt, it.even, it.justify, it.markColor, it.markSize) },
     )
 
     private fun SLine.native() = DeckLine(
         text, sizePt, bold, bullet, color, refId(), italic, align, level, bulletChar, underline, prefix, font, spacing, spaceBefore, spaceAfter,
-        runs.map { DeckRun(it.end, it.sizePt, it.bold, it.italic, it.underline, it.color, it.font, it.caps, it.rise, it.strike, it.letterPt, it.back) }, list,
+        runs.map { DeckRun(it.end, it.sizePt, it.bold, it.italic, it.underline, it.color, it.font, it.caps, it.rise, it.strike, it.letterPt, it.back) }, list, at,
         para?.let { DeckPara(it.margin, it.indent, it.endMargin, it.rtl, it.linePt, it.even, it.justify, it.markColor, it.markSize) },
     )
 
@@ -251,6 +251,8 @@ abstract class RustDeckDoc(private val handle: DeckHandle) : DeckDoc {
     override fun shape(slide: Int, shape: Int): SShape? = with(RustDeck) { handle.shape(slide, shape)?.kotlin() }
     override fun shapeText(slide: Int, shape: Int): SText = handle.shapeText(slide, shape).let { SText(it.text, it.starts) }
     override fun setShapeText(slide: Int, shape: Int, text: String, caret: Int, was: Int?): Boolean = mut(slide) { handle.setShapeText(slide, shape, text, caret, was) }
+    override fun typeText(slide: Int, shape: Int, text: String, caret: Int, was: Int?): STyped? =
+        mut(slide) { with(RustDeck) { handle.typeText(slide, shape, text, caret, was)?.let { STyped(it.shape.kotlin(), it.look?.kotlin()) } } }
     override fun formatShapeText(slide: Int, shape: Int, from: Int, to: Int, f: LineFmt) = mut(slide) { handle.formatShapeText(slide, shape, from, to, with(RustDeck) { f.native() }) }
     override fun lookAt(slide: Int, shape: Int, from: Int, to: Int): SLine? = with(RustDeck) { handle.lookAt(slide, shape, from, to)?.kotlin() }
     override fun layouts(): List<SLayout> = handle.ownLayouts().map { l -> SLayout(l.part, l.name, l.boxes.map { SLayoutBox(it.kind, it.x, it.y, it.w, it.h) }) }

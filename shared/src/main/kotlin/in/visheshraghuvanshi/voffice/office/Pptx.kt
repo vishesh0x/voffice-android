@@ -21,6 +21,8 @@ class SLine(val text: String, val sizePt: Float, val bold: Boolean = false, val 
             val runs: List<SRun> = emptyList(),
             /** [Lists]; an empty list item shows no bullet, but has its kind here. */
             val list: Int = Lists.NONE,
+            /** Which paragraph of its text this is, with the empty ones counted: the animations of paragraphs name it. */
+            val at: Int = 0,
             /** The measures of the paragraph as the file has them; null: placed by its [level]. */
             val para: SPara? = null) {
     /** The words themselves, without a list number. */
@@ -128,6 +130,8 @@ private val ObjectPlaces = setOf("pic", "tbl", "chart", "dgm", "media", "clipArt
 class SLayout(val part: String, val name: String, val boxes: List<SLayoutBox>)
 /** A place of a layout, in fractions of the slide. */
 class SLayoutBox(val kind: String, val x: Float, val y: Float, val w: Float, val h: Float)
+/** What a typed letter made: the shape, and the look at the caret. */
+class STyped(val shape: SShape, val look: SLine?)
 /** The text of a shape as one text: "\n" is between two paragraphs, and also a line break inside one. [starts]: where each paragraph starts. */
 class SText(val text: String, val starts: List<Int>)
 

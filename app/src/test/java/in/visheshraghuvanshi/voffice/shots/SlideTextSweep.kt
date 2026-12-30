@@ -54,8 +54,7 @@ class SlideTextSweep {
                     // A letter in and out again.
                     val was = looks(sh); val text = SlideText.words(sh.lines, true); val at = text.length / 2
                     val t = System.currentTimeMillis()
-                    d.setShapeText(i, k, text.substring(0, at) + "x" + text.substring(at), at + 1, at)
-                    val mid = SlideText.words(d.shape(i, k)!!.lines, true)   // what the screen reads after a letter
+                    val mid = SlideText.words(d.typeText(i, k, text.substring(0, at) + "x" + text.substring(at), at + 1, at)!!.shape.lines, true)
                     typing += System.currentTimeMillis() - t
                     if (mid != text.substring(0, at) + "x" + text.substring(at)) wrong += "$name: typed, and it reads \"$mid\""
                     d.setShapeText(i, k, text, at, at + 1)

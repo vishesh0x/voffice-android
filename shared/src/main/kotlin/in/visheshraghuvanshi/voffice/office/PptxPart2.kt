@@ -232,6 +232,8 @@ interface DeckDoc {
      * so the text can be another one after this: read it again.
      */
     fun setShapeText(slide: Int, shape: Int, text: String, caret: Int, was: Int? = null): Boolean = false
+    /** [setShapeText], and what the screen shows after a letter: the shape without its picture, and the look at the caret. */
+    fun typeText(slide: Int, shape: Int, text: String, caret: Int, was: Int?): STyped? = null
     /** Gives a part of the text a look; alignment, lists, levels and line spacing are for whole paragraphs. */
     fun formatShapeText(slide: Int, shape: Int, from: Int, to: Int, f: LineFmt) {}
     /** The look at a place of the text, for the buttons. */

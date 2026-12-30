@@ -51,7 +51,7 @@ object SlideText {
         }
     }
 
-    private fun face(font: String?, bold: Boolean, italic: Boolean): Typeface = DocFonts.typeface(font, bold, italic)
+    internal fun face(font: String?, bold: Boolean, italic: Boolean): Typeface = DocFonts.typeface(font, bold, italic)
         ?: Typeface.create(familyOf(font), when { bold && italic -> Typeface.BOLD_ITALIC; bold -> Typeface.BOLD; italic -> Typeface.ITALIC; else -> Typeface.NORMAL })
 
     /** The look of a part of a line. Marks the spans of this app: the editor takes away only these. */

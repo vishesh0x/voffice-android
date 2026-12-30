@@ -43,6 +43,7 @@ import `in`.visheshraghuvanshi.voffice.office.LineFmt
 import `in`.visheshraghuvanshi.voffice.office.Lists
 import `in`.visheshraghuvanshi.voffice.office.SLine
 import `in`.visheshraghuvanshi.voffice.office.SShape
+import `in`.visheshraghuvanshi.voffice.office.STyped
 import `in`.visheshraghuvanshi.voffice.office.SlideM
 import `in`.visheshraghuvanshi.voffice.office.SlideText
 import `in`.visheshraghuvanshi.voffice.office.textOnDark
@@ -100,13 +101,12 @@ class SlideTextEdit(private val edit: (Boolean, (DeckDoc) -> Unit) -> Unit) {
         if (drop) edit(true) { it.removeObject(slide, o!!) }
     }
 
-    /** Reads the open shape again. The rest of the slide ([rest]) stays as it was after a typed letter. */
-    private fun read(d: DeckDoc, rest: Boolean = true) {
+    /** Reads the open shape and the rest of the slide. After a typed letter only the shape is new ([typed]). */
+    private fun read(d: DeckDoc) {
         val sh = d.shape(slide, shape)
         seen = d.version
         if (sh == null || sh.lines.isEmpty()) { now = null; return }
         now = sh
-        if (!rest) return
         val s = d.deck().slides.getOrNull(slide) ?: return
         backing = SlideM(s.shapes.mapIndexed { i, x -> if (i == shape) x.without() else x }, s.bg, s.notes, s.transition, s.hidden)
     }
@@ -142,16 +142,17 @@ class SlideTextEdit(private val edit: (Boolean, (DeckDoc) -> Unit) -> Unit) {
     fun typed(text: String, caret: Int, was: Int, added: Int) {
         val o = id ?: return
         val f = next.takeIf { added > 0 }
+        var made: STyped? = null
         edit(true) { d ->
-            d.setShapeText(slide, shape, text, caret, was)
-            if (f != null) d.formatShapeText(slide, shape, caret - added, caret, f)
+            made = d.typeText(slide, shape, text, caret, was)
+            if (f != null) { d.formatShapeText(slide, shape, caret - added, caret, f); made = d.shape(slide, shape)?.let { STyped(it, d.lookAt(slide, shape, caret, caret)) } }
         }
         val d = doc ?: return
         val place = now?.place
-        read(d, rest = false)
+        now = made?.shape?.takeIf { it.lines.isNotEmpty() }; seen = d.version
         if (now == null) { id = o; close(); return }
         if (place != now?.place) read(d)   // a place that got its first word is not empty any more
-        from = caret; to = caret; next = null; see()
+        from = caret; to = caret; next = null; look = made?.look
     }
 
     /** Gives the selected letters a look; with none selected, the word at the caret, or the letters that are typed next. */
@@ -220,6 +221,7 @@ internal class SlideEditText(ctx: Context) : EditText(ctx) {
             if (t.toString() != words) { val at = selectionEnd.coerceIn(0, words.length); t.replace(0, t.length, words); setSelection(at) }
             val last = sh.lines.last()
             setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (last.sizePt * k).coerceAtLeast(2f))
+            typeface = SlideText.face(last.font, last.bold, last.italic)   // an empty last row has the height of this font
             SlideText.look(t, sh, sh.lines, k, dark)
         } finally { live = true }
     }
