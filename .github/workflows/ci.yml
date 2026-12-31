@@ -54,14 +54,14 @@ jobs:
         run: ./gradlew :app:lintDebug -Pabis=arm64-v8a -Pvoffice.strictCoreVersion=true
       - name: Upload the lint report
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: lint-report
           path: app/build/reports/lint-results-debug.html
           if-no-files-found: ignore
       - name: Upload UI screenshots for visual inspection
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: ui-screenshots
           path: app/build/outputs/roborazzi
