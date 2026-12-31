@@ -15,6 +15,7 @@ import `in`.visheshraghuvanshi.voffice.office.*
 import `in`.visheshraghuvanshi.voffice.ui.DeckScreen
 import `in`.visheshraghuvanshi.voffice.ui.SlideEditText
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
