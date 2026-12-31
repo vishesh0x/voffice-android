@@ -34,8 +34,10 @@ interface PdfBackend {
     fun watermark(input: String, text: String, output: String)
     fun pageNumbers(input: String, output: String)
     fun annotate(input: String, strokes: Map<Int, List<Stroke>>, stamps: Map<Int, List<RawStamp>>, output: String)
-    /** Replaces each listed page (zero-based) by the JPEG bytes of it. */
-    fun redact(input: String, pages: Map<Int, ByteArray>, output: String)
+    /** A page for [redact]: its picture with the black boxes as a JPEG and as [rgba] pixels, and the boxes. */
+    fun redactedPage(page: Int, jpeg: ByteArray, boxes: List<NRect>, rgba: ByteArray, width: Int, height: Int): RedactedPage
+    /** Replaces each page by its picture. The words that no box touches can still be selected and searched. */
+    fun redact(input: String, pages: List<RedactedPage>, output: String)
     fun protect(input: String, password: String, output: String)
     fun unlock(input: String, password: String, output: String)
     /** Writes a clean copy of a damaged file (page tree made again, every page with a usable size), for the viewer. */

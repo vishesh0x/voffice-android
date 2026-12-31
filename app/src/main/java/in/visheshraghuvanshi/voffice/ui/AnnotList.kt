@@ -79,7 +79,7 @@ fun AnnotListSheet(path: String, onGo: (Int) -> Unit, onEdit: (PdfEdit) -> Unit,
                         Row(Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.go_to_page_2)) { onDismiss(); onGo(a.page.toInt()) }
                             .padding(start = 20.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(14.dp).clip(CircleShape).background(Color(0xFF000000.toInt() or (a.rgb.toInt() and 0xFFFFFF)))
-                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape))
+                                .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
                             Column(Modifier.weight(1f).padding(horizontal = 14.dp, vertical = 10.dp)) {
                                 Text(listOf(stringResource(R.string.page_n, a.page.toInt() + 1), annotKindLabel(a.kind), a.author).filter { it.isNotBlank() }.joinToString(" · "),
                                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

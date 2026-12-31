@@ -66,7 +66,6 @@
     <string name="find">Find</string>
     <string name="find_and_replace">Find and replace</string>
     <string name="find_in_document">Find in document</string>
-    <string name="find_replace">Find &amp; replace</string>
     <string name="first_row_holds_names">First row holds names</string>
     <string name="flatten_pages_to_images">Flatten pages to images</string>
     <string name="go">Go</string>
@@ -188,7 +187,7 @@
     <string name="pdf_exported">PDF exported</string>
     <string name="read_only_choose_copy">Read-only location — choose where to save a copy</string>
     <string name="opened_damaged">This file is damaged. Voffice shows the parts that it could read. Save makes a new copy, so the original file stays as it is.</string>
-    <string name="saved_xlsx_only">Saved. Cell formatting and charts are only kept in .xlsx files.</string>
+    <string name="saved_csv_values">Saved. A CSV file keeps the values, not the formats and charts.</string>
     <string name="read_only_use_copy">This location is read-only — use Save a copy</string>
     <string name="csv_exported">CSV exported</string>
     <string name="col_stats">Column %1$s · Count %2$d · Sum %3$s · Average %4$s</string>
@@ -220,8 +219,8 @@
     <string name="balanced">Balanced</string>
     <string name="best_quality">Best quality</string>
     <string name="cant_read_image">Can’t read that image</string>
-    <string name="saved_pictures_docx_only">Saved. Pictures are only kept in .docx files.</string>
-    <string name="saved_tables_plain">Saved. Tables are stored as plain text in .%1$s files.</string>
+    <string name="saved_no_pictures">Saved. A text file has no pictures.</string>
+    <string name="saved_tables_text">Saved. A text file has tables as plain text.</string>
     <string name="rows_n">Rows: %1$d</string>
     <string name="columns_n">Columns: %1$d</string>
     <string name="replaced_n">Replaced %1$d</string>
@@ -251,9 +250,10 @@
         <item quantity="one">Page %1$d of %2$d · %3$d box</item>
         <item quantity="other">Page %1$d of %2$d · %3$d boxes</item>
     </plurals>
+    <string name="redact_whole_document">The whole document changes too. Bookmarks, attached files, scripts, the title and author, and the text for screen readers are removed. Form fields become fixed text.</string>
     <plurals name="redact_confirm">
-        <item quantity="one">%1$d page will be turned into a flat image with the marked areas blacked out. Its text will no longer be selectable or searchable. The original file is not changed.</item>
-        <item quantity="other">%1$d pages will be turned into flat images with the marked areas blacked out. Their text will no longer be selectable or searchable. The original file is not changed.</item>
+        <item quantity="one">%1$d page will be turned into a flat image with the marked areas blacked out. The other text on it can still be selected and searched. The original file is not changed.</item>
+        <item quantity="other">%1$d pages will be turned into flat images with the marked areas blacked out. The other text on them can still be selected and searched. The original file is not changed.</item>
     </plurals>
     <plurals name="doc_has_pages">
         <item quantity="one">The document has %1$d page</item>
@@ -687,7 +687,6 @@
     <string name="images_exported">Images exported</string>
     <string name="cant_export">Could not export</string>
     <string name="default_bg">Theme</string>
-    <string name="align_center">Centre</string>
     <string name="tr_none">None</string>
     <string name="tr_fade">Fade</string>
     <string name="tr_push">Push</string>
@@ -699,7 +698,6 @@
     <string name="ph_body">First point</string>
     <string name="ph_text">Text</string>
     <string name="format_line">Format line</string>
-    <string name="find_next">Find next</string>
     <string name="sheet_name">Sheet name</string>
     <string name="sheet_name_taken">Use a new name without [ ] : * ? / \\</string>
     <string name="sheet_options">Sheet options</string>
@@ -1017,6 +1015,7 @@
     <string name="removed_from_recents">“%1$s” is removed from recents</string>
     <string name="restored_file">“%1$s” is back in your files</string>
     <string name="cant_restore_file">Can’t restore “%1$s”</string>
+    <string name="cant_delete_file">Can’t delete “%1$s”</string>
     <plurals name="files_removed">
         <item quantity="one">%1$d file removed</item>
         <item quantity="other">%1$d files removed</item>
@@ -1695,7 +1694,6 @@
     <string name="level_low">Low</string>
     <string name="level_middle">Middle</string>
     <string name="level_high">High</string>
-    <string name="find_at_cell">%1$d of %2$d · %3$s: %4$s</string>
     <string name="delim_comma">Comma (,)</string>
     <string name="delim_semicolon">Semicolon (;)</string>
     <string name="delim_tab">Tab</string>
@@ -1776,6 +1774,11 @@
     <string name="design">Design</string>
     <string name="jump_to_part">Go to a part of the panel</string>
     <string name="thesaurus_word">Word to look up</string>
+    <string name="ignore">Ignore</string>
+    <string name="word_noun">Noun</string>
+    <string name="word_verb">Verb</string>
+    <string name="word_adjective">Adjective</string>
+    <string name="word_adverb">Adverb</string>
     <string name="sheet_rotate_vertical">Vertical (stacked)</string>
     <string name="go_to_cell">Go to cell or range</string>
     <string name="points_n">%1$s pt</string>
@@ -1802,4 +1805,29 @@
     <string name="margin_top_in">Top margin (in)</string>
     <string name="margin_bottom_in">Bottom margin (in)</string>
     <string name="select_page_text">Select text on this page</string>
+    <string name="dv_date">A date</string>
+    <string name="dv_time">A time</string>
+    <string name="cond_formula">Formula: %1$s</string>
+    <string name="loss_format_changes">Recorded changes of formats and tables</string>
+    <string name="loss_change_history">The list of recorded changes</string>
+    <string name="loss_sheets">Other sheets</string>
+    <string name="loss_other">Other content of the file</string>
+    <string name="review_title">Rate Voffice on Google Play</string>
+    <string name="review_body">A rating or a short review helps other people find the app.</string>
+    <string name="review_rate">Rate on Google Play</string>
+    <string name="review_later">Not now</string>
+    <string name="review_never">Don’t show again</string>
+    <string name="review_no_store">Can’t open Google Play on this device</string>
+    <!-- Stickers on the pictures of files, and the stamp when work is done: capitals, as short as possible (as in Linux and Windows) -->
+    <string name="sticker_doc">DOC</string>
+    <string name="sticker_sheet">SHEET</string>
+    <string name="sticker_slides">SLIDES</string>
+    <string name="sticker_pdf">PDF</string>
+    <string name="sticker_text">TEXT</string>
+    <string name="sticker_picture">PIC</string>
+    <string name="stamp_saved">SAVED</string>
+    <string name="stamp_exported">EXPORTED</string>
+    <string name="stamp_signed">SIGNED</string>
+    <string name="stamp_split">SPLIT</string>
+    <string name="stamp_smaller">SMALLER</string>
 </resources>

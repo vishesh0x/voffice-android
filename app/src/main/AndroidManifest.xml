@@ -100,6 +100,12 @@
                 <!-- WPS Writer documents (.wps, the Word binary format) and web pages saved as files. -->
                 <data android:mimeType="application/vnd.ms-works" />
                 <data android:mimeType="text/html" />
+                <!-- Binary Excel files, and the files of OpenOffice 1 and StarOffice. -->
+                <data android:mimeType="application/vnd.ms-excel.sheet.binary.macroenabled.12" />
+                <data android:mimeType="application/vnd.sun.xml.writer" />
+                <data android:mimeType="application/vnd.sun.xml.calc" />
+                <data android:mimeType="application/vnd.sun.xml.impress" />
+                <data android:mimeType="application/xhtml+xml" />
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
             <!-- "Share to Documents" from any app: the shared file opens in the right viewer. -->

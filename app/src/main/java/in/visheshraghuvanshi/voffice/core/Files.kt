@@ -22,9 +22,9 @@ import `in`.visheshraghuvanshi.voffice.prefs
 /** The document families Documents understands. */
 enum class Kind(@StringRes val label: Int, val exts: Set<String>) {
     PDF(R.string.kind_pdf, setOf("pdf")),
-    DOC(R.string.kind_document, setOf("docx", "doc", "odt", "rtf", "txt", "md", "docm", "dotx", "dotm", "dot", "ott", "fodt", "markdown", "text", "epub", "wps", "html", "htm")),
-    SLIDES(R.string.slides, setOf("pptx", "ppt", "odp", "pptm", "ppsx", "ppsm", "potx", "potm", "pps", "pot", "otp", "fodp")),
-    SHEET(R.string.kind_sheet, setOf("xlsx", "xls", "ods", "csv", "xlsm", "xltx", "xltm", "xlt", "ots", "fods", "tsv")),
+    DOC(R.string.kind_document, setOf("docx", "doc", "odt", "rtf", "txt", "md", "docm", "dotx", "dotm", "dot", "ott", "fodt", "markdown", "text", "epub", "wps", "html", "htm", "xhtml", "sxw", "stw")),
+    SLIDES(R.string.slides, setOf("pptx", "ppt", "odp", "pptm", "ppsx", "ppsm", "potx", "potm", "pps", "pot", "otp", "fodp", "sxi", "sti")),
+    SHEET(R.string.kind_sheet, setOf("xlsx", "xls", "ods", "csv", "xlsm", "xltx", "xltm", "xlt", "ots", "fods", "tsv", "xlsb", "sxc", "stc", "slk", "dif")),
     IMAGE(R.string.kind_image, setOf("jpg", "jpeg", "png", "webp", "heic", "heif", "gif", "bmp", "avif"));
 
     companion object {
@@ -45,7 +45,8 @@ enum class Kind(@StringRes val label: Int, val exts: Set<String>) {
             "application/vnd.openxmlformats-officedocument.spreadsheetml.template", "application/x-rtf", "application/mspowerpoint",
             "application/x-mspowerpoint", "application/excel", "application/x-excel", "application/x-msexcel", "application/zip",
             "image/jpeg", "image/png", "image/webp", "image/heic", "image/heif",
-            "application/epub+zip", "application/octet-stream",
+            "application/epub+zip", "application/xhtml+xml", "text/html", "application/vnd.ms-excel.sheet.binary.macroenabled.12",
+            "application/vnd.sun.xml.writer", "application/vnd.sun.xml.calc", "application/vnd.sun.xml.impress", "application/octet-stream",
         )
     }
 }
@@ -74,6 +75,8 @@ fun mimeFor(name: String): String = when (name.substringAfterLast('.', "").lower
     "jpg", "jpeg" -> "image/jpeg"; "png" -> "image/png"; "webp" -> "image/webp"; "heic" -> "image/heic"; "heif" -> "image/heif"
     "gif" -> "image/gif"; "bmp" -> "image/bmp"; "avif" -> "image/avif"
     "csv" -> "text/csv"; "md" -> "text/markdown"; "txt" -> "text/plain"; "epub" -> "application/epub+zip"
+    "xlsm" -> "application/vnd.ms-excel.sheet.macroenabled.12"; "docm" -> "application/vnd.ms-word.document.macroenabled.12"
+    "pptm" -> "application/vnd.ms-powerpoint.presentation.macroenabled.12"; "tsv" -> "text/tab-separated-values"
     "html", "htm" -> "text/html"; "wps" -> "application/vnd.ms-works"
     else -> "application/octet-stream"
 }
@@ -103,7 +106,12 @@ fun Context.saveToLibrary(name: String, write: (java.io.OutputStream) -> Unit): 
 /** Moves a finished scratch file into Documents/<APP_FOLDER>/. */
 fun Context.publish(file: File): Uri = saveToLibrary(file.name) { o -> file.inputStream().use { it.copyTo(o) } }.also { file.delete() }
 
-fun isLibraryUri(u: String) = u.startsWith("content://media/")
+/**
+ * True for a file in the app's own folder: this app saves them all as "file" rows of the main storage. A photo or a file that another
+ * app lent has a content://media/ address too, but only its owner can delete or rename it.
+ */
+fun isLibraryUri(u: String) = LIBRARY_URI.matches(u)
+private val LIBRARY_URI = Regex("content://media/external(_primary)?/file/\\d+")
 
 /** Files this app saved in Documents/<APP_FOLDER>/ (an app can always list its own files, no permission needed). */
 fun Context.libraryEntries(): List<DocEntry> {
@@ -235,7 +243,7 @@ sealed interface WriteBack {
 }
 
 /** The formats whose writers make a new package from the model, so a save over the file can drop content. */
-private val CHECKED_SAVE = setOf("docx", "docm", "dotx", "dotm", "xlsx", "xlsm", "xltx", "xltm", "odt", "ott", "ods", "ots")
+private val CHECKED_SAVE = setOf("docx", "docm", "dotx", "dotm", "xlsx", "xlsm", "xltx", "xltm", "odt", "ott", "ods", "ots", "rtf")
 
 /**
  * [writeBack], with the check of a save over a package (rust/core/src/save_loss.rs): the parts of the file that can go back
@@ -407,10 +415,16 @@ val hasTrash: Boolean get() = android.os.Build.VERSION.SDK_INT >= 30
 
 private fun trashArgs(match: Int) = android.os.Bundle().apply { putInt(android.provider.MediaStore.QUERY_ARG_MATCH_TRASHED, match) }
 
-/** Puts one of this app's library files in the system trash. False where there is no trash or the system refuses (then delete it after the undo time). */
-fun Context.trashLibrary(uri: Uri): Boolean = hasTrash && runCatching {
-    contentResolver.update(uri, ContentValues().apply { put(android.provider.MediaStore.MediaColumns.IS_TRASHED, 1) }, null) > 0
-}.getOrDefault(false)
+/**
+ * Puts one of this app's library files in the system trash. False where there is no trash or the system refuses (then delete it after
+ * the undo time). Call off the main thread. The name in the trash holds the second of the delete, and Android 17 refuses a second file of
+ * the same name in that same second, so a refusal of that kind is tried once more in the next second.
+ */
+fun Context.trashLibrary(uri: Uri): Boolean {
+    if (!hasTrash) return false
+    fun put() = contentResolver.update(uri, ContentValues().apply { put(android.provider.MediaStore.MediaColumns.IS_TRASHED, 1) }, null) > 0
+    return runCatching { try { put() } catch (e: IllegalArgumentException) { Thread.sleep(1100); put() } }.getOrDefault(false)
+}
 
 /** Takes a library file out of the trash, back to its folder. */
 fun Context.untrashLibrary(uri: Uri): Boolean = hasTrash && runCatching {
@@ -425,15 +439,19 @@ fun Context.deleteLibraryForever(uri: Uri): Boolean = runCatching {
 /** A file in the trash and the time (ms) at which the system deletes it for good (0 when unknown). */
 data class TrashEntry(val doc: DocEntry, val expires: Long)
 
-/** This app's library files that are in the system trash, the ones deleted for good first at the top. Empty where there is no trash. */
+/**
+ * This app's library files that are in the system trash, the ones deleted for good first at the top. Empty where there is no trash.
+ * Up to Android 16 a file in the trash keeps its folder; Android 17 puts it in ".trash-storage/" with the same folder below it, so
+ * a search for the folder itself found nothing there.
+ */
 fun Context.trashedEntries(): List<TrashEntry> {
     if (!hasTrash) return emptyList()
     val base = filesUri(); val out = mutableListOf<TrashEntry>()
     val cols = arrayOf(android.provider.MediaStore.MediaColumns._ID, android.provider.MediaStore.MediaColumns.DISPLAY_NAME, android.provider.MediaStore.MediaColumns.SIZE,
         android.provider.MediaStore.MediaColumns.DATE_MODIFIED, android.provider.MediaStore.MediaColumns.DATE_EXPIRES)
     val args = trashArgs(android.provider.MediaStore.MATCH_ONLY).apply {
-        putString(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION, "${android.provider.MediaStore.MediaColumns.RELATIVE_PATH} = ?")
-        putStringArray(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, arrayOf(REL))
+        putString(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION, "${android.provider.MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?")
+        putStringArray(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, arrayOf("%$REL"))
         putString(android.content.ContentResolver.QUERY_ARG_SQL_SORT_ORDER, "${android.provider.MediaStore.MediaColumns.DATE_EXPIRES} ASC")
     }
     quietly {

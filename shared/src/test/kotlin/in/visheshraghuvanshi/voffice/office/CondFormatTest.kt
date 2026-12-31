@@ -16,19 +16,33 @@ class CondFormatTest {
         val s = sheet()
         s.cond += CondRule(0, 0, 9, 0, CondRule.GT, "100", fill = red)
         s.cond += CondRule(0, 0, 9, 0, CondRule.BETWEEN, "50", "30", fill = green)   // bounds in either order
-        assertEquals(red, s.condFor(0, 0)?.fill)
-        assertEquals(green, s.condFor(1, 0)?.fill)
-        assertEquals("formula results count", red, s.condFor(2, 0)?.fill)
-        assertNull("empty cells only meet the blank rules", s.condFor(3, 0))
-        assertNull("text is not greater than a number", s.condFor(4, 0))
-        assertNull("outside the range", s.condFor(0, 1))
+        assertEquals(red, s.condLook(0, 0)?.fill?.toInt())
+        assertEquals(green, s.condLook(1, 0)?.fill?.toInt())
+        assertEquals("formula results count", red, s.condLook(2, 0)?.fill?.toInt())
+        assertNull("empty cells only meet the blank rules", s.condLook(3, 0))
+        assertNull("text is not greater than a number", s.condLook(4, 0))
+        assertNull("outside the range", s.condLook(0, 1))
         val t = sheet()
         t.cond += CondRule(0, 0, 9, 0, CondRule.CONTAINS, "LATE", bold = true)
         t.cond += CondRule(0, 0, 9, 0, CondRule.EQ, "Yes", color = red)
         t.cond += CondRule(0, 0, 9, 0, CondRule.BLANK, fill = green)
-        assertEquals(true, t.condFor(4, 0)?.bold); assertEquals(red, t.condFor(5, 0)?.color); assertEquals(green, t.condFor(3, 0)?.fill)
-        assertEquals("the first matching rule wins", CondRule.CONTAINS, t.condFor(4, 0)?.op)
+        assertEquals(true, t.condLook(4, 0)?.bold); assertEquals(red, t.condLook(5, 0)?.color?.toInt()); assertEquals(green, t.condLook(3, 0)?.fill?.toInt())
         assertEquals("an expression operand never matches here", false, CondRule.meets(CondRule.GT, "=B1", "", 5.0, "5"))
+    }
+
+    @Test fun formulasBarsAndIconsComeFromTheCore() {
+        val s = sheet(); val other = Sheet("Limits").also { it.set(0, 0, "100") }
+        val wb = Workbook(mutableListOf(s, other))
+        s.cond += CondRule(0, 0, 3, 0, 0, "=\$A1>Limits!\$A\$1", fill = red, kind = CondRule.KIND_FORMULA)
+        s.cond += CondRule(0, 0, 2, 0, 0, fill = green, kind = CondRule.KIND_DATA_BAR)
+        s.cond += CondRule(0, 0, 2, 0, 1, kind = CondRule.KIND_ICON_SET)
+        assertEquals(listOf(red, 0, red), (0..2).map { s.condLook(it, 0)?.fill?.toInt() })
+        assertEquals(1f, s.condLook(2, 0)!!.barTo); assertEquals(2, s.condLook(2, 0)!!.icon); assertEquals(0, s.condLook(1, 0)!!.icon)
+        other.set(0, 0, "130")
+        assertEquals("a change on another sheet", listOf(0, 0, red), (0..2).map { s.condLook(it, 0)?.fill?.toInt() })
+        s.cond.removeAt(0)
+        assertEquals(0, s.condLook(2, 0)?.fill?.toInt())
+        assertEquals(2, wb.sheets.size)
     }
 
     @Test fun movesWithRowsColumnsAndUndo() {
@@ -50,7 +64,7 @@ class CondFormatTest {
             val bytes = java.io.ByteArrayOutputStream().also { Formats.writeSheet(Workbook(mutableListOf(s)), out, it) }.toByteArray()
             val back = Formats.readSheet(bytes.inputStream(), out.substringAfter('.')).sheets[0]
             assertEquals(out, s.cond.toList(), back.cond.toList())
-            assertEquals(out, red, back.condFor(0, 0)?.fill)
+            assertEquals(out, red, back.condLook(0, 0)?.fill?.toInt())
         }
     }
 }

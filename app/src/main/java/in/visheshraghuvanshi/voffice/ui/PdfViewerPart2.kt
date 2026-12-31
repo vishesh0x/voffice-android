@@ -53,6 +53,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
@@ -218,7 +219,9 @@ private fun PageImage(src: PdfSource, i: Int, widthPx: Int, tint: ColorFilter?, 
     val sharp = sharpRegion(src, i, zoom, bmp?.width ?: 0)
     val pageAnnots by produceState(annots?.cached(i), annots, i) { annots?.let { value = it.load(i) } }
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val selColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
+    // The page is white in dark mode too: what is drawn on it takes the light colours (the selection could not be seen).
+    val onPaper = `in`.visheshraghuvanshi.voffice.ui.theme.LocalPaperScheme.current.primary
+    val selColor = onPaper.copy(alpha = 0.3f)
     // Long press selects a word; dragging after it extends the selection (the list does not scroll, because the moves are consumed here).
     val select = if (selection == null) Modifier else Modifier.pointerInput(selection, i) {
         detectDragGesturesAfterLongPress(
@@ -265,27 +268,39 @@ private fun PageImage(src: PdfSource, i: Int, widthPx: Int, tint: ColorFilter?, 
     }
     val selBoxes = selection?.sel?.takeIf { it.page == i }?.boxes
     val menuAt = selection?.menu?.takeIf { it.first == i }
-    Box(modifier.aspectRatio(ratio).then(sharp.modifier).clip(RoundedCornerShape(4.dp)).background(Color.White).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(4.dp)).then(mouse).then(select).then(linkTap)) {
-        bmp?.let { Image(it.asImageBitmap(), stringResource(R.string.page_n, i + 1), Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds, colorFilter = tint) }
-            ?: LoadingIndicator(Modifier.align(Alignment.Center).size(36.dp))
-        // When zoomed in, the part of the page on screen is drawn again at the zoomed size, over the page, so text stays sharp.
-        sharp.tile?.let { t -> androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-            drawImage(t.image, dstOffset = androidx.compose.ui.unit.IntOffset((t.l * size.width).toInt(), (t.t * size.height).toInt()),
-                dstSize = androidx.compose.ui.unit.IntSize(((t.r - t.l) * size.width).toInt().coerceAtLeast(1), ((t.b - t.t) * size.height).toInt().coerceAtLeast(1)),
-                colorFilter = tint, filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium)
-        } }
-        val pa = pageAnnots
-        if (!markups.isNullOrEmpty() || !marks.isNullOrEmpty() || !selBoxes.isNullOrEmpty() || pa != null) androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-            markups?.let { drawMarkups(it) }
-            pa?.let { drawAnnots(it.items, it.pictures) }
-            marks?.forEach { m -> drawRect(Color(0x80FFD54F), androidx.compose.ui.geometry.Offset(m.l * size.width, m.t * size.height), androidx.compose.ui.geometry.Size((m.r - m.l) * size.width, (m.b - m.t) * size.height)) }
-            selBoxes?.let { drawSelection(it, selColor) }
+    Box(modifier.aspectRatio(ratio).then(sharp.modifier).clip(RoundedCornerShape(4.dp)).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(4.dp)).then(mouse).then(select).then(linkTap)) {
+        // The page with its annotations is one picture, and the reading mode's colours apply to it as a whole: over an inverted page, a
+        // black pen stroke was black on black and a highlight could not be seen.
+        Box(Modifier.fillMaxSize().then(if (tint != null) Modifier.tinted(tint) else Modifier).background(Color.White)) {
+            bmp?.let { Image(it.asImageBitmap(), stringResource(R.string.page_n, i + 1), Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) }
+                ?: LoadingIndicator(Modifier.align(Alignment.Center).size(36.dp), color = onPaper)
+            // When zoomed in, the part of the page on screen is drawn again at the zoomed size, over the page, so text stays sharp.
+            sharp.tile?.let { t -> androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                drawImage(t.image, dstOffset = androidx.compose.ui.unit.IntOffset((t.l * size.width).toInt(), (t.t * size.height).toInt()),
+                    dstSize = androidx.compose.ui.unit.IntSize(((t.r - t.l) * size.width).toInt().coerceAtLeast(1), ((t.b - t.t) * size.height).toInt().coerceAtLeast(1)),
+                    filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium)
+            } }
+            val pa = pageAnnots
+            if (!markups.isNullOrEmpty() || !marks.isNullOrEmpty() || !selBoxes.isNullOrEmpty() || pa != null) androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                markups?.let { drawMarkups(it) }
+                pa?.let { drawAnnots(it.items, it.pictures) }
+                marks?.forEach { m -> drawRect(Color(0x80FFD54F), androidx.compose.ui.geometry.Offset(m.l * size.width, m.t * size.height), androidx.compose.ui.geometry.Size((m.r - m.l) * size.width, (m.b - m.t) * size.height)) }
+                selBoxes?.let { drawSelection(it, selColor) }
+            }
         }
         // A zero-size anchor at the click, so the menu opens at the pointer.
         if (selection != null && menuAt != null) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
             Box(Modifier.offset(maxWidth * menuAt.second, maxHeight * menuAt.third).size(0.dp)) { TextSelectionMenu(selection, i) }
         }
     }
+}
+
+/** Draws the content as one picture through [filter]. A canvas layer (not a graphics layer), so a zoomed page is not made blurry. */
+private fun Modifier.tinted(filter: ColorFilter): Modifier = drawWithContent {
+    val canvas = drawContext.canvas
+    canvas.saveLayer(androidx.compose.ui.geometry.Rect(androidx.compose.ui.geometry.Offset.Zero, size), androidx.compose.ui.graphics.Paint().apply { colorFilter = filter })
+    drawContent()
+    canvas.restore()
 }
 
 /** A part of a page drawn at the zoomed size: [image] covers l, t, r, b (fractions of the page). */
@@ -348,7 +363,7 @@ fun SidePanel(src: PdfSource, current: Int, onGo: (Int) -> Unit, onEdit: ((PdfEd
                             // The tile takes the page's own shape (a fixed A4 shape squashed landscape pages and slides).
                             val ratio = b?.let { (it.width.toFloat() / it.height.coerceAtLeast(1)).coerceIn(0.3f, 3f) } ?: 0.707f
                             Box(Modifier.width(132.dp).aspectRatio(ratio).clip(RoundedCornerShape(6.dp)).background(Color.White)
-                                .border(if (i == current) 3.dp else 1.dp, if (i == current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(6.dp))) {
+                                .pickRing(i == current, RoundedCornerShape(6.dp), MaterialTheme.colorScheme.outlineVariant)) {
                                 b?.let { Image(it.asImageBitmap(), stringResource(R.string.page_n_thumbnail, i + 1), Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
                             }
                             Text("${i + 1}", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp))

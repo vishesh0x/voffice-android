@@ -36,11 +36,11 @@ internal object RustDeck {
 
     private fun DeckLine.kotlin() = SLine(
         text, sizePt, bold, bullet, color, refId?.let { Node("a:p", mapOf("data-ref" to it.toString())) },
-        italic, align, level, bulletChar, underline, prefix, font, spacing, spaceBefore, spaceAfter,
+        italic, align, level, bulletChar, underline, prefix, font, spacing, spaceBefore, spaceAfter, at,
     )
 
     private fun SLine.native() = DeckLine(
-        text, sizePt, bold, bullet, color, refId(), italic, align, level, bulletChar, underline, prefix, font, spacing, spaceBefore, spaceAfter,
+        text, sizePt, bold, bullet, color, refId(), italic, align, level, bulletChar, underline, prefix, font, spacing, spaceBefore, spaceAfter, at = at,
     )
 
     fun SLine.refId(): Long? = ref?.attr("data-ref")?.toLongOrNull()

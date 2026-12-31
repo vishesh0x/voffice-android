@@ -1,0 +1,128 @@
+# The emulator tests on the Android versions that the app supports. By hand: Actions, Android versions, Run workflow.
+name: Android versions
+# With "pictures", it makes a picture of each screen instead: with gestures and with three buttons, a camera cut-out and the keyboard.
+on:
+  workflow_dispatch:
+    inputs:
+      pictures:
+        description: Pictures of each screen instead of the tests
+        type: boolean
+        default: false
+concurrency:
+  group: android-versions
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: voffice-core/rust
+      - name: Install cargo-ndk and the NDK
+        run: |
+          cargo install cargo-ndk --locked
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;30.0.16248370"
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build the app and its emulator tests
+        run: |
+          chmod +x gradlew voffice-core/rust/build-android.sh
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -Pabis=x86_64 -Psplits=false -Pvoffice.strictCoreVersion=true
+      - uses: actions/upload-artifact@v6
+        with:
+          name: apks
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/androidTest/debug/*.apk
+          retention-days: 3
+  pictures:
+    if: inputs.pictures
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: ["29", "33", "34", "35", "37.0"]
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: apks
+          path: apks
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Pictures on Android API ${{ matrix.api }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: |
+            find apks -name '*.apk' -exec adb install -t {} \;
+            adb shell settings put secure show_ime_with_hard_keyboard 1
+            adb shell pm grant in.visheshraghuvanshi.voffice android.permission.CAMERA
+            adb shell cmd overlay enable-exclusive --category com.android.internal.display.cutout.emulation.tall
+            adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton
+            sleep 8
+            adb shell am instrument -w -e class in.visheshraghuvanshi.voffice.EdgeToEdgeOnDeviceTest -e edge buttons in.visheshraghuvanshi.voffice.test/androidx.test.runner.AndroidJUnitRunner
+            adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural
+            sleep 8
+            adb shell am instrument -w -e class in.visheshraghuvanshi.voffice.EdgeToEdgeOnDeviceTest -e edge gestures in.visheshraghuvanshi.voffice.test/androidx.test.runner.AndroidJUnitRunner
+            adb pull /sdcard/Android/data/in.visheshraghuvanshi.voffice/files/edge edge
+            tail -n +1 edge/*/report.txt
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: pictures-${{ matrix.api }}
+          path: edge
+          if-no-files-found: ignore
+  test:
+    if: ${{ !inputs.pictures }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        api: ["29", "30", "31", "33", "34", "35", "36", "37.0"]
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: apks
+          path: apks
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Emulator tests on Android API ${{ matrix.api }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          script: |
+            find apks -name '*.apk' -exec adb install -t {} \;
+            adb shell am instrument -w -r in.visheshraghuvanshi.voffice.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt
+            adb pull /sdcard/Android/data/in.visheshraghuvanshi.voffice/files/failed.png . || true
+            grep -q "^OK (" result.txt
+      - name: Upload the screen of a failed test
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: failed-${{ matrix.api }}
+          path: failed.png
+          if-no-files-found: ignore

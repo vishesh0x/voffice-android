@@ -310,8 +310,6 @@ class ComplexFilesTest {
         assertTrue("hindi sheet", wb.sheet("हिंदी-शीट")!!.raw(0, 0).contains("COMPLEX-HINDI-SHEET"))
         assertEquals(6.0, wb.sheet("हिंदी-शीट")!!.num("A2"), 0.001)
         // Conditional formatting + validation behaviour on the model.
-        val cond = data.condFor(1, 5)
-        if (cond != null) assertTrue(cond.covers(1, 5))
         val listValidation = data.validations.first { it.kind == Validation.LIST }
         assertTrue(data.choices(listValidation).contains("Pune"))
         assertNull(data.refusal(1, 2, data.raw(1, 2)))

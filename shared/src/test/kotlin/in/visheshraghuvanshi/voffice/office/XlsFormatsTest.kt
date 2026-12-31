@@ -13,13 +13,14 @@ class XlsFormatsTest {
     private val sheet by lazy { Legacy.readXls(File(dir, "formats-errors.xls").readBytes()).sheets[0] }
 
     @Test fun numberFormats() {
-        assertEquals(2, sheet.fmtOf(0, 0).num)          // 0.0%
-        assertEquals(5, sheet.fmtOf(1, 0).num)          // dd/mm/yyyy
+        assertEquals(16, sheet.fmtOf(0, 0).num)         // 0.0% is no built-in choice: the cell keeps the code of the file
+        assertEquals("0.0%", sheet.fmtOf(0, 0).numFmt)
+        assertEquals("16 dd/mm/yyyy", sheet.fmtOf(1, 0).let { "${it.num} ${it.numFmt}" })
         assertEquals(4, sheet.fmtOf(2, 0).num)          // #,##0.00
         assertEquals(1, sheet.fmtOf(3, 0).num)          // 0.00
         assertEquals(0, sheet.fmtOf(4, 0).num)          // General
         assertEquals(0.065, sheet.value(0, 0))
-        assertEquals("7%", sheet.shown(0, 0))   // percent shows whole numbers, as for .xlsx
+        assertEquals("6.5%", sheet.shown(0, 0))
         assertEquals("1,234.50", sheet.shown(2, 0))
         assertEquals("3.14", sheet.shown(3, 0))
     }

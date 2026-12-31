@@ -18,6 +18,7 @@ import `in`.visheshraghuvanshi.voffice.core.PageEdit
 import `in`.visheshraghuvanshi.voffice.core.PdfOps
 import `in`.visheshraghuvanshi.voffice.core.PdfSource
 import `in`.visheshraghuvanshi.voffice.core.Pt
+import `in`.visheshraghuvanshi.voffice.core.RedactBox
 import `in`.visheshraghuvanshi.voffice.core.RustPdf
 import `in`.visheshraghuvanshi.voffice.core.UnsupportedProtection
 import `in`.visheshraghuvanshi.voffice.core.failureText
@@ -369,16 +370,34 @@ class PdfFeaturesTest {
 
     // ---------------------------------------------------------------- redact / annotate
 
-    @Test fun redact() {
-        val bmp = Bitmap.createBitmap(595, 842, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
-        Canvas(bmp).drawRect(50f, 50f, 400f, 120f, Paint().apply { color = Color.BLACK })
-        val o = PdfOps.redact(ctx, uri(letter), mapOf(0 to bmp), out("redact"))
+    /** A stand-in for Android's page renderer, which the JVM does not have: a grey mark on the place of every letter. */
+    private fun drawn(f: File, page: Int): Bitmap {
+        val bm = Bitmap.createBitmap(1240, 1754, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
+        val c = Canvas(bm); val p = Paint().apply { color = Color.DKGRAY }
+        RustPdf.pageChars(f.path, page).boxes.filterNotNull().forEach { b -> c.drawRect(b.l * 1240, b.t * 1754, (b.l + (b.r - b.l) * 0.6f) * 1240, b.b * 1754, p) }
+        return bm
+    }
+
+    /** After a redaction no text of the page could be selected (2.5.2): the page was only a picture. */
+    @Test fun redactKeepsTheOtherText() {
+        val all = PdfOps.pageChars(ctx, uri(letter), 0).text(0..100_000)
+        val box = RustPdf.search(letter.path, "Letter page 1").getValue(0).single().let { RedactBox(it.l, it.t, it.r, it.b) }
+        val o = PdfOps.redact(ctx, uri(letter), mapOf(0 to listOf(box)), out("redact")) { drawn(letter, it) }
         assertEquals(3, pages(o))
         val t = text(o)
-        assertFalse("redacted page has no text left", t.contains("Letter page 1"))
+        assertFalse("the covered words are gone", t.contains("Letter page 1"))
         assertTrue(t.contains("Letter page 2") && t.contains("Letter page 3"))
-        assertEquals("other pages intact", 60, Regex("""Line \d+: The quick""").findAll(t).count())
-        assertTrue(hitPages(o, "quick brown").none { it == 0 })
+        assertEquals("every line of every page is there", Regex("""Line \d+: The quick""").findAll(text(letter)).count(), Regex("""Line \d+: The quick""").findAll(t).count())
+        // A long press on a word picks that word, at the place where it was.
+        val before = RustPdf.search(letter.path, "quick brown").getValue(0); val after = RustPdf.search(o.path, "quick brown").getValue(0)
+        assertEquals(before.size, after.size)
+        before.zip(after).forEach { (a, b) -> assertEquals(a.l, b.l, 0.002f); assertEquals(a.t, b.t, 0.002f); assertEquals(a.r, b.r, 0.002f) }
+        val chars = PdfOps.pageChars(ctx, uri(o), 0); val hit = after.first()
+        assertEquals("quick", chars.text(chars.wordAt(chars.nearest(hit.l + 0.01f, (hit.t + hit.b) / 2))))
+        assertTrue(all.contains("Letter page 1"))
+        // Nor does the page give what it does not show: a page that is one plain colour has no text.
+        val blank = PdfOps.redact(ctx, uri(letter), mapOf(0 to listOf(box)), out("redact-blank")) { Bitmap.createBitmap(595, 842, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) } }
+        assertTrue(hitPages(blank, "quick brown").none { it == 0 })
     }
 
     /** Redact by search: every match becomes a box over the words, and burning those boxes removes exactly that text. */
@@ -390,14 +409,7 @@ class PdfFeaturesTest {
         val b = boxes.getValue(1).single(); val r = hits.getValue(1).single()
         assertTrue("box covers the match", b.l <= r.l && b.t <= r.t && b.r >= r.r && b.b >= r.b)
         assertTrue("and not much more", (b.b - b.t) < (r.b - r.t) * 1.5f)
-        // Burn them in the way the screen does, at the same scale.
-        val pages = boxes.mapValues { (_, list) ->
-            val bm = Bitmap.createBitmap(1240, 1754, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
-            val c = Canvas(bm); val p = Paint().apply { color = Color.BLACK }
-            list.forEach { c.drawRect(it.l * bm.width, it.t * bm.height, it.r * bm.width, it.b * bm.height, p) }
-            bm
-        }
-        val o = PdfOps.redact(ctx, uri(letter), pages, out("redact-search"))
+        val o = PdfOps.redact(ctx, uri(letter), boxes, out("redact-search")) { drawn(letter, it) }
         val t = text(o)
         assertFalse(t.contains("Letter page 2"))
         assertTrue(t.contains("Letter page 1") && t.contains("Letter page 3"))

@@ -12,7 +12,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureRoboImage
-import `in`.visheshraghuvanshi.voffice.core.ThemeMode
 import `in`.visheshraghuvanshi.voffice.ui.AppNav
 import `in`.visheshraghuvanshi.voffice.ui.LocalWin
 import `in`.visheshraghuvanshi.voffice.ui.rememberWinInfo
@@ -46,7 +45,7 @@ class BackMotionTest {
 
     private fun app() {
         rule.setContent {
-            VofficeTheme(ThemeMode.LIGHT, dynamic = false) {
+            VofficeTheme(TestTheme.mode, dynamic = false) {
                 CompositionLocalProvider(LocalWin provides rememberWinInfo()) {
                     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { AppNav(null, {}) }
                 }

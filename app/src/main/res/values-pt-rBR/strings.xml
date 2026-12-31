@@ -65,7 +65,6 @@
     <string name="find">Localizar</string>
     <string name="find_and_replace">Localizar e substituir</string>
     <string name="find_in_document">Localizar no documento</string>
-    <string name="find_replace">Localizar e substituir</string>
     <string name="first_row_holds_names">A primeira linha tem os nomes</string>
     <string name="flatten_pages_to_images">Converter páginas em imagens</string>
     <string name="go">Ir</string>
@@ -185,7 +184,7 @@
     <string name="pdf_exported">PDF exportado</string>
     <string name="read_only_choose_copy">Local somente leitura: escolha onde salvar uma cópia</string>
     <string name="opened_damaged">Este arquivo está danificado. O Voffice mostra as partes que conseguiu ler. Salvar cria uma nova cópia, e o arquivo original não muda.</string>
-    <string name="saved_xlsx_only">Salvo. A formatação de células e os gráficos só são mantidos em arquivos .xlsx.</string>
+    <string name="saved_csv_values">Salvo. Um arquivo CSV mantém os valores, não os formatos nem os gráficos.</string>
     <string name="read_only_use_copy">Este local é somente leitura: use Salvar uma cópia</string>
     <string name="csv_exported">CSV exportado</string>
     <string name="col_stats">Coluna %1$s · Contagem %2$d · Soma %3$s · Média %4$s</string>
@@ -217,8 +216,8 @@
     <string name="balanced">Equilibrado</string>
     <string name="best_quality">Melhor qualidade</string>
     <string name="cant_read_image">Não é possível ler essa imagem</string>
-    <string name="saved_pictures_docx_only">Salvo. As imagens só são mantidas em arquivos .docx.</string>
-    <string name="saved_tables_plain">Salvo. As tabelas são guardadas como texto simples em arquivos .%1$s.</string>
+    <string name="saved_no_pictures">Salvo. Um arquivo de texto não tem imagens.</string>
+    <string name="saved_tables_text">Salvo. Em um arquivo de texto, as tabelas ficam como texto simples.</string>
     <string name="rows_n">Linhas: %1$d</string>
     <string name="columns_n">Colunas: %1$d</string>
     <string name="replaced_n">Substituídos: %1$d</string>
@@ -250,10 +249,11 @@
         <item quantity="many">Página %1$d de %2$d · %3$d caixas</item>
         <item quantity="other">Página %1$d de %2$d · %3$d caixas</item>
     </plurals>
+    <string name="redact_whole_document">O documento inteiro também muda. Marcadores, arquivos anexos, scripts, o título e o autor e o texto para leitores de tela são removidos. Os campos de formulário viram texto fixo.</string>
     <plurals name="redact_confirm">
-        <item quantity="one">%1$d página vai virar uma imagem plana com as áreas marcadas em preto. O texto dela não poderá mais ser selecionado nem pesquisado. O arquivo original não muda.</item>
-        <item quantity="many">%1$d páginas vão virar imagens planas com as áreas marcadas em preto. O texto delas não poderá mais ser selecionado nem pesquisado. O arquivo original não muda.</item>
-        <item quantity="other">%1$d páginas vão virar imagens planas com as áreas marcadas em preto. O texto delas não poderá mais ser selecionado nem pesquisado. O arquivo original não muda.</item>
+        <item quantity="one">%1$d página vai virar uma imagem plana com as áreas marcadas em preto. O restante do texto ainda poderá ser selecionado e pesquisado. O arquivo original não muda.</item>
+        <item quantity="many">%1$d páginas vão virar imagens planas com as áreas marcadas em preto. O restante do texto ainda poderá ser selecionado e pesquisado. O arquivo original não muda.</item>
+        <item quantity="other">%1$d páginas vão virar imagens planas com as áreas marcadas em preto. O restante do texto ainda poderá ser selecionado e pesquisado. O arquivo original não muda.</item>
     </plurals>
     <plurals name="doc_has_pages">
         <item quantity="one">O documento tem %1$d página</item>
@@ -672,7 +672,6 @@
     <string name="layout_title_only">Só título</string>
     <string name="layout_blank">Em branco</string>
     <string name="default_bg">Tema</string>
-    <string name="align_center">Centro</string>
     <string name="tr_none">Nenhuma</string>
     <string name="tr_fade">Esmaecer</string>
     <string name="tr_push">Empurrar</string>
@@ -684,7 +683,6 @@
     <string name="ph_body">Primeiro ponto</string>
     <string name="ph_text">Texto</string>
     <string name="format_line">Formatar linha</string>
-    <string name="find_next">Localizar próximo</string>
     <string name="sheet_name">Nome da planilha</string>
     <string name="sheet_name_taken">Use um nome novo sem [ ] : * ? / \\</string>
     <string name="sheet_options">Opções da planilha</string>
@@ -959,6 +957,7 @@
     <string name="removed_from_recents">“%1$s” foi removido dos recentes</string>
     <string name="restored_file">“%1$s” voltou para seus arquivos</string>
     <string name="cant_restore_file">Não é possível restaurar “%1$s”</string>
+    <string name="cant_delete_file">Não é possível excluir “%1$s”</string>
     <plurals name="files_removed">
         <item quantity="one">%1$d arquivo removido</item>
         <item quantity="many">%1$d arquivos removidos</item>
@@ -1704,7 +1703,6 @@
     <string name="level_low">Baixo</string>
     <string name="level_middle">Médio</string>
     <string name="level_high">Alto</string>
-    <string name="find_at_cell">%1$d de %2$d · %3$s: %4$s</string>
     <string name="delim_comma">Vírgula (,)</string>
     <string name="delim_semicolon">Ponto e vírgula (;)</string>
     <string name="delim_tab">Tabulação</string>
@@ -1785,6 +1783,11 @@
     <string name="design">Design</string>
     <string name="jump_to_part">Ir para uma parte do painel</string>
     <string name="thesaurus_word">Palavra a procurar</string>
+    <string name="ignore">Ignorar</string>
+    <string name="word_noun">Substantivo</string>
+    <string name="word_verb">Verbo</string>
+    <string name="word_adjective">Adjetivo</string>
+    <string name="word_adverb">Advérbio</string>
     <string name="sheet_rotate_vertical">Vertical (empilhado)</string>
     <string name="go_to_cell">Ir para célula ou intervalo</string>
     <string name="points_n">%1$s pt</string>
@@ -1811,4 +1814,28 @@
     <string name="margin_top_in">Margem superior (in)</string>
     <string name="margin_bottom_in">Margem inferior (in)</string>
     <string name="select_page_text">Selecionar texto desta página</string>
+    <string name="dv_date">Uma data</string>
+    <string name="dv_time">Um horário</string>
+    <string name="cond_formula">Fórmula: %1$s</string>
+    <string name="loss_format_changes">Alterações registradas de formatos e tabelas</string>
+    <string name="loss_change_history">A lista de alterações registradas</string>
+    <string name="loss_sheets">Outras planilhas</string>
+    <string name="loss_other">Outro conteúdo do arquivo</string>
+    <string name="review_title">Avalie o Voffice no Google Play</string>
+    <string name="review_body">Uma nota ou uma avaliação curta ajuda outras pessoas a encontrar o app.</string>
+    <string name="review_rate">Avaliar no Google Play</string>
+    <string name="review_later">Agora não</string>
+    <string name="review_never">Não mostrar de novo</string>
+    <string name="review_no_store">Não é possível abrir o Google Play neste dispositivo</string>
+    <string name="sticker_doc">DOC</string>
+    <string name="sticker_sheet">PLAN</string>
+    <string name="sticker_slides">SLIDES</string>
+    <string name="sticker_pdf">PDF</string>
+    <string name="sticker_text">TEXTO</string>
+    <string name="sticker_picture">IMG</string>
+    <string name="stamp_saved">SALVO</string>
+    <string name="stamp_exported">EXPORTADO</string>
+    <string name="stamp_signed">ASSINADO</string>
+    <string name="stamp_split">DIVIDIDO</string>
+    <string name="stamp_smaller">MENOR</string>
 </resources>

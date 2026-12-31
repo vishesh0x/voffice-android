@@ -344,7 +344,7 @@ fun AnnotateScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
             }
             saving = false
             // A failed save keeps the marks on screen (the error screen would hide them): it is said in a short message instead.
-            r.onSuccess { onSaved(it) }.onFailure { ctx.saveFailed() }
+            r.onSuccess { if (pending.any { p -> p.pic != null }) Stamps.land(ctx, R.string.stamp_signed); onSaved(it) }.onFailure { ctx.saveFailed() }
         }
     }
 
@@ -361,7 +361,7 @@ fun AnnotateScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
                 }
             })
     }, bottomBar = {
-        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxWidth().windowInsetsPadding(belowTheBar()).padding(bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // On a phone held sideways a colour tap also closes the panel, so the page is back at once (little height is left with it open).
             if (style) StylePanel(ink, { ink = it; if (win.shortH) style = false }, curW, if (hl) 4f..30f else 0.5f..12f, { if (hl) hlW = it else penW = it }, curA, { if (hl) hlA = it else penA = it }, wide = win.shortH)
             HorizontalFloatingToolbar(expanded = true, shape = `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.toolbar,
@@ -406,7 +406,7 @@ fun AnnotateScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
                             ExIconButton(onClick = { stampMenu = true }) { Icon(Icons.Rounded.Approval, stringResource(R.string.annot_stamps)) }
                             DropdownMenu(stampMenu, { stampMenu = false }) {
                                 PresetStamps.forEach { (label, name, rgb) ->
-                                    DropdownMenuItem(text = { Text(stringResource(name)) }, leadingIcon = { Icon(Icons.Rounded.Approval, null, tint = Color(0xFF000000.toInt() or rgb)) },
+                                    DropdownMenuItem(text = { Text(stringResource(name)) }, leadingIcon = { Icon(Icons.Rounded.Approval, null, tint = readable(Color(0xFF000000.toInt() or rgb), MaterialTheme.colorScheme.surfaceContainer)) },
                                         onClick = { stampMenu = false; tool = MarkTool.PEN; stampLabel(label, rgb) })
                                 }
                             }
@@ -589,7 +589,7 @@ private fun StylePanel(ink: Int, onInk: (Int) -> Unit, width: Float, range: Clos
                     Box(Modifier.size(48.dp).selectable(selected = c == ink, role = androidx.compose.ui.semantics.Role.RadioButton) { onInk(c) }
                         .semantics { contentDescription = name }, contentAlignment = Alignment.Center) {
                         Box(Modifier.size(if (c == ink) 32.dp else 28.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch).background(Color(c))
-                            .border(if (c == ink) 3.dp else 1.dp, MaterialTheme.colorScheme.outline, `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch))
+                            .pickRing(c == ink, `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch))
                     }
                 }
             }

@@ -629,7 +629,7 @@ class ScreenFlowsTest : ScreenTestBase() {
         // format the box's line: bold, centred, larger
         rule.onAllNodesWithContentDescription(str(R.string.format_line)).onLast().performScrollTo().performClick(); settle()
         rule.onNodeWithContentDescription(str(R.string.bold)).performScrollTo().performClick(); settle()
-        rule.onNodeWithContentDescription(str(R.string.align_center)).performScrollTo().performClick(); settle()
+        rule.onNodeWithContentDescription(str(R.string.align_centre)).performScrollTo().performClick(); settle()
         rule.onNodeWithContentDescription(str(R.string.larger_text)).performScrollTo().performClick(); settle()
         // drag the new box to the left on the slide
         rule.onAllNodesWithTag("obj:text").onLast().performTouchInput { swipe(center, center + androidx.compose.ui.geometry.Offset(-150f, 120f), 400) }; settle()
@@ -748,7 +748,8 @@ class ScreenFlowsTest : ScreenTestBase() {
         // the second line (the first body line): numbered, then the third indented under it
         rule.onAllNodesWithContentDescription(str(R.string.format_line))[1].performScrollTo().performClick(); settle()
         rule.onNodeWithContentDescription(str(R.string.numbered_list)).performScrollTo().performClick(); settle()
-        rule.onNode(hasText(str(R.string.theme_font)) and hasClickAction()).performScrollTo().performClick(); settle()
+        // the button names the font that shows: the one of the theme until the line has its own
+        rule.onNode(hasText("Calibri") and hasClickAction()).performScrollTo().performClick(); settle()
         rule.onNodeWithText("Georgia").performClick(); settle()
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/ScreenFlowsTest-flow-deck-lists.png")
         rule.onNodeWithText(str(R.string.save)).performClick(); settle(30)
@@ -769,8 +770,7 @@ class ScreenFlowsTest : ScreenTestBase() {
         val word = f.inputStream().use { PptxDoc(readZip(it)) }.deck().slides[0].shapes.flatMap { it.lines }.filter { it.ref != null }
             .flatMap { it.words.split(' ') }.first { it.length > 3 && it.all(Char::isLetter) }
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/ScreenFlowsTest-flow-deck-setup.png")
-        rule.onNodeWithContentDescription(str(R.string.more_actions)).performClick(); settle(5)
-        rule.onNodeWithText(str(R.string.find_replace)).performClick(); settle()
+        rule.onNodeWithContentDescription(str(R.string.find_and_replace)).performClick(); settle()
         rule.onAllNodes(hasSetTextAction() and hasText(str(R.string.find))).onLast().performTextInput(word); settle()
         rule.onNode(hasSetTextAction() and hasText(str(R.string.replace_with))).performTextInput("Zqx"); settle()
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/ScreenFlowsTest-flow-deck-find.png")
@@ -850,7 +850,7 @@ class ScreenFlowsTest : ScreenTestBase() {
         val f = copyOf("letter.pdf")
         val restore = androidx.compose.ui.test.junit4.StateRestorationTester(rule)
         restore.setContent {
-            `in`.visheshraghuvanshi.voffice.ui.theme.VofficeTheme(ThemeMode.LIGHT, dynamic = false) {
+            `in`.visheshraghuvanshi.voffice.ui.theme.VofficeTheme(TestTheme.mode, dynamic = false) {
                 androidx.compose.runtime.CompositionLocalProvider(LocalWin provides rememberWinInfo()) { ToolScreen(Tool.ROTATE, Uri.fromFile(f), onBack = {}, onOpen = {}) }
             }
         }

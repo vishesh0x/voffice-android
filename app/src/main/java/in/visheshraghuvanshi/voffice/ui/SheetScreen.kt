@@ -1,7 +1,9 @@
 package `in`.visheshraghuvanshi.voffice.ui
 
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.gestures.scrollable
+import kotlinx.coroutines.flow.first
 import `in`.visheshraghuvanshi.voffice.ui.theme.asName
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.IntOffset
@@ -187,7 +189,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
             val format = withContext(Dispatchers.IO) { Formats.detect(ctx, uri, nm) }
             wb = withContext(Dispatchers.IO) {
                 password?.let { p -> OfficePassword.open(ctx, uri, p).inputStream().use { Formats.readSheet(it, format) } } ?: Formats.readSheet(ctx, uri, nm, format)
-            }
+            }.also { w -> si = w.active.takeIf { w.sheets.getOrNull(it)?.hidden == false } ?: w.sheets.indexOfFirst { !it.hidden }.coerceAtLeast(0) }
             ctx.recordOpened(uri)
             if (Formats.opensAsCopy(nm, format)) { docUri = null; sourceName = nm; suggested = nm.substringBeforeLast('.') }
             draft = withContext(Dispatchers.IO) { Drafts.find(ctx, draftKey) }
@@ -203,7 +205,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
     HandoffEffect(docUri, Kind.SHEET, selR, selC)
     LaunchedEffect(wb) { if (wb != null) Handoff.takePending()?.let { selR = it.first; selC = it.second } }
     // Also keyed on the cell's content, so paste, undo and redo refresh the formula bar.
-    LaunchedEffect(selR, selC, si, sheet, sheet?.raw(selR, selC)) { if (!editing) { edit = sheet?.raw(selR, selC) ?: ""; editSel = TextRange(edit.length) } }
+    LaunchedEffect(selR, selC, si, sheet, sheet?.raw(selR, selC)) { if (!editing) { edit = sheet?.editable(selR, selC) ?: ""; editSel = TextRange(edit.length) } }
     val r1 = if (ancR < 0) selR else minOf(selR, ancR); val r2 = if (ancR < 0) selR else maxOf(selR, ancR)
     val c1 = if (ancC < 0) selC else minOf(selC, ancC); val c2 = if (ancC < 0) selC else maxOf(selC, ancC)
     // Whole rows / columns: a range that spans every used column (or row) of the sheet, picked with the row or column headers.
@@ -249,19 +251,24 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
         val w = wb ?: return; val t = docUri
         if (t == null) { nameAfter = after; showName = true; return }
         scope.launch {
+            w.active = si   // the file opens at this sheet again
+            // A CSV file holds one sheet: the others would be gone.
+            val name = ctx.queryMeta(t).name
+            if (!lossAccepted && w.sheets.size > 1 && documents.core.writeSheetKind(name) == 0) {
+                lossAfter = after; lossWarning = listOf(documents.core.SaveLoss("sheets", w.sheets.size.toUInt(), 1u)); return@launch
+            }
             val r = withContext(Dispatchers.IO) { ctx.writeBackChecked(t, allowLoss = lossAccepted) { os -> Formats.writeSheet(w, ctx.queryMeta(t).name, os) } }
             if (r is WriteBack.WouldLose) { lossAfter = after; lossWarning = r.losses; return@launch }
             val ok = r == WriteBack.Saved
-            val ext = ctx.queryMeta(t).name.substringAfterLast('.', "").lowercase()
             val extras = w.sheets.any { it.charts.isNotEmpty() || it.fmts.isNotEmpty() }
-            if (ok) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm); dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(if (extras && ext != "xlsx") R.string.saved_xlsx_only else R.string.saved)); after() } else toast(ctx.getString(R.string.read_only_use_copy))
+            if (ok) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm); dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(if (extras && documents.core.writeSheetKind(name) == 0) R.string.saved_csv_values else R.string.saved)); after() } else toast(ctx.getString(R.string.read_only_use_copy))
         }
     }
     val xlsxOut = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")) { dst ->
         val w = wb; if (dst != null && w != null) scope.exportFile(ctx, dst, ctx.getString(R.string.saved), ::toast) { Formats.writeSheet(w, "export.xlsx", it) }
     }
     val csvOut = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { dst ->
-        val s = sheet; if (dst != null && s != null) scope.exportFile(ctx, dst, ctx.getString(R.string.csv_exported), ::toast) { Formats.writeSheet(Workbook(mutableListOf(s)), "export.csv", it) }
+        val w = wb; val i = si; if (dst != null && w != null) scope.exportFile(ctx, dst, ctx.getString(R.string.csv_exported), ::toast) { it.write(`in`.visheshraghuvanshi.voffice.office.RustCore.writeCsv(w, i)) }
     }
     val pdfOut = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { dst ->
         val s = sheet; if (dst != null && s != null) scope.exportFile(ctx, dst, ctx.getString(R.string.pdf_exported), ::toast) { SheetRender.exportPdf(s, it) }
@@ -281,9 +288,10 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                 else -> {}
             }
             if (editing) {
-                if (e.key == Key.Escape) { editing = false; edit = sheet?.raw(selR, selC) ?: ""; quietly { fr.requestFocus() }; return@onPreviewKeyEvent true }
+                if (e.key == Key.Escape) { editing = false; edit = sheet?.editable(selR, selC) ?: ""; quietly { fr.requestFocus() }; return@onPreviewKeyEvent true }
                 return@onPreviewKeyEvent false
             }
+            if (st.finding) return@onPreviewKeyEvent false
             if (e.isCtrlPressed) return@onPreviewKeyEvent when (e.key) {
                 Key.C -> copyCells()
                 Key.X -> { if (copyCells()) clearCells(); true }
@@ -322,13 +330,15 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
         topBar = {
             // A phone held sideways: no system bars and a 48dp app bar, so the grid shows more rows.
             HideSystemBarsWhen(win.shortH)
-            TopAppBar(
+            Column { TopAppBar(
                 expandedHeight = if (win.shortH) 48.dp else TopAppBarDefaults.TopAppBarExpandedHeight,
                 navigationIcon = { ExIconButton(onClick = { if (dirty) showDiscard = true else onBack() }) { Icon(if (closeIcon) Icons.Rounded.Close else Icons.AutoMirrored.Rounded.ArrowBack, stringResource(if (closeIcon) R.string.close else R.string.back)) } },
                 title = { Text((if (dirty) "● " else "") + title, Modifier.unsavedTitle(title, dirty), maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLarge.asName()) },
                 actions = {
                     ExIconButton(onClick = { undoStep() }, enabled = undo.isNotEmpty()) { Icon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.undo)) }
                     if (!win.compact || redo.isNotEmpty()) ExIconButton(onClick = { redoStep() }, enabled = redo.isNotEmpty()) { Icon(Icons.AutoMirrored.Rounded.Redo, stringResource(R.string.redo)) }
+                    // On a phone Find is in More, so the file name has room.
+                    if (!win.compact && wb != null) ExIconButton(onClick = { showFind = true }) { Icon(Icons.Rounded.FindReplace, stringResource(R.string.find_and_replace)) }
                     SaveAction(dirty || docUri == null, wb != null) { save() }
                     Box {
                         ExIconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more_actions)) }
@@ -340,6 +350,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                         }
                     }
                 })
+            if (showFind) sheet?.let { SheetFindBar(st, it, onClose = { showFind = false; quietly { fr.requestFocus() } }) } }
         },
     ) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
@@ -390,7 +401,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                     val zf = zoom.value
                     val rowH = 40.dp * zf; val headH = 36.dp * zf; val hdrW = 48.dp * zf
                     val defW = if (win.compact) 104.dp else 124.dp
-                    fun colW(c: Int): Dp = if (!s.colVisible(c)) 0.dp else (s.colWidths[c]?.let { (it * CHAR_DP).dp.coerceIn(24.dp, 640.dp) } ?: defW) * zf
+                    fun colW(c: Int): Dp = if (!s.colVisible(c)) 0.dp else ((s.colWidths[c] ?: s.usualCol)?.let { (it * CHAR_DP).dp.coerceIn(24.dp, 640.dp) } ?: defW) * zf
                     val rows = maxOf(100, s.rows + 30); val cols = maxOf(14, s.cols + 4)
                     val fRows = s.freezeRows.coerceIn(0, rows); val fCols = s.freezeCols.coerceIn(0, cols)
                     // Horizontal position of the scrolling columns, in pixels. Kept here rather than in a horizontalScroll: a wide sheet is far
@@ -424,8 +435,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                     val rowGroups = outlineRuns(s.rowOutline)
                     val colGroups = outlineRuns(s.colOutline)
                     val gutterW = if (rowGroups.isEmpty()) 0.dp else 22.dp * zf
-                    // Extents for data bars / colour scales / icons / top-bottom, recomputed when the values they read change.
-                    val condStatsMap by remember(s) { derivedStateOf { s.cond.filter { it.kind != 0 }.associateWith { condStats(s, it) } } }
+                    val darkGrid = onDarkPage()
                     // One cell, or the part of a merged range on row r from column c to column `to` (the value and format are the anchor's,
                     // shown on the range's first row; lines inside the range are not drawn).
                     @Composable fun cell(r: Int, c: Int, m: Merge? = null, to: Int = c) {
@@ -433,51 +443,31 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                         val ar = m?.r1 ?: r; val ac = m?.c1 ?: c
                         val v = if (m == null || (r == ar && c <= ac)) s.value(ar, ac) else ""
                         val sel = if (m == null) r == selR && c == selC else s.mergeCovering(selR, selC) == m
-                        // Highlight rules come through lookOf; the kind rules (bars, scales, icons, top/bottom) draw below.
-                        val hl = s.condFor(ar, ac)
-                        val cf = if (hl != null && hl.kind != 0) s.fmtOf(ar, ac) else s.lookOf(ar, ac)
+                        // The conditional formats: fill and text come through lookOf; the bar and the icon are drawn below.
+                        val rule = s.condLook(ar, ac)
+                        val cf = s.lookOf(ar, ac)
                         val inRange = ancR >= 0 && (r in r1..r2 || wholeCols) && (c in c1..c2 || wholeRows)
                         val w = if (to > c) (c..to).fold(0.dp) { a, k -> a + colW(k) } else colW(c)
                         val numV = v as? Double
-                        val kindRules = s.cond.filter { it.covers(ar, ac) && it.kind != 0 }
-                        val scaleRule = kindRules.firstOrNull { it.kind == 2 }
-                        val barRule = kindRules.firstOrNull { it.kind == 1 }
-                        val iconRule = kindRules.firstOrNull { it.kind == 3 }
-                        val topRule = kindRules.firstOrNull { it.kind == 4 }
-                        fun statsOf(rule: CondRule) = condStatsMap[rule]
-                        val scaleBg = if (scaleRule != null && numV != null) statsOf(scaleRule)?.let { st ->
-                            val midAt = if (scaleRule.color2 == 0 || st.sorted.isEmpty()) null else {
-                                val p = scaleRule.v1.toDoubleOrNull()?.takeIf { it > 0 && it < 100 } ?: 50.0
-                                st.sorted[((p / 100.0) * (st.sorted.size - 1)).toInt().coerceIn(st.sorted.indices)]
-                            }
-                            Color(colorScaleArgb(numV, st.min, st.max, scaleRule.fill, scaleRule.color2, scaleRule.color3, midAt)) } else null
-                        val topHit = topRule != null && numV != null && statsOf(topRule)?.let {
-                            rankMatches(it.sorted, numV, topRule.op, topRule.v1.trim().removeSuffix("%").toIntOrNull() ?: 10, topRule.v2 == "%") } == true
-                        // Data bar extent as fractions of the cell width, from the zero line when the range crosses it.
-                        var barFrom = 0f; var barTo = 0f
-                        if (barRule != null && numV != null) statsOf(barRule)?.let { st ->
-                            val lo = barRule.v1.toDoubleOrNull() ?: st.min; val hi = barRule.v2.toDoubleOrNull() ?: st.max
-                            val zero = if (lo < 0 && hi > 0) dataBarFraction(0.0, lo, hi) else 0f
-                            val f = dataBarFraction(numV, lo, hi); barFrom = minOf(zero, f); barTo = maxOf(zero, f)
-                        }
-                        val icon = if (iconRule != null && numV != null) statsOf(iconRule)?.let { st ->
-                            val thresholds = iconRule.v1.split(',').mapNotNull { it.trim().toDoubleOrNull() }
-                            if (thresholds.isEmpty()) iconBucket(numV, st.min, st.max)
-                            else thresholds.count { dataBarFraction(numV, st.min, st.max) * 100 >= it }.coerceIn(0, 2)
-                        } else null
+                        val icon = rule?.icon?.takeIf { it >= 0 }
                         val spark = if (m == null) s.sparklines.firstOrNull { it.r == r && it.c == c } else null
-                        val shownText = if (numV != null) s.shown(ar, ac) else fmt(v)
+                        val shownText = if (rule?.alone == true) "" else if (numV != null) s.shown(ar, ac) else fmt(v)
                         // The cell's own fill stays visible under the selection tint, and its text is drawn in a colour that reads on
                         // what is actually behind it (a file's black text on the dark theme's grid, dark ink on a selected light fill).
-                        val base = scaleBg ?: if (topHit && topRule.fill != 0) Color(topRule.fill)
-                            else if (cf.fill != 0) Color(cf.fill) else if (header && r == 0) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surface
+                        val base = if (cf.fill != 0) Color(cf.fill) else if (header && r == 0) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surface
                         val inPreview = fillPreview?.let { (pr, pc) -> r in r1..pr && c in c1..pc && !(r in r1..r2 && c in c1..c2) } == true
-                        val tint = if (sel) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
-                            else if (inPreview) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
-                            else if (inRange) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f) else null
+                        // On a cell with a light fill the outline, the filter arrow and an error take the light theme's colours, in dark mode too.
+                        val on = if (base.luminance() > 0.4f) `in`.visheshraghuvanshi.voffice.ui.theme.LocalPaperScheme.current else MaterialTheme.colorScheme
+                        // Selected cells: a light one gets darker and a dark one lighter, in both themes. The range had almost the colour of
+                        // the grid (1.1:1), and the dark theme's tint made a yellow cell brown, with white text at 2.4:1.
+                        val tint = when {
+                            !sel && !inPreview && !inRange -> null
+                            base.luminance() > 0.4f -> on.primary.copy(alpha = if (sel) 0.10f else if (inPreview) 0.22f else 0.16f)
+                            else -> (if (darkGrid) on.primary else Color.White).copy(alpha = if (sel) 0.12f else if (inPreview) 0.26f else 0.18f)
+                        }
                         val behind = tint?.compositeOver(base) ?: base
-                        val ink = cellInk(cf.color, behind, cf.fill == 0 && scaleBg == null, MaterialTheme.colorScheme.onSurface)
-                        val selInk = MaterialTheme.colorScheme.primary
+                        val ink = cellInk(cf.color, behind, cf.fill == 0, MaterialTheme.colorScheme.onSurface)
+                        val selInk = on.primary
                         val alignIdx = when (cf.align) { 1 -> 0; 2 -> 1; 3 -> 2; else -> if (numV != null) 2 else 0 }
                         // valign: 1 top, 2 middle, 3 bottom, 0 default (middle, as the grid has always drawn).
                         val contentAlign = listOf(
@@ -489,14 +479,16 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                         val spillTo = if (m == null && numV == null && v !is SheetErr && !cf.wrap && !cf.shrink && cf.rotation == 0 && alignIdx == 0
                             && spark == null && icon == null && shownText.isNotEmpty()) textSpill(s, r, c, cols) else c
                         val spillW = if (spillTo > c) (c + 1..spillTo).fold(0.dp) { a, k -> a + colW(k) } else 0.dp
-                        Box(Modifier.size(w, rowHFor(r)).then(if (spillW > 0.dp) Modifier.zIndex(1f) else if (cf.wrap) Modifier.clipToBounds() else Modifier)
+                        // The fill handle sits half outside the cell, as in Excel, so this cell and its row are drawn over the next ones.
+                        val handle = m == null && r == r2 && c == c2 && !(s.sheetProtected && s.isLocked(r, c))
+                        Box(Modifier.size(w, rowHFor(r)).then(if (spillW > 0.dp || handle) Modifier.zIndex(1f) else if (cf.wrap) Modifier.clipToBounds() else Modifier)
                             .background(base).then(if (tint != null) Modifier.background(tint) else Modifier)
                             .drawBehind {
                                 // Data bar behind the value.
-                                if (barRule != null && barTo > barFrom)
-                                    drawRect(Color(barRule.fill).copy(alpha = 0.55f),
-                                        topLeft = androidx.compose.ui.geometry.Offset(size.width * barFrom, size.height * 0.16f),
-                                        size = androidx.compose.ui.geometry.Size(size.width * (barTo - barFrom), size.height * 0.68f))
+                                if (rule != null && rule.barColor != 0u && rule.barTo > rule.barFrom)
+                                    drawRect(Color(rule.barColor.toInt()).copy(alpha = 0.55f),
+                                        topLeft = androidx.compose.ui.geometry.Offset(size.width * rule.barFrom, size.height * 0.16f),
+                                        size = androidx.compose.ui.geometry.Size(size.width * (rule.barTo - rule.barFrom), size.height * 0.68f))
                                 // Grid line / selection outline (merged ranges: outer edges only; gridlines off = no line).
                                 val gt = (if (sel) 2.dp else 0.5.dp).toPx()
                                 val gCol = if (sel) selInk else line
@@ -513,7 +505,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                                 // The cell's own borders, per side: 1 thin, 2 medium, 3 thick, 4 double, 5 dashed, 6 dotted, 7 hair.
                                 fun side(b: BorderFmt, horizontal: Boolean, start: Boolean) {
                                     if (b.style == 0) return
-                                    val col = if (b.color != 0) Color(b.color) else borderInk
+                                    val col = cellLine(b.color, behind, borderInk)
                                     val wd = when (b.style) { 2 -> 2.dp; 3 -> 3.5.dp; else -> 1.dp }.toPx()
                                     val effect = when (b.style) {
                                         5 -> PathEffect.dashPathEffect(floatArrayOf(6f, 4f))
@@ -561,7 +553,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                             }
                             if (icon != null) {
                                 // Each level has its own shape, not only its own colour, and a spoken level.
-                                val glyph = when (iconRule!!.op) { 1 -> listOf("○", "◐", "●")[icon]; 2 -> listOf("⚐", "⚑", "⚑")[icon]; else -> listOf("▼", "●", "▲")[icon] }
+                                val glyph = when (rule.iconSet.toInt()) { 1 -> listOf("○", "◐", "●")[icon]; 2 -> listOf("⚐", "⚑", "⚑")[icon]; else -> listOf("▼", "●", "▲")[icon] }
                                 val gCol = readable(listOf(Color(0xFFC00000), Color(0xFFBF8F00), Color(0xFF2E7D32))[icon], behind)
                                 val level = stringResource(listOf(R.string.level_low, R.string.level_middle, R.string.level_high)[icon])
                                 Text(glyph, Modifier.align(Alignment.CenterStart).padding(start = 3.dp).semantics { contentDescription = level }, color = gCol,
@@ -579,16 +571,15 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                                 overflow = if (cf.wrap) TextOverflow.Clip else TextOverflow.Ellipsis,
                                 textAlign = when (alignIdx) { 1 -> TextAlign.Center; 2 -> TextAlign.End; else -> TextAlign.Start },
                                 color = when {
-                                    v is SheetErr -> MaterialTheme.colorScheme.error
+                                    v is SheetErr -> on.error
                                     cf.num == 15 && numV != null && numV < 0 -> readable(Color(0xFFC00000), behind)
-                                    topHit && topRule.color != 0 -> Color(topRule.color)
                                     else -> ink
                                 },
                                 style = MaterialTheme.typography.bodyMedium.let { it.copy(fontSize = it.fontSize * zf * shrinkF * cf.sizeScale) }.copy(
-                                    fontWeight = if (cf.bold || topHit && topRule.bold) androidx.compose.ui.text.font.FontWeight.Bold
+                                    fontWeight = if (cf.bold) androidx.compose.ui.text.font.FontWeight.Bold
                                         else if (header && r == 0) androidx.compose.ui.text.font.FontWeight.SemiBold else null,
                                     fontStyle = if (cf.italic) androidx.compose.ui.text.font.FontStyle.Italic else null,
-                                    textDecoration = if (cf.underline) androidx.compose.ui.text.style.TextDecoration.Underline else null))
+                                    textDecoration = androidx.compose.ui.text.style.TextDecoration.let { d -> d.combine(listOfNotNull(d.Underline.takeIf { cf.underline }, d.LineThrough.takeIf { rule?.strike == true })) }))
                             if (cellMenu == ar to ac && r == ar && c == ac) DropdownMenu(true, { cellMenu = null }) {
                                 fun go(a: () -> Unit) { cellMenu = null; a() }
                                 val canEdit = !(s.sheetProtected && s.isLocked(ar, ac))
@@ -629,17 +620,17 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                                 }
                             val f = s.filter
                             if (m == null && f != null && r == f.row && c in f.c1..f.c2) {
-                                val on = c in f.cols || f.colorCols.any { it.col == c }
+                                val filtered = c in f.cols || c in f.otherCols || f.colorCols.any { it.col == c }
                                 ExIconButton(onClick = { filterCol = c }, modifier = Modifier.align(Alignment.CenterEnd).size(28.dp)) {
-                                    Icon(if (on) Icons.Rounded.FilterAlt else Icons.Rounded.ArrowDropDown, stringResource(R.string.filter_column, colName(c)), Modifier.size(18.dp),
-                                        tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Icon(if (filtered) Icons.Rounded.FilterAlt else Icons.Rounded.ArrowDropDown, stringResource(R.string.filter_column, colName(c)), Modifier.size(18.dp),
+                                        tint = if (filtered) on.primary else on.onSurfaceVariant)
                                 }
                             }
                             // Fill handle on the selection's bottom-right corner: drag down / right to fill, with a live preview.
-                            if (m == null && r == r2 && c == c2 && !(s.sheetProtected && s.isLocked(r, c)))
-                                // A 28dp touch area with the 16dp square in its corner: the bare square was hard to hit with a finger.
+                            if (handle)
+                                // A 28dp touch area with the square on its corner: the bare square was hard to hit with a finger.
                                 // (16dp when the cell also has a filter arrow, which the larger area covered)
-                                Box(Modifier.align(Alignment.BottomEnd).size(if (f != null && r == f.row && c in f.c1..f.c2) 16.dp else 28.dp)
+                                Box(Modifier.align(Alignment.BottomEnd).offset(6.dp, 6.dp).size(if (f != null && r == f.row && c in f.c1..f.c2) 16.dp else 28.dp)
                                     .semantics { contentDescription = fillHandleLabel }
                                     .pointerInput(r, c, s, zf, r1, c1, r2, c2) {
                                         detectDragGestures(
@@ -662,7 +653,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                                             fillPreview = (r2 + dR) to (c2 + dC)
                                         }
                                     }, contentAlignment = Alignment.BottomEnd) {
-                                    Box(Modifier.size(16.dp).background(MaterialTheme.colorScheme.primary).border(1.5.dp, MaterialTheme.colorScheme.surface))
+                                    Box(Modifier.size(12.dp).background(MaterialTheme.colorScheme.primary).border(1.5.dp, MaterialTheme.colorScheme.surface))   // inside, a 16dp one hid the last digit
                                 }
                         }
                     }
@@ -716,9 +707,9 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                         }
                     }
                     /** The scrolling part of a row: only the columns in view, moved by the scroll position. */
-                    @Composable fun scrolled(modifier: Modifier = Modifier, content: @Composable (Int, Int) -> Unit) {
+                    @Composable fun scrolled(modifier: Modifier = Modifier, below: Boolean = false, content: @Composable (Int, Int) -> Unit) {
                         val (a, b) = shown
-                        Box(modifier.clipToBounds()) {
+                        Box(modifier.then(if (below) Modifier.clip(HandleRoom) else Modifier.clipToBounds())) {
                             Row(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).offset { IntOffset((xs[a - fCols] - hPos.floatValue).roundToInt(), 0) }) { content(a, b) }
                         }
                     }
@@ -731,7 +722,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                         }
                     }
                     @Composable fun gridRow(r: Int) {
-                        Row(Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth().then(if (r == r2) Modifier.zIndex(1f) else Modifier)) {
                             val on = if (wholeRows) r in r1..r2 else r == selR
                             // Outline gutter: a bracket along grouped rows and a +/− button on the summary row after each group.
                             if (gutterW > 0.dp) {
@@ -760,10 +751,27 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                             }
                             cells(r, 0, fCols)
                             if (fCols > 0) Box(Modifier.width(2.dp).height(rowHFor(r)).background(frozenEdge))
-                            scrolled(Modifier.weight(1f)) { a, b -> cells(r, a, b) }
+                            scrolled(Modifier.weight(1f), below = r == r2) { a, b -> cells(r, a, b) }
                         }
                     }
                     val gridList = rememberLazyListState()
+                    // The selected row stays in view too (Find, Go to, the arrow keys and Enter), under the headers and the frozen rows.
+                    LaunchedEffect(selR, s) {
+                        if (selR < fRows || !s.rowVisible(selR) || st.wholeCols) return@LaunchedEffect
+                        androidx.compose.runtime.snapshotFlow { gridList.layoutInfo.visibleItemsInfo.isNotEmpty() }.first { it }
+                        val info = gridList.layoutInfo; val head = info.visibleItemsInfo.firstOrNull { it.key !is Int }?.size ?: 0
+                        val first = info.visibleItemsInfo.firstOrNull { it.key is Int }?.key as Int?
+                        val row = info.visibleItemsInfo.firstOrNull { it.key == selR }
+                        when {
+                            row != null && row.offset < head -> gridList.scrollBy((row.offset - head).toFloat())
+                            row != null -> (row.offset + row.size - info.viewportEndOffset).let { if (it > 0) gridList.scrollBy(it.toFloat()) }
+                            else -> {
+                                val at = 1 + (fRows until selR).count { s.rowVisible(it) }   // the headers are item 0
+                                val room = if (first != null && selR < first) head else info.viewportEndOffset - with(density) { rowHFor(selR).roundToPx() }
+                                gridList.scrollToItem(at, -room)
+                            }
+                        }
+                    }
                     // The grid runs left to right (column A at the left, as in the file), also when the phone is set to a right-to-left
                     // language: it was drawn mirrored, with column A at the right.
                     CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
@@ -772,7 +780,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                     // new zoom once, when they lift. Laying out every cell, header and wrapped text at every pinch step lagged on slow phones.
                     LazyColumn(Modifier.fillMaxSize().liveZoom(zoom), state = gridList) {
                         stickyHeader {
-                            Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
+                            Column(Modifier.zIndex(2f).background(MaterialTheme.colorScheme.surface)) {
                                 // Column outline gutter: +/− on the summary column after each group.
                                 if (colGroups.isNotEmpty()) {
                                     @Composable fun colGutter(c: Int) {
@@ -875,7 +883,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                             // Hidden sheets are left out of the bar; the menu of any visible tab can bring them back.
                             wb!!.sheets.withIndex().filter { !it.value.hidden }.forEach { (i, sh) -> Box {
                                 FilterChip(selected = i == si, onClick = { if (i == si) tabMenu = i else { si = i; selR = 0; selC = 0; ancR = -1; ancC = -1 } }, label = { Text(sh.name) },
-                                    leadingIcon = if (sh.tabColor != 0) ({ Box(Modifier.size(12.dp).clip(MaterialTheme.shapes.extraSmall).background(Color(sh.tabColor))) }) else null,
+                                    leadingIcon = if (sh.tabColor != 0) ({ Box(Modifier.size(12.dp).clip(MaterialTheme.shapes.extraSmall).background(Color(sh.tabColor)).border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.extraSmall)) }) else null,
                                     trailingIcon = if (i == si) ({ Icon(Icons.Rounded.ArrowDropDown, stringResource(R.string.sheet_options), Modifier.size(18.dp)) }) else null)
                                 DropdownMenu(tabMenu == i, { tabMenu = -1 }) {
                                     DropdownMenuItem(text = { Text(stringResource(R.string.rename)) }, leadingIcon = { Icon(Icons.Rounded.Edit, null) }, onClick = { tabMenu = -1; renaming = i })
@@ -909,6 +917,8 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                                 wb!!.addSheet(Sheet("Sheet$k")); si = wb!!.sheets.lastIndex; dirty = true
                             }) { Icon(Icons.Rounded.Add, stringResource(R.string.add_sheet)) }
                         }
+                        // A line and a gap after the tabs: a tab cut at the edge ran into the text ("Running totalA3:C7").
+                        if (nums.isNotEmpty() || s.filter != null) VerticalDivider(Modifier.padding(horizontal = 10.dp).height(24.dp))
                         s.filter?.let { f -> val total = (f.row + 1 until s.rows).count(); val shownN = (f.row + 1 until s.rows).count { s.rowVisible(it) }
                             if (shownN < total) Text(stringResource(R.string.rows_shown, shownN, total), Modifier.padding(end = 8.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary) }
                         if (nums.isNotEmpty()) Text(if (ancR >= 0) stringResource(R.string.range_stats, refName(r1, c1) + ":" + refName(r2, c2), nums.size, fmt(nums.sum()), fmt(nums.average())) else stringResource(R.string.col_stats, colName(selC), nums.size, fmt(nums.sum()), fmt(nums.average())), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelSmall.copy(fontFamily = Mono), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)   // ends in … so the tabs keep room
@@ -976,11 +986,6 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
             if (keys.isNotEmpty() && !blocked()) { push(); if (sortRowsBy(sh, keys, header)) dirty = true }
         }
     }
-    if (showFind) sheet?.let { sh ->
-        FindReplaceDialog(sh, selR, selC, onDismiss = { showFind = false }, onJump = { r, c -> selR = r; selC = c; ancR = -1; ancC = -1 }) { q, rep ->
-            if (!blocked()) { push(); val n = replaceCells(sh, q, rep); if (n > 0) dirty = true; showFind = false; toast(ctx.getString(R.string.replaced_n, n)) }
-        }
-    }
     if (renaming >= 0) wb?.sheets?.getOrNull(renaming)?.let { sh -> RenameSheetDialog(st, sh) }
     if (showName) {
         var name by remember { mutableStateOf(suggested ?: ctx.getString(R.string.name_spreadsheet)) }; var ext by remember { mutableIntStateOf(0) }
@@ -988,7 +993,8 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
             text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) { OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(stringResource(R.string.file_name)) }); ConnectedChoice(listOf(".xlsx", ".ods", ".csv"), ext, { ext = it }); if (ext == 2) Text(stringResource(R.string.csv_keeps_values), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) } },   // .csv said nothing of what it drops
             confirmButton = { ExTextButton(enabled = name.isNotBlank(), onClick = {
                 val fname = name.trim().replace('/', '-') + listOf(".xlsx", ".ods", ".csv")[ext]; showName = false
-                scope.launch { docUri = withContext(Dispatchers.IO) { ctx.saveToLibrary(fname) { Formats.writeSheet(wb!!, fname, it) } }; dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(R.string.saved_to_folder, APP_FOLDER)); nameAfter?.invoke(); nameAfter = null }
+                wb!!.active = si
+                scope.launch { docUri = withContext(Dispatchers.IO) { ctx.saveToLibrary(fname) { Formats.writeSheet(wb!!, fname, it) } }; Stamps.land(ctx, R.string.stamp_saved); dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(R.string.saved_to_folder, APP_FOLDER)); nameAfter?.invoke(); nameAfter = null }
             }) { Text(stringResource(R.string.save)) } }, dismissButton = { ExTextButton(onClick = { showName = false; nameAfter = null }) { Text(stringResource(R.string.cancel)) } })
     }
     lossWarning?.let { l ->
@@ -1025,9 +1031,29 @@ internal fun cellInk(argb: Int, behind: Color, plainGrid: Boolean, theme: Color)
     return if (contrast(own, behind) >= 2.2f) own else auto
 }
 
+/**
+ * A cell border's colour on [behind]: the file's own where it shows (2:1), else a lighter tone of it on a dark cell, so a dark blue line
+ * stays blue. Automatic and black borders take [auto] on the dark grid (black could not be seen there) and black on a light fill.
+ */
+internal fun cellLine(argb: Int, behind: Color, auto: Color): Color {
+    val own = Color(argb)
+    return when {
+        argb != 0 && (behind.luminance() > 0.4f || contrast(own, behind) >= 2f) -> own
+        argb != 0 && maxOf(own.red, own.green, own.blue) >= 0.2f -> androidx.compose.ui.graphics.lerp(own, Color.White, 0.45f)
+        contrast(auto, behind) >= 2f -> auto
+        else -> if (behind.luminance() > 0.4f) Color(0xFF1B1B1F) else Color.White
+    }
+}
+
 /** [c] where it reads on [behind] (3:1), else a lighter tone of it for a dark cell: Excel's dark red was 2.7:1 on the dark grid. */
 internal fun readable(c: Color, behind: Color): Color =
     if (contrast(c, behind) >= 3f) c else androidx.compose.ui.graphics.lerp(c, Color.White, 0.45f)
+
+/** The clip of a grid row whose last selected cell has the fill handle: open below, where half of the handle is. */
+private val HandleRoom = object : androidx.compose.ui.graphics.Shape {
+    override fun createOutline(size: androidx.compose.ui.geometry.Size, layoutDirection: androidx.compose.ui.unit.LayoutDirection, density: androidx.compose.ui.unit.Density) =
+        androidx.compose.ui.graphics.Outline.Rectangle(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height + with(density) { 8.dp.toPx() }))
+}
 
 /** Dp per character of column width (Excel's default 8.43 characters is about the default 104 dp column). */
 private const val CHAR_DP = 12.3f

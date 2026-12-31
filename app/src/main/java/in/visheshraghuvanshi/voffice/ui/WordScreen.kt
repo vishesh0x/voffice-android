@@ -9,6 +9,7 @@ import androidx.compose.material3.Badge
 import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material3.AssistChip
 import `in`.visheshraghuvanshi.voffice.office.Runs
+import `in`.visheshraghuvanshi.voffice.office.RustDoc
 import `in`.visheshraghuvanshi.voffice.office.TextCase
 import `in`.visheshraghuvanshi.voffice.office.Notes as DocNotes
 import `in`.visheshraghuvanshi.voffice.office.Templates
@@ -122,6 +123,8 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
     var nameAfter by remember { mutableStateOf<(() -> Unit)?>(null) }
     var askRejectReload by remember { mutableStateOf(false) }
     var showFind by remember { mutableStateOf(false) }
+    // The grammar problems to ignore while this document is open.
+    val grammarIgnored = remember(uri) { mutableSetOf<String>() }
     var reader by remember { mutableStateOf<ReadAloud?>(null) }
     DisposableEffect(Unit) { onDispose { reader?.shutdown() } }
     var showDiscard by remember { mutableStateOf(false) }
@@ -321,8 +324,8 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
             val ok = r == WriteBack.Saved
             val ext = ctx.queryMeta(t).name.substringAfterLast('.', "").lowercase()
             val note = when {
-                ext != "docx" && ext != "md" && m.paras.any { it.image != null } -> ctx.getString(R.string.saved_pictures_docx_only)
-                ext in setOf("odt", "rtf", "txt") && m.paras.any { it.table != null } -> ctx.getString(R.string.saved_tables_plain, ext)
+                ext in setOf("txt", "text") && m.paras.any { it.image != null } -> ctx.getString(R.string.saved_no_pictures)
+                ext in setOf("txt", "text") && m.paras.any { it.table != null } -> ctx.getString(R.string.saved_tables_text)
                 else -> ctx.getString(R.string.saved)
             }
             if (ok) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm); dirty = false; Drafts.clear(ctx, draftKey); toast(note); after() } else { toast(ctx.getString(R.string.read_only_choose_copy)); export.launch(title.substringBeforeLast('.') + ".docx") }
@@ -352,6 +355,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
     fun fmt(attr: Int) { cur?.let { it.toggle(attr); changed() } }
 
     // The screen itself takes keyboard focus, so Ctrl+S / Ctrl+P / zoom keys work before any paragraph is tapped.
+    val aboveToolbar = keepClearOf(80.dp)   // the text cursor stays above the floating toolbar, not only above the keyboard
     val rootFocus = remember { FocusRequester() }
     LaunchedEffect(model != null) { quietly { rootFocus.requestFocus() } }
     Scaffold(
@@ -501,12 +505,31 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                         val paperW = (page.wPt * scale).dp
                         val render = DocRender(looks, scale, (page.left * scale).dp.coerceAtLeast(0.dp), (page.right * scale).dp.coerceAtLeast(0.dp),
                             (page.top * scale).dp.coerceAtLeast(0.dp), (page.bottom * scale).dp.coerceAtLeast(0.dp), mode = readingMode)
+                        val sheets = rememberDocSheets(m, { edits }, pages = !screenPage)
+                        val density = androidx.compose.ui.platform.LocalDensity.current
+                        fun pt(px: Int) = px / density.density / scale
+                        val head = m.headerOn(1); val headArt = if (m.firstPage) `in`.visheshraghuvanshi.voffice.office.HfArt() else m.headerArt
+                        val hasHead = head.isNotBlank() || headArt.pic != null || headArt.rule.isNotEmpty()
+                        val hasFoot = m.footer.isNotBlank() || m.footerArt.pic != null || m.footerArt.rule.isNotEmpty()
+                        fun partHeight(part: SheetPart, on: Boolean) = if (on) sheets.height(part) else 0f
+                        // The header and the footer lie in the margins of the page, as in print, so they do not make the sheet longer.
+                        fun marginOver() = (page.top - partHeight(SheetPart.HEADER, hasHead)).coerceAtLeast(if (hasHead) 6f else 0f)
+                        fun marginUnder() = (page.bottom - partHeight(SheetPart.FOOTER, hasFoot)).coerceAtLeast(if (hasFoot) 6f else 0f)
+                        /** The paper under the text of the sheet that starts at paragraph [from] and ends at [to], margin included. */
+                        fun restOf(from: Int, to: Int, last: Boolean): Float {
+                            val over = if (from == sheets.plan.first) partHeight(SheetPart.HEADER, hasHead) + marginOver() else page.top
+                            val under = if (last) marginUnder() + partHeight(SheetPart.FOOTER, hasFoot) else page.bottom
+                            val notes = if (last) partHeight(SheetPart.NOTES, m.footnotes.isNotEmpty()) + partHeight(SheetPart.ENDNOTES, m.endnotes.isNotEmpty()) else 0f
+                            val rest = if (screenPage) 0f else sheets.rest(from, to, page.hPt - over - under - notes)
+                            return rest + if (last) marginUnder() else page.bottom
+                        }
                         val hScroll = androidx.compose.foundation.rememberScrollState()
                         // A pinch scales the pages as drawn (around the top middle, where the page stays) and lays them out once at the end.
                         Box(Modifier.fillMaxSize().liveZoom(zoom, androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)).horizontalScroll(hScroll), contentAlignment = Alignment.TopCenter) {
                         // The page keeps the document's own direction: an English document stays left to right when the phone is set to Arabic or
                         // Hebrew (each paragraph still takes its direction from its own text).
-                        CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr, LocalDocRender provides render, LocalSpeller provides speller.takeIf { spellOn && it.available }, LocalSpellRound provides spellRound) {
+                        CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr, LocalDocRender provides render,
+                            androidx.compose.foundation.text.selection.LocalTextSelectionColors provides pageSelection(render.mode), LocalSpeller provides speller.takeIf { spellOn && it.available }, LocalSpellRound provides spellRound, androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides aboveToolbar) {
                         LazyColumn(state = listState, modifier = Modifier.padding(horizontal = gutter).width(paperW), contentPadding = PaddingValues(top = gutter, bottom = if (showFormat) 460.dp else 140.dp)) {
                             // Header, as on every printed page (tap to edit)
                             if (m.trackedChanges > 0 && !changesSeen) item(key = "changes") {
@@ -528,15 +551,16 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                                     }
                                 }
                             }
-                            run {
-                                val h = m.headerOn(1); val art = if (m.firstPage) `in`.visheshraghuvanshi.voffice.office.HfArt() else m.headerArt
-                                if (h.isNotBlank() || art.pic != null || art.rule.isNotEmpty()) item(key = "header") { HeaderFooterStrip(h, art, header = true) { showHF = true } }
-                            }
+                            if (hasHead) item(key = "header") { SheetPartBox(sheets, SheetPart.HEADER, ::pt) { HeaderFooterStrip(head, headArt, header = true) { showHF = true } } }
                             val listNumbers = DocLists.numbers(m.paras)
+                            val plan = sheets.plan
                             val lineNos = if (page.lineNumbers) { var n = 0; m.paras.map { p -> if (p.pageBreak) n = 0; ++n } } else null
                             itemsIndexed(m.paras, key = { _, p -> System.identityHashCode(p) }) { i, p ->
-                              Box {
-                              PaperRow(first = i == 0, last = i == m.paras.lastIndex, pageBreak = p.pageBreak && i > 0,
+                              // Hidden text stays in the document, and takes no place on the page.
+                              if (!p.vanishes) Box {
+                              PaperRow(newSheet = if (screenPage) p.pageBreak && i > 0 else plan.starts.getOrElse(i) { -1 } >= 0,
+                                restBefore = { ((if (screenPage) page.bottom else restOf(plan.starts[i], i - 1, last = false)) * scale).dp },
+                                top = if (i == plan.first) (marginOver() * scale).dp else 0.dp, onHeight = { sheets.measured(p, pt(it)) },
                                 spaceTop = spacing(m, i, top = true), spaceBottom = spacing(m, i, top = false), indent = p.indent,
                                 lineNo = lineNos?.getOrNull(i)) {
                                 if (p.image != null) { ImageBlockView(p, touched && focused == i, { focused = i; touched = true }, { changed() }, { m.paras.removeAt(i); if (m.paras.isEmpty()) m.paras.add(Para()); changed() }); return@PaperRow }
@@ -563,9 +587,12 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                               }
                               }
                             }
-                            if (m.footnotes.isNotEmpty()) item(key = "notes") { FootnotesBlock(m) { changed() } }
-                            if (m.endnotes.isNotEmpty()) item(key = "endnotes") { EndnotesBlock(m) { changed() } }
-                            if (m.footer.isNotBlank() || m.footerArt.pic != null || m.footerArt.rule.isNotEmpty()) item(key = "footer") { HeaderFooterStrip(m.footer, m.footerArt, header = false) { showHF = true } }
+                            if (m.footnotes.isNotEmpty()) item(key = "notes") { SheetPartBox(sheets, SheetPart.NOTES, ::pt) { FootnotesBlock(m) { changed() } } }
+                            if (m.endnotes.isNotEmpty()) item(key = "endnotes") { SheetPartBox(sheets, SheetPart.ENDNOTES, ::pt) { EndnotesBlock(m) { changed() } } }
+                            item(key = "sheet-end") {
+                                SheetEnd({ (restOf(plan.lastSheet, plan.last, last = true) * scale).dp }) { m.paras.getOrNull(plan.last)?.takeIf { !it.isBlock }?.let { focusPara = it } }
+                            }
+                            if (hasFoot) item(key = "footer") { SheetPartBox(sheets, SheetPart.FOOTER, ::pt) { HeaderFooterStrip(m.footer, m.footerArt, header = false) { showHF = true } } }
                         }
                         }
                         if (gridOn) DocGridlines(scale, Modifier.padding(horizontal = gutter).width(paperW).fillMaxHeight())
@@ -574,7 +601,6 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                         if (m.watermark.isNotBlank()) {
                             // Only over the paper: down to the document's end when that is on screen.
                             val paperEnd by remember { derivedStateOf { listState.layoutInfo.let { li -> li.visibleItemsInfo.lastOrNull()?.takeIf { it.index == li.totalItemsCount - 1 }?.let { it.offset + it.size } } } }
-                            val density = androidx.compose.ui.platform.LocalDensity.current
                             WatermarkOverlay(m.watermark, Modifier.padding(horizontal = gutter).width(paperW).then(paperEnd?.let { e -> Modifier.height(with(density) { e.toDp() }) } ?: Modifier.fillMaxHeight()))
                         }
                         }
@@ -590,7 +616,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                         enter = androidx.compose.animation.expandVertically(Motion.enter(), expandFrom = Alignment.Bottom) + androidx.compose.animation.fadeIn(Motion.enter()),
                         exit = androidx.compose.animation.shrinkVertically(Motion.exit(), shrinkTowards = Alignment.Bottom) + androidx.compose.animation.fadeOut(Motion.exit())) {
                         // At most 45 % of the window, and it scrolls, so a phone held sideways shows the page and the whole panel.
-                        if (fp != null) FormatPanel(fp, (model?.looks ?: DocLooks.Default).of(fp), onChange = { changed() }, onLink = { showLink = true }, paragraphTools = win.compact,
+                        if (fp != null) FormatPanel(fp, (model?.looks ?: DocLooks.Default).of(fp), onChange = { changed() }, onLink = { showLink = true },
                             modifier = Modifier.heightIn(max = (win.heightDp * 0.45f).dp).verticalScroll(androidx.compose.foundation.rememberScrollState()))
                     }
                     HorizontalFloatingToolbar(expanded = true, shape = `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.toolbar,
@@ -624,11 +650,13 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                             }
                         },
                         trailingContent = {
-                            // On phones alignment and lists live in the format panel, so Insert always fits on the toolbar.
+                            // The wide bar has the lists and the alignment too; on a phone they are in the format panel only, so Insert always fits.
                             if (!win.compact) {
+                                fun list(s: PStyle) { cur?.let { it.style = if (it.style == s) PStyle.BODY else s; changed() } }
+                                ToggleIcon(Icons.AutoMirrored.Rounded.FormatListBulleted, stringResource(R.string.bulleted_list), cur?.style == PStyle.BULLET) { list(PStyle.BULLET) }
+                                ToggleIcon(Icons.Rounded.FormatListNumbered, stringResource(R.string.numbered_list), cur?.style == PStyle.NUMBER) { list(PStyle.NUMBER) }
                                 ExIconButton(onClick = { cur?.let { it.align = (it.align + 1) % 4; changed() } }) {
                                     Icon(when (cur?.align) { 1 -> Icons.Rounded.FormatAlignCenter; 2 -> Icons.AutoMirrored.Rounded.FormatAlignRight; 3 -> Icons.Rounded.FormatAlignJustify; else -> Icons.AutoMirrored.Rounded.FormatAlignLeft }, stringResource(R.string.alignment)) }
-                                ExIconButton(onClick = { cur?.let { it.style = if (it.style == PStyle.BULLET) PStyle.BODY else PStyle.BULLET; changed() } }) { Icon(Icons.AutoMirrored.Rounded.FormatListBulleted, stringResource(R.string.bulleted_list)) }
                             }
                             Box {
                                 ExIconButton(onClick = { insertMenu = true }) { Icon(Icons.Rounded.AddCircleOutline, stringResource(R.string.insert)) }
@@ -716,13 +744,12 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
     if (showSaveAs) SaveAsDialog(onPick = { f -> showSaveAs = false; copyFormat = f; saveCopy.launch(f.mime to title.substringBeforeLast('.') + "." + f.ext) }, onDismiss = { showSaveAs = false })
     if (showSymbols) SymbolDialog(onPick = { showSymbols = false; insertText(it) }, onDismiss = { showSymbols = false })
     if (showSpelling) model?.let { mm -> SpellingDialog(mm, speller, onChange = { changed(); spellRound++ }, onDismiss = { showSpelling = false; spellRound++ }) }
-    if (showGrammar) model?.let { mm -> GrammarDialog(mm, onJump = { showGrammar = false; scope.launch { listState.animateScrollToItem(itemOf(it)) } }, onDismiss = { showGrammar = false }) }
+    if (showGrammar) model?.let { mm -> GrammarDialog(mm, grammarIgnored, onChange = { changed(); history?.record() }, onJump = { showGrammar = false; scope.launch { listState.animateScrollToItem(itemOf(it)) } }, onDismiss = { showGrammar = false }) }
     if (showThesaurus) cur?.takeIf { !it.isBlock }?.let { p ->
-        val range = TextCase.wordAt(p.text, minOf(p.sel.start, p.sel.end).coerceIn(0, p.text.length))
+        val range = remember(p) { RustDoc.wordAt(p.text, p.sel.start, p.sel.end) }
         ThesaurusDialog(p.text.substring(range), onPick = { s ->
             showThesaurus = false
-            p.runs = Runs.edit(p.runs, p.text.substring(0, range.first) + s + p.text.substring(range.last + 1), p.pending); p.pending = null
-            p.jump = TextRange(range.first + s.length); changed()
+            model?.let { mm -> p.jump = TextRange(mm.putSynonym(p, range, s)); p.pending = null; changed() }
         }, onDismiss = { showThesaurus = false })
     }
     if (showWatermark) model?.let { mm -> WatermarkDialog(mm.watermark, onDone = { mm.watermark = it; changed(); showWatermark = false }, onDismiss = { showWatermark = false }) }
@@ -822,7 +849,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                 scope.launch {
                     // A failed write (full storage, a name the folder refuses) keeps the work and says so; it must not stop the app.
                     val saved = withContext(Dispatchers.IO) { runCatching { ctx.saveToLibrary(fname) { writeDoc(model!!, fname, it) } } }
-                    saved.onSuccess { docUri = it; dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(R.string.saved_to_folder, APP_FOLDER)); nameAfter?.invoke(); nameAfter = null }
+                    saved.onSuccess { Stamps.land(ctx, R.string.stamp_saved); docUri = it; dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(R.string.saved_to_folder, APP_FOLDER)); nameAfter?.invoke(); nameAfter = null }
                         .onFailure { toast(ctx.getString(R.string.save_failed_try_again)) }
                 }
             }) { Text(stringResource(R.string.save)) } },

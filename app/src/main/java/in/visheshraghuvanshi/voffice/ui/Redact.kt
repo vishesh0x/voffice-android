@@ -5,7 +5,6 @@ import android.net.Uri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.NavigateNext
@@ -36,7 +35,7 @@ import androidx.compose.ui.res.stringResource
 import `in`.visheshraghuvanshi.voffice.R
 import androidx.compose.ui.res.pluralStringResource
 
-/** Black out sensitive areas. Affected pages become flat images, so the hidden content is really removed. */
+/** Black out sensitive areas. Affected pages become pictures, so the hidden content is really removed; the other words stay as text. */
 @Composable
 fun RedactScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
     val ctx = LocalContext.current
@@ -73,14 +72,7 @@ fun RedactScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
         scope.launch {
             saving = true
             val r = withContext(Dispatchers.IO) { runCatching {
-                val flat = marked.mapValues { (pi, list) ->
-                    val bm = s.render(pi, 1654).copy(Bitmap.Config.ARGB_8888, true)
-                    val c = android.graphics.Canvas(bm); val paint = android.graphics.Paint().apply { color = android.graphics.Color.BLACK; style = android.graphics.Paint.Style.FILL }
-                    val w = bm.width.toFloat(); val h = bm.height.toFloat()
-                    list.forEach { b -> c.drawRect(b.l * w - 2f, b.t * h - 2f, b.r * w + 2f, b.b * h + 2f, paint) }
-                    bm
-                }
-                ctx.publish(PdfOps.redact(ctx, s.effectiveUri, flat, uniqueFile(ctx.libraryDir(), ctx.queryMeta(uri).name.substringBeforeLast('.') + " (redacted).pdf")))
+                ctx.publish(PdfOps.redact(ctx, s.effectiveUri, marked, uniqueFile(ctx.libraryDir(), ctx.queryMeta(uri).name.substringBeforeLast('.') + " (redacted).pdf")) { s.render(it, 1654) })
             } }
             saving = false
             r.onSuccess { onSaved(it) }.onFailure { ctx.saveFailed() }   // the boxes stay on screen
@@ -96,7 +88,7 @@ fun RedactScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
                 ExButton(enabled = pageCountMarked > 0 && !saving, modifier = Modifier.padding(end = 8.dp), onClick = { confirm = true }) { Text(if (saving) stringResource(R.string.saving) else stringResource(R.string.apply)) }
             })
     }, bottomBar = {
-        Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().windowInsetsPadding(belowTheBar()).padding(bottom = 16.dp), contentAlignment = Alignment.Center) {
             HorizontalFloatingToolbar(expanded = true, shape = `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.toolbar,
                 leadingContent = { ExIconButton(onClick = { page = (page - 1).coerceAtLeast(0) }, enabled = page > 0) { Icon(Icons.AutoMirrored.Rounded.NavigateBefore, stringResource(R.string.previous_page)) } },
                 trailingContent = { ExIconButton(onClick = { page = (page + 1).coerceAtMost(total - 1) }, enabled = page < total - 1) { Icon(Icons.AutoMirrored.Rounded.NavigateNext, stringResource(R.string.next_page)) } },
@@ -126,14 +118,15 @@ fun RedactScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
                         .graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = pan.x; translationY = pan.y }
                         .background(Color.White).onSizeChanged { size = it }
                         .pointerInput(page) {
-                            detectDragGestures(onDragStart = { start = it; cur = it }, onDragEnd = {
+                            // From the touch itself: the box started 8 dp or more after it, so the first letter could stay outside.
+                            dragFromTouch(atOnce = false, onStart = { start = it; cur = it }, onEnd = {
                                 val a = start; start = null
                                 if (a != null && size.width > 0 && size.height > 0) {
                                     val l = minOf(a.x, cur.x) / size.width; val r = maxOf(a.x, cur.x) / size.width
                                     val t = minOf(a.y, cur.y) / size.height; val b = maxOf(a.y, cur.y) / size.height
                                     if (r - l > 0.01f && b - t > 0.005f) boxes[page] = boxes[page].orEmpty() + RedactBox(l.coerceIn(0f, 1f), t.coerceIn(0f, 1f), r.coerceIn(0f, 1f), b.coerceIn(0f, 1f))
                                 }
-                            }, onDragCancel = { start = null }) { change, _ -> change.consume(); cur = change.position }
+                            }, onCancel = { start = null }) { cur = it }
                         }) {
                         bmp?.let { Image(it.asImageBitmap(), stringResource(R.string.page_n, page + 1), Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) }
                         Canvas(Modifier.fillMaxSize()) {
@@ -178,7 +171,7 @@ fun RedactScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
             dismissButton = { ExTextButton(onClick = { finding = false }) { Text(stringResource(R.string.cancel)) } })
     }
     if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text(stringResource(R.string.apply_redaction)) },
-        text = { Text(pluralStringResource(R.plurals.redact_confirm, pageCountMarked, pageCountMarked)) },
+        text = { Text(pluralStringResource(R.plurals.redact_confirm, pageCountMarked, pageCountMarked) + "\n\n" + stringResource(R.string.redact_whole_document)) },
         confirmButton = { ExTextButton(onClick = { confirm = false; save() }) { Text(stringResource(R.string.apply)) } },
         dismissButton = { ExTextButton(onClick = { confirm = false }) { Text(stringResource(R.string.cancel)) } })
 }

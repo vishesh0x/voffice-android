@@ -30,18 +30,11 @@ object Legacy {
 
     internal fun xlsNumCode(id: Int, code: String?): Int = documents.core.xlsNumCode(id, code)
 
-    fun readXls(bytes: ByteArray): Workbook {
-        val engines = try {
-            documents.core.readLegacyXls(bytes)
-        } catch (e: CoreException) {
-            throw IOException(e.message, e)
-        }
-        try {
-            return Workbook(engines.map { RustCore.sheetOf(it) }.toMutableList())
-        } finally {
-            engines.forEach { it.close() }
-        }
-    }
+    fun readXls(bytes: ByteArray): Workbook = RustCore.workbookOf(try {
+        documents.core.readLegacyXls(bytes)
+    } catch (e: CoreException) {
+        throw IOException(e.message, e)
+    })
 
     fun readPpt(bytes: ByteArray): List<BSlide> = try {
         documents.core.readLegacyPptOutline(bytes).map { BSlide(it.title, it.body) }

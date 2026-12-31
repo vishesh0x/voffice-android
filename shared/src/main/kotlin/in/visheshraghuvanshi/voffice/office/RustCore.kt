@@ -29,10 +29,10 @@ object RustCore {
 
     private fun CellFmt.native() = CellFormat(bold, italic, align, num, fill, underline, color, valign, wrap, shrink, rotation, unlocked,
         borderLeft.style, borderLeft.color, borderRight.style, borderRight.color,
-        borderTop.style, borderTop.color, borderBottom.style, borderBottom.color, numFmt, size)
+        borderTop.style, borderTop.color, borderBottom.style, borderBottom.color, numFmt, size, look)
     private fun CellFormat.kotlin() = CellFmt(bold, italic, align, num, fill, underline, color, valign, wrap, shrink, rotation, unlocked,
         BorderFmt(borderLeftStyle, borderLeftColor), BorderFmt(borderRightStyle, borderRightColor),
-        BorderFmt(borderTopStyle, borderTopColor), BorderFmt(borderBottomStyle, borderBottomColor), numFmt, size)
+        BorderFmt(borderTopStyle, borderTopColor), BorderFmt(borderBottomStyle, borderBottomColor), numFmt, size, look)
     private fun ChartSpec.native() = ChartInfo(type, r1.toUInt(), c1.toUInt(), r2.toUInt(), c2.toUInt(), header, title)
     private fun ChartInfo.kotlin() = ChartSpec(kind, r1.toInt(), c1.toInt(), r2.toInt(), c2.toInt(), header, title)
 
@@ -47,16 +47,16 @@ object RustCore {
             // load() replaces the whole native sheet (name, formats and charts included), so it must come first.
             e.load(sheet.cells.map { (k, v) -> CellEntry((k shr 20).toUInt(), (k and 0xFFFFF).toUInt(), v) })
             e.setName(sheet.name)
+            startFrom(e, sheet)
             for ((k, f) in sheet.fmts) e.setFormat((k shr 20).toUInt(), (k and 0xFFFFF).toUInt(), f.native())
-            for (c in sheet.charts) e.addChart(c.native())
+            e.setCharts(sheet.charts.map { it.native() })
             for ((c, w) in sheet.colWidths) e.setColWidth(c.toUInt(), w)
             e.setFreeze(sheet.freezeRows.toUInt(), sheet.freezeCols.toUInt())
-            e.setCond(sheet.cond.map { c -> documents.core.CondRec(c.r1.toUInt(), c.c1.toUInt(), c.r2.toUInt(), c.c2.toUInt(), c.op.toUByte(), c.v1, c.v2, c.fill.toUInt(), c.color.toUInt(), c.bold, c.kind.toUByte(), c.color2.toUInt(), c.color3.toUInt()) })
-            e.setValidations(sheet.validations.map { v -> documents.core.ValidationRec(v.r1.toUInt(), v.c1.toUInt(), v.r2.toUInt(), v.c2.toUInt(), v.kind.toUByte(), v.op.toUByte(), v.v1, v.v2, v.items, v.allowBlank, v.errorTitle, v.error) })
+            putRules(e, sheet)
             e.setMerges(sheet.merges.map { m -> listOf(m.r1, m.c1, m.r2, m.c2).map { it.toUInt() } })
             e.setFilter(sheet.filter?.let { f -> FilterRec(f.row.toUInt(), f.c1.toUInt(), f.c2.toUInt(),
                 f.cols.map { (c, v) -> FilterColumn(c.toUInt(), v.toList()) },
-                f.colorCols.map { cc -> FilterColorColumn(cc.col.toUInt(), cc.color.toUInt(), cc.font) }) })
+                f.colorCols.map { cc -> FilterColorColumn(cc.col.toUInt(), cc.color.toUInt(), cc.font) }, f.otherCols.map { it.toUInt() }) })
             e.setHidden(sheet.hidden); e.setTabColor(sheet.tabColor); e.setProtected(sheet.sheetProtected); e.setHideGridlines(!sheet.showGridlines)
             e.setHiddenRows(sheet.hiddenRows.map { it.toUInt() }); e.setHiddenCols(sheet.hiddenCols.map { it.toUInt() })
             e.setRowHeights(sheet.rowHeights.map { (r, h) -> RowHeightRec(r.toUInt(), h) })
@@ -70,6 +70,24 @@ object RustCore {
         } catch (t: Throwable) { e.close(); throw t }
         return e
     }
+
+    /** Gives [e], which has the cells and the name of [sheet], what the model does not hold. The other setters come after it. */
+    internal fun startFrom(e: SheetEngine, sheet: Sheet) {
+        val own = sheet.base
+        if (own != null) e.startFrom(own)
+        else sheet.book?.sheets?.firstNotNullOfOrNull { it.base }?.let { e.joinBook(it) }
+    }
+
+    internal fun putRules(e: SheetEngine, sheet: Sheet) {
+        e.setCond(sheet.cond.map { c -> documents.core.CondRec(c.r1.toUInt(), c.c1.toUInt(), c.r2.toUInt(), c.c2.toUInt(), c.op.toUByte(), c.v1, c.v2, c.fill.toUInt(), c.color.toUInt(), c.bold, c.kind.toUByte(), c.color2.toUInt(), c.color3.toUInt()) })
+        e.setValidations(sheet.validations.map { v -> documents.core.ValidationRec(v.r1.toUInt(), v.c1.toUInt(), v.r2.toUInt(), v.c2.toUInt(), v.kind.toUByte(), v.op.toUByte(), v.v1, v.v2, v.items, v.allowBlank, v.errorTitle, v.error) })
+    }
+
+    internal fun condOf(e: SheetEngine): List<CondRule> =
+        e.cond().map { c -> CondRule(c.r1.toInt(), c.c1.toInt(), c.r2.toInt(), c.c2.toInt(), c.op.toInt(), c.v1, c.v2, c.fill.toInt(), c.color.toInt(), c.bold, c.kind.toInt(), c.color2.toInt(), c.color3.toInt()) }
+
+    internal fun validationsOf(e: SheetEngine): List<Validation> =
+        e.validations().map { v -> Validation(v.r1.toInt(), v.c1.toInt(), v.r2.toInt(), v.c2.toInt(), v.kind.toInt(), if (v.kind.toInt() == Validation.LIST) CondRule.BETWEEN else v.op.toInt(), v.v1, v.v2, v.items, v.allowBlank, v.errorTitle, v.error) }
 
     /** Copies a native engine into a new Kotlin [Sheet]. Does not close [e]. */
     fun sheetOf(e: SheetEngine): Sheet = Sheet(e.name().ifBlank { "Sheet1" }).also { fill(e, it) }   // CSV has no sheet names
@@ -86,14 +104,16 @@ object RustCore {
         for (c in e.entries()) s.cells[cellKey(c.row.toInt(), c.col.toInt())] = c.raw
         for (v in e.savedValues()) s.savedValues[cellKey(v.row, v.col)] = v
         s.calc.all()
+        s.base = e.base()
+        s.bands = e.bands().map { SheetBand(it.rows, it.first.toInt(), it.last.toInt(), it.format.kotlin()) }
+        s.usualCol = e.usualCol(); s.usualRow = e.usualRow(); s.hideZeros = e.hideZeros()
         for (f in e.formats()) s.setFmt(f.row.toInt(), f.col.toInt(), f.format.kotlin())
         for (c in e.charts()) s.charts += c.kotlin()
         for (w in e.colWidths()) s.colWidths[w.col.toInt()] = w.width
         s.filter = e.filter()?.let { f -> AutoFilter(f.row.toInt(), f.c1.toInt(), f.c2.toInt(),
             f.cols.associate { it.col.toInt() to it.values.toSet() },
-            f.colorCols.map { cc -> FilterColorCol(cc.col.toInt(), cc.color.toInt(), cc.font) }) }
-        for (c in e.cond()) s.cond += CondRule(c.r1.toInt(), c.c1.toInt(), c.r2.toInt(), c.c2.toInt(), c.op.toInt(), c.v1, c.v2, c.fill.toInt(), c.color.toInt(), c.bold, c.kind.toInt(), c.color2.toInt(), c.color3.toInt())
-        for (v in e.validations()) s.validations += Validation(v.r1.toInt(), v.c1.toInt(), v.r2.toInt(), v.c2.toInt(), v.kind.toInt(), if (v.kind.toInt() == Validation.LIST) CondRule.BETWEEN else v.op.toInt(), v.v1, v.v2, v.items, v.allowBlank, v.errorTitle, v.error)
+            f.colorCols.map { cc -> FilterColorCol(cc.col.toInt(), cc.color.toInt(), cc.font) }, f.otherCols.map { it.toInt() }) }
+        s.cond += condOf(e); s.validations += validationsOf(e)
         for (m in e.merges()) if (m.size == 4) s.merges += Merge(m[0].toInt(), m[1].toInt(), m[2].toInt(), m[3].toInt())
         e.freeze().let { f -> s.freezeRows = f.getOrElse(0) { 0u }.toInt(); s.freezeCols = f.getOrElse(1) { 0u }.toInt() }
         s.hidden = e.hidden(); s.tabColor = e.tabColor(); s.sheetProtected = e.isProtected(); s.showGridlines = !e.hideGridlines()
@@ -109,14 +129,16 @@ object RustCore {
 
     private inline fun <T> engines(wb: Workbook, block: (List<SheetEngine>) -> T): T {
         val list = ArrayList<SheetEngine>(wb.sheets.size)
-        try { wb.sheets.forEach { list += engineFor(it, wb.names) }; return block(list) } finally { list.forEach { it.close() } }
+        try { wb.sheets.forEachIndexed { i, s -> list += engineFor(s, wb.names).also { it.setActive(i == wb.active) } }; return block(list) } finally { list.forEach { it.close() } }
     }
 
-    private fun workbookOf(list: List<SheetEngine>): Workbook = try {
+    /** The workbook of these engines, which are closed after it. */
+    internal fun workbookOf(list: List<SheetEngine>): Workbook = try {
         // Workbook names ride on every sheet engine (the same list); read them back from the first.
         val names = list.firstOrNull()?.names().orEmpty()
         Workbook(list.map(::sheetOf).toMutableList().ifEmpty { mutableListOf(Sheet("Sheet1")) }).also { wb ->
             for (n in names) wb.names[n.name] = n.formula
+            wb.active = list.indexOfFirst { it.active() }.coerceAtLeast(0)
         }
     } finally { list.forEach { it.close() } }
 
@@ -133,8 +155,15 @@ object RustCore {
     fun readOds(bytes: ByteArray): Workbook = native { workbookOf(documents.core.readOds(bytes)) }
     fun writeOds(wb: Workbook): ByteArray = native { engines(wb) { documents.core.writeOds(it) } }
 
-    /** CSV text (UTF-8, optional BOM; the delimiter is detected). */
-    fun readCsv(bytes: ByteArray): Workbook = native { workbookOf(listOf(documents.core.readCsv(String(bytes, Charsets.UTF_8)))) }
-    /** The displayed values of [sheet] as CSV. */
+    /** A CSV or TSV file in any encoding, with any delimiter; the form it is written in stays with the workbook ([Workbook.csvForm]). */
+    fun readCsv(bytes: ByteArray): Workbook = native {
+        val f = documents.core.readCsvFile(bytes)
+        workbookOf(listOf(f.sheet)).also { it.csvForm = f.form }
+    }
+    /** Sheet [index] of [wb] as CSV (tabs for a [name] that ends in .tsv), in the form of the file that it came from. */
+    fun writeCsv(wb: Workbook, index: Int = 0, name: String = "sheet.csv"): ByteArray = native {
+        engines(wb) { documents.core.writeCsvFile(it, index.toUInt(), wb.csvForm, name) }
+    }
+    /** The displayed values of [sheet] as CSV (UTF-8). */
     fun writeCsv(sheet: Sheet): ByteArray = native { engineFor(sheet).use { it.toCsv().toByteArray(Charsets.UTF_8) } }
 }

@@ -48,7 +48,7 @@ object Docx {
     internal fun mdInline(s: String): List<Run> = documents.core.mdInline(s).kotlinRuns()
 
     /** The document as Markdown / plain text, through the Rust core's records. */
-    private fun records(m: DocModel): List<documents.core.TextParaRec> = m.paras.map { p ->
+    private fun records(m: DocModel): List<documents.core.TextParaRec> = m.paras.filterNot { it.vanishes }.map { p ->
         documents.core.TextParaRec(
             p.style.ordinal, p.runs.ffi(), p.level, p.joined, p.image != null,
             p.table?.cells?.map { it.toList() } ?: emptyList(), p.textBox?.text, p.start, p.table?.colAlign ?: emptyList(),

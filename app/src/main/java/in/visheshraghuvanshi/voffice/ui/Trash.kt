@@ -49,7 +49,7 @@ fun TrashDialog(onDismiss: () -> Unit, onChanged: () -> Unit) {
 
     fun changed() { tick++; onChanged() }
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    FullPage(onDismiss) {
         Scaffold(containerColor = MaterialTheme.colorScheme.background, snackbarHost = { SnackbarHost(snack) }, topBar = {
             TopAppBar(title = { Text(stringResource(R.string.trash), Modifier.screenTitle()) },
                 navigationIcon = { ExIconButton(onDismiss) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) } },
@@ -68,7 +68,7 @@ fun TrashDialog(onDismiss: () -> Unit, onChanged: () -> Unit) {
                     items(list, key = { it.doc.uri }) { t ->
                         HairCard(Modifier.listMotion(this).fillMaxWidth()) {
                             Row(Modifier.padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                DocThumb(Uri.parse(t.doc.uri), t.doc.kind, 44.dp)
+                                DocThumb(Uri.parse(t.doc.uri), t.doc.kind, 44.dp, name = t.doc.name)
                                 Column(Modifier.weight(1f)) {
                                     Text(t.doc.name, style = MaterialTheme.typography.titleSmall.asName(), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(listOfNotNull(if (t.doc.size > 0) niceSize(t.doc.size) else null, if (t.expires > 0) stringResource(R.string.deleted_for_good_on, niceDate(t.expires)) else null).joinToString(" · "),

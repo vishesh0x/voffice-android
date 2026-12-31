@@ -77,7 +77,7 @@ fun FilterSheet(s: Sheet, col: Int, onChange: () -> Unit, onDismiss: () -> Unit)
     }
     fun apply() {
         val all = counts.all { it.key in picked }
-        s.filter = f.copy(cols = if (all) f.cols - col else f.cols + (col to picked.toSet())); onChange()
+        s.filter = f.copy(cols = if (all) f.cols - col else f.cols + (col to picked.toSet()), otherCols = f.otherCols - col); onChange()
     }
     // Filter by colour: the distinct fill / text colours in the column (the cell's own format, as rowVisible
     // matches it), each with its row count. Picking one stores a FilterColorCol and clears this column's value
@@ -96,7 +96,7 @@ fun FilterSheet(s: Sheet, col: Int, onChange: () -> Unit, onDismiss: () -> Unit)
     fun pickColour(argb: Int?, isFont: Boolean) {
         val next = f.colorCols.filter { it.col != col } + if (argb == null) emptyList() else listOf(FilterColorCol(col, argb, isFont))
         picked.clear(); picked.addAll(counts.map { it.key })
-        s.filter = f.copy(cols = f.cols - col, colorCols = next); onChange()
+        s.filter = f.copy(cols = f.cols - col, colorCols = next, otherCols = f.otherCols - col); onChange()
     }
     // A swipe down or Back cancels, as everywhere else (it applied the ticks, and after Clear it hid every row).
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -141,7 +141,7 @@ fun FilterSheet(s: Sheet, col: Int, onChange: () -> Unit, onDismiss: () -> Unit)
                                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Box(Modifier.size(32.dp).clip(MaterialTheme.shapes.small)
                                         .background(if (argb == 0) Color.Transparent else Color(argb))
-                                        .border(if (on) 3.dp else 1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small)
+                                        .pickRing(on, MaterialTheme.shapes.small)
                                         .clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
                                         if (argb == 0) Text("∅", style = MaterialTheme.typography.labelMedium)
                                         else if (isFont) Text("A", color = Color(argb), style = MaterialTheme.typography.labelLarge)

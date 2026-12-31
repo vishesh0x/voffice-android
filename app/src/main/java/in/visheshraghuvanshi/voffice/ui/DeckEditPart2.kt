@@ -90,16 +90,16 @@ internal fun LineFormatRow(l: SLine, set: (LineFmt) -> Unit) {
                 ExIconButton(onClick = { set(LineFmt(sizePt = stepSize(l.sizePt, -1))) }) { Icon(Icons.Rounded.Remove, stringResource(R.string.smaller_text)) }
                 Text(l.sizePt.roundToInt().toString(), style = MaterialTheme.typography.titleSmall)
                 ExIconButton(onClick = { set(LineFmt(sizePt = stepSize(l.sizePt, 1))) }) { Icon(Icons.Rounded.Add, stringResource(R.string.larger_text)) }
-                ExIconToggle(l.align == 0, { set(LineFmt(align = 0)) }) { Icon(Icons.AutoMirrored.Rounded.FormatAlignLeft, stringResource(R.string.align_left)) }
-                ExIconToggle(l.align == 1, { set(LineFmt(align = 1)) }) { Icon(Icons.Rounded.FormatAlignCenter, stringResource(R.string.align_center)) }
-                ExIconToggle(l.align == 2, { set(LineFmt(align = 2)) }) { Icon(Icons.AutoMirrored.Rounded.FormatAlignRight, stringResource(R.string.align_right)) }
             }
-            // Lists, indent, font and spacing
+            // Lists, indent, alignment, font and spacing
             Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
                 ExIconToggle(l.bullet && !l.numbered, { set(LineFmt(list = if (it) Lists.BULLET else Lists.NONE)) }) { Icon(Icons.AutoMirrored.Rounded.FormatListBulleted, stringResource(R.string.bulleted_list)) }
                 ExIconToggle(l.numbered, { set(LineFmt(list = if (it) Lists.NUMBER else Lists.NONE)) }) { Icon(Icons.Rounded.FormatListNumbered, stringResource(R.string.numbered_list)) }
                 ExIconButton(enabled = l.level > 0, onClick = { set(LineFmt(level = l.level - 1)) }) { Icon(Icons.AutoMirrored.Rounded.FormatIndentDecrease, stringResource(R.string.decrease_indent)) }
                 ExIconButton(enabled = l.level < 4 && (l.bullet || l.numbered), onClick = { set(LineFmt(level = l.level + 1)) }) { Icon(Icons.AutoMirrored.Rounded.FormatIndentIncrease, stringResource(R.string.increase_indent)) }
+                ExIconToggle(l.align == 0, { set(LineFmt(align = 0)) }) { Icon(Icons.AutoMirrored.Rounded.FormatAlignLeft, stringResource(R.string.align_left)) }
+                ExIconToggle(l.align == 1, { set(LineFmt(align = 1)) }) { Icon(Icons.Rounded.FormatAlignCenter, stringResource(R.string.align_centre)) }
+                ExIconToggle(l.align == 2, { set(LineFmt(align = 2)) }) { Icon(Icons.AutoMirrored.Rounded.FormatAlignRight, stringResource(R.string.align_right)) }
                 var fonts by remember { mutableStateOf(false) }
                 Box {
                     ExTextButton(onClick = { fonts = true }) { Icon(Icons.Rounded.FontDownload, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(l.font ?: stringResource(R.string.theme_font), maxLines = 1) }
@@ -127,7 +127,7 @@ internal fun Swatch(c: Int, on: Boolean, label: String, onClick: () -> Unit) {
     val spoken = colourName(c)
     Box(Modifier.size(40.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch).clickable(onClickLabel = label, onClick = onClick).semantics { contentDescription = spoken; selected = on }.testTag("#%06X".format(c and 0xFFFFFF)),
         contentAlignment = Alignment.Center) {
-        Box(Modifier.size(28.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch).background(Color(c)).border(if (on) 3.dp else 1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch))
+        Box(Modifier.size(28.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch).background(Color(c)).pickRing(on, `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch))
     }
 }
 
@@ -227,9 +227,9 @@ fun ObjectOverlay(objs: List<SObject>, selected: Int?, onSelect: (Int?) -> Unit,
     BoxWithConstraints(modifier
         .pointerInput(objs) { detectTapGestures { onSelect(null); SlideCanvasBridge.multi = emptySet(); if (editingId != null) commitEditor() } }
         .pointerInput(objs) {
-            detectDragGestures(
-                onDragStart = { marquee = androidx.compose.ui.geometry.Rect(it, it) },
-                onDragEnd = {
+            dragFromTouch(atOnce = false,
+                onStart = { marquee = androidx.compose.ui.geometry.Rect(it, it) },
+                onEnd = {
                     val r = marquee; marquee = null
                     if (r != null && size.width > 0 && size.height > 0) {
                         val r = androidx.compose.ui.geometry.Rect(
@@ -242,12 +242,12 @@ fun ObjectOverlay(objs: List<SObject>, selected: Int?, onSelect: (Int?) -> Unit,
                         onSelect(hit.firstOrNull())
                     }
                 },
-                onDragCancel = { marquee = null }
-            ) { ch, d -> ch.consume(); marquee = marquee?.let { androidx.compose.ui.geometry.Rect(it.topLeft, it.bottomRight + d) } }
+                onCancel = { marquee = null }
+            ) { to -> marquee = marquee?.let { androidx.compose.ui.geometry.Rect(it.topLeft, to) } }
         }) {
         val wPx = constraints.maxWidth.toFloat(); val hPx = constraints.maxHeight.toFloat()
         val density = LocalDensity.current
-        val primary = MaterialTheme.colorScheme.primary
+        val primary = `in`.visheshraghuvanshi.voffice.ui.theme.LocalPaperScheme.current.primary
         for (o in objs) key(o.id) {
             var move by remember(o.x, o.y, o.w, o.h) { mutableStateOf(Offset.Zero) }
             var grow by remember(o.x, o.y, o.w, o.h) { mutableStateOf(Offset.Zero) }
@@ -292,7 +292,7 @@ fun ObjectOverlay(objs: List<SObject>, selected: Int?, onSelect: (Int?) -> Unit,
             val spoken = objectName(o)   // TalkBack read the code word ("roundRect", "rightArrow")
             Box(Modifier.offset { IntOffset(((snap?.let { it.x * wPx } ?: (o.x * wPx + move.x)) + follow.x).roundToInt(), ((snap?.let { it.y * hPx } ?: (o.y * hPx + move.y)) + follow.y).roundToInt()) }
                 .size(with(density) { w.toDp() }, with(density) { boxH.toDp() })
-                .border(if (on || inMulti) 2.dp else 1.dp, if (on || inMulti) primary else primary.copy(alpha = if (o.fromFile) 0.22f else 0.35f))
+                .pageFrame(primary, if (on || inMulti) 2.dp else 1.dp, if (on || inMulti) 1f else if (o.fromFile) 0.22f else 0.35f)
                 .background(if (inMulti && !on) primary.copy(alpha = 0.10f) else Color.Transparent)
                 .background(if (on && (move != Offset.Zero || grow != Offset.Zero)) primary.copy(alpha = 0.12f) else Color.Transparent)
                 .semantics { contentDescription = spoken; this.selected = on }.testTag("obj:" + o.kind)
@@ -316,7 +316,7 @@ fun ObjectOverlay(objs: List<SObject>, selected: Int?, onSelect: (Int?) -> Unit,
             val norm = androidx.compose.ui.geometry.Rect(minOf(r.left, r.right), minOf(r.top, r.bottom), maxOf(r.left, r.right), maxOf(r.top, r.bottom))
             Box(Modifier.offset { IntOffset(norm.left.roundToInt(), norm.top.roundToInt()) }
                 .size(with(density) { norm.width.toDp() }, with(density) { norm.height.toDp() })
-                .background(primary.copy(alpha = 0.12f)).border(1.dp, primary))
+                .background(primary.copy(alpha = 0.12f)).pageFrame(primary, 1.dp))
         }
         // The in-place text editor, over the shape being edited (double-tap opened it).
         val editing = objs.firstOrNull { it.id == editingId }
@@ -472,7 +472,7 @@ private fun ColourRow(label: String, current: Int?, noneLabel: String, set: (Int
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.width(72.dp), style = MaterialTheme.typography.labelMedium)
         Box(Modifier.size(40.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch).clickable(onClickLabel = noneLabel) { set(null) }.semantics { contentDescription = noneLabel; selected = current == null }, contentAlignment = Alignment.Center) {
-            Box(Modifier.size(28.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch).border(if (current == null) 3.dp else 1.dp, if (current == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(28.dp).clip(`in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch).pickRing(current == null, `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch), contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.FormatColorReset, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -680,11 +680,9 @@ internal fun SlideFilmstrip(deck: Deck, current: Int, go: (Int) -> Unit, move: (
                         ) { ch, d -> ch.consume(); dragX += d.x }
                     }
                     .clickable { if (System.currentTimeMillis() - lastDragEnd > 350) go(i) }) {
-                Box(Modifier.fillMaxWidth().border(
-                    if (target == i && dragging != null && dragging != i) 3.dp else if (i == current) 2.dp else 0.dp,
-                    if (target == i && dragging != null && dragging != i) MaterialTheme.colorScheme.tertiary
-                    else if (i == current) MaterialTheme.colorScheme.primary else Color.Transparent,
-                    MaterialTheme.shapes.small)) {
+                val dropHere = target == i && dragging != null && dragging != i
+                Box(Modifier.fillMaxWidth().then(if (dropHere) Modifier.border(3.dp, MaterialTheme.colorScheme.tertiary, MaterialTheme.shapes.small)
+                    else Modifier.pickRing(i == current, MaterialTheme.shapes.small, Color.Transparent))) {
                     SlideCanvas(s, deck, Modifier.fillMaxWidth().graphicsLayer { alpha = if (s.hidden) 0.45f else 1f }, border = false)
                 }
                 Text("${i + 1}", style = MaterialTheme.typography.labelSmall,

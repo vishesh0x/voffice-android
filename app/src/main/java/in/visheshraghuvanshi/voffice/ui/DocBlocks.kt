@@ -9,6 +9,7 @@ import androidx.compose.material.icons.automirrored.rounded.RotateRight
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.collectionInfo
@@ -87,7 +88,7 @@ fun ImageBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                             translationY = (0.5f - (im.cropT + keepH / 2f)) * size.height * scaleY
                         }, contentScale = ContentScale.FillBounds)
                 }
-            } else if (tried) Text(stringResource(R.string.picture_cant_be_shown), style = MaterialTheme.typography.bodySmall,
+            } else if (tried) Text(stringResource(R.string.picture_cant_be_shown), style = MaterialTheme.typography.bodySmall, color = render.muted,
                 modifier = Modifier.align(Alignment.Center))
             if (im.wrap >= 3) Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.small,
                 modifier = Modifier.align(Alignment.TopStart).padding(4.dp)) {
@@ -95,7 +96,7 @@ fun ImageBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                     style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
             }
         }
-        if (selected) {
+        if (selected) OnPage {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Rounded.PhotoSizeSelectLarge, null, Modifier.padding(end = 8.dp))
                 ExSlider(im.frac, { im.frac = it; onChanged() }, Modifier.weight(1f), valueRange = 0.15f..1f)
@@ -144,7 +145,7 @@ fun TextBoxBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged
             Box(Modifier.fillMaxWidth().height(28.dp).clickable(onClickLabel = stringResource(R.string.edit_text_box)) { onSelect() },
                 contentAlignment = Alignment.Center) {
                 Box(Modifier.fillMaxWidth(0.8f).height(if (selected) 3.dp else 2.dp)
-                    .background(if (tb.fill != 0) Color(tb.fill) else render.ink))
+                    .background(if (tb.fill != 0) render.readable(tb.fill) else render.ink))
             }
         } else {
             Box(Modifier.fillMaxWidth(0.85f).align(Alignment.CenterHorizontally)
@@ -160,7 +161,8 @@ fun TextBoxBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged
                     fontSize = (11f * render.scale).coerceAtLeast(13f).sp)
             }
         }
-        if (selected) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp),
+        if (selected) OnPage {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically) {
             listOf(R.string.shape_rectangle, R.string.shape_rounded, R.string.shape_oval, R.string.shape_line)
                 .forEachIndexed { v, id ->
@@ -170,13 +172,12 @@ fun TextBoxBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged
                 val swatchName = if (c == 0) stringResource(R.string.no_fill) else colourName(c)   // spoken by TalkBack
                 Surface(onClick = { tb.fill = c; onChanged() }, shape = MaterialTheme.shapes.small,
                     color = if (c == 0) render.paper else Color(c),
-                    border = androidx.compose.foundation.BorderStroke(if (tb.fill == c) 2.dp else 1.dp,
-                        if (tb.fill == c) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline),
-                    modifier = Modifier.minimumInteractiveComponentSize().size(32.dp).semantics { contentDescription = swatchName }) {}
+                    modifier = Modifier.minimumInteractiveComponentSize().size(32.dp).semantics { contentDescription = swatchName; this.selected = tb.fill == c }) {
+                    Box(Modifier.fillMaxSize().pickRing(tb.fill == c, MaterialTheme.shapes.small)) }
             }
             AssistChip(onClick = onDelete, label = { Text(stringResource(R.string.delete_text_box)) },
                 leadingIcon = { Icon(Icons.Rounded.Delete, null, Modifier.size(18.dp)) })
-        }
+        } }
     }
 }
 
@@ -197,10 +198,10 @@ private fun Modifier.cellBorder(style: Int, color: Color, width: androidx.compos
         }
     }
 
-/** The file's own lines of one cell ([TableData.cellEdges]: top, left, bottom, right), each in its width and colour (0 = [ink]). */
-private fun Modifier.edgeLines(e: List<TableEdge>, ink: Color, scale: Float): Modifier = drawBehind {
-    fun w(k: Int) = (e[k].width * scale).dp.toPx().coerceAtLeast(1f)
-    fun col(k: Int) = if (e[k].color == 0) ink else Color(e[k].color)
+/** The file's own lines of one cell ([TableData.cellEdges]: top, left, bottom, right), each in its width and colour (0 = the ink of the page). */
+private fun Modifier.edgeLines(e: List<TableEdge>, r: DocRender): Modifier = drawBehind {
+    fun w(k: Int) = (e[k].width * r.scale).dp.toPx().coerceAtLeast(1f)
+    fun col(k: Int) = if (e[k].color == 0) r.ink else r.readable(e[k].color)
     if (e[0].width > 0f) drawRect(col(0), size = androidx.compose.ui.geometry.Size(size.width, w(0)))
     if (e[1].width > 0f) drawRect(col(1), size = androidx.compose.ui.geometry.Size(w(1), size.height))
     if (e[2].width > 0f) drawRect(col(2), topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - w(2)), size = androidx.compose.ui.geometry.Size(size.width, w(2)))
@@ -255,6 +256,7 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                         val cw = (c until minOf(c + colSpan, t.colCount)).sumOf { colW.getOrElse(it) { 0f }.toDouble() }.toFloat()
                             .coerceAtLeast(1f)
                         val shade = t.shading[TableData.richKey(r, c)]
+                        val inCell = if (shade != null) render.asPrinted() else render   // light ink on a light shading could not be read
                         val dir = t.textDir[TableData.richKey(r, c)] ?: 0
                         val va = t.vAlign[TableData.richKey(r, c)] ?: 0
                         val isCell = selected && cell == r to c
@@ -267,14 +269,14 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                                 t.repeatHeader && r == 0 -> render.muted.copy(alpha = 0.16f)
                                 else -> Color.Transparent
                             })
-                            .then(t.cellEdges(r, c, rowSpan, colSpan)?.let { e -> Modifier.edgeLines(e, render.ink, render.scale) } ?: Modifier)
+                            .then(t.cellEdges(r, c, rowSpan, colSpan)?.let { e -> Modifier.edgeLines(e, render) } ?: Modifier)
                             .cellBorder(t.borderStyle, if (isCell) render.accent else if (ownLines) Color.Transparent else cellLine, if (isCell) 1.5.dp else hair)
                             .padding(horizontal = pad, vertical = pad / 2)
                         if (dir != 0) box = box.graphicsLayer { rotationZ = if (dir == 1) -90f else 90f }
                         val v = row.getOrElse(c) { "" }
                         val rich = t.richAt(r, c)
                         if (rich != null && editing != r to c) {
-                            RichCell(rich, render, box.clickable(onClickLabel = stringResource(R.string.edit_cell)) { editing = r to c; cell = r to c; onSelect() }, va)
+                            RichCell(rich, inCell, box.clickable(onClickLabel = stringResource(R.string.edit_cell)) { editing = r to c; cell = r to c; onSelect() }, va)
                         } else {
                             val fr2 = remember { FocusRequester() }
                             if (editing == r to c) LaunchedEffect(Unit) { quietly { fr2.requestFocus() } }
@@ -284,8 +286,8 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                             val field = when (va) { 1 -> box.wrapContentHeight(Alignment.CenterVertically); 2 -> box.wrapContentHeight(Alignment.Bottom); else -> box }
                             ModelTextField(v, { nv -> if (c < row.size) { row[c] = nv; onChanged() } },
                                 field.focusRequester(fr2).onFocusChanged { if (it.isFocused) { had = true; cell = r to c; onSelect() } else if (had) { had = false; if (editing == r to c) editing = null } },
-                                textStyle = if (t.repeatHeader && r == 0) cellStyle.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) else cellStyle,
-                                cursorBrush = SolidColor(render.accent))
+                                textStyle = (if (t.repeatHeader && r == 0) cellStyle.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) else cellStyle).let { if (inCell === render) it else it.copy(color = inCell.ink) },
+                                cursorBrush = SolidColor(inCell.accent))
                         }
                     }
                 }
@@ -295,7 +297,7 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
         // The tools follow the app's own direction (the page is always laid out left to right), each row fades at its end when it
         // scrolls, and Delete table sits alone at the end in the error colour (it was one tap from Row below, in the same style).
         if (selected) androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides
-            (if (androidx.compose.ui.platform.LocalConfiguration.current.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr)) {
+            (if (androidx.compose.ui.platform.LocalConfiguration.current.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr)) { OnPage {
             val rowsScroll = rememberScrollState()
             Row(Modifier.scrollFade(rowsScroll).horizontalScroll(rowsScroll), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AssistChip(onClick = { t.addRow(cell.first + 1); bump() }, label = { Text(stringResource(R.string.row_below)) }, leadingIcon = { Icon(Icons.Rounded.Add, null, Modifier.size(18.dp)) })
@@ -348,9 +350,8 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                         val k = TableData.richKey(cell.first, cell.second)
                         if (c == 0) t.shading.remove(k) else t.shading[k] = c; bump()
                     }, shape = MaterialTheme.shapes.small, color = if (c == 0) render.paper else Color(c),
-                        border = androidx.compose.foundation.BorderStroke(if (cur == c) 2.dp else 1.dp,
-                            if (cur == c) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline),
-                        modifier = Modifier.minimumInteractiveComponentSize().size(32.dp).semantics { contentDescription = swatchName }) {}
+                        modifier = Modifier.minimumInteractiveComponentSize().size(32.dp).semantics { contentDescription = swatchName; this.selected = cur == c }) {
+                        Box(Modifier.fillMaxSize().pickRing(cur == c, MaterialTheme.shapes.small)) }
                 }
                 Text(stringResource(R.string.cell_padding), style = MaterialTheme.typography.labelMedium)
                 ExIconButton(onClick = { t.cellPad = (t.cellPad - 1f).coerceAtLeast(0f); bump() }) {
@@ -368,7 +369,7 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
             HorizontalDivider()
             AssistChip(onClick = onDelete, label = { Text(stringResource(R.string.delete_table)) }, leadingIcon = { Icon(Icons.Rounded.Delete, null, Modifier.size(18.dp)) },
                 colors = AssistChipDefaults.assistChipColors(labelColor = MaterialTheme.colorScheme.error, leadingIconContentColor = MaterialTheme.colorScheme.error))
-        }
+        } }
     }
 }
 
@@ -408,12 +409,12 @@ private fun RichCell(ps: List<Para>, render: DocRender, modifier: Modifier, vAli
             val lead = if (p.style == PStyle.BULLET) render.looks.bullet(p.level) + "  " else ""
             val text = androidx.compose.ui.text.buildAnnotatedString {
                 append(lead)
-                for (run in p.runs) { val t = shownCase(showTabs(run.text), run); val sp = runSpan(run, render); if (sp != null) withStyle(sp) { append(t) } else append(t) }
+                for (run in p.runs) { if (run.hidden) continue; val t = shownCase(showTabs(run.text), run); val sp = runSpan(run, render); if (sp != null) withStyle(sp) { append(t) } else append(t) }
             }
             val before = ((p.before ?: look.before) * render.scale).dp; val after = ((p.after ?: look.after) * render.scale).dp
             var layout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
             // Double strikethrough is drawn from the layout (the bullet in front shifts the runs by its length).
-            val struck = if (p.runs.any { it.doubleStrike }) listOf(Run(lead)) + p.runs else emptyList()
+            val struck = if (p.runs.any { it.doubleStrike }) listOf(Run(lead)) + p.runs.filterNot { it.hidden } else emptyList()
             Text(text, Modifier.fillMaxWidth().padding(start = (p.indent * render.scale).dp, top = before.coerceAtMost(24.dp), bottom = after.coerceAtMost(24.dp))
                 .drawWithContent { drawContent(); val l = layout; if (l != null && struck.isNotEmpty()) drawDoubleStrikes(l, struck, render) { run ->
                     if (run.size > 0f) (run.size * render.scale).sp.toPx() else if (style.fontSize.isSpecified) style.fontSize.toPx() else 14.sp.toPx() } },

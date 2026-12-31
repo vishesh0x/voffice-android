@@ -37,7 +37,6 @@ import `in`.visheshraghuvanshi.voffice.ui.ReadMode
 import `in`.visheshraghuvanshi.voffice.ui.ZoomState
 import `in`.visheshraghuvanshi.voffice.ui.rememberPageBar
 import `in`.visheshraghuvanshi.voffice.ui.theme.VofficeTheme
-import `in`.visheshraghuvanshi.voffice.core.ThemeMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -55,7 +54,7 @@ class PageBarTest : ScreenTestBase() {
 
     private fun viewer() {
         rule.setContent {
-            VofficeTheme(ThemeMode.LIGHT, dynamic = false) {
+            VofficeTheme(TestTheme.mode, dynamic = false) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainer) {
                     Box(Modifier.fillMaxSize()) {
                         val zoom = remember { ZoomState() }

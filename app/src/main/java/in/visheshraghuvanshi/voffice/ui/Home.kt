@@ -92,6 +92,7 @@ suspend fun Context.recordOpened(uri: Uri) = withContext(Dispatchers.IO) {
     val m = queryMeta(uri)
     val e = DocEntry(uri.toString(), m.name, m.size, System.currentTimeMillis())
     prefs.addRecent(e)
+    prefs.reviewOpened()
     // Home starts from this list when it comes back: the file is first in it at once, so the document can close into its card.
     HomeCache.recents = (listOf(e) + HomeCache.recents.filter { it.uri != e.uri }).take(60)
 }
@@ -161,6 +162,9 @@ fun HomeScreen(
     // Move to folder: pick a destination tree (write permission), then copy-verify-delete (see FileOps.moveToFolder).
     var moveTarget by remember { mutableStateOf<DocEntry?>(null) }
     val snack = remember { SnackbarHostState() }
+    // The card that asks for a rating: looked up once each time Home opens, so it never comes in while a person reads the list.
+    val askReview by produceState(false) { value = withContext(Dispatchers.IO) { ctx.fromPlayStore() && ctx.prefs.reviewDue() } }
+    var reviewDone by rememberSaveable { mutableStateOf(false) }
     val movePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         val target = moveTarget; moveTarget = null
         if (uri != null && target != null) {
@@ -356,6 +360,15 @@ fun HomeScreen(
                     JumpBackIn(hero, starred, onOpen = { DocOrigin.tap("hero", it.uri); open(Uri.parse(it.uri)) }, onStar = { scope.launch { ctx.prefs.toggleStar(it.uri) } },
                         onShare = { ctx.share(Uri.parse(it.uri)) }, onRemove = { remove(listOf(it)) })
                 }
+                if (dashboard && askReview && !reviewDone) item(span = { GridItemSpan(maxLineSpan) }, key = "review") {
+                    ReviewCard({ answer ->
+                        reviewDone = true
+                        scope.launch {
+                            ctx.prefs.reviewAnswered(answer.ordinal)
+                            if (answer == ReviewAnswer.RATE && !ctx.openStorePage()) snack.showSnackbar(ctx.getString(R.string.review_no_store))
+                        }
+                    }, Modifier.widthIn(max = 640.dp).animateItem())
+                }
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -484,7 +497,7 @@ fun HomeScreen(
                                 }
                             }) else null,
                             onMove = { moveTarget = e; movePicker.launch(null) },
-                            removeLabel = if (isLibraryUri(e.uri)) stringResource(R.string.delete_file) else stringResource(R.string.remove_from_recents))
+                            removeLabel = removeLabel(e))
                     }
                     }
                 }
@@ -535,8 +548,9 @@ fun HomeScreen(
             confirmButton = { ExTextButton(onClick = {
                 deleteTargets = emptyList()
                 scope.launch {
-                    withContext(Dispatchers.IO) { ts.forEach { ctx.deleteLibraryForever(Uri.parse(it.uri)) } }
-                    ts.forEach { ctx.prefs.removeRecent(it.uri) }; tick++
+                    val left = withContext(Dispatchers.IO) { ts.filterNot { ctx.deleteLibraryForever(Uri.parse(it.uri)) } }
+                    (ts - left.toSet()).forEach { ctx.prefs.removeRecent(it.uri) }; tick++
+                    left.firstOrNull()?.let { snack.showSnackbar(ctx.getString(R.string.cant_delete_file, it.name)) }
                 }
             }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) } },
             dismissButton = { ExTextButton(onClick = { deleteTargets = emptyList() }) { Text(stringResource(R.string.cancel)) } })

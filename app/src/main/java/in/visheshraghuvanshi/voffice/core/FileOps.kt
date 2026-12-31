@@ -168,9 +168,7 @@ fun Context.shareAsPdf(e: DocEntry): Boolean {
                 Kind.SHEET -> SheetRender.exportPdf(Formats.readSheet(this, uri, e.name, format).sheets.first(), out)
                 Kind.SLIDES -> {
                     val bytes = (contentResolver.openInputStream(uri) ?: throw java.io.FileNotFoundException(e.name)).use { it.readBytes() }
-                    val deck = if (format == "odp") OdpDoc(readZip(bytes.inputStream())).deck()
-                    else PptxDoc(readZip(bytes.inputStream())).deck()
-                    Pptx.exportPdf(deck, out)
+                    Pptx.exportPdf(Formats.readDeck(bytes, format), out)
                 }
                 else -> throw java.io.IOException("Cannot render ${e.name} as PDF")
             }

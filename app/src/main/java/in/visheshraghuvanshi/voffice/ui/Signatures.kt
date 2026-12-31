@@ -9,7 +9,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -113,7 +112,8 @@ fun SignatureSheet(ink: Int, onPick: (Bitmap) -> Unit, onImport: () -> Unit, onD
                             Image(b.asImageBitmap(), stringResource(R.string.signature_image), Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                         }
                         ExIconButton(onClick = { removing = f }, modifier = Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-8).dp)) {   // full touch size, set off the tile corner
-                            Icon(Icons.Rounded.Delete, stringResource(R.string.remove_x, stringResource(R.string.signature_image)), Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Delete, stringResource(R.string.remove_x, stringResource(R.string.signature_image)), Modifier.size(18.dp),
+                                tint = `in`.visheshraghuvanshi.voffice.ui.theme.LocalPaperScheme.current.onSurfaceVariant)   // on the white tile
                         }
                     }
                 }
@@ -144,28 +144,30 @@ private fun SignaturePad(ink: Int, onDone: (Bitmap) -> Unit, onDismiss: () -> Un
     val widthPx = with(LocalDensity.current) { 3.dp.toPx() }
     // A full-screen pad: in a dialog the 200dp pad with its title and buttons did not fit a phone held sideways, and it was
     // narrow for a signature. The pad takes all the room left under the bar.
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+    FullPage(onDismiss) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-            Column(Modifier.fillMaxSize().systemBarsPadding()) {
+            Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 TopAppBar(title = { Text(stringResource(R.string.draw_signature), Modifier.screenTitle(), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                     navigationIcon = { ExIconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, stringResource(R.string.cancel)) } },
                     actions = {
                         ExIconButton(onClick = { strokes = strokes.dropLast(1) }, enabled = strokes.isNotEmpty()) { Icon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.undo)) }
                         ExTextButton(enabled = strokes.isNotEmpty(), onClick = { strokes = emptyList() }) { Text(stringResource(R.string.clear)) }
-                        ExButton(enabled = strokes.isNotEmpty(), modifier = Modifier.padding(end = 8.dp), onClick = { strokesToBitmap(strokes, ink, widthPx)?.let(onDone) }) { Text(stringResource(R.string.save)) }
+                        ExButton(enabled = strokes.sumOf { it.size } > 1, modifier = Modifier.padding(end = 8.dp), onClick = { strokesToBitmap(strokes, ink, widthPx)?.let(onDone) }) { Text(stringResource(R.string.save)) }
                     })
                 Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Canvas(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White)
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
                         .pointerInput(Unit) {
-                            detectDragGestures(onDragStart = { live = listOf(it) }, onDragEnd = { strokes = strokes + listOf(live); live = emptyList() },
-                                onDragCancel = { live = emptyList() }) { ch, _ -> ch.consume(); live = live + ch.position }
+                            // From the touch itself: the first 8 dp of each stroke were missing, and a dot (on an i) did not come at all.
+                            dragFromTouch(atOnce = true, onStart = { live = listOf(it) }, onEnd = { strokes = strokes + listOf(live); live = emptyList() },
+                                onCancel = { live = emptyList() }) { live = live + it }
                         }) {
                         // The line to sign on, a quarter from the bottom.
                         drawLine(Color(0xFFBDBDBD), Offset(16.dp.toPx(), size.height * 0.75f), Offset(size.width - 16.dp.toPx(), size.height * 0.75f), 1.dp.toPx())
                         (strokes + listOf(live)).forEach { s ->
                             if (s.size > 1) drawPath(Path().apply { moveTo(s[0].x, s[0].y); s.drop(1).forEach { lineTo(it.x, it.y) } }, Color(ink),
                                 style = Stroke(widthPx, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                            else if (s.size == 1) drawCircle(Color(ink), widthPx / 2, s[0])
                         }
                     }
                     Text(stringResource(R.string.signature_kept_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

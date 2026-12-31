@@ -59,7 +59,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
     val accent by animateColorAsState(cs.onSurface, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "accent")
 
     Surface(Modifier.fillMaxSize(), color = cs.background) {
-        Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
+        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 VMark(30.dp)
                 Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 12.dp).weight(1f))   // the brand title as on Home (serif)

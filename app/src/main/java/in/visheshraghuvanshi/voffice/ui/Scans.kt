@@ -38,6 +38,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import `in`.visheshraghuvanshi.voffice.R
@@ -72,10 +73,12 @@ fun ScansScreen(onOpen: (Uri) -> Unit, onNewScan: () -> Unit, onImport: (List<Ur
     // As on Home: a scan goes to the system trash with an Undo; without a system trash the delete is for good, so it asks first.
     fun remove(e: DocEntry) = scope.launch {
         if (!withContext(Dispatchers.IO) { ctx.trashLibrary(Uri.parse(e.uri)) }) { deleteTarget = e; return@launch }
+        val at = ctx.prefs.recents.first().indexOfFirst { it.uri == e.uri }
         ctx.prefs.removeRecent(e.uri); tick++
         snack.currentSnackbarData?.dismiss()
         if (snack.showSnackbar(ctx.getString(R.string.moved_to_trash, e.name), ctx.getString(R.string.undo), withDismissAction = true, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) {
-            if (withContext(Dispatchers.IO) { ctx.untrashLibrary(Uri.parse(e.uri)) }) tick++ else snack.showSnackbar(ctx.getString(R.string.cant_restore_file, e.name))
+            if (withContext(Dispatchers.IO) { ctx.untrashLibrary(Uri.parse(e.uri)) }) { if (at >= 0) ctx.prefs.putRecentAt(e, at); tick++ }
+            else snack.showSnackbar(ctx.getString(R.string.cant_restore_file, e.name))
         }
     }
     val scroll = screenBarScroll()
@@ -112,8 +115,11 @@ fun ScansScreen(onOpen: (Uri) -> Unit, onNewScan: () -> Unit, onImport: (List<Ur
         AlertDialog(onDismissRequest = { deleteTarget = null }, title = { Text(stringResource(R.string.delete_file_title, t.name)) },
             text = { Text(stringResource(R.string.delete_file_message, APP_FOLDER)) },
             confirmButton = { ExTextButton(onClick = {
-                ctx.deleteLibraryForever(Uri.parse(t.uri))
-                scope.launch { ctx.prefs.removeRecent(t.uri) }; deleteTarget = null; tick++
+                deleteTarget = null
+                scope.launch {
+                    if (withContext(Dispatchers.IO) { ctx.deleteLibraryForever(Uri.parse(t.uri)) }) { ctx.prefs.removeRecent(t.uri); tick++ }
+                    else snack.showSnackbar(ctx.getString(R.string.cant_delete_file, t.name))
+                }
             }) { Text(stringResource(R.string.delete)) } },
             dismissButton = { ExTextButton(onClick = { deleteTarget = null }) { Text(stringResource(R.string.cancel)) } })
     }

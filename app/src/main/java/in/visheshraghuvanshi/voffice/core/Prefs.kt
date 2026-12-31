@@ -58,6 +58,7 @@ class Prefs(private val ctx: Context) {
     private val SORT = stringPreferencesKey("file_sort")
     private val FOLDER = stringPreferencesKey("browse_folder")
     private val AUTOSAVE = booleanPreferencesKey("auto_save")
+    private val REVIEW = stringPreferencesKey("review_ask")
 
     val settings: Flow<Settings> = ctx.store.data.map { p ->
         Settings(
@@ -89,6 +90,20 @@ class Prefs(private val ctx: Context) {
     suspend fun setFileSort(v: FileSort) = ctx.store.edit { it[SORT] = v.name }
     suspend fun setBrowseFolder(uri: String?) = ctx.store.edit { if (uri == null) it.remove(FOLDER) else it[FOLDER] = uri }
     suspend fun setAutoSave(v: Boolean) = ctx.store.edit { it[AUTOSAVE] = v }
+
+    // When to ask for a rating (the rule and the text of its state are in the Rust core, review_ask.rs).
+    private fun today() = java.time.LocalDate.now().toEpochDay()
+    /** Counts a file that was opened. */
+    suspend fun reviewOpened() = ctx.store.edit { it[REVIEW] = documents.core.reviewAskOpened(it[REVIEW] ?: "", today()) }
+    /** Whether the card shows today; when it does, that counts as one of its times. */
+    suspend fun reviewDue(): Boolean {
+        val day = today()
+        if (!documents.core.reviewAskDue(ctx.store.data.first()[REVIEW] ?: "", day)) return false
+        ctx.store.edit { it[REVIEW] = documents.core.reviewAskShown(it[REVIEW] ?: "", day) }
+        return true
+    }
+    /** 0 rate, 1 not now, 2 don't show again. */
+    suspend fun reviewAnswered(answer: Int) = ctx.store.edit { it[REVIEW] = documents.core.reviewAskAnswered(it[REVIEW] ?: "", answer) }
 
     /** The current settings, once (for non-Compose callers such as AutoSave). */
     suspend fun settingsFirst(): Settings = settings.first()

@@ -17,7 +17,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 
-/** A password-protected .xlsx opens with its password, and a save over it keeps the password. */
+/** Password-protected Office and OpenDocument files open with their password, and a save over them keeps it. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class OfficePasswordTest {
@@ -48,6 +48,45 @@ class OfficePasswordTest {
         assertTrue(documents.core.officeIsEncrypted(saved))
         val again = documents.core.officeDecrypt(saved, password).inputStream().use { Formats.readSheet(it, "xlsx") }
         assertEquals(wb.sheets.size, again.sheets.size)
+    }
+
+    @Test fun anOpenDocumentFileOpensAndSavesWithItsPasswordToo() {
+        val f = copy("lo-report.odt")
+        val uri = Uri.fromFile(f)
+        val secret = "test1234"   // the file comes from LibreOffice, see encrypted/README.md
+        val first = runCatching { f.inputStream().use { Formats.readDoc(it, Formats.detect(f.name) { f.inputStream() }) } }.exceptionOrNull()!!
+        assertEquals(CoreFailure.PASSWORD_REQUIRED, first.coreFailure())
+        assertTrue(OfficePassword.shouldAsk(ctx, uri, first, null))
+        val wrong = runCatching { OfficePassword.open(ctx, uri, "wrong") }.exceptionOrNull()!!
+        assertTrue(OfficePassword.shouldAsk(ctx, uri, wrong, "wrong"))
+        val doc = OfficePassword.open(ctx, uri, secret).inputStream().use { Formats.readDoc(it, "odt") }
+        val text = doc.paras.joinToString("\n") { p -> p.runs.joinToString("") { it.text } }
+        assertTrue(text.isNotBlank())
+        assertEquals(WriteBack.Saved, ctx.writeBackChecked(uri, allowLoss = true) { os -> Formats.writeDoc(doc, f.name, os) })
+        val saved = f.readBytes()
+        assertEquals(documents.core.FileProtection.OPEN_DOCUMENT, documents.core.fileProtection(saved))
+        val again = documents.core.fileUnprotect(saved, secret).inputStream().use { Formats.readDoc(it, "odt") }
+        assertEquals(text, again.paras.joinToString("\n") { p -> p.runs.joinToString("") { it.text } })
+    }
+
+    /** Office 97 to 2003: the first open asks, a wrong password asks again, and the right one shows what is in the file. */
+    @Test fun oldOfficeFilesOpenWithTheirPassword() {
+        fun check(name: String, secret: String, read: (ByteArray, String) -> String, expected: String) {
+            val f = File(ctx.cacheDir, "protected-$name").also { File("../voffice-core/rust/core/tests/fixtures/encrypted/$name").copyTo(it, overwrite = true) }
+            val uri = Uri.fromFile(f)
+            val format = Formats.detect(f.name) { f.inputStream() }
+            assertEquals(name.substringAfterLast('.'), format)
+            val first = runCatching { read(f.readBytes(), format) }.exceptionOrNull() ?: throw AssertionError("$name opened without its password")
+            assertTrue(name, OfficePassword.shouldAsk(ctx, uri, first, null))
+            val wrong = runCatching { OfficePassword.open(ctx, uri, "wrong") }.exceptionOrNull()!!
+            assertTrue(name, OfficePassword.shouldAsk(ctx, uri, wrong, "wrong"))
+            val text = read(OfficePassword.open(ctx, uri, secret), format)
+            assertTrue("$name: $text", expected in text)
+        }
+        check("rc4-tika.doc", "tika", { b, k -> Formats.readDoc(b.inputStream(), k).paras.joinToString { p -> p.runs.joinToString("") { it.text } } }, "This is an encrypted Word 2007 File.")
+        check("xor-abc.xls", "abc", { b, k -> Formats.readSheet(b.inputStream(), k).sheets[0].let { s -> (0..2).joinToString { s.raw(it, 0) } } }, "1, 2, 3")
+        // As the slides screen does it: real slides, or the text where they cannot be read.
+        check("rc4-hello.ppt", "hello", { b, _ -> runCatching { Formats.openDeck(b, "ppt") }.getOrNull()?.deck()?.slides?.joinToString { d -> d.shapes.joinToString { x -> x.lines.joinToString { it.text } } } ?: Formats.legacy { `in`.visheshraghuvanshi.voffice.office.Legacy.readPpt(b) }.toString() }, "This is a protected document")
     }
 
     @Test fun anOrdinaryDamagedFileDoesNotAskForAPassword() {

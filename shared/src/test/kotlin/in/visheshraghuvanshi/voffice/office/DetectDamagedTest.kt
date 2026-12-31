@@ -19,7 +19,8 @@ class DetectDamagedTest {
     @Test fun textUnderADocumentNameIsStillText() {
         assertEquals("txt", detect("notes.docx", "Plain words, not a Word file.\\nSecond line.".toByteArray()))
         assertEquals("txt", detect("empty.docx", ByteArray(0)))
-        assertEquals("txt", detect("unicode.xlsx", byteArrayOf(0xFF.toByte(), 0xFE.toByte(), 'H'.code.toByte(), 0, 'i'.code.toByte(), 0)))
+        // Programs on the web give a table of text the name of an Excel file: it opens as a sheet.
+        assertEquals("xls", detect("unicode.xlsx", byteArrayOf(0xFF.toByte(), 0xFE.toByte(), 'H'.code.toByte(), 0, 'i'.code.toByte(), 0)))
         assertEquals("csv", detect("data.csv", junk))
     }
 }

@@ -4,12 +4,15 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -40,6 +43,8 @@ class DocRender(val looks: DocLooks, val scale: Float, val marginL: Dp, val marg
     val accent: Color get() = if (mode == 2) Color(0xFF8AB4F8) else PageAccent
     /** Tracked changes: a light red on the dark page (the dark red was 2.6:1 there). */
     val revision: Color get() = if (mode == 2) Color(0xFFF2B8B5) else RevisionColor
+    /** For what sits on a colour of the document itself (a shaded cell): the inks as printed, in every reading mode. */
+    fun asPrinted(): DocRender = if (mode == 0) this else DocRender(looks, scale, marginL, marginR, marginT, marginB)
     /** A document colour made readable on this mode's paper (dark ink is lightened on the dark page, and the reverse). */
     fun readable(argb: Int): Color {
         val c = Color(argb); if (mode == 0) return c
@@ -59,6 +64,28 @@ val PaperColor = Color.White
 val InkColor = Color(0xFF000000)
 /** The editor's own marks on the page (cursor, selected picture): the app's document ink, fixed because the page is always white. */
 val PageAccent = Color(0xFF2B5BA6)
+
+/**
+ * The tools that show on the page itself (under a selected table, picture or text box) in colours for that page: in dark mode the
+ * theme's near-white labels, icons and sliders could not be seen on the white page, nor ink ones on the dark reading page.
+ */
+@androidx.compose.runtime.Composable
+fun OnPage(content: @androidx.compose.runtime.Composable () -> Unit) {
+    val cs = if (LocalDocRender.current.mode == 2) `in`.visheshraghuvanshi.voffice.ui.theme.DarkScheme else `in`.visheshraghuvanshi.voffice.ui.theme.LocalPaperScheme.current
+    MaterialTheme(colorScheme = cs, shapes = MaterialTheme.shapes, typography = MaterialTheme.typography) {
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides cs.onSurface, content = content)
+    }
+}
+
+/**
+ * The text cursor's handles and the selected text on a page. In dark mode the theme's near-white could not be seen on the white page, so
+ * they take the light colours; on the dark reading page ([DocRender.mode] 2) the dark theme's.
+ */
+@androidx.compose.runtime.Composable
+fun pageSelection(mode: Int): androidx.compose.foundation.text.selection.TextSelectionColors {
+    val c = if (mode == 2) `in`.visheshraghuvanshi.voffice.ui.theme.DarkScheme.primary else `in`.visheshraghuvanshi.voffice.ui.theme.LocalPaperScheme.current.primary
+    return androidx.compose.foundation.text.selection.TextSelectionColors(handleColor = c, backgroundColor = c.copy(alpha = 0.4f))
+}
 
 fun fontFamilyOf(name: String?): FontFamily = `in`.visheshraghuvanshi.voffice.office.DocFonts.family(name) ?: when (DocLooks.family(name)) { 1 -> FontFamily.Serif; 2 -> FontFamily.Monospace; else -> FontFamily.SansSerif }
 
@@ -87,6 +114,8 @@ val RevisionColor = Color(0xFFB3261E)
 
 fun runSpan(run: Run, r: DocRender): SpanStyle? {
     if (!run.formatted) return null
+    // Hidden text keeps its place in the paragraph's text, but does not show.
+    if (run.hidden) return SpanStyle(fontSize = 0.01.sp, letterSpacing = 0.sp, color = Color.Transparent)
     // Tracked changes look as in Word: insertions underlined, deletions struck through, both in the reviewer colour.
     val deco = listOfNotNull(if (run.u || run.link != null || run.rev == 1) TextDecoration.Underline else null, if (run.strike || run.rev == 2) TextDecoration.LineThrough else null)
     val base = if (run.size > 0f) (run.size * r.scale).sp else androidx.compose.ui.unit.TextUnit.Unspecified
@@ -96,7 +125,7 @@ fun runSpan(run: Run, r: DocRender): SpanStyle? {
         // Superscript and subscript sit above or below the line at about 60% of the size, as Word draws them.
         fontSize = if (run.va != 0) (if (base.isSpecified) base * 0.6f else 0.6.em) else base,
         baselineShift = when (run.va) { 1 -> androidx.compose.ui.text.style.BaselineShift.Superscript; 2 -> androidx.compose.ui.text.style.BaselineShift.Subscript; else -> null },
-        color = if (run.rev != 0) r.revision else if (run.color != 0) r.readable(run.color)
+        color = if (run.rev != 0) r.revision else if (run.color != 0) (if (run.hl != 0) Color(run.color) else r.readable(run.color))   // on a highlight: as printed
             else if (run.link != null) r.readable(0xFF1155CC.toInt()) else if (run.hl != 0) Color.Black else Color.Unspecified,
         background = if (run.hl != 0) Color(run.hl) else Color.Unspecified,
         fontFamily = run.font?.let { fontFamilyOf(it) },
@@ -125,8 +154,8 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.drawDoubleStrikes(layout: a
     var o = 0
     for (run in runs) {
         val s = o; val e = minOf(o + run.text.length, n); o += run.text.length
-        if (!run.doubleStrike || s >= e) continue
-        val color = if (run.rev != 0) RevisionColor else if (run.color != 0) r.readable(run.color) else r.ink
+        if (!run.doubleStrike || run.hidden || s >= e) continue
+        val color = if (run.rev != 0) r.revision else if (run.color != 0) r.readable(run.color) else r.ink
         val em = emPx(run) * if (run.va != 0) 0.6f else 1f
         val w = (em * 0.05f).coerceAtLeast(1f)
         for (l in layout.getLineForOffset(s)..layout.getLineForOffset(e - 1)) {
@@ -157,32 +186,38 @@ fun spacing(m: DocModel, i: Int, top: Boolean): Dp {
 }
 
 /**
- * One block of the page: white paper with the page margins left and right, the page's top margin on the first block and bottom
- * margin on the last, and at a page break the bottom of one sheet, a gap showing the desk, and the top of the next.
+ * One block of the page: white paper with the page margins left and right. With [newSheet] a new sheet starts here: the rest of the
+ * sheet before ([restBefore], its bottom margin included), a gap that shows the desk, and the top margin of this one. [top] is the
+ * top margin over the first block of the document. [onHeight] gets the height of the block with its spacing, without these.
  */
 @Composable
-fun PaperRow(first: Boolean, last: Boolean, pageBreak: Boolean, spaceTop: Dp, spaceBottom: Dp, indent: Float, lineNo: Int? = null, content: @Composable () -> Unit) {
+fun PaperRow(newSheet: Boolean, restBefore: () -> Dp, top: Dp, spaceTop: Dp, spaceBottom: Dp, indent: Float, lineNo: Int? = null, onHeight: (Int) -> Unit = {}, content: @Composable () -> Unit) {
     val r = LocalDocRender.current
     Column(Modifier.fillMaxWidth()) {
-        if (pageBreak) {
-            Spacer(Modifier.fillMaxWidth().height(r.marginB).background(r.paper))
+        if (newSheet) {
+            Spacer(Modifier.fillMaxWidth().height(restBefore()).background(r.paper))
             Spacer(Modifier.fillMaxWidth().height(16.dp))
             Spacer(Modifier.fillMaxWidth().height(r.marginT).background(r.paper))
-        }
-        Box(Modifier.fillMaxWidth().background(r.paper)) {
-            Box(Modifier.fillMaxWidth()
-                .padding(start = r.marginL + (indent * r.scale).dp, end = r.marginR, top = spaceTop + if (first) r.marginT else 0.dp, bottom = spaceBottom + if (last) r.marginB else 0.dp)) {
+        } else if (top > 0.dp) Spacer(Modifier.fillMaxWidth().height(top).background(r.paper))
+        Box(Modifier.fillMaxWidth().onSizeChanged { onHeight(it.height) }.background(r.paper)) {
+            Box(Modifier.fillMaxWidth().padding(start = r.marginL + (indent * r.scale).dp, end = r.marginR, top = spaceTop, bottom = spaceBottom)) {
                 content()
             }
             // Line numbers (view only) sit in the left margin, level with their paragraph.
             if (lineNo != null) androidx.compose.material3.Text(lineNo.toString(), color = r.muted,
                 fontSize = (8f * r.scale).coerceIn(9f, 13f).sp,
-                modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart)
-                    .padding(start = (r.marginL - 30.dp).coerceAtLeast(2.dp), top = spaceTop + if (first) r.marginT else 0.dp))
+                modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart).padding(start = (r.marginL - 30.dp).coerceAtLeast(2.dp), top = spaceTop))
         }
     }
 }
 
+/** The empty paper from the end of the text to the end of its sheet. A tap puts the cursor at the end of the text, as in Word. */
+@Composable
+fun SheetEnd(height: () -> Dp, onTap: () -> Unit) {
+    val r = LocalDocRender.current
+    val tap = androidx.compose.runtime.rememberUpdatedState(onTap)
+    Spacer(Modifier.fillMaxWidth().height(height()).background(r.paper).pointerInput(Unit) { detectTapGestures { tap.value() } })
+}
 
 /** A header or footer on the paper, as on every printed page ({PAGE} shown as 1); tap to edit. [art] adds the file's logo and
  *  its line (under a header, over a footer). */
@@ -244,7 +279,7 @@ fun HeaderFooterStrip(text: String, art: `in`.visheshraghuvanshi.voffice.office.
 fun FootnotesBlock(m: `in`.visheshraghuvanshi.voffice.office.DocModel, onChange: () -> Unit) {
     val r = LocalDocRender.current
     val ink = r.ink
-    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().background(r.paper).padding(start = r.marginL, end = r.marginR, top = 8.dp, bottom = r.marginB),
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().background(r.paper).padding(start = r.marginL, end = r.marginR, top = 8.dp, bottom = 4.dp),
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
         Spacer(Modifier.width(80.dp).height(1.dp).background(r.muted))
         m.footnotes.forEachIndexed { k, t ->
@@ -266,7 +301,7 @@ fun FootnotesBlock(m: `in`.visheshraghuvanshi.voffice.office.DocModel, onChange:
 fun EndnotesBlock(m: `in`.visheshraghuvanshi.voffice.office.DocModel, onChange: () -> Unit) {
     val r = LocalDocRender.current
     val ink = r.ink
-    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().background(r.paper).padding(start = r.marginL, end = r.marginR, top = 8.dp, bottom = r.marginB),
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().background(r.paper).padding(start = r.marginL, end = r.marginR, top = 8.dp, bottom = 4.dp),
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
         androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(`in`.visheshraghuvanshi.voffice.R.string.endnotes), color = ink, fontSize = 13.sp,
             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
@@ -311,7 +346,7 @@ fun DocRuler(pageWPt: Float, marginLPt: Float, marginRPt: Float, scale: Float, m
 /** Faint half-inch gridlines over the page, as Word's gridlines view. Takes no touches. */
 @Composable
 fun DocGridlines(scale: Float, modifier: Modifier = Modifier) {
-    val line = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+    val line = (if (LocalDocRender.current.mode == 2) MaterialTheme.colorScheme else `in`.visheshraghuvanshi.voffice.ui.theme.LocalPaperScheme.current).outlineVariant.copy(alpha = 0.55f)
     androidx.compose.foundation.Canvas(modifier) {
         val step = 36f * scale * density
         if (step < 8f) return@Canvas

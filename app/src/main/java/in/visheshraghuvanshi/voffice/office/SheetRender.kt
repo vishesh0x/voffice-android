@@ -28,12 +28,6 @@ object SheetRender {
     /** Page size in points (A4 landscape). */
     val pageSize get() = PW to PH
 
-    private fun lerp(a: Int, b: Int, t: Float): Int {
-        fun ch(x: Int, y: Int) = (x + (y - x) * t).toInt().coerceIn(0, 255)
-        return (0xFF shl 24) or (ch(a shr 16 and 0xFF, b shr 16 and 0xFF) shl 16) or
-            (ch(a shr 8 and 0xFF, b shr 8 and 0xFF) shl 8) or ch(a and 0xFF, b and 0xFF)
-    }
-
     /** Lays the sheet out on pages: [begin] gives the canvas of page n (in points), [end] finishes it. Returns the page count. */
     fun layoutPages(s: Sheet, begin: (Int) -> android.graphics.Canvas, end: () -> Unit): Int {
         val allRows = maxOf(1, s.rows); val allCols = maxOf(1, s.cols)
@@ -42,10 +36,10 @@ object SheetRender {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = FONT }
         fun shownText(r: Int, c: Int): String = s.shown(r, c)   // every number format, custom included, via the core
         val widths = cols.associateWith { c ->
-            s.colWidths[c]?.let { (it * 7f + 10f).coerceIn(36f, 220f) }
+            (s.colWidths[c] ?: s.usualCol)?.let { (it * 7f + 10f).coerceIn(36f, 220f) }
                 ?: ((rows.maxOfOrNull { r -> paint.measureText(shownText(r, c)) } ?: 0f) + 10f).coerceIn(36f, 220f)
         }
-        fun rowH(r: Int) = (s.rowHeights[r] ?: ROW).coerceIn(8f, 240f)
+        fun rowH(r: Int) = (s.rowHeights[r] ?: s.usualRow?.coerceAtLeast(ROW) ?: ROW).coerceIn(8f, 240f)
         // Column chunks that fit the page width, row chunks that fit its height.
         val colChunks = ArrayList<List<Int>>(); var chunk = ArrayList<Int>(); var w = HEAD_W
         for (c in cols) { if (w + widths[c]!! > PW - 2 * M && chunk.isNotEmpty()) { colChunks += chunk; chunk = ArrayList(); w = HEAD_W }; chunk += c; w += widths[c]!! }
@@ -53,12 +47,6 @@ object SheetRender {
         val rowChunks = ArrayList<List<Int>>(); var rChunk = ArrayList<Int>(); var h = ROW
         for (r in rows) { if (h + rowH(r) > PH - 2 * M && rChunk.isNotEmpty()) { rowChunks += rChunk; rChunk = ArrayList(); h = ROW }; rChunk += r; h += rowH(r) }
         rowChunks += rChunk
-        // Conditional-format extents, once per rule.
-        val stats = s.cond.filter { it.kind != 0 }.associateWith { rule ->
-            val vals = ArrayList<Double>()
-            for (r in rule.r1..rule.r2) for (c in rule.c1..rule.c2) (s.value(r, c) as? Double)?.let { if (it.isFinite()) vals += it }
-            vals.sort(); vals
-        }
         var n = 1
         val grid = Paint().apply { color = 0xFFBDBDBD.toInt(); strokeWidth = 0.5f }
         val headFill = Paint().apply { color = 0xFFF0F0F0.toInt() }
@@ -79,53 +67,13 @@ object SheetRender {
                 x = M + HEAD_W
                 for (c in cc) {
                     val wC = widths[c]!!
-                    val hl = s.condFor(r, c)
-                    val f = if (hl != null && hl.kind != 0) s.fmtOf(r, c) else s.lookOf(r, c)
+                    val rule = s.condLook(r, c); val f = s.lookOf(r, c)
                     val v = s.value(r, c); val numV = v as? Double
-                    val kindRules = s.cond.filter { it.covers(r, c) && it.kind != 0 }
-                    var fill = f.fill
-                    var barFrom = 0f; var barTo = 0f; var barColor = 0
-                    var icon = -1; var iconCircles = false; var iconFlags = false
-                    for (rule in kindRules) {
-                        val vals = stats[rule].orEmpty(); if (vals.isEmpty() || numV == null) continue
-                        val lo = if (rule.kind == 1) rule.v1.toDoubleOrNull() ?: vals.first() else vals.first()
-                        val hi = if (rule.kind == 1) rule.v2.toDoubleOrNull() ?: vals.last() else vals.last()
-                        val frac = if (hi <= lo) 0.5f else ((numV - lo) / (hi - lo)).coerceIn(0.0, 1.0).toFloat()
-                        when (rule.kind) {
-                            1 -> { barColor = rule.fill; val zero = if (lo < 0 && hi > 0) ((0.0 - lo) / (hi - lo)).toFloat() else 0f
-                                barFrom = minOf(zero, frac); barTo = maxOf(zero, frac) }
-                            2 -> fill = if (rule.color2 == 0) lerp(rule.fill, rule.color3, frac) else {
-                                val pc = rule.v1.toDoubleOrNull()?.takeIf { it > 0 && it < 100 } ?: 50.0
-                                val mv = vals[((pc / 100.0) * (vals.size - 1)).toInt().coerceIn(vals.indices)]
-                                if (mv <= lo || mv >= hi || numV <= mv) lerp(rule.fill, rule.color2,
-                                    if (mv > lo) ((numV - lo) / (mv - lo)).coerceIn(0.0, 1.0).toFloat() else frac)
-                                else lerp(rule.color2, rule.color3, ((numV - mv) / (hi - mv)).coerceIn(0.0, 1.0).toFloat())
-                            }
-                            3 -> {
-                                val thresholds = rule.v1.split(',').mapNotNull { it.trim().toDoubleOrNull() }
-                                icon = if (thresholds.isEmpty()) (frac * 3).toInt().coerceIn(0, 2)
-                                    else thresholds.count { frac * 100 >= it }.coerceIn(0, 2)
-                                iconCircles = rule.op == 1; iconFlags = rule.op == 2
-                            }
-                            4 -> {
-                                val hit = when (rule.op) {
-                                    2 -> numV > vals.average()
-                                    3 -> numV < vals.average()
-                                    else -> {
-                                        val count = rule.v1.trim().removeSuffix("%").toDoubleOrNull() ?: 10.0
-                                        val k = kotlin.math.ceil(if (rule.v2 == "%") count / 100 * vals.size else count)
-                                            .toInt().coerceIn(1, vals.size)
-                                        if (rule.op == 1) numV <= vals[k - 1] else numV >= vals[vals.size - k]
-                                    }
-                                }
-                                if (hit) fill = rule.fill
-                            }
-                        }
-                    }
+                    val fill = f.fill; val icon = rule?.icon ?: -1
                     if (fill != 0) cv.drawRect(x, y, x + wC, y + rh, Paint().apply { color = fill })
-                    if (barColor != 0 && barTo > barFrom)
-                        cv.drawRect(x + wC * barFrom, y + rh * 0.16f, x + wC * barTo, y + rh * 0.84f,
-                            Paint().apply { color = barColor; alpha = 140 })
+                    if (rule != null && rule.barColor != 0u && rule.barTo > rule.barFrom)
+                        cv.drawRect(x + wC * rule.barFrom, y + rh * 0.16f, x + wC * rule.barTo, y + rh * 0.84f,
+                            Paint().apply { color = rule.barColor.toInt(); alpha = 140 })
                     // Sparkline in the cell, behind any text.
                     s.sparklines.firstOrNull { it.r == r && it.c == c }?.let { sp ->
                         val vals = ArrayList<Double>()
@@ -155,11 +103,11 @@ object SheetRender {
                             }
                         }
                     }
-                    val text = shownText(r, c)
+                    val text = if (rule?.alone == true) "" else shownText(r, c)
                     if (icon >= 0) {
                         ink.typeface = Typeface.SANS_SERIF; ink.textSize = FONT; ink.textAlign = Paint.Align.LEFT
                         ink.color = listOf(0xFFC00000, 0xFFBF8F00, 0xFF2E7D32)[icon].toInt()
-                        cv.drawText(if (iconCircles) "●" else if (iconFlags) "⚑" else listOf("▼", "●", "▲")[icon], x + 2f, y + rh / 2 + 3f, ink)
+                        cv.drawText(if (rule?.iconSet?.toInt() == 1) "●" else if (rule?.iconSet?.toInt() == 2) "⚑" else listOf("▼", "●", "▲")[icon], x + 2f, y + rh / 2 + 3f, ink)
                     }
                     if (text.isNotEmpty()) {
                         ink.typeface = Typeface.create(Typeface.SANS_SERIF, when { f.bold && f.italic -> Typeface.BOLD_ITALIC; f.bold -> Typeface.BOLD; f.italic -> Typeface.ITALIC; else -> Typeface.NORMAL })

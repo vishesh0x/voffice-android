@@ -1,8 +1,16 @@
 <resources>
-    <style name="Theme.Voffice" parent="android:Theme.Material.Light.NoActionBar">
+    <style name="Theme.Voffice.Base" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window</item>
+    </style>
+    <!--
+      The app draws behind the system bars and the camera cut-out on every Android version (see core/EdgeToEdge.kt).
+      Android 15 and later do that by themselves, and there the bar colours are deprecated and have no effect: values-v35.
+      Older versions need the transparent bars from here. Android 10 has no "always" for the cut-out: values-v30.
+    -->
+    <style name="Theme.Voffice" parent="Theme.Voffice.Base">
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
     <!-- Splash: the folded V on its paper disc, over the app's surface colour (the disc only shows in dark mode). -->
     <style name="Theme.Voffice.Starting" parent="Theme.SplashScreen.IconBackground">

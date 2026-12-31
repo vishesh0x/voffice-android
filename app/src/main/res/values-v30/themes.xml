@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.Voffice" parent="Theme.Voffice.Base">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+    </style>
+</resources>

@@ -11,8 +11,8 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 /** A [Run] as the Rust core's record, and back (the run operations live in core_more.rs). */
-internal fun Run.ffi() = documents.core.DocRun(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps, doubleStrike, caps)
-internal fun documents.core.DocRun.kotlinRun() = Run(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps, doubleStrike, caps)
+internal fun Run.ffi() = documents.core.DocRun(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps, doubleStrike, caps, hidden)
+internal fun documents.core.DocRun.kotlinRun() = Run(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps, doubleStrike, caps, hidden)
 internal fun List<Run>.ffi() = map { it.ffi() }
 internal fun List<documents.core.DocRun>.kotlinRuns() = map { it.kotlinRun() }
 
@@ -47,15 +47,17 @@ data class Run(val text: String, val b: Boolean = false, val i: Boolean = false,
                /** Two lines through the text (Word's double strikethrough). */
                val doubleStrike: Boolean = false,
                /** Shown in capitals; the text stays as typed. */
-               val caps: Boolean = false) {
+               val caps: Boolean = false,
+               /** Hidden text: it stays in the file, does not show and does not print. */
+               val hidden: Boolean = false) {
     fun sameFmt(o: Run) = b == o.b && i == o.i && u == o.u && size == o.size && color == o.color && font == o.font && strike == o.strike &&
         hl == o.hl && va == o.va && link == o.link && rev == o.rev && uStyle == o.uStyle && spacing == o.spacing && smallCaps == o.smallCaps &&
-        doubleStrike == o.doubleStrike && caps == o.caps
+        doubleStrike == o.doubleStrike && caps == o.caps && hidden == o.hidden
     /** True when the run has any direct formatting (beyond its paragraph style), or is a tracked change. */
     val formatted get() = b || i || u || strike || size > 0f || color != 0 || font != null || hl != 0 || va != 0 || link != null || rev != 0 ||
-        spacing != 0f || smallCaps || doubleStrike || caps
-    /** The same text with no direct formatting (a link and a tracked change are kept: they are content, not looks). */
-    fun plainFmt() = Run(text, link = link, rev = rev)
+        spacing != 0f || smallCaps || doubleStrike || caps || hidden
+    /** The same text with no direct formatting (a link, a tracked change and hidden text are kept: they are content, not looks). */
+    fun plainFmt() = Run(text, link = link, rev = rev, hidden = hidden)
     fun has(attr: Int) = when (attr) { 0 -> b; 1 -> i; else -> u }
     fun with(attr: Int, v: Boolean) = when (attr) { 0 -> copy(b = v); 1 -> copy(i = v); else -> copy(u = v) }
 }
@@ -123,7 +125,8 @@ enum class TextCase { SENTENCE, LOWER, UPPER, TITLE, TOGGLE;
 
 /** A picture block in a document. [frac] is its width as a fraction of the text width. */
 class ImageBlock(val bytes: ByteArray, val ext: String, val wPx: Int, val hPx: Int, frac: Float = 0.6f,
-                 cropL: Float = 0f, cropT: Float = 0f, cropR: Float = 0f, cropB: Float = 0f, rotation: Int = 0, wrap: Int = 0) {
+                 cropL: Float = 0f, cropT: Float = 0f, cropR: Float = 0f, cropB: Float = 0f, rotation: Int = 0, wrap: Int = 0,
+                 /** Made smaller, or into another type, to show it: a save writes the picture of the file. */ val smaller: Boolean = false) {
     var frac by mutableStateOf(frac)
     /** Cropped-away fraction of each side (0 = none, at most 0.9 in all per axis). */
     var cropL by mutableStateOf(cropL.coerceIn(0f, 0.9f)); var cropT by mutableStateOf(cropT.coerceIn(0f, 0.9f))
@@ -141,10 +144,10 @@ class ImageBlock(val bytes: ByteArray, val ext: String, val wPx: Int, val hPx: I
          * platform's [Pictures.codec]. Null when unreadable.
          */
         fun from(raw: ByteArray, frac: Float = 0.6f, maxSide: Int = 1600): ImageBlock? {
-            val (w, h) = Picture.sizeOf(raw) ?: return Pictures.codec?.shrink(raw, maxSide)?.let { ImageBlock(it.bytes, it.ext, it.w, it.h, frac) }
+            val (w, h) = Picture.sizeOf(raw) ?: return Pictures.codec?.shrink(raw, maxSide)?.let { ImageBlock(it.bytes, it.ext, it.w, it.h, frac, smaller = true) }
             val type = Picture.typeOf(raw)
             if ((type == "png" || type == "jpeg") && maxOf(w, h) <= maxSide) return ImageBlock(raw, type, w, h, frac)
-            return Pictures.codec?.shrink(raw, maxSide)?.let { ImageBlock(it.bytes, it.ext, it.w, it.h, frac) }
+            return Pictures.codec?.shrink(raw, maxSide)?.let { ImageBlock(it.bytes, it.ext, it.w, it.h, frac, smaller = true) }
         }
     }
 }
@@ -323,7 +326,8 @@ private data class ParaFmt(val align: Int = 0, val image: ImageBlock? = null, va
                            val after: Float? = null, val line: Float? = null, val indent: Float = 0f, val firstLine: Float = 0f,
                            val pageBreak: Boolean = false, val level: Int = 0, val dropCap: Boolean = false,
                            val sectionBreak: Boolean = false, val textBox: TextBoxBlock? = null, val mark: ImageBlock? = null,
-                           val keepNext: Boolean? = null, val keepLines: Boolean? = null, val widow: Boolean? = null) {
+                           val keepNext: Boolean? = null, val keepLines: Boolean? = null, val widow: Boolean? = null,
+                           val hidden: Boolean = false) {
     companion object { val Plain = ParaFmt() }
 }
 
@@ -363,6 +367,10 @@ class Para(style: PStyle = PStyle.BODY, runs: List<Run> = emptyList()) {
     var joined: Boolean = false
     /** The number a numbered list starts at, on its first item (0: count on); from Markdown "3." items. */
     var start: Int = 0
+    /** Which paragraph of the file this one is (from 1; 0 for a new one), so that a save puts back what the editor does not show. */
+    var kept: Int = 0
+    /** An empty paragraph in the place of a picture that cannot be shown; a save has the picture again. */
+    var standIn: Boolean = false
     /** Direct paragraph formatting from the file (points; null = the style's). */
     var before: Float? get() = fmt.before; set(v) { if (v != fmt.before) fmt = fmt.copy(before = v) }
     var after: Float? get() = fmt.after; set(v) { if (v != fmt.after) fmt = fmt.copy(after = v) }
@@ -376,6 +384,10 @@ class Para(style: PStyle = PStyle.BODY, runs: List<Run> = emptyList()) {
     var keepNext: Boolean? get() = fmt.keepNext; set(v) { if (v != fmt.keepNext) fmt = fmt.copy(keepNext = v) }
     var keepLines: Boolean? get() = fmt.keepLines; set(v) { if (v != fmt.keepLines) fmt = fmt.copy(keepLines = v) }
     var widow: Boolean? get() = fmt.widow; set(v) { if (v != fmt.widow) fmt = fmt.copy(widow = v) }
+    /** The end of the paragraph is hidden text (see [Run.hidden]). */
+    var hidden: Boolean get() = fmt.hidden; set(v) { if (v != fmt.hidden) fmt = fmt.copy(hidden = v) }
+    /** All of the paragraph is hidden text: it takes no place on the page. */
+    val vanishes: Boolean get() = hidden && !isBlock && runs.all { it.hidden }
     /** List level (0–8) of a bulleted or numbered paragraph: 1. → a. → i., • → ◦ → ▪. */
     var level: Int get() = fmt.level; set(v) { if (v != fmt.level) fmt = fmt.copy(level = v) }
     var sel: androidx.compose.ui.text.TextRange get() = edit.sel; set(v) { if (v != edit.sel) edit = edit.copy(sel = v) }
@@ -415,18 +427,19 @@ data class ParaSnap(val style: PStyle, val styleId: String?, val runs: List<Run>
                     val table: TableSnap?, val before: Float?, val after: Float?, val line: Float?, val indent: Float,
                     val firstLine: Float, val pageBreak: Boolean, val level: Int = 0, val joined: Boolean = false,
                     val dropCap: Boolean = false, val sectionBreak: Boolean = false, val textBox: TextBoxBlock? = null, val mark: ImageBlock? = null,
-                    val start: Int = 0, val keepNext: Boolean? = null, val keepLines: Boolean? = null, val widow: Boolean? = null) {
+                    val start: Int = 0, val keepNext: Boolean? = null, val keepLines: Boolean? = null, val widow: Boolean? = null,
+                    val hidden: Boolean = false, val kept: Int = 0, val standIn: Boolean = false) {
     fun toPara(): Para = Para(style, runs).also { p ->
         p.mark = mark
         p.styleId = styleId; p.align = align; p.image = image?.also { it.frac = frac }; p.table = table?.toTable()
         p.before = before; p.after = after; p.line = line; p.indent = indent; p.firstLine = firstLine; p.pageBreak = pageBreak; p.level = level; p.joined = joined; p.start = start
         p.dropCap = dropCap; p.sectionBreak = sectionBreak; p.textBox = textBox?.copy()
-        p.keepNext = keepNext; p.keepLines = keepLines; p.widow = widow
+        p.keepNext = keepNext; p.keepLines = keepLines; p.widow = widow; p.hidden = hidden; p.kept = kept; p.standIn = standIn
     }
 }
 
 fun Para.snap() = ParaSnap(style, styleId, runs, align, image, image?.frac ?: 0f, table?.snap(), before, after, line, indent, firstLine, pageBreak, level, joined,
-    dropCap, sectionBreak, textBox?.copy(), mark, start, keepNext, keepLines, widow)
+    dropCap, sectionBreak, textBox?.copy(), mark, start, keepNext, keepLines, widow, hidden, kept, standIn)
 
 /** Multi-level lists: each level's label, and the numbers of numbered paragraphs (each level counts on its own, as in Word).
  *  Implemented in the Rust core (`rust/core/src/doc/mod.rs` lists, reached through core_more). */
@@ -505,6 +518,11 @@ class DocModel(paras: List<Para> = listOf(Para()), looks: DocLooks = DocLooks.De
     var damaged = false
     /** How a .txt / .md file was written (encoding, byte-order mark, line end; documents.core.textForm), so Save keeps it. */
     var textForm: Int = 0
+    /** The document as it was read: a save puts back what this model does not hold (fields, content controls, tab stops,
+     *  charts, headers with pictures). Null for a new document. */
+    var kept: documents.core.DocKept? = null
+    /** The paragraphs of [kept] that could not be shown (pictures of an unknown kind), from 0. */
+    var leftOut: List<UInt> = emptyList()
     /** Different odd and even pages (Word's "Different odd and even pages"): even pages show [evenHeader] and [evenFooter]. */
     var evenOdd by mutableStateOf(false)
     var evenHeader by mutableStateOf("")
@@ -552,7 +570,8 @@ class DocModel(paras: List<Para> = listOf(Para()), looks: DocLooks = DocLooks.De
         val copy = DocModel(snapshot().map { s -> s.copy(runs = Runs.resolve(s.runs, true)).toPara() }, looks)
         copy.header = header; copy.footer = footer; copy.firstPage = firstPage; copy.firstHeader = firstHeader; copy.firstFooter = firstFooter
         copy.watermark = watermark; copy.headerArt = headerArt; copy.footerArt = footerArt; copy.fonts = fonts; copy.footnotes.addAll(footnotes); copy.sections.addAll(sections)
-        copy.endnotes.addAll(endnotes)
+        copy.endnotes.addAll(endnotes); copy.sections.addAll(sections)
+        copy.kept = kept; copy.leftOut = leftOut; copy.textForm = textForm; copy.damaged = damaged
         copy.evenOdd = evenOdd; copy.evenHeader = evenHeader; copy.evenFooter = evenFooter
         for (b in bookmarks) copy.bookmarks += Bookmark(b.name, paras.indexOfFirst { it === b.para }.let { copy.paras.getOrNull(it) })
         for (c in comments) copy.comments += Comment(c.author, c.date, c.text, paras.indexOfFirst { it === c.para }.let { copy.paras.getOrNull(it) }, c.quote)
@@ -680,6 +699,32 @@ class DocModel(paras: List<Para> = listOf(Para()), looks: DocLooks = DocLooks.De
         val p = paras.getOrNull(para) ?: return; val t = p.text
         if (start < 0 || end > t.length || start > end) return
         p.runs = Runs.edit(p.runs, t.substring(0, start) + replacement + t.substring(end), null)
+    }
+
+    /** Puts [with] in place of [start] until [end] of [p]; with Track Changes on the change is marked. Returns where the cursor goes. */
+    fun putText(p: Para, start: Int, end: Int, with: String): Int {
+        val t = p.text; val new = t.substring(0, start) + with + t.substring(end)
+        if (trackChanges) return Runs.editTracked(p.runs, new, null, end).let { (runs, at) -> p.runs = runs; at }
+        p.runs = Runs.edit(p.runs, new, null); return start + with.length
+    }
+
+    /** Puts suggestion [k] of [issue] in the text. False, and no change, when the paragraph is no longer the one that was checked. */
+    fun fix(issue: RustDoc.GrammarIssue, k: Int): Boolean {
+        val p = paras.getOrNull(issue.para) ?: return false; val with = issue.suggestions.getOrNull(k) ?: return false
+        if (p.isBlock || p.text != issue.text) return false
+        putText(p, issue.start, issue.end, with); return true
+    }
+
+    /** Puts the synonym [with] in place of the word at [word], and "an" for an "a" before it where needed. Returns where the cursor goes. */
+    fun putSynonym(p: Para, word: IntRange, with: String): Int {
+        val c = documents.core.thesaurusReplace(p.text, word.first.toUInt(), (word.last + 1).toUInt(), with)
+        val at = putText(p, word.first, word.last + 1, with)
+        // The article is its own change: in one change with the word, the word would take the format of the article.
+        val article = c.text.removeSuffix(with).trimEnd(); val from = c.start.toInt()
+        if (from >= word.first) return at
+        val old = p.text.substring(from, word.first).trimEnd()
+        if (old == article) return at
+        val len = p.text.length; putText(p, from, from + old.length, article); return at + p.text.length - len
     }
 
     /** Text-only view for formats without tables/images: table rows become tab-separated lines, images are left out. */

@@ -1,0 +1,8 @@
+Voffice 2.5.1
+• Word: endnotes, odd and even page headers, comment replies, compare versions, web layout, pages side by side
+• Saves keep more of your file: tables, print setup, links, fields, charts
+• Sheets: type dates, percents and money; formula rules show colours
+• Open files with a password, .xlsb and old OpenOffice files; better .ppt slides
+• PDF: select page text, clear form names
+• Clearer menus, messages and colours, better TalkBack
+• Many fixes for undo, CSV and unusual files

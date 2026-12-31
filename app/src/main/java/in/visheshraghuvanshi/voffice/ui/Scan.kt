@@ -387,7 +387,7 @@ fun ScanScreen(vm: ScanViewModel, onBack: () -> Unit, onReview: () -> Unit) {
                     // Auto: a ring around the shutter fills while the page is held still, so the photo does not come as a surprise.
                     val ringTarget = if (auto && live != null && !capturing) steady / STEADY_FRAMES.toFloat() else 0f
                     val ring by animateFloatAsState(ringTarget, if (reduce) tween(0) else MaterialTheme.motionScheme.fastEffectsSpec(), label = "autoRing")
-                    val ringColor = MaterialTheme.colorScheme.tertiary
+                    val ringColor = `in`.visheshraghuvanshi.voffice.ui.theme.LocalAccentInk.current
                     val shutterLabel = stringResource(R.string.capture_page)   // TalkBack read the shutter as an unnamed button
                     Box(Modifier.size(92.dp), contentAlignment = Alignment.Center) {
                     if (ring > 0f) Canvas(Modifier.fillMaxSize()) {
@@ -409,7 +409,7 @@ fun ScanScreen(vm: ScanViewModel, onBack: () -> Unit, onReview: () -> Unit) {
         val preview: @Composable (Modifier) -> Unit = { m ->
             Box(m.clip(MaterialTheme.shapes.extraLarge).border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.extraLarge).background(MaterialTheme.colorScheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
                 if (granted) {
-                    val edge = MaterialTheme.colorScheme.tertiary
+                    val edge = `in`.visheshraghuvanshi.voffice.ui.theme.LocalAccentInk.current
                     AndroidView(factory = { c -> PreviewView(c).also { it.scaleType = PreviewView.ScaleType.FIT_CENTER } },
                         update = { if (previewView !== it) previewView = it }, modifier = Modifier.fillMaxSize())
                     // Detected page outline, mapped into the letterboxed preview.
@@ -462,7 +462,9 @@ fun ScanScreen(vm: ScanViewModel, onBack: () -> Unit, onReview: () -> Unit) {
                     Icon(Icons.Rounded.NoPhotography, null, Modifier.size(48.dp))
                     Text(stringResource(if (blocked) R.string.camera_blocked_hint else R.string.camera_access_is_needed_to), style = MaterialTheme.typography.bodyMedium)
                     if (blocked) ExButton(onClick = {
-                        runCatching { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", ctx.packageName, null))) }
+                        // Without a page for one app, the phone's own settings open: the press always does something.
+                        try { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", ctx.packageName, null))) }
+                        catch (_: android.content.ActivityNotFoundException) { quietly { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS)) } }
                     }) { Text(stringResource(R.string.open_app_settings)) }
                     else ExButton(onClick = { perm.launch(Manifest.permission.CAMERA) }) { Text(stringResource(R.string.allow_camera)) }
                 }

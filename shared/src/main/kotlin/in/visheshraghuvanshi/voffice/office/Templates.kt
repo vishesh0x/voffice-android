@@ -10,12 +10,15 @@ package `in`.visheshraghuvanshi.voffice.office
 object Templates {
     val docIds = listOf("blank", "letter", "resume", "meeting", "report", "proposal")
 
-    fun doc(id: String): DocModel = RustDoc.model(documents.core.templateDoc(id))
+    /** [today]: the date in a letter, meeting notes, a report and a proposal. */
+    fun doc(id: String, today: java.time.LocalDate = java.time.LocalDate.now()): DocModel =
+        RustDoc.model(documents.core.templateDocOn(id, today.year, today.monthValue.toUInt(), today.dayOfMonth.toUInt()))
 
     val sheetIds = listOf("blank", "budget", "invoice", "tasks", "grades", "expenses")
 
-    fun sheet(id: String): Workbook {
-        val t = documents.core.templateSheet(id)
+    /** [today]: the sample dates of tasks and expenses are near it. */
+    fun sheet(id: String, today: java.time.LocalDate = java.time.LocalDate.now()): Workbook {
+        val t = documents.core.templateSheetOn(id, today.year, today.monthValue.toUInt(), today.dayOfMonth.toUInt())
         val s = Sheet(t.name)
         for (c in t.cells) s.set(c.row, c.col, c.value)
         for (f in t.fmts) s.setFmt(f.row, f.col, CellFmt(bold = f.bold, fill = f.fill, num = f.num))

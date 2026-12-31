@@ -65,7 +65,6 @@
     <string name="find">Cari</string>
     <string name="find_and_replace">Cari dan ganti</string>
     <string name="find_in_document">Cari di dokumen</string>
-    <string name="find_replace">Cari dan ganti</string>
     <string name="first_row_holds_names">Baris pertama berisi nama</string>
     <string name="flatten_pages_to_images">Ratakan halaman menjadi gambar</string>
     <string name="go">Buka</string>
@@ -185,7 +184,7 @@
     <string name="pdf_exported">PDF diekspor</string>
     <string name="read_only_choose_copy">Lokasi hanya-baca: pilih tempat menyimpan salinan</string>
     <string name="opened_damaged">File ini rusak. Voffice menampilkan bagian yang dapat dibaca. Simpan membuat salinan baru, jadi file asli tetap seperti semula.</string>
-    <string name="saved_xlsx_only">Tersimpan. Format sel dan diagram hanya dipertahankan di file .xlsx.</string>
+    <string name="saved_csv_values">Tersimpan. File CSV menyimpan nilai, bukan format dan diagram.</string>
     <string name="read_only_use_copy">Lokasi ini hanya-baca: gunakan Simpan salinan</string>
     <string name="csv_exported">CSV diekspor</string>
     <string name="col_stats">Kolom %1$s · Jumlah data %2$d · Total %3$s · Rata-rata %4$s</string>
@@ -217,8 +216,8 @@
     <string name="balanced">Seimbang</string>
     <string name="best_quality">Kualitas terbaik</string>
     <string name="cant_read_image">Tidak dapat membaca gambar itu</string>
-    <string name="saved_pictures_docx_only">Tersimpan. Gambar hanya dipertahankan di file .docx.</string>
-    <string name="saved_tables_plain">Tersimpan. Tabel disimpan sebagai teks biasa di file .%1$s.</string>
+    <string name="saved_no_pictures">Tersimpan. File teks tidak memuat gambar.</string>
+    <string name="saved_tables_text">Tersimpan. Dalam file teks, tabel menjadi teks biasa.</string>
     <string name="rows_n">Baris: %1$d</string>
     <string name="columns_n">Kolom: %1$d</string>
     <string name="replaced_n">Diganti: %1$d</string>
@@ -246,8 +245,9 @@
     <plurals name="redact_status">
         <item quantity="other">Halaman %1$d dari %2$d · %3$d kotak</item>
     </plurals>
+    <string name="redact_whole_document">Seluruh dokumen juga berubah. Penanda, file terlampir, skrip, judul dan penulis, serta teks untuk pembaca layar dihapus. Kolom formulir menjadi teks tetap.</string>
     <plurals name="redact_confirm">
-        <item quantity="other">%1$d halaman akan menjadi gambar datar dengan area yang ditandai berwarna hitam. Teksnya tidak bisa lagi dipilih atau dicari. File asli tidak berubah.</item>
+        <item quantity="other">%1$d halaman akan menjadi gambar datar dengan area yang ditandai berwarna hitam. Teks lainnya tetap bisa dipilih dan dicari. File asli tidak berubah.</item>
     </plurals>
     <plurals name="doc_has_pages">
         <item quantity="other">Dokumen memiliki %1$d halaman</item>
@@ -648,7 +648,6 @@
     <string name="layout_title_only">Hanya judul</string>
     <string name="layout_blank">Kosong</string>
     <string name="default_bg">Tema</string>
-    <string name="align_center">Tengah</string>
     <string name="tr_none">Tidak ada</string>
     <string name="tr_fade">Memudar</string>
     <string name="tr_push">Dorong</string>
@@ -660,7 +659,6 @@
     <string name="ph_body">Poin pertama</string>
     <string name="ph_text">Teks</string>
     <string name="format_line">Format garis</string>
-    <string name="find_next">Cari berikutnya</string>
     <string name="sheet_name">Nama lembar</string>
     <string name="sheet_name_taken">Gunakan nama baru tanpa [ ] : * ? / \\</string>
     <string name="sheet_options">Opsi lembar</string>
@@ -931,6 +929,7 @@
     <string name="removed_from_recents">“%1$s” dihapus dari terbaru</string>
     <string name="restored_file">“%1$s” kembali ke file Anda</string>
     <string name="cant_restore_file">Tidak dapat memulihkan “%1$s”</string>
+    <string name="cant_delete_file">Tidak dapat menghapus “%1$s”</string>
     <plurals name="files_removed">
         <item quantity="other">%1$d file dihapus</item>
     </plurals>
@@ -1662,7 +1661,6 @@
     <string name="level_low">Rendah</string>
     <string name="level_middle">Sedang</string>
     <string name="level_high">Tinggi</string>
-    <string name="find_at_cell">%1$d dari %2$d · %3$s: %4$s</string>
     <string name="delim_comma">Koma (,)</string>
     <string name="delim_semicolon">Titik koma (;)</string>
     <string name="delim_tab">Tab</string>
@@ -1743,6 +1741,11 @@
     <string name="design">Desain</string>
     <string name="jump_to_part">Buka bagian panel</string>
     <string name="thesaurus_word">Kata yang dicari</string>
+    <string name="ignore">Abaikan</string>
+    <string name="word_noun">Kata benda</string>
+    <string name="word_verb">Kata kerja</string>
+    <string name="word_adjective">Kata sifat</string>
+    <string name="word_adverb">Kata keterangan</string>
     <string name="sheet_rotate_vertical">Vertikal (bertumpuk)</string>
     <string name="go_to_cell">Buka sel atau rentang</string>
     <string name="points_n">%1$s pt</string>
@@ -1769,4 +1772,28 @@
     <string name="margin_top_in">Margin atas (in)</string>
     <string name="margin_bottom_in">Margin bawah (in)</string>
     <string name="select_page_text">Pilih teks di halaman ini</string>
+    <string name="dv_date">Tanggal</string>
+    <string name="dv_time">Waktu</string>
+    <string name="cond_formula">Rumus: %1$s</string>
+    <string name="loss_format_changes">Perubahan format dan tabel yang dicatat</string>
+    <string name="loss_change_history">Daftar perubahan yang dicatat</string>
+    <string name="loss_sheets">Sheet lain</string>
+    <string name="loss_other">Isi file lainnya</string>
+    <string name="review_title">Beri nilai Voffice di Google Play</string>
+    <string name="review_body">Nilai atau ulasan singkat membantu orang lain menemukan aplikasi ini.</string>
+    <string name="review_rate">Beri nilai di Google Play</string>
+    <string name="review_later">Nanti saja</string>
+    <string name="review_never">Jangan tampilkan lagi</string>
+    <string name="review_no_store">Tidak dapat membuka Google Play di perangkat ini</string>
+    <string name="sticker_doc">DOK</string>
+    <string name="sticker_sheet">LEMBAR</string>
+    <string name="sticker_slides">SLIDE</string>
+    <string name="sticker_pdf">PDF</string>
+    <string name="sticker_text">TEKS</string>
+    <string name="sticker_picture">GBR</string>
+    <string name="stamp_saved">DISIMPAN</string>
+    <string name="stamp_exported">DIEKSPOR</string>
+    <string name="stamp_signed">DITANDATANGANI</string>
+    <string name="stamp_split">TERPISAH</string>
+    <string name="stamp_smaller">MENGECIL</string>
 </resources>

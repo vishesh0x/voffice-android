@@ -167,7 +167,8 @@ internal fun SheetFormatBar(st: SheetState, s: Sheet, m: Modifier) {
         ExIconToggle(checked = cf.italic, onCheckedChange = { applyFmt { c -> c.copy(italic = !cf.italic) } }) { Icon(Icons.Rounded.FormatItalic, stringResource(R.string.italic)) }
         ExIconToggle(checked = cf.underline, onCheckedChange = { applyFmt { c -> c.copy(underline = !cf.underline) } }) { Icon(Icons.Rounded.FormatUnderlined, stringResource(R.string.underline)) }
         Box {
-            ExIconButton(onClick = { inkMenu = true }) { Icon(Icons.Rounded.FormatColorText, stringResource(R.string.text_color), tint = if (cf.color != 0) Color(cf.color) else LocalContentColor.current) }
+            ExIconButton(onClick = { inkMenu = true }) { Icon(Icons.Rounded.FormatColorText, stringResource(R.string.text_color),
+                tint = if (cf.color == 0) LocalContentColor.current else if (onDarkPage()) cellLine(cf.color, MaterialTheme.colorScheme.surface, LocalContentColor.current) else Color(cf.color)) }
             DropdownMenu(inkMenu, { inkMenu = false }) {
                 FlowRow(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), maxItemsInEachRow = 5) {   // 48dp each, in two lines: one line of nine was wider than a phone
                     (listOf(0) + TextColors).forEach { argb ->
@@ -177,6 +178,37 @@ internal fun SheetFormatBar(st: SheetState, s: Sheet, m: Modifier) {
                             if (argb == 0) Text("A", style = MaterialTheme.typography.labelLarge)
                         }
                     }
+                }
+            }
+        }
+        Box {
+            ExIconButton(onClick = { fillMenu = true }) { Icon(Icons.Rounded.FormatColorFill, stringResource(R.string.fill_colour)) }
+            DropdownMenu(fillMenu, { fillMenu = false }) {
+                FlowRow(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), maxItemsInEachRow = 4) {
+                    listOf(0, 0xFFFFF3C4, 0xFFCDEFD1, 0xFFCFE3FF, 0xFFFFD6D6, 0xFFE8D5FF, 0xFFE0E0E0).forEach { col ->
+                        val argb = col.toInt()
+                        // Each colour is said by its name (the swatches had no name for TalkBack), and the cell's own fill is marked.
+                        ColourSwatch(argb, if (argb == 0) stringResource(R.string.no_fill) else colourName(argb), cf.fill == argb, stringResource(R.string.fill_colour),
+                            { fillMenu = false; applyFmt { c -> c.copy(fill = argb) } }) {
+                            if (argb == 0) Icon(Icons.Rounded.Close, null, Modifier.size(16.dp))
+                        }
+                    }
+                }
+            }
+        }
+        Box {
+            AssistChip(onClick = { borderMenu = true }, label = { Text(stringResource(R.string.sheet_borders)) },
+                leadingIcon = { Icon(Icons.Rounded.BorderAll, null, Modifier.size(18.dp)) },
+                trailingIcon = { Icon(Icons.Rounded.ArrowDropDown, null, Modifier.size(18.dp)) })
+            DropdownMenu(borderMenu, { borderMenu = false }) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.sheet_border_all)) }, onClick = { borderMenu = false; applyBorders(1) })
+                DropdownMenuItem(text = { Text(stringResource(R.string.sheet_border_outer)) }, onClick = { borderMenu = false; applyBorders(2) })
+                DropdownMenuItem(text = { Text(stringResource(R.string.sheet_border_none)) }, onClick = { borderMenu = false; applyBorders(0) })
+                HorizontalDivider()
+                listOf(1 to R.string.sheet_border_thin, 2 to R.string.sheet_border_medium, 3 to R.string.sheet_border_thick,
+                    5 to R.string.sheet_border_dashed, 6 to R.string.sheet_border_dotted, 4 to R.string.sheet_border_double).forEach { (style, res) ->
+                    DropdownMenuItem(modifier = Modifier.semantics { selected = borderStyle == style }, text = { Text(stringResource(res)) }, trailingIcon = { if (borderStyle == style) Icon(Icons.Rounded.Check, null) },
+                        onClick = { borderStyle = style; borderMenu = false; applyBorders(1) })
                 }
             }
         }
@@ -199,40 +231,9 @@ internal fun SheetFormatBar(st: SheetState, s: Sheet, m: Modifier) {
                 }) }
             }
         }
-        Box {
-            ExIconButton(onClick = { fillMenu = true }) { Icon(Icons.Rounded.FormatColorFill, stringResource(R.string.fill_colour)) }
-            DropdownMenu(fillMenu, { fillMenu = false }) {
-                FlowRow(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), maxItemsInEachRow = 4) {
-                    listOf(0, 0xFFFFF3C4, 0xFFCDEFD1, 0xFFCFE3FF, 0xFFFFD6D6, 0xFFE8D5FF, 0xFFE0E0E0).forEach { col ->
-                        val argb = col.toInt()
-                        // Each colour is said by its name (the swatches had no name for TalkBack), and the cell's own fill is marked.
-                        ColourSwatch(argb, if (argb == 0) stringResource(R.string.no_fill) else colourName(argb), cf.fill == argb, stringResource(R.string.fill_colour),
-                            { fillMenu = false; applyFmt { c -> c.copy(fill = argb) } }) {
-                            if (argb == 0) Icon(Icons.Rounded.Close, null, Modifier.size(16.dp))
-                        }
-                    }
-                }
-            }
-        }
         // Format painter: arm it on the selected cell, then tap the cell that should look the same.
         ExIconToggle(checked = painter != null, onCheckedChange = { painter = if (painter != null) null else cf }) {
             Icon(Icons.Rounded.FormatPaint, stringResource(if (painter != null) R.string.paste_formatting else R.string.copy_formatting)) }
-        Box {
-            AssistChip(onClick = { borderMenu = true }, label = { Text(stringResource(R.string.sheet_borders)) },
-                leadingIcon = { Icon(Icons.Rounded.BorderAll, null, Modifier.size(18.dp)) },
-                trailingIcon = { Icon(Icons.Rounded.ArrowDropDown, null, Modifier.size(18.dp)) })
-            DropdownMenu(borderMenu, { borderMenu = false }) {
-                DropdownMenuItem(text = { Text(stringResource(R.string.sheet_border_all)) }, onClick = { borderMenu = false; applyBorders(1) })
-                DropdownMenuItem(text = { Text(stringResource(R.string.sheet_border_outer)) }, onClick = { borderMenu = false; applyBorders(2) })
-                DropdownMenuItem(text = { Text(stringResource(R.string.sheet_border_none)) }, onClick = { borderMenu = false; applyBorders(0) })
-                HorizontalDivider()
-                listOf(1 to R.string.sheet_border_thin, 2 to R.string.sheet_border_medium, 3 to R.string.sheet_border_thick,
-                    5 to R.string.sheet_border_dashed, 6 to R.string.sheet_border_dotted, 4 to R.string.sheet_border_double).forEach { (style, res) ->
-                    DropdownMenuItem(modifier = Modifier.semantics { selected = borderStyle == style }, text = { Text(stringResource(res)) }, trailingIcon = { if (borderStyle == style) Icon(Icons.Rounded.Check, null) },
-                        onClick = { borderStyle = style; borderMenu = false; applyBorders(1) })
-                }
-            }
-        }
         FilterChip(selected = cf.wrap, onClick = { applyFmt { c -> c.copy(wrap = !cf.wrap, shrink = if (!cf.wrap) false else c.shrink) } },
             label = { Text(stringResource(R.string.sheet_wrap_text)) })
         FilterChip(selected = cf.shrink, onClick = { applyFmt { c -> c.copy(shrink = !cf.shrink, wrap = if (!cf.shrink) false else c.wrap) } },

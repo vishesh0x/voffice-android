@@ -65,7 +65,6 @@
     <string name="find">खोजें</string>
     <string name="find_and_replace">खोजें और बदलें</string>
     <string name="find_in_document">दस्तावेज़ में खोजें</string>
-    <string name="find_replace">खोजें और बदलें</string>
     <string name="first_row_holds_names">पहली पंक्ति में नाम हैं</string>
     <string name="flatten_pages_to_images">पेजों को तस्वीरों में बदलें</string>
     <string name="go">जाएँ</string>
@@ -185,7 +184,7 @@
     <string name="pdf_exported">PDF निर्यात हो गई</string>
     <string name="read_only_choose_copy">केवल-पढ़ने योग्य स्थान — प्रति सहेजने की जगह चुनें</string>
     <string name="opened_damaged">यह फ़ाइल खराब है। Voffice वे हिस्से दिखाता है जिन्हें वह पढ़ सका। सहेजने पर नई प्रति बनती है, मूल फ़ाइल वैसी ही रहती है।</string>
-    <string name="saved_xlsx_only">सहेजा गया। सेल फ़ॉर्मेटिंग और चार्ट केवल .xlsx फ़ाइलों में रखे जाते हैं।</string>
+    <string name="saved_csv_values">सहेजा गया। CSV फ़ाइल में सिर्फ़ मान रहते हैं, फ़ॉर्मेटिंग और चार्ट नहीं।</string>
     <string name="read_only_use_copy">यह स्थान केवल-पढ़ने योग्य है — प्रति सहेजें चुनें</string>
     <string name="csv_exported">CSV निर्यात हो गई</string>
     <string name="col_stats">कॉलम %1$s · गिनती %2$d · योग %3$s · औसत %4$s</string>
@@ -217,8 +216,8 @@
     <string name="balanced">संतुलित</string>
     <string name="best_quality">सर्वोत्तम गुणवत्ता</string>
     <string name="cant_read_image">यह तस्वीर पढ़ी नहीं जा सकती</string>
-    <string name="saved_pictures_docx_only">सहेजा गया। तस्वीरें केवल .docx फ़ाइलों में रखी जाती हैं।</string>
-    <string name="saved_tables_plain">सहेजा गया। .%1$s फ़ाइलों में तालिकाएँ सादे टेक्स्ट के रूप में रखी जाती हैं।</string>
+    <string name="saved_no_pictures">सहेजा गया। टेक्स्ट फ़ाइल में चित्र नहीं रहते।</string>
+    <string name="saved_tables_text">सहेजा गया। टेक्स्ट फ़ाइल में तालिकाएँ सादे टेक्स्ट में रहती हैं।</string>
     <string name="rows_n">पंक्तियाँ: %1$d</string>
     <string name="columns_n">कॉलम: %1$d</string>
     <string name="replaced_n">%1$d बदले गए</string>
@@ -248,9 +247,10 @@
         <item quantity="one">पेज %1$d / %2$d · %3$d बॉक्स</item>
         <item quantity="other">पेज %1$d / %2$d · %3$d बॉक्स</item>
     </plurals>
+    <string name="redact_whole_document">पूरा दस्तावेज़ भी बदलता है। बुकमार्क, जुड़ी फ़ाइलें, स्क्रिप्ट, शीर्षक और लेखक, और स्क्रीन रीडर का टेक्स्ट हटा दिए जाते हैं। फ़ॉर्म फ़ील्ड स्थिर टेक्स्ट बन जाते हैं।</string>
     <plurals name="redact_confirm">
-        <item quantity="one">%1$d पेज को सपाट तस्वीर में बदला जाएगा और चिह्नित हिस्से काले कर दिए जाएँगे। उसका टेक्स्ट चुना या खोजा नहीं जा सकेगा। मूल फ़ाइल नहीं बदलती।</item>
-        <item quantity="other">%1$d पेज सपाट तस्वीरों में बदले जाएँगे और चिह्नित हिस्से काले कर दिए जाएँगे। उनका टेक्स्ट चुना या खोजा नहीं जा सकेगा। मूल फ़ाइल नहीं बदलती।</item>
+        <item quantity="one">%1$d पेज को सपाट तस्वीर में बदला जाएगा और चिह्नित हिस्से काले कर दिए जाएँगे। बाकी टेक्स्ट पहले की तरह चुना और खोजा जा सकेगा। मूल फ़ाइल नहीं बदलती।</item>
+        <item quantity="other">%1$d पेज सपाट तस्वीरों में बदले जाएँगे और चिह्नित हिस्से काले कर दिए जाएँगे। बाकी टेक्स्ट पहले की तरह चुना और खोजा जा सकेगा। मूल फ़ाइल नहीं बदलती।</item>
     </plurals>
     <plurals name="doc_has_pages">
         <item quantity="one">दस्तावेज़ में %1$d पेज है</item>
@@ -670,7 +670,6 @@
     <string name="layout_title_only">केवल शीर्षक</string>
     <string name="layout_blank">खाली</string>
     <string name="default_bg">थीम</string>
-    <string name="align_center">बीच में</string>
     <string name="tr_none">कोई नहीं</string>
     <string name="tr_fade">फ़ेड</string>
     <string name="tr_push">पुश</string>
@@ -682,7 +681,6 @@
     <string name="ph_body">पहला बिंदु</string>
     <string name="ph_text">टेक्स्ट</string>
     <string name="format_line">पंक्ति फ़ॉर्मैट करें</string>
-    <string name="find_next">अगला ढूँढें</string>
     <string name="sheet_name">शीट का नाम</string>
     <string name="sheet_name_taken">[ ] : * ? / \\ के बिना नया नाम लिखें</string>
     <string name="sheet_options">शीट विकल्प</string>
@@ -955,6 +953,7 @@
     <string name="removed_from_recents">“%1$s” हाल की सूची से हटाई गई</string>
     <string name="restored_file">“%1$s” आपकी फ़ाइलों में वापस है</string>
     <string name="cant_restore_file">“%1$s” वापस नहीं ला सके</string>
+    <string name="cant_delete_file">“%1$s” हटा नहीं सके</string>
     <plurals name="files_removed">
         <item quantity="one">%1$d फ़ाइल हटाई गई</item>
         <item quantity="other">%1$d फ़ाइलें हटाई गईं</item>
@@ -1693,7 +1692,6 @@
     <string name="level_low">कम</string>
     <string name="level_middle">मध्यम</string>
     <string name="level_high">ज़्यादा</string>
-    <string name="find_at_cell">%2$d में से %1$d · %3$s: %4$s</string>
     <string name="delim_comma">कॉमा (,)</string>
     <string name="delim_semicolon">सेमीकोलन (;)</string>
     <string name="delim_tab">टैब</string>
@@ -1774,6 +1772,11 @@
     <string name="design">डिज़ाइन</string>
     <string name="jump_to_part">पैनल के किसी भाग पर जाएँ</string>
     <string name="thesaurus_word">खोजने के लिए शब्द</string>
+    <string name="ignore">अनदेखा करें</string>
+    <string name="word_noun">संज्ञा</string>
+    <string name="word_verb">क्रिया</string>
+    <string name="word_adjective">विशेषण</string>
+    <string name="word_adverb">क्रिया विशेषण</string>
     <string name="sheet_rotate_vertical">खड़ा (एक के ऊपर एक)</string>
     <string name="go_to_cell">सेल या श्रेणी पर जाएँ</string>
     <string name="points_n">%1$s pt</string>
@@ -1800,4 +1803,28 @@
     <string name="margin_top_in">ऊपर का हाशिया (in)</string>
     <string name="margin_bottom_in">नीचे का हाशिया (in)</string>
     <string name="select_page_text">इस पेज का टेक्स्ट चुनें</string>
+    <string name="dv_date">एक तारीख</string>
+    <string name="dv_time">एक समय</string>
+    <string name="cond_formula">फ़ॉर्मूला: %1$s</string>
+    <string name="loss_format_changes">फ़ॉर्मैट और तालिकाओं के दर्ज बदलाव</string>
+    <string name="loss_change_history">दर्ज बदलावों की सूची</string>
+    <string name="loss_sheets">दूसरी शीट</string>
+    <string name="loss_other">फ़ाइल की अन्य सामग्री</string>
+    <string name="review_title">Google Play पर Voffice को रेटिंग दें</string>
+    <string name="review_body">रेटिंग या छोटी समीक्षा से दूसरे लोगों को यह ऐप ढूँढने में मदद मिलती है।</string>
+    <string name="review_rate">Google Play पर रेटिंग दें</string>
+    <string name="review_later">अभी नहीं</string>
+    <string name="review_never">फिर न दिखाएँ</string>
+    <string name="review_no_store">इस डिवाइस पर Google Play नहीं खुल रहा</string>
+    <string name="sticker_doc">DOC</string>
+    <string name="sticker_sheet">शीट</string>
+    <string name="sticker_slides">स्लाइड</string>
+    <string name="sticker_pdf">PDF</string>
+    <string name="sticker_text">पाठ</string>
+    <string name="sticker_picture">चित्र</string>
+    <string name="stamp_saved">सहेजा गया</string>
+    <string name="stamp_exported">निर्यात हुआ</string>
+    <string name="stamp_signed">हस्ताक्षरित</string>
+    <string name="stamp_split">बँटी</string>
+    <string name="stamp_smaller">छोटी हुई</string>
 </resources>

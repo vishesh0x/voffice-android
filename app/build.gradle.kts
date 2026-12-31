@@ -48,7 +48,7 @@ abstract class NameBundleTask : DefaultTask() {
     }
 }
 
-val appVersion = "2.5.0"
+val appVersion = "2.5.2"
 
 plugins {
     alias(libs.plugins.android.application)
@@ -77,7 +77,7 @@ android {
         applicationId = "in.visheshraghuvanshi.voffice"
         minSdk = 29
         targetSdk = 37
-        versionCode = 15
+        versionCode = 17
         versionName = appVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // The Rust core and the ML Kit text recognition models ship native code for 4 ABIs, which is most of the APK size, so by default every ABI gets its own APK
@@ -106,6 +106,11 @@ android {
         getByName("test") {
             resources.directories.add(project(":shared").projectDir.resolve("src/test/resources").path)
             resources.directories.add((project.extensions.extraProperties.get("vofficeCoreDir") as File).resolve("rust/core/tests/fixtures").path)
+        }
+        // The emulator tests open a few of them too (form.pdf is the one of the app tests).
+        getByName("androidTest") {
+            assets.directories.add((project.extensions.extraProperties.get("vofficeCoreDir") as File).resolve("rust/core/tests/fixtures/corpus").path)
+            assets.directories.add(projectDir.resolve("src/test/resources/pdf").path)
         }
     }
 
@@ -273,6 +278,8 @@ run {
         systemProperty("jna.library.path", rustDir.resolve("target/debug").absolutePath)
         // Screenshots: ./gradlew testDebugUnitTest -Pshots  writes PNGs to app/build/outputs/roborazzi
         systemProperty("roborazzi.test.record", if (project.hasProperty("shots")) "true" else "false")
+        // -Pdark runs the screen tests in dark mode; with -Pshots it also writes a picture of each step to app/build/outputs/dark-steps.
+        systemProperty("shots.dark", if (project.hasProperty("dark")) "true" else "false")
         systemProperty("robolectric.graphicsMode", "NATIVE")
         // Real-world files outside git: -Psamples=/path/to/folder (SampleScreensTest opens each one in its screen).
         project.findProperty("samples")?.let { systemProperty("samples.dir", it.toString()) }

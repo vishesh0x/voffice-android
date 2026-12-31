@@ -46,7 +46,7 @@ fun ReadingView(uri: Uri, startPage: Int, onClose: () -> Unit) {
             }
         }
     }
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    FullPage(onClose) {
         Scaffold(topBar = {
             TopAppBar(title = { Text(stringResource(R.string.reading_view), Modifier.screenTitle()) },
                 navigationIcon = { ExIconButton(onClick = onClose) { Icon(Icons.Rounded.Close, stringResource(R.string.close)) } },

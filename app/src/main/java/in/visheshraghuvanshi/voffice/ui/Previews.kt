@@ -31,7 +31,10 @@ object Previews {
     private val failed = HashSet<String>()
 
     /** Aspect (width / height) previews of this family are drawn at, so placeholders can reserve the right space. */
-    fun aspect(kind: Kind): Float = when (kind) { Kind.SLIDES -> 16f / 9f; Kind.SHEET -> 4f / 3f; Kind.IMAGE -> 1f; else -> 0.75f }
+    fun aspect(kind: Kind): Float = when (kind) { Kind.SLIDES -> 16f / 9f; Kind.SHEET -> 4f / 3f; Kind.IMAGE -> 1f; else -> A4 }
+
+    /** Width / height of an A4 page: a page that was 3:4 cut off the end of the page, and did not look like paper. */
+    private const val A4 = 595.3f / 841.9f
 
     // [version] is the file's modified time and size: a file saved again gets a new preview (the old page stayed until a restart).
     fun cached(uri: Uri, width: Int, version: Long = 0): Bitmap? = cache.get("$uri@$width@$version")
@@ -55,11 +58,8 @@ object Previews {
 
     private fun slide(ctx: Context, uri: Uri, width: Int): Bitmap? {
         val name = ctx.queryMeta(uri).name
-        val deck = when (Formats.detect(ctx, uri, name)) {
-            "odp" -> ctx.contentResolver.openInputStream(uri)?.use { OdpDoc(readZip(it)).deck() }
-            "ppt" -> ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes() }.let { b -> runCatching { PptRead.read(b).first }.getOrElse { outlineToDeck(Formats.legacy { Legacy.readPpt(b) }, BThemes[0]) } }
-            else -> ctx.contentResolver.openInputStream(uri)?.use { PptxDoc(readZip(it)).deck() }
-        } ?: return null
+        val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
+        val deck = Formats.readDeck(bytes, Formats.detect(ctx, uri, name))
         val s = deck.slides.firstOrNull() ?: return null
         val h = (width * deck.hPt / deck.wPt).toInt().coerceAtLeast(1)
         return Bitmap.createBitmap(width, h, Bitmap.Config.ARGB_8888).also { Pptx.draw(Canvas(it), s, width.toFloat(), h.toFloat(), deck.wPt) }
@@ -73,7 +73,7 @@ object Previews {
         val m = if (format == "txt" || format == "md") (ctx.contentResolver.openInputStream(uri) ?: throw java.io.FileNotFoundException(name)).use { i ->
             Formats.readDoc(java.io.ByteArrayInputStream(i.readUpTo(65_536)), format)
         } else Formats.readDoc(ctx, uri, name, format)
-        val h = (width / 0.75f).toInt()
+        val h = (width / A4).toInt()
         val bmp = Bitmap.createBitmap(width, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp); c.drawColor(Color.WHITE)
         val k = width / 595f   // A4 points -> pixels

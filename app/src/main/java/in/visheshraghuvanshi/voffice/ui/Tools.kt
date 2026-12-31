@@ -275,6 +275,11 @@ fun ToolScreen(tool: Tool, initial: Uri?, onBack: () -> Unit, onOpen: (Uri) -> U
             try {
                 val outs = withContext(Dispatchers.IO) { execute(ctx, tool, inputs, range, pw, wm, choice, flatten, ToolExtra(margins, meta), opts) { message = it; if (it.startsWith("TEXT\n")) textOut = it.removePrefix("TEXT\n") }.map { f -> ctx.publish(f) } }
                 results = outs
+                if (outs.isNotEmpty()) when (tool) {
+                    Tool.COMPRESS, Tool.OPTIMIZE -> Stamps.land(ctx, R.string.stamp_smaller)
+                    Tool.SPLIT, Tool.SPLIT_EVERY -> Stamps.land(ctx, R.string.stamp_split)
+                    else -> {}
+                }
             } catch (e: Throwable) {
                 error = when {
                     e is PasswordRequired || e.message?.contains("password protected", ignoreCase = true) == true -> ctx.getString(R.string.pdf_password_protected)
@@ -544,11 +549,7 @@ private fun execute(ctx: android.content.Context, tool: Tool, inputs: List<Picke
             o.outputStream().use { os ->
                 val format = Formats.detect(ctx, p.uri, p.name)
                 when (Formats.kindOf(format)) {
-                    Kind.SLIDES -> Pptx.exportPdf(when (format) {
-                        "odp" -> ctx.contentResolver.openInputStream(p.uri)!!.use { Odf.readOdp(it) }
-                        "ppt" -> ctx.contentResolver.openInputStream(p.uri)!!.use { it.readBytes() }.let { b -> runCatching { PptRead.read(b).first }.getOrElse { outlineToDeck(Formats.legacy { Legacy.readPpt(b) }, BThemes[0]) } }
-                        else -> ctx.contentResolver.openInputStream(p.uri)!!.use { Pptx.read(it) }
-                    }, os)
+                    Kind.SLIDES -> Pptx.exportPdf(Formats.readDeck(ctx.contentResolver.openInputStream(p.uri)!!.use { it.readBytes() }, format), os)
                     Kind.DOC -> Docx.exportPdf(Formats.readDoc(ctx, p.uri, p.name), os)
                     else -> error(ctx.getString(R.string.convert_choose_document))
                 }

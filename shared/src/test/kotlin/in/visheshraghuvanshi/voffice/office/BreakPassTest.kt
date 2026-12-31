@@ -224,9 +224,9 @@ class BreakPassTest {
         fun expect(name: String, b: ByteArray, cells: List<List<String>>) {
             val r = runCatching { read(b) }; val sh = r.getOrNull()
             if (sh == null) { bad += "$name: ${r.exceptionOrNull()}"; return }
-            cells.forEachIndexed { y, row -> row.forEachIndexed { x, v -> if (sh.raw(y, x) != v) bad += "$name ${refName(y, x)}: '${sh.raw(y, x)}' want '$v'" } }
+            cells.forEachIndexed { y, row -> row.forEachIndexed { x, v -> if (sh.raw(y, x) != v && sh.shown(y, x) != v) bad += "$name ${refName(y, x)}: '${sh.raw(y, x)}' want '$v'" } }
         }
-        expect("semicolon", "Name;Amount\r\nPens;1,50\r\nInk;2\r\n".toByteArray(), listOf(listOf("Name", "Amount"), listOf("Pens", "1,50"), listOf("Ink", "2")))
+        expect("semicolon", "Name;Amount\r\nPens;1,50\r\nInk;2\r\n".toByteArray(), listOf(listOf("Name", "Amount"), listOf("Pens", "1.50"), listOf("Ink", "2")))
         expect("tab", "Name\tAmount\nPens\t12\n".toByteArray(), listOf(listOf("Name", "Amount"), listOf("Pens", "12")))
         expect("bom", byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) + "Name,Qty\nA,1\n".toByteArray(), listOf(listOf("Name", "Qty"), listOf("A", "1")))
         expect("quoted newline", "a,\"line1\nline2\",c\n".toByteArray(), listOf(listOf("a", "line1\nline2", "c")))

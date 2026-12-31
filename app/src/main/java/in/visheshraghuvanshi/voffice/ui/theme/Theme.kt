@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import `in`.visheshraghuvanshi.voffice.R
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -28,6 +29,7 @@ import `in`.visheshraghuvanshi.voffice.core.ThemeMode
 private val Ink = Color(0xFF1A1917)
 private val Paper = Color(0xFFF7F5F0)
 private val Vermilion = Color(0xFFC4421A)
+private val DarkAccentInk = Color(0xFFFF8F66)
 
 private val LightScheme = lightColorScheme(
     primary = Ink,
@@ -90,8 +92,8 @@ internal val DarkScheme = darkColorScheme(
     onSecondary = Color(0xFF1A1917),
     secondaryContainer = Color(0xFF34322E),
     onSecondaryContainer = Color(0xFFEDEAE3),
-    tertiary = Color(0xFFFF8F66),
-    onTertiary = Color(0xFF3D1000),
+    tertiary = Color(0xFFC94E22),   // as on the desktop, with white text (it was the light one of [DarkAccentInk], with dark text)
+    onTertiary = Color(0xFFFFFFFF),
     tertiaryContainer = Color(0xFF5C1E08),
     onTertiaryContainer = Color(0xFFFFDBCF),
     error = Color(0xFFF2B8B5),
@@ -170,6 +172,8 @@ val LocalKindColors = staticCompositionLocalOf { LightKinds }
     val id: String, @StringRes val name: Int,
     val light: ColorScheme, val dark: ColorScheme, val lightKinds: KindColors, val darkKinds: KindColors,
     val type: Typography, val shapes: Shapes, val controls: ControlShapes,
+    /** The accent for words and small pictures on the page. A button is filled with [ColorScheme.tertiary], which is too dark for them in dark mode. */
+    val lightAccentInk: Color = light.tertiary, val darkAccentInk: Color = DarkAccentInk,
 )
 
 object AppThemes {
@@ -189,6 +193,16 @@ val LocalAppTheme = staticCompositionLocalOf { AppThemes.default }
 /** Control shapes of the current theme (read by ExButton, BoxSwitch, ExIconButton and the rest of Components.kt). */
 val LocalControls = staticCompositionLocalOf { AppThemes.default.controls }
 
+/**
+ * The light colours of the current theme. Pages, slides and scans stay white in dark mode, so what the app draws on them (selections,
+ * frames, handles, badges) takes its colours from here: the dark theme's near-white primary cannot be seen on a white page.
+ */
+val LocalPaperScheme = staticCompositionLocalOf { LightScheme }
+/** The accent for words, lines and small pictures ([AppTheme.lightAccentInk]); with Material You it is the system's. */
+val LocalAccentInk = staticCompositionLocalOf { Vermilion }
+/** File-type inks for use on white paper, in light and dark mode. */
+val LocalPaperKinds = staticCompositionLocalOf { LightKinds }
+
 @Composable
 fun VofficeTheme(mode: ThemeMode, dynamic: Boolean, themeId: String? = null, content: @Composable () -> Unit) {
     val theme = AppThemes.byId(themeId)
@@ -200,6 +214,7 @@ fun VofficeTheme(mode: ThemeMode, dynamic: Boolean, themeId: String? = null, con
         dark -> theme.dark
         else -> theme.light
     }
+    val paper = if (!dark) scheme else if (dynamic && Build.VERSION.SDK_INT >= 31) dynamicLightColorScheme(ctx) else theme.light
     if (mode == ThemeMode.AMOLED) {
         scheme = scheme.copy(
             background = Color.Black, surface = Color.Black,
@@ -210,9 +225,12 @@ fun VofficeTheme(mode: ThemeMode, dynamic: Boolean, themeId: String? = null, con
         )
     }
     val view = LocalView.current
+    val page = scheme.background
     if (!view.isInEditMode) {
         SideEffect {
             val w = (view.context as? Activity)?.window ?: return@SideEffect
+            // Behind the screens too (seen for a moment when the window changes size or turns): the page colour of this theme.
+            if ((w.decorView.background as? android.graphics.drawable.ColorDrawable)?.color != page.toArgb()) w.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(page.toArgb()))
             WindowCompat.getInsetsController(w, view).apply { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark }
         }
     }
@@ -227,7 +245,9 @@ fun VofficeTheme(mode: ThemeMode, dynamic: Boolean, themeId: String? = null, con
         bodyMediumEmphasized = theme.type.bodyMediumEmphasized.copy(fontFamily = custom),
         bodySmallEmphasized = theme.type.bodySmallEmphasized.copy(fontFamily = custom),
     )
-    CompositionLocalProvider(LocalKindColors provides if (dark) theme.darkKinds else theme.lightKinds, LocalAppTheme provides theme, LocalControls provides theme.controls) {
+    CompositionLocalProvider(LocalKindColors provides if (dark) theme.darkKinds else theme.lightKinds, LocalAppTheme provides theme, LocalControls provides theme.controls,
+        LocalAccentInk provides if (dynamic && Build.VERSION.SDK_INT >= 31) scheme.tertiary else if (dark) theme.darkAccentInk else theme.lightAccentInk,
+        LocalPaperScheme provides paper, LocalPaperKinds provides theme.lightKinds) {
         MaterialExpressiveTheme(colorScheme = scheme, motionScheme = MotionScheme.standard(), shapes = theme.shapes, typography = type, content = content)
     }
 }

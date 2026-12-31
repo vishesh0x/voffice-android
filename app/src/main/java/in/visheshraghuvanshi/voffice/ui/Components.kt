@@ -6,10 +6,13 @@ import androidx.compose.foundation.layout.offset
 
 import `in`.visheshraghuvanshi.voffice.R
 import androidx.compose.ui.input.pointer.isSecondaryPressed
+import `in`.visheshraghuvanshi.voffice.core.quietly
 import `in`.visheshraghuvanshi.voffice.core.shareUri
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.Image
@@ -71,6 +74,13 @@ fun Kind.style(): KindStyle {
         Kind.SHEET -> KindStyle(k.sheet.container, k.sheet.onContainer, Icons.Rounded.TableChart, k.sheet.color)
         Kind.IMAGE -> KindStyle(k.image.container, k.image.onContainer, Icons.Rounded.Image, k.image.color)
     }
+}
+
+/** The kind's ink for white paper (previews and thumbnails stay white in dark mode, where [KindStyle.accent] is a pale tone). */
+@Composable
+fun Kind.paperInk(): Color {
+    val k = `in`.visheshraghuvanshi.voffice.ui.theme.LocalPaperKinds.current
+    return when (this) { Kind.PDF -> k.pdf; Kind.DOC -> k.doc; Kind.SLIDES -> k.slides; Kind.SHEET -> k.sheet; Kind.IMAGE -> k.image }.color
 }
 
 /** Brand colours (docs/brand/README.md): they do not follow the app theme. */
@@ -152,24 +162,44 @@ fun HairCard(
 /** Expressive connected button group (replaces the deprecated segmented button). */
 @Composable
 fun ConnectedChoice(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-        options.forEachIndexed { i, label ->
-            val src = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-            ToggleButton(
-                checked = selected == i, onCheckedChange = { onSelect(i) },
-                modifier = Modifier.weight(1f).pressFeedback(src, 0.97f).semantics { role = Role.RadioButton },
-                interactionSource = src,
-                shapes = connectedShapes(i, options.size),
-                contentPadding = PaddingValues(horizontal = 6.dp),
-            ) {
-                // Labels shrink a little, then go to a second line, when four choices share a narrow row ("As printed", "Bottom right"):
-                // at 10sp on one line they were hard to read and still cut at large text sizes.
-                androidx.compose.foundation.text.BasicText(label, maxLines = 2,
-                    style = LocalTextStyle.current.copy(color = LocalContentColor.current, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = LocalTextStyle.current.fontSize))
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val gap = ButtonGroupDefaults.ConnectedSpaceBetween
+    val small = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp)
+    // The longest word at the smallest size: a box must be as wide, or the word would break in the middle ("Bookm arks", "AMOL ED").
+    val word = androidx.compose.runtime.remember(options, small, density) {
+        with(density) { (options.flatMap { it.split(' ') }.maxOfOrNull { measurer.measure(it, small, softWrap = false, maxLines = 1).size.width } ?: 0).toDp() } + 14.dp
+    }
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier) {
+        val n = options.size
+        fun fits(cols: Int) = (maxWidth - gap * (cols - 1)) / cols >= word
+        val cols = listOf(n, (n + 1) / 2).firstOrNull { it > 0 && fits(it) } ?: 1
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            options.indices.chunked(cols.coerceAtLeast(1)).forEach { line ->
+                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    line.forEach { i -> ChoiceBox(options[i], selected == i, { onSelect(i) }, connectedShapes(i - line.first(), line.size), Modifier.weight(1f)) }
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun ChoiceBox(label: String, checked: Boolean, onSelect: () -> Unit, shapes: ToggleButtonShapes, modifier: Modifier) {
+    val src = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    ToggleButton(
+        checked = checked, onCheckedChange = { onSelect() },
+        modifier = modifier.pressFeedback(src, 0.97f).semantics { role = Role.RadioButton },
+        interactionSource = src,
+        shapes = shapes,
+        contentPadding = PaddingValues(horizontal = 6.dp),
+    ) {
+        // Labels shrink a little, then go to a second line, when four choices share a narrow row ("As printed", "Bottom right"):
+        // at 10sp on one line they were hard to read and still cut at large text sizes.
+        androidx.compose.foundation.text.BasicText(label, maxLines = 2,
+            style = LocalTextStyle.current.copy(color = LocalContentColor.current, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = LocalTextStyle.current.fontSize))
     }
 }
 
@@ -236,7 +266,7 @@ fun EmptyState(icon: ImageVector, title: String, body: String, modifier: Modifie
  * cropped to a rounded square. The family badge shows while it loads and when the file cannot be read.
  */
 @Composable
-fun DocThumb(uri: Uri, kind: Kind, size: Dp = 56.dp, version: Long = 0) {
+fun DocThumb(uri: Uri, kind: Kind, size: Dp = 56.dp, version: Long = 0, name: String = "") {
     val ctx = LocalContext.current
     val st = kind.style()
     val px = with(androidx.compose.ui.platform.LocalDensity.current) { (size * 2.4f).roundToPx() }
@@ -256,12 +286,14 @@ fun DocThumb(uri: Uri, kind: Kind, size: Dp = 56.dp, version: Long = 0) {
     if (stack) Box(Modifier.align(Alignment.BottomEnd).size(sheet).clip(shape).background(Color.White).border(1.dp, cs.outlineVariant, shape))
     // A small sheet of paper: the real first page on white, a hairline edge, and a spine in the file type's ink.
     Box(Modifier.align(Alignment.TopStart).size(sheet).clip(shape).background(Color.White).border(1.dp, cs.outlineVariant, shape)) {
-        if (shown < 1f) Icon(st.icon, null, Modifier.align(Alignment.Center).size(size * 0.42f), tint = st.accent)
+        if (shown < 1f) Icon(st.icon, null, Modifier.align(Alignment.Center).size(size * 0.42f), tint = kind.paperInk())
         if (b != null) Image(b.asImageBitmap(), null, Modifier.fillMaxSize().graphicsLayer { alpha = shown }, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
-        Box(Modifier.align(Alignment.CenterStart).fillMaxHeight().width((size * 0.07f).coerceAtLeast(3.dp)).background(st.accent))
+        Box(Modifier.align(Alignment.CenterStart).fillMaxHeight().width((size * 0.07f).coerceAtLeast(3.dp)).background(kind.paperInk()))
     }
     if (stack && size >= 48.dp) Text("$pages", Modifier.align(Alignment.BottomEnd).background(cs.inverseSurface, RoundedCornerShape(4.dp)).padding(horizontal = 4.dp),
         style = MaterialTheme.typography.labelSmall, color = cs.inverseOnSurface, maxLines = 1)
+    // At the start side, because the number of pages is at the other side.
+    KindSticker(kind, name, Modifier.align(Alignment.BottomStart).offset((-4).dp, 3.dp).wrapContentWidth(Alignment.Start, unbounded = true))
     }
 }
 
@@ -364,13 +396,24 @@ fun ExSlider(value: Float, onValueChange: (Float) -> Unit, modifier: Modifier = 
  * The gesture that opens the menu is consumed, so the release does not also open the file. Other pointer input (taps, scrolling,
  * carousel swipes) is left alone: a finger that moves more than the touch slop before the long-press time is not a long press.
  *
- * The pointer input is keyed on [action]. Rows of a lazy list reuse their nodes for other files; with a fixed key, a reused row kept
- * the first file's action, so a right-click on it did nothing.
+ * The pointer input stays the same one while the menu opens. It was keyed on the action itself, and that is a new object at each
+ * composition: the open menu composed the card again, a new pointer input took the place of the one that waited for the release, and
+ * the release opened the file. It is keyed on the holder of the action now, which a row of a lazy list that takes another file makes
+ * again (with a fixed key, a reused row kept the first file's action).
  */
+@androidx.compose.runtime.Composable
 fun Modifier.onSecondaryClick(onLongPress: (() -> Unit)? = null, action: () -> Unit) = onContextPress(onLongPress) { action() }
 
 /** [onSecondaryClick] that also gives the press position (to open a menu at the pointer or the finger). */
-fun Modifier.onContextPress(onLongPress: (() -> Unit)? = null, action: (androidx.compose.ui.geometry.Offset) -> Unit) = pointerInput(action, onLongPress) {
+@androidx.compose.runtime.Composable
+fun Modifier.onContextPress(onLongPress: (() -> Unit)? = null, action: (androidx.compose.ui.geometry.Offset) -> Unit): Modifier {
+    val open = androidx.compose.runtime.rememberUpdatedState(action)
+    val hold = androidx.compose.runtime.rememberUpdatedState(onLongPress)
+    return pointerInput(open, hold) { contextPress(open, hold) }
+}
+
+private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.contextPress(
+    open: androidx.compose.runtime.State<(androidx.compose.ui.geometry.Offset) -> Unit>, hold: androidx.compose.runtime.State<(() -> Unit)?>) {
     val initial = androidx.compose.ui.input.pointer.PointerEventPass.Initial
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = initial)
@@ -386,7 +429,9 @@ fun Modifier.onContextPress(onLongPress: (() -> Unit)? = null, action: (androidx
         } ?: true
         if (opened) {
             // A right-click always opens the menu; a long press does [onLongPress] where there is one (start selection).
-            down.consume(); if (down.type != androidx.compose.ui.input.pointer.PointerType.Mouse && onLongPress != null) onLongPress() else action(down.position)
+            down.consume()
+            val long = hold.value
+            if (down.type != androidx.compose.ui.input.pointer.PointerType.Mouse && long != null) long() else open.value(down.position)
             // Swallow the rest of the gesture, so the release is not also a tap on the file.
             do { val ev = awaitPointerEvent(initial); ev.changes.forEach { it.consume() } } while (ev.changes.any { it.pressed })
         }
@@ -547,9 +592,9 @@ fun GoToPageDialog(count: Int, onGo: (Int) -> Unit, title: Int = R.string.go_to_
     var t by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }   // kept when the phone turns
     val n = t.toIntOrNull()
     val ok = n != null && n in 1..count
-    val goNow = { if (ok) { onGo(n!! - 1); onDismiss() } }
+    val goNow = { if (ok) { onGo(n - 1); onDismiss() } }
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { quietly { focus.requestFocus() } }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(title)) },
         text = { OutlinedTextField(t, { t = it.filter(Char::isDigit).take(7) }, Modifier.focusRequester(focus), singleLine = true, label = { Text("1 – $count") },
             isError = t.isNotEmpty() && !ok, supportingText = if (t.isNotEmpty() && !ok) { { Text(stringResource(R.string.page_between, count)) } } else null,
@@ -588,6 +633,30 @@ fun MenuHeader(text: String) {
         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
 }
 
+/**
+ * A frame drawn on a page or a slide: [color] with a thin white line inside it, so it reads on white paper and on a dark slide
+ * alike. [strength] fades the whole frame (objects that are not selected).
+ */
+fun Modifier.pageFrame(color: Color, width: Dp, strength: Float = 1f): Modifier = drawWithContent {
+    drawContent()
+    val w = width.toPx(); val halo = 1.dp.toPx()
+    fun line(c: Color, inset: Float, t: Float) = drawRect(c, androidx.compose.ui.geometry.Offset(inset, inset),
+        androidx.compose.ui.geometry.Size((size.width - inset * 2).coerceAtLeast(0f), (size.height - inset * 2).coerceAtLeast(0f)), style = androidx.compose.ui.graphics.drawscope.Stroke(t), alpha = strength)
+    line(color, w / 2, w)
+    line(Color.White, w + halo / 2, halo)
+}
+
+/**
+ * The edge of a colour swatch: a hairline, or for the picked one a ring with a line of the surface colour inside it. The ring alone
+ * could not be seen on a swatch of nearly its own colour: pale fills in dark mode, black in light mode. Also the edge of page and
+ * slide thumbnails, which are white in dark mode too.
+ */
+@Composable
+fun Modifier.pickRing(on: Boolean, shape: Shape, rest: Color = MaterialTheme.colorScheme.outline): Modifier {
+    val cs = MaterialTheme.colorScheme
+    return if (on) border(3.dp, cs.primary, shape).padding(3.dp).border(2.dp, cs.surface, shape) else border(1.dp, rest, shape)
+}
+
 /** One colour to pick: a [size] swatch inside a 48dp touch area, said by its colour name, with the picked one marked. */
 @Composable
 fun ColourSwatch(argb: Int, name: String, selected: Boolean, onClickLabel: String?, onClick: () -> Unit, size: androidx.compose.ui.unit.Dp = 36.dp,
@@ -596,7 +665,7 @@ fun ColourSwatch(argb: Int, name: String, selected: Boolean, onClickLabel: Strin
     Box(modifier.semantics { contentDescription = name; this.selected = selected }
         .clickable(onClickLabel = onClickLabel, role = Role.RadioButton, onClick = onClick).minimumInteractiveComponentSize(), contentAlignment = Alignment.Center) {
         Box(Modifier.size(size).clip(shape).background(if (argb == 0) androidx.compose.ui.graphics.Color.Transparent else androidx.compose.ui.graphics.Color(argb))
-            .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, shape),
+            .pickRing(selected, shape),
             contentAlignment = Alignment.Center, content = content)
     }
 }
@@ -636,3 +705,35 @@ fun Modifier.unsavedTitle(title: String, dirty: Boolean): Modifier {
 fun usesInches(): Boolean = if (android.os.Build.VERSION.SDK_INT >= 28)
     android.icu.util.LocaleData.getMeasurementSystem(android.icu.util.ULocale.getDefault()) == android.icu.util.LocaleData.MeasurementSystem.US
 else java.util.Locale.getDefault().country in setOf("US", "LR", "MM")
+
+/** The line round a menu in the dark themes: a shadow cannot be seen there, and the menu has almost the colour of what is under it. */
+@Composable
+internal fun menuEdge(): androidx.compose.foundation.BorderStroke? =
+    if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null
+
+/** Every menu of the app: the Material menu with [menuEdge]. */
+@Composable
+internal fun DropdownMenu(
+    expanded: Boolean, onDismissRequest: () -> Unit, modifier: Modifier = Modifier,
+    offset: androidx.compose.ui.unit.DpOffset = androidx.compose.ui.unit.DpOffset(0.dp, 0.dp),
+    properties: androidx.compose.ui.window.PopupProperties = androidx.compose.ui.window.PopupProperties(focusable = true),
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) = androidx.compose.material3.DropdownMenu(expanded, onDismissRequest, modifier, offset, properties = properties, border = menuEdge(), content = content)
+
+/**
+ * A drag whose start is the point that the finger touched. `detectDragGestures` starts where the finger is after the system knows that
+ * it is a drag, 8 dp or more further on, so what follows the finger was that far from it. With [atOnce] it starts on the touch itself,
+ * also for a tap; without, a tap does nothing. Positions are in the node. Exactly one of [onEnd] and [onCancel] follows an [onStart].
+ */
+internal suspend fun androidx.compose.ui.input.pointer.PointerInputScope.dragFromTouch(
+    atOnce: Boolean, onStart: (Offset) -> Unit, onEnd: () -> Unit, onCancel: () -> Unit = onEnd, onMove: (Offset) -> Unit,
+) = awaitEachGesture {
+    val down = awaitFirstDown()
+    val first = if (atOnce) null.also { down.consume() } else awaitTouchSlopOrCancellation(down.id) { c, _ -> c.consume() } ?: return@awaitEachGesture
+    onStart(down.position)
+    var done = false
+    try {
+        first?.let { onMove(it.position) }
+        done = drag(down.id) { it.consume(); onMove(it.position) }
+    } finally { if (done) onEnd() else onCancel() }
+}

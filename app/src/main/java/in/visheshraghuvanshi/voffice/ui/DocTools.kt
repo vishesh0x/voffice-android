@@ -1,9 +1,11 @@
 package `in`.visheshraghuvanshi.voffice.ui
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.AssistChip
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.FlowRow
 
 import androidx.compose.foundation.verticalScroll
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.aspectRatio
@@ -25,12 +28,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -51,16 +50,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import `in`.visheshraghuvanshi.voffice.R
 import `in`.visheshraghuvanshi.voffice.office.DocModel
 import `in`.visheshraghuvanshi.voffice.office.RustDoc
@@ -70,11 +70,11 @@ import `in`.visheshraghuvanshi.voffice.office.Run
 import `in`.visheshraghuvanshi.voffice.office.Runs
 import `in`.visheshraghuvanshi.voffice.office.TextCase
 import `in`.visheshraghuvanshi.voffice.office.Docx
+import `in`.visheshraghuvanshi.voffice.office.pagesOf
 import `in`.visheshraghuvanshi.voffice.office.Html
 import `in`.visheshraghuvanshi.voffice.office.exportPdf
 import `in`.visheshraghuvanshi.voffice.office.layoutPages
 import `in`.visheshraghuvanshi.voffice.office.Odf
-import `in`.visheshraghuvanshi.voffice.office.Rtf
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -92,53 +92,30 @@ import java.util.Locale
 @Composable
 fun FindBar(m: DocModel, onJump: (para: Int, start: Int, end: Int) -> Unit, onChanged: () -> Unit, onClose: () -> Unit, edits: Int = 0) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    var find by remember { mutableStateOf("") }
-    var rep by remember { mutableStateOf("") }
-    var matchCase by remember { mutableStateOf(false) }
-    var whole by remember { mutableStateOf(false) }
-    var showReplace by remember { mutableStateOf(false) }
+    val q = remember { FindState() }
     var at by remember { mutableIntStateOf(-1) }
     var ver by remember { mutableIntStateOf(0) }
     // Matches are found off the main thread (a short pause first in a long document, so each key does not search it all), and at most
     // [FIND_LIMIT] are kept: one letter can match millions of times in a large file.
     var hits by remember { mutableStateOf<List<Triple<Int, Int, Int>>>(emptyList()) }
     var more by remember { mutableStateOf(false) }
-    LaunchedEffect(find, matchCase, whole, ver, edits, m) {
-        if (find.isEmpty()) { hits = emptyList(); more = false; return@LaunchedEffect }
+    LaunchedEffect(q.find, q.matchCase, q.whole, ver, edits, m) {
+        if (q.find.isEmpty()) { hits = emptyList(); more = false; return@LaunchedEffect }
         if (m.paras.size > 2_000) kotlinx.coroutines.delay(250)
-        val found = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { m.matches(find, matchCase, whole, FIND_LIMIT + 1) }
+        val found = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { m.matches(q.find, q.matchCase, q.whole, FIND_LIMIT + 1) }
         more = found.size > FIND_LIMIT; hits = if (more) found.subList(0, FIND_LIMIT) else found
     }
     fun go(i: Int) { if (hits.isEmpty()) return; at = ((i % hits.size) + hits.size) % hits.size; val (p, s, e) = hits[at]; onJump(p, s, e) }
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                OutlinedTextField(find, { find = it; at = -1 }, Modifier.weight(1f), singleLine = true, label = { Text(stringResource(R.string.find)) },
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { go(at + 1) }),
-                    supportingText = { if (find.isNotEmpty()) Text(if (hits.isEmpty()) stringResource(R.string.no_matches) else if (at >= 0) stringResource(R.string.n_of_m_matches, at + 1, hits.size) else if (more) stringResource(R.string.matches_many, FIND_LIMIT) else pluralStringResource(R.plurals.matches, hits.size, hits.size)) })
-                ExIconButton(onClick = { go(at - 1) }, enabled = hits.isNotEmpty()) { Icon(Icons.Rounded.KeyboardArrowUp, stringResource(R.string.previous_match)) }
-                ExIconButton(onClick = { go(at + 1) }, enabled = hits.isNotEmpty()) { Icon(Icons.Rounded.KeyboardArrowDown, stringResource(R.string.next_match)) }
-                ExIconButton(onClick = onClose) { Icon(Icons.Rounded.Close, stringResource(R.string.close)) }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                FilterChip(matchCase, { matchCase = !matchCase; at = -1 }, label = { Text(stringResource(R.string.match_case)) })
-                FilterChip(whole, { whole = !whole; at = -1 }, label = { Text(stringResource(R.string.whole_words)) })
-                FilterChip(showReplace, { showReplace = !showReplace }, label = { Text(stringResource(R.string.replace)) })
-            }
-            if (showReplace) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                OutlinedTextField(rep, { rep = it }, Modifier.weight(1f), singleLine = true, label = { Text(stringResource(R.string.replace_with)) })
-                ExTextButton(enabled = hits.isNotEmpty(), onClick = {
-                    val i = at.coerceAtLeast(0); val (p, s, e) = hits[i]
-                    m.replaceAt(p, s, e, rep); onChanged(); ver++
-                    // Stay on the next match after the replaced one.
-                    val again = m.matches(find, matchCase, whole, FIND_LIMIT); val next = again.indexOfFirst { (pp, ss, _) -> pp > p || (pp == p && ss >= s + rep.length) }
-                    if (next >= 0) { at = next; val (np, ns, ne) = again[next]; onJump(np, ns, ne) } else at = -1
-                }) { Text(stringResource(R.string.replace)) }
-                ExTextButton(enabled = hits.isNotEmpty(), onClick = { val n = m.replaceAll(find, rep, matchCase, whole); onChanged(); ver++; at = -1
-                    android.widget.Toast.makeText(ctx, ctx.getString(R.string.replaced_n, n), android.widget.Toast.LENGTH_SHORT).show() }) { Text(stringResource(R.string.replace_all)) }   // it gave no count and no sign
-            }
-        }
-    }
+    FindBarView(q, at, hits.size, more, onQuery = { at = -1 }, onStep = { go(at + it) }, onReplace = {
+        val i = at.coerceAtLeast(0); val (p, s, e) = hits[i]
+        m.replaceAt(p, s, e, q.replace); onChanged(); ver++
+        // Stay on the next match after the replaced one.
+        val again = m.matches(q.find, q.matchCase, q.whole, FIND_LIMIT); val next = again.indexOfFirst { (pp, ss, _) -> pp > p || (pp == p && ss >= s + q.replace.length) }
+        if (next >= 0) { at = next; val (np, ns, ne) = again[next]; onJump(np, ns, ne) } else at = -1
+    }, onReplaceAll = {
+        val n = m.replaceAll(q.find, q.replace, q.matchCase, q.whole); onChanged(); ver++; at = -1
+        android.widget.Toast.makeText(ctx, ctx.getString(R.string.replaced_n, n), android.widget.Toast.LENGTH_SHORT).show()   // it gave no count and no sign
+    }, onClose = onClose)
 }
 
 /** Characters people reach for most (punctuation, currency, maths, arrows, Greek, marks). */
@@ -171,7 +148,7 @@ fun DateTimeDialog(onPick: (String) -> Unit, onDismiss: () -> Unit) {
             DateFormat.getDateTimeInstance(DateFormat.LONG, DateFormat.SHORT, loc)).map { it.format(now) }.distinct()
     }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.date_and_time)) },
-        text = { Column(Modifier.verticalScroll(rememberScrollState())) { choices.forEach { c -> Surface(onClick = { onPick(c) }) { ListItem { Text(c) } } } } },
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) { choices.forEach { c -> Surface(onClick = { onPick(c) }, color = Color.Transparent) { ListItem(colors = dialogRow()) { Text(c) } } } } },
         confirmButton = { ExTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
 }
 
@@ -209,8 +186,8 @@ fun ChangeCaseItems(onPick: (TextCase) -> Unit) {
 /** The formats a document can be saved as (a copy: the open file keeps its own format). */
 enum class CopyFormat(val ext: String, val mime: String, val label: Int, val write: (DocModel, String, OutputStream) -> Unit) {
     DOCX("docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", R.string.fmt_docx, { m, _, o -> Docx.write(m, o) }),
-    ODT("odt", "application/vnd.oasis.opendocument.text", R.string.fmt_odt, { m, _, o -> Odf.writeOdt(m.accepted(), o) }),
-    RTF("rtf", "application/rtf", R.string.fmt_rtf, { m, _, o -> o.write(Rtf.write(m.accepted()).toByteArray(Charsets.US_ASCII)) }),
+    ODT("odt", "application/vnd.oasis.opendocument.text", R.string.fmt_odt, { m, _, o -> Odf.writeOdt(m, o) }),
+    RTF("rtf", "application/rtf", R.string.fmt_rtf, { m, _, o -> o.write(RustDoc.writeRtf(m)) }),
     PDF("pdf", "application/pdf", R.string.fmt_pdf, { m, _, o -> Docx.exportPdf(m, o) }),
     HTML("html", "text/html", R.string.fmt_html, { m, t, o -> o.write(Html.write(m.accepted(), t).toByteArray()) }),
     EPUB("epub", "application/epub+zip", R.string.fmt_epub, { m, t, o -> o.write(RustDoc.toEpub(m, t.ifBlank { "Document" },
@@ -227,11 +204,15 @@ object CreateTypedDocument : ActivityResultContract<Pair<String, String>, Uri?>(
     override fun parseResult(resultCode: Int, intent: Intent?): Uri? = if (resultCode == android.app.Activity.RESULT_OK) intent?.data else null
 }
 
+/** List rows inside a dialog show the dialog's own colour (their default is the page colour: a black block in dark mode). */
+@Composable
+private fun dialogRow() = androidx.compose.material3.ListItemDefaults.colors(containerColor = Color.Transparent)
+
 @Composable
 fun SaveAsDialog(onPick: (CopyFormat) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.save_a_copy_as)) },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) { CopyFormat.entries.forEach { f ->
-            Surface(onClick = { onPick(f) }) { ListItem(supportingContent = { Text(".${f.ext}") }) { Text(stringResource(f.label)) } }
+            Surface(onClick = { onPick(f) }, color = Color.Transparent) { ListItem(colors = dialogRow(), supportingContent = { Text(".${f.ext}") }) { Text(stringResource(f.label)) } }
         } } },
         confirmButton = { ExTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
 }
@@ -343,51 +324,6 @@ fun WatermarkDialog(current: String, onDone: (String) -> Unit, onDismiss: () -> 
 /** The most matches that find keeps and counts. */
 const val FIND_LIMIT = 10_000
 
-/** Grammar and typing problems in the document (Rust core), each tappable to jump to its paragraph. */
-@Composable
-fun GrammarDialog(m: DocModel, onJump: (Int) -> Unit, onDismiss: () -> Unit) {
-    // Checked away from the main thread: a long document froze the screen (and could show "App not responding").
-    val texts = remember(m) { m.paras.mapIndexedNotNull { i, p -> if (p.isBlock) null else i to p.text } }
-    val result by androidx.compose.runtime.produceState<List<Pair<Int, RustDoc.GrammarIssue>>?>(null, texts) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { texts.flatMap { (i, t) -> RustDoc.grammar(t).map { i to it } } }
-    }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.grammar)) },
-        text = {
-            val found = result
-            if (found == null) Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { androidx.compose.material3.CircularProgressIndicator(); Text(stringResource(R.string.checking_spelling)) }
-            else if (found.isEmpty()) Text(stringResource(R.string.grammar_ok))
-            else Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.grammar_found, found.size), style = MaterialTheme.typography.bodySmall)
-                found.forEach { (i, issue) ->
-                    val p = m.paras[i]
-                    val snippet = p.text.substring(issue.start.coerceIn(0, p.text.length), issue.end.coerceIn(0, p.text.length))
-                    ListItem(
-                        supportingContent = { Text(listOf(snippet, issue.suggestions.joinToString(", ")).filter { it.isNotBlank() }.joinToString(" → ")) },
-                        modifier = Modifier.clickable { onJump(i) }) { Text(issue.message) }
-                }
-            }
-        },
-        confirmButton = { ExTextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } })
-}
-
-/** Offline thesaurus for [word]; tapping a synonym replaces the word. */
-@Composable
-fun ThesaurusDialog(word: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
-    var query by remember { mutableStateOf(word) }
-    val synonyms = remember(query) { RustDoc.synonyms(query.trim()) }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.thesaurus)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(query, { query = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.thesaurus_word)) })
-                if (synonyms.isEmpty()) Text(stringResource(R.string.thesaurus_none, query.trim()))
-                else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    synonyms.forEach { s -> AssistChip(onClick = { onPick(s) }, label = { Text(s) }) }
-                }
-            }
-        },
-        confirmButton = { ExTextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } })
-}
-
 /** The first page as a PNG at twice page size (144 dpi), drawn by the same layout as PDF export. */
 private fun writeFirstPagePng(m: DocModel, o: OutputStream) {
     val pg = m.looks.page.sane()
@@ -422,8 +358,8 @@ fun BookmarksDialog(m: DocModel, onGo: (Int) -> Unit, onChanged: () -> Unit, onD
             m.bookmarks.toList().forEach { b ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Surface(onClick = { val i = m.bookmarkAt(b.name); if (i >= 0) onGo(i) }, modifier = Modifier.weight(1f),
-                        shape = MaterialTheme.shapes.small) {
-                        ListItem(supportingContent = { b.para?.text?.takeIf { it.isNotBlank() }?.let { Text(it, maxLines = 1) } }) { Text(b.name) }
+                        shape = MaterialTheme.shapes.small, color = Color.Transparent) {
+                        ListItem(colors = dialogRow(), supportingContent = { b.para?.text?.takeIf { it.isNotBlank() }?.let { Text(it, maxLines = 1) } }) { Text(b.name) }
                     }
                     ExIconButton(onClick = { m.bookmarks.remove(b); onChanged() }) {
                         Icon(androidx.compose.material.icons.Icons.Rounded.Delete, stringResource(R.string.delete_bookmark, b.name)) }
@@ -458,8 +394,8 @@ fun CrossRefDialog(m: DocModel, onPick: (String) -> Unit, onDismiss: () -> Unit)
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 6.dp))
             if (m.bookmarks.isEmpty()) Text(stringResource(R.string.no_bookmarks_yet), style = MaterialTheme.typography.bodyMedium)
             m.bookmarks.toList().forEach { b ->
-                Surface(onClick = { onPick(b.name) }, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth()) {
-                    ListItem(supportingContent = { Text(b.name) }) { Text(m.crossRefText(b.name)) }
+                Surface(onClick = { onPick(b.name) }, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth(), color = Color.Transparent) {
+                    ListItem(colors = dialogRow(), supportingContent = { Text(b.name) }) { Text(m.crossRefText(b.name)) }
                 }
             }
         } },
@@ -516,10 +452,10 @@ fun TextBoxDialog(onInsert: (shape: Int, text: String, fill: Int) -> Unit, onDis
                 fills.forEach { c ->
                     val swatchName = if (c == 0) stringResource(R.string.no_fill) else colourName(c)   // spoken by TalkBack
                     Surface(onClick = { fill = c }, shape = MaterialTheme.shapes.small,
-                        color = if (c == 0) MaterialTheme.colorScheme.surface else androidx.compose.ui.graphics.Color(c),
-                        border = androidx.compose.foundation.BorderStroke(if (fill == c) 2.dp else 1.dp,
-                            if (fill == c) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline),
-                        modifier = Modifier.minimumInteractiveComponentSize().size(36.dp).semantics { contentDescription = swatchName }) {}
+                        color = if (c == 0) androidx.compose.ui.graphics.Color.White else androidx.compose.ui.graphics.Color(c),   // none: the page shows
+                        modifier = Modifier.minimumInteractiveComponentSize().size(36.dp).semantics { contentDescription = swatchName; this.selected = fill == c }) {
+                        Box(Modifier.fillMaxSize().pickRing(fill == c, MaterialTheme.shapes.small), contentAlignment = Alignment.Center) {
+                            if (c == 0) Box(Modifier.size(18.dp, 2.dp).background(Color(0xFFD93025))) } }
                 }
             }
         } },
@@ -528,26 +464,16 @@ fun TextBoxDialog(onInsert: (shape: Int, text: String, fill: Int) -> Unit, onDis
 }
 
 /**
- * Page thumbnails: pages split at page breaks, or (with no breaks) chunked by an estimate of their lines.
- * Each thumbnail shows the page's first lines small; tapping one jumps to its first paragraph. An honest
- * approximation of the printed pagination, not a render of it.
+ * Page thumbnails: one for each page of the print, in the shape of the paper. Each shows the page's first lines small, not a picture
+ * of the page; tapping one jumps to its first paragraph.
  */
 @Composable
 fun PageThumbs(m: DocModel, paper: androidx.compose.ui.graphics.Color, ink: androidx.compose.ui.graphics.Color, onGo: (Int) -> Unit) {
-    val pages = remember(m, m.paras.size) {
-        val starts = ArrayList<Int>()
-        m.paras.forEachIndexed { i, p -> if (i == 0 || p.pageBreak) starts += i }
-        if (starts.size > 1) starts
-        else {
-            // No page breaks: about 42 estimated lines to a page (70 characters a line, blocks count as ten).
-            val out = ArrayList<Int>(); var lines = 0
-            m.paras.forEachIndexed { i, p ->
-                val n = if (p.isBlock) 10 else (p.text.length / 70 + 1)
-                if (i == 0 || lines + n > 42) { out += i; lines = n } else lines += n
-            }
-            out.ifEmpty { listOf(0) }
-        }
+    // The pages of the print. Until they are laid out, the pages at the page breaks (it was a guess of 42 lines to a page).
+    val pages by androidx.compose.runtime.produceState(remember(m) { m.paras.indices.filter { it == 0 || m.paras[it].pageBreak }.ifEmpty { listOf(0) } }, m, m.paras.size) {
+        value = withContext(Dispatchers.Default) { runCatching { Docx.pagesOf(m).let { at -> at.indices.filter { it == 0 || at[it] != at[it - 1] } } }.getOrNull()?.ifEmpty { null } } ?: value
     }
+    val shape = remember(m.looks) { m.looks.page.sane().let { it.wPt / it.hPt } }
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         Text(stringResource(R.string.page_thumbnails), style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(bottom = 10.dp))
@@ -560,7 +486,7 @@ fun PageThumbs(m: DocModel, paper: androidx.compose.ui.graphics.Color, ink: andr
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Surface(onClick = { onGo(start) }, color = paper, shape = MaterialTheme.shapes.extraSmall,
                         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.fillMaxWidth().aspectRatio(0.707f).semantics { contentDescription = pageLabel }) {
+                        modifier = Modifier.fillMaxWidth().aspectRatio(shape).semantics { contentDescription = pageLabel }) {
                         Column(Modifier.padding(6.dp).clearAndSetSemantics { }) {
                             for (i in start until minOf(end, start + 14)) {
                                 val p = m.paras[i]

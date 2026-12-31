@@ -32,18 +32,18 @@ import documents.core.DocTable as NTable
 object RustDoc {
     private val styles = PStyle.values()
 
-    private fun NRun.kotlin() = Run(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps, doubleStrike, caps)
-    private fun Run.native() = NRun(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps, doubleStrike, caps)
+    private fun NRun.kotlin() = Run(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps, doubleStrike, caps, hidden)
+    private fun Run.native() = NRun(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps, doubleStrike, caps, hidden)
     private fun NLook.kotlin() = Look(font, sizePt, color, bold, italic, before, after, line, align, ruleBelow, contextual, keepNext, keepLines, widow)
     private fun Look.native() = NLook(font, sizePt, color, bold, italic, before, after, line, align, ruleBelow, contextual, keepNext, keepLines, widow)
     private fun DocHfArt.kotlin() = HfArt(pic?.block(), slot, rule, font, color, size)
 
     /** The picture as the model holds it, with its crop, turn and wrap; null when the platform cannot read it. */
-    private fun NImage.block(): ImageBlock? = ImageBlock.from(bytes, frac)?.also {
-        it.cropL = cropL; it.cropT = cropT; it.cropR = cropR; it.cropB = cropB; it.rotation = rotation; it.wrap = wrap
+    private fun NImage.block(): ImageBlock? = ImageBlock.from(bytes, frac)?.let {
+        ImageBlock(it.bytes, it.ext, it.wPx, it.hPx, frac, cropL, cropT, cropR, cropB, rotation, wrap, smaller || it.smaller)
     }
     private fun HfArt.native() = DocHfArt(pic?.native(), slot, rule, font, color, size)
-    private fun ImageBlock.native() = NImage(bytes, ext, wPx, hPx, frac, cropL, cropT, cropR, cropB, rotation, wrap)
+    private fun ImageBlock.native() = NImage(bytes, ext, wPx, hPx, frac, cropL, cropT, cropR, cropB, rotation, wrap, smaller)
     private fun style(i: UByte) = styles.getOrElse(i.toInt()) { PStyle.BODY }
 
     /** A paragraph, or null when it is a picture the platform cannot read. */
@@ -81,7 +81,7 @@ object RustDoc {
         val got = arrayOfNulls<Para>(n)
         for ((k, p) in d.paras.withIndex()) if (!p.standIn)
             got[k] = para(p.style, p.styleId, p.runs, p.align, p.image, p.table, p.before, p.after, p.line, p.indent, p.firstLine, p.pageBreak, p.level, p.joined, p.dropCap, p.sectionBreak, p.textBox, p.mark, p.start,
-                Triple(p.keepNext, p.keepLines, p.widow))
+                Triple(p.keepNext, p.keepLines, p.widow))?.also { it.hidden = p.hidden; it.kept = p.kept.toInt() }
         // Which stand-ins stay, which page breaks they take over and what the end trim drops is
         // decided in the Rust core (core_more.rs); making the paragraphs stays here, because a
         // picture the platform cannot read is only known here.
@@ -97,7 +97,7 @@ object RustDoc {
         )
         for ((k, p) in d.paras.withIndex()) {
             if (!p.standIn || !plan.keep[k]) continue
-            got[k] = para(p.style, p.styleId, p.runs, p.align, null, null, p.before, p.after, p.line, p.indent, p.firstLine, p.pageBreak, p.level, p.joined)
+            got[k] = para(p.style, p.styleId, p.runs, p.align, null, null, p.before, p.after, p.line, p.indent, p.firstLine, p.pageBreak, p.level, p.joined)?.also { it.standIn = true }
         }
         for (k in 0 until n) if (plan.clearBreak[k]) got[k]?.pageBreak = false
         val paras = ArrayList<Para>(n)
@@ -110,7 +110,9 @@ object RustDoc {
         m.header = d.header; m.footer = d.footer; m.firstPage = d.firstPage; m.firstHeader = d.firstHeader; m.firstFooter = d.firstFooter
         m.headerArt = d.headerArt.kotlin(); m.footerArt = d.footerArt.kotlin()
         m.fonts = d.fonts.map { EmbeddedFont(it.family, it.bold, it.italic, it.data) }
-        m.damaged = d.damaged
+        m.damaged = d.damaged; m.kept = d.kept
+        // Pictures that the platform cannot read: a save has them again.
+        m.leftOut = d.leftOut + d.paras.withIndex().filter { (k, p) -> p.kept > 0u && got[k] == null }.map { it.value.kept - 1u }
         m.watermark = d.watermark; m.trackedChanges = d.trackedChanges; m.revAuthor = d.revAuthor; m.footnotes.addAll(d.footnotes)
         m.endnotes.addAll(d.endnotes)
         m.evenOdd = d.evenOdd; m.evenHeader = d.evenHeader; m.evenFooter = d.evenFooter
@@ -124,7 +126,10 @@ object RustDoc {
     private fun Para.cell() = DocCellPara(style.ordinal.toUByte(), styleId, runs.map { it.native() }, align, image?.native(), before, after, line, indent, firstLine, pageBreak, level)
 
     fun data(m: DocModel): DocData {
-        val paras = m.paras.map { p ->
+        // The place of a picture that comes back at a save, as long as nobody typed there.
+        val live = m.paras.filterNot { m.leftOut.isNotEmpty() && it.standIn && !it.isBlock && it.text.isEmpty() }.ifEmpty { m.paras.toList() }
+        fun at(p: Para?) = live.indexOfFirst { it === p }.takeIf { it >= 0 }?.toUInt()
+        val paras = live.map { p ->
             val t = p.table?.let { t ->
                 NTable(t.cells.map { it.toList() }, t.borders, t.widths.toList(),
                     t.rich.entries.sortedBy { it.key }.map { (k, ps) -> DocRichCell((k ushr 16).toUInt(), (k and 0xFFFF).toUInt(), ps.map { it.cell() }) },
@@ -135,29 +140,32 @@ object RustDoc {
                     t.vAlign.entries.sortedBy { it.key }.map { (k, v) -> DocCellValue((k ushr 16).toUInt(), (k and 0xFFFF).toUInt(), v) })
             }
             NPara(p.style.ordinal.toUByte(), p.styleId, p.runs.map { it.native() }, p.align, p.image?.native(), t, p.before, p.after, p.line, p.indent, p.firstLine, p.pageBreak, p.level, p.joined, false, p.dropCap, p.sectionBreak, p.textBox?.let { DocTextBox(it.text, it.shape, it.fill) }, p.mark?.native(), p.start,
-                p.keepNext, p.keepLines, p.widow)
+                p.keepNext, p.keepLines, p.widow, p.hidden, p.kept.toUInt())
         }
         val lk = m.looks; val pg = lk.page
         return DocData(paras, lk.byStyle.map { (s, l) -> DocStyleLook(s.ordinal.toUByte(), l.native()) }, lk.byId.map { (id, l) -> DocIdLook(id, l.native()) },
             DocPage(pg.wPt, pg.hPt, pg.left, pg.right, pg.top, pg.bottom, pg.cols, pg.colGap, pg.lineNumbers, pg.color), m.header, m.footer, m.firstPage, m.firstHeader, m.firstFooter,
-            m.watermark, m.comments.map { c -> NComment(c.author, c.date, c.text, m.paras.indexOfFirst { it === c.para }.takeIf { it >= 0 }?.toUInt(), c.quote,
+            m.watermark, m.comments.map { c -> NComment(c.author, c.date, c.text, at(c.para), c.quote,
                 c.parent?.let { p -> m.comments.indexOfFirst { it === p }.takeIf { it >= 0 }?.toUInt() }, c.done) },
             m.trackedChanges, m.revAuthor, m.footnotes.toList(),
-            m.bookmarks.map { b -> DocBookmark(b.name, m.paras.indexOfFirst { it === b.para }.takeIf { it >= 0 }?.toUInt()) },
+            m.bookmarks.map { b -> DocBookmark(b.name, at(b.para)) },
             m.sections.map { DocSection(it.header, it.footer) }, lk.bullets, m.headerArt.native(), m.footerArt.native(),
             m.fonts.map { documents.core.DocFontData(it.family, it.bold, it.italic, it.data) }, m.damaged,
-            endnotes = m.endnotes.toList(), evenOdd = m.evenOdd, evenHeader = m.evenHeader, evenFooter = m.evenFooter)
+            endnotes = m.endnotes.toList(), evenOdd = m.evenOdd, evenHeader = m.evenHeader, evenFooter = m.evenFooter,
+            kept = m.kept, leftOut = m.leftOut)
     }
 
     private inline fun <T> io(f: () -> T): T = try { f() } catch (e: CoreException) { throw IOException(e.message, e) } catch (e: documents.core.InternalException) { throw IOException("Internal fault in the core: ${e.message}", e) }
 
-    fun readRtf(bytes: ByteArray): DocModel = io { model(documents.core.readRtf(bytes), trimEnd = true) }
+    fun readRtf(bytes: ByteArray, keepChanges: Boolean = false): DocModel =
+        io { model(if (keepChanges) documents.core.readRtfChanges(bytes) else documents.core.readRtf(bytes), trimEnd = true) }
     /** An EPUB book: its chapters in reading order, with their pictures (a book with DRM gives an error that says so). */
     fun readEpub(bytes: ByteArray): DocModel = io { model(documents.core.docFromEpub(bytes)) }
     fun readDocx(bytes: ByteArray, rejectChanges: Boolean = false, keepChanges: Boolean = false): DocModel =
         io { model(documents.core.readDocx(bytes, rejectChanges, keepChanges)) }
     fun writeDocx(m: DocModel): ByteArray = documents.core.writeDocx(data(m))
-    fun readOdt(bytes: ByteArray, rejectChanges: Boolean = false): DocModel = io { model(documents.core.readOdt(bytes, rejectChanges)) }
+    fun readOdt(bytes: ByteArray, rejectChanges: Boolean = false, keepChanges: Boolean = false): DocModel =
+        io { model(if (keepChanges) documents.core.readOdtChanges(bytes) else documents.core.readOdt(bytes, rejectChanges)) }
     fun writeOdt(m: DocModel): ByteArray = documents.core.writeOdt(data(m))
     fun writeRtf(m: DocModel): ByteArray = documents.core.writeRtf(data(m))
 
@@ -171,15 +179,44 @@ object RustDoc {
     fun toEpub(m: DocModel, title: String, language: String = "en", id: String = "urn:uuid:voffice", modifiedUtc: String): ByteArray =
         io { documents.core.docToEpub(data(m.accepted()), title, language, id, modifiedUtc) }
 
-    /** One possible grammar/typing problem; [start]/[end] are UTF-16 offsets in the checked text. */
-    data class GrammarIssue(val start: Int, val end: Int, val rule: String, val message: String, val suggestions: List<String>)
+    /** The text of a document as it is now, for [grammar]: a long check then runs away from the main thread. */
+    class CheckText(m: DocModel) {
+        internal val paras = m.paras.indices.filter { !m.paras[it].isBlock }
+        internal val texts = paras.map { m.paras[it].text }
+        /** Text that Track Changes marked deleted: it still shows, and it is not checked. */
+        internal val deleted = paras.flatMapIndexed { k, i ->
+            var at = 0
+            m.paras[i].runs.mapNotNull { r -> val from = at; at += r.text.length
+                if (r.rev == 2) documents.core.DeletedText(k.toUInt(), from.toUInt(), at.toUInt()) else null }
+        }
+    }
 
-    /** Grammar and typing checks for one paragraph's text (Rust core; language-independent checks for unknown languages). */
-    fun grammar(text: String, language: String = "en"): List<GrammarIssue> =
-        documents.core.grammarCheck(text, language).map { GrammarIssue(it.start.toInt(), it.end.toInt(), it.rule, it.message, it.suggestions) }
+    /**
+     * One possible grammar or typing problem in paragraph [para], whose text was [text] at the check; [start] and [end] are UTF-16
+     * offsets in it. [before], [fault] and [after] are the words to show, and [labels] those for the button of each suggestion.
+     */
+    data class GrammarIssue(val para: Int, val text: String, val start: Int, val end: Int, val rule: String, val message: String,
+                            val suggestions: List<String>, val before: String, val fault: String, val after: String, val labels: List<String>)
 
-    /** Offline thesaurus (Rust core): synonyms for [word] in its case pattern, empty when unknown. */
-    fun synonyms(word: String): List<String> = documents.core.synonyms(word)
+    /** Grammar and typing checks for a document (Rust core). The text says its language; [language] (the app's) counts only where it cannot. */
+    fun grammar(t: CheckText, language: String): List<GrammarIssue> =
+        documents.core.grammarCheckDocument(t.texts, t.deleted, language).map { d ->
+            val i = d.issue; val k = d.paragraph.toInt()
+            GrammarIssue(t.paras[k], t.texts[k], i.start.toInt(), i.end.toInt(), i.rule, i.message, i.suggestions, d.before, d.fault, d.after, d.labels)
+        }
+
+    enum class WordKind { NOUN, VERB, ADJECTIVE, ADVERB }
+    /** Words for one meaning of a word. [meaning] is a few words, or empty. */
+    data class Sense(val kind: WordKind, val meaning: String, val words: List<String>)
+
+    /** Offline thesaurus (Rust core): the words for each meaning of [word], with its ending and capitals. Empty when unknown. */
+    fun thesaurus(word: String): List<Sense> =
+        documents.core.thesaurusLookup(word).map { Sense(WordKind.entries[it.kind.toInt()], it.meaning, it.words) }
+
+    /** The word to look up: the selection without the spaces around it, or the word at the caret. Empty when there is none. */
+    fun wordAt(text: String, from: Int, to: Int): IntRange =
+        documents.core.thesaurusWordAt(text, minOf(from, to).coerceIn(0, text.length).toUInt(), maxOf(from, to).coerceIn(0, text.length).toUInt())
+            .let { it[0].toInt() until it[1].toInt() }
 
     /** The result of [compare]: [doc] is the revised document with differences as tracked changes. */
     data class Comparison(val doc: DocModel, val insertions: Int, val deletions: Int, val changedParagraphs: Int)

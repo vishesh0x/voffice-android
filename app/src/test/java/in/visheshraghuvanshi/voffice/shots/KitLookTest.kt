@@ -10,7 +10,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
-import `in`.visheshraghuvanshi.voffice.core.ThemeMode
 import `in`.visheshraghuvanshi.voffice.office.Docx
 import `in`.visheshraghuvanshi.voffice.office.Formats
 import `in`.visheshraghuvanshi.voffice.office.layoutPages
@@ -58,7 +57,7 @@ class KitLookTest(private val name: String) {
         assumeTrue(dir != null)
         val f = File(dir, name)
         rule.setContent {
-            VofficeTheme(ThemeMode.LIGHT, dynamic = false) {
+            VofficeTheme(TestTheme.mode, dynamic = false) {
                 CompositionLocalProvider(LocalWin provides rememberWinInfo()) {
                     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { AppNav(Uri.fromFile(f), {}) }
                 }

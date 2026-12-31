@@ -103,7 +103,8 @@ class CorpusTest {
                     keepNext = p.keepNext ?: l.keepNext, keepLines = p.keepLines ?: l.keepLines, widow = p.widow ?: l.widow)
                 val la = eff(a.looks.of(pa), pa); val lb = eff(b.looks.of(pb), pb)
                 fun Look.n() = copy(align = -1, before = Math.round(before * 10) / 10f, after = Math.round(after * 10) / 10f, line = Math.round(line * 100) / 100f, sizePt = Math.round(sizePt * 2) / 2f)
-                assertEquals("$name look of '${pa.text.take(20)}'", la.n(), lb.n())
+                // A line under one paragraph of an RTF file is not in the model, but a save keeps it.
+                assertEquals("$name look of '${pa.text.take(20)}'", la.n(), lb.n().let { if (la.ruleBelow == 0) it.copy(ruleBelow = 0) else it })
                 assertEquals("$name runs of '${pa.text.take(20)}'", pa.runs, pb.runs)
                 assertEquals("$name page break", pa.pageBreak, pb.pageBreak)
             }
@@ -156,7 +157,9 @@ class CorpusTest {
         assertEquals("rtf", Formats.detect(ctx, Uri.fromFile(fake), fake.name))
         assertTrue(Formats.opensAsCopy("letter.doc", "rtf"))
         assertEquals("Quarterly report", Formats.readDoc(ctx, Uri.fromFile(fake), fake.name).paras.first().text)
-        assertTrue(!Formats.opensAsCopy("report.docx", "docx")); assertTrue(Formats.opensAsCopy("macro.docm", "docx"))
+        assertTrue(!Formats.opensAsCopy("report.docx", "docx")); assertTrue(Formats.opensAsCopy("template.dotm", "docx"))
+        // A file with macros is saved in its own format, with the macros.
+        assertTrue(!Formats.opensAsCopy("macro.docm", "docx"))
     }
 
     @Test fun everyFileOpens() {

@@ -16,13 +16,13 @@ import androidx.annotation.RequiresApi
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import `in`.visheshraghuvanshi.voffice.core.Handoff
+import `in`.visheshraghuvanshi.voffice.core.drawEdgeToEdge
 import `in`.visheshraghuvanshi.voffice.ui.LocalWin
 import `in`.visheshraghuvanshi.voffice.ui.OnboardingScreen
 import `in`.visheshraghuvanshi.voffice.ui.rememberWinInfo
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -36,6 +36,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import `in`.visheshraghuvanshi.voffice.core.AppShortcuts
 import `in`.visheshraghuvanshi.voffice.core.AppLock
+import `in`.visheshraghuvanshi.voffice.core.NightMode
 import `in`.visheshraghuvanshi.voffice.ui.LockScreen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -137,18 +138,17 @@ class MainActivity : ComponentActivity() {
     private var initial by mutableStateOf<Settings?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen().apply {
-            setKeepOnScreenCondition { initial == null }
-            // Out with the splash: the mark settles a little smaller while the screen fades to the app (no hard cut). Animators follow
-            // the system's animation scale, so with animations off this is instant.
-            setOnExitAnimationListener { splash ->
-                runCatching { splash.iconView }.getOrNull()?.animate()?.scaleX(0.86f)?.scaleY(0.86f)?.setDuration(220)?.setInterpolator(android.view.animation.PathInterpolator(0.3f, 0f, 0.8f, 0.15f))?.start()
-                splash.view.animate().alpha(0f).setStartDelay(60).setDuration(200).setInterpolator(android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f))
-                    .withEndAction { splash.remove() }.start()
-            }
+        installSplashScreen().setKeepOnScreenCondition { initial == null }
+        // Out with the splash: the mark settles a little smaller while the screen fades to the app (no hard cut). Animators follow
+        // the system's animation scale, so with animations off this is instant. The system's own call, from Android 12 on: the one of
+        // the library also sets the bar colours with calls that Android 15 deprecated.
+        if (Build.VERSION.SDK_INT >= 31) splashScreen.setOnExitAnimationListener { splash ->
+            splash.iconView?.animate()?.scaleX(0.86f)?.scaleY(0.86f)?.setDuration(220)?.setInterpolator(android.view.animation.PathInterpolator(0.3f, 0f, 0.8f, 0.15f))?.start()
+            splash.animate().alpha(0f).setStartDelay(60).setDuration(200).setInterpolator(android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f))
+                .withEndAction { splash.remove() }.start()
         }
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        window.drawEdgeToEdge()
         // Only a fresh start handles the launch intent: after recreation (process death, language change) the navigation state is
         // restored, and opening the same file again would push a duplicate screen on top of it.
         if (savedInstanceState == null) {
@@ -173,6 +173,8 @@ class MainActivity : ComponentActivity() {
                 if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!on)
             }
         }
+        // The start screen and the system's own toolbars follow the theme chosen in Settings.
+        lifecycleScope.launch { prefs.settings.map { it.theme }.distinctUntilChanged().collect { NightMode.follow(this@MainActivity, it) } }
         // Launcher shortcuts follow the scanner setting and the recent files.
         lifecycleScope.launch {
             combine(prefs.settings, prefs.recents) { s, r -> Device.scanAvailable(this@MainActivity, s) to r }.distinctUntilChanged()

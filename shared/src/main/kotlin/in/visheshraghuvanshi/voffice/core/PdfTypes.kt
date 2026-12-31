@@ -33,6 +33,9 @@ data class OutlineItem(val title: String, val page: Int, val level: Int)
 /** A match rectangle in page space, 0..1, origin top-left. */
 data class NRect(val l: Float, val t: Float, val r: Float, val b: Float)
 
+/** A page (zero-based) to redact: its picture with the black boxes as a JPEG and small in grey, and the boxes. */
+class RedactedPage(val page: Int, val jpeg: ByteArray, val boxes: List<NRect>, val gray: ByteArray, val grayWidth: Int, val grayHeight: Int)
+
 
 /** Normalised corner points (0..1) in TL, TR, BR, BL order. */
 data class Pt(val x: Float, val y: Float)
