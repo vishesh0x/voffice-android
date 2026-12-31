@@ -169,6 +169,8 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
     var showEditor by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var showFind by remember { mutableStateOf(false) }
+    var found by remember(uri) { mutableStateOf<SHit?>(null) }   // the match of Find that has the mark
+    var foundAt by remember(uri) { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var showName by remember { mutableStateOf(false) }
     var showDiscard by remember { mutableStateOf(false) }
     var showSorter by remember { mutableStateOf(false) }
@@ -422,7 +424,7 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
     // The open text goes with the slide, the undo steps and the other tools.
     LaunchedEffect(current) { selectedObj = null }
     LaunchedEffect(doc, ver, current, editing, outlineMode) { if (!editing || outlineMode) text.close() else text.follow(doc, current) }
-    LaunchedEffect(presenting) { if (presenting) text.close() }
+    LaunchedEffect(presenting, editing) { if (presenting) text.close(); if (presenting || !editing) showFind = false }
     BackHandler(enabled = text.isOpen) { text.close() }
 
     // The screen itself takes keyboard focus, so F5 / Ctrl+S / Ctrl+P work before anything is clicked.
@@ -441,6 +443,7 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                 e.isCtrlPressed && e.key == Key.P -> { printDeck(); true }
                 editing && e.isCtrlPressed && e.key == Key.Z -> { if (e.isShiftPressed) redoStep() else undoStep(); true }
                 editing && e.isCtrlPressed && e.key == Key.Y -> { redoStep(); true }
+                editing && !outlineMode && doc != null && e.isCtrlPressed && (e.key == Key.F || e.key == Key.H) -> { showFind = true; true }
                 // The selected object: Delete takes it away, F2 opens its text, Escape lets it go.
                 editing && !text.isOpen && slideFocus && selectedObj != null && (e.key == Key.Delete || e.key == Key.Backspace) -> { val o = selectedObj!!; edit(false) { it.removeObject(current, o) }; selectedObj = null; true }
                 editing && !text.isOpen && slideFocus && selectedObj != null && e.key == Key.F2 -> { doc?.let { text.open(it, current, selectedObj!!) }; true }
@@ -451,7 +454,7 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
         },
         snackbarHost = { SnackbarHost(snack) },
         topBar = {
-            TopAppBar(
+            Column { TopAppBar(
                 navigationIcon = { ExIconButton(onClick = { if (dirty) showDiscard = true else onBack() }) { Icon(if (closeIcon) Icons.Rounded.Close else Icons.AutoMirrored.Rounded.ArrowBack, stringResource(if (closeIcon) R.string.close else R.string.back)) } },
                 title = { Text((if (dirty) "● " else "") + title, Modifier.unsavedTitle(title, dirty), maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLarge.asName()) },
                 actions = {
@@ -501,6 +504,10 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                         }
                     }
                 })
+            val dd = doc
+            if (showFind && editing && !outlineMode && !presenting && dd != null) DeckFindBar(dd, current, found,
+                onFound = { h -> found = h; if (h != null) { text.close(); current = h.slide } },
+                edit = { change -> text.close(); edit(false, change) }, say = ::toast, onClose = { showFind = false; quietly { rootFocus.requestFocus() } }) }
         },
     ) { pad ->
         Box(Modifier.padding(pad).fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer)) {
@@ -551,9 +558,10 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                                 }
                                 val words = PlaceKinds.associateWith { placeWords(it) }
                                 val primary = `in`.visheshraghuvanshi.voffice.ui.theme.LocalPaperScheme.current.primary.toArgb()
-                                SlideStage(d.wPt / d.hPt, d.wPt, text, Modifier.fillMaxSize()) { w, _ ->
+                                SlideStage(d.wPt / d.hPt, d.wPt, text, Modifier.fillMaxSize(), show = foundAt.takeIf { found != null }) { w, h ->
                                     val shown = text.backing?.takeIf { text.isOpen } ?: sl
                                     SlideCanvas(shown, d, Modifier.fillMaxSize())
+                                    found?.takeIf { it.slide == current && !text.isOpen }?.let { f -> FoundText(sl, f, w, h, w / d.wPt) { foundAt = it } }
                                     Canvas(Modifier.matchParentSize()) { drawIntoCanvas { c -> Pptx.drawPlaces(c.nativeCanvas, shown, size.width, size.height, d.wPt, (primary and 0xFFFFFF) or 0x80000000.toInt(), if (text.isOpen) text.shape else -1) { words[it] ?: words.getValue("body") } } }
                                     ObjectOverlay(objs, selectedObj, { selectedObj = it; if (it != text.id) text.close() }, { o, x, y, ow, oh -> edit(false) { it.updateObject(current, o.id, x, y, ow, oh, null) } }, Modifier.matchParentSize(),
                                         // A long press or a right-click on an object: edit its text, duplicate, order and delete it.
@@ -615,7 +623,7 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                         val dd = doc
                         if (editing && !outlineMode && dd != null) {
                             if (text.isOpen) SlideTextBar(text, Modifier.fillMaxWidth())
-                            else {
+                            else if (!showFind) {   // the Find bar and the keyboard take their room from the tools, not from the slide
                                 if (selectedObj == null) Text(stringResource(R.string.tap_text_hint), Modifier.align(Alignment.CenterHorizontally).padding(bottom = 6.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 SlideInsertBar(dd, d.wPt / d.hPt, insert, Modifier.fillMaxWidth()) { showEditor = true }
                                 thumbs()
@@ -646,12 +654,6 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
         val showDeck = remember(all, shown) { Deck(shown.map { all.slides[it] }, all.wPt, all.hPt) }
         val start = remember { shown.indexOfFirst { it >= current }.let { if (it < 0) shown.lastIndex else it } }
         SlideShow(showDeck, start, { current = shown.getOrElse(it) { current } }, { presenting = false }, inkKey = draftKey, deckTitle = title)
-    }
-    if (showFind) doc?.let { dd ->
-        FindReplaceDialog(dd, { showFind = false }) { find, rep ->
-            var done = 0; edit(false) { done = it.replaceAll(find, rep) }
-            showFind = false; toast(ctx.getString(R.string.replaced_n, done))
-        }
     }
     if (showSorter) deck?.let { d ->
         // Slide sorter: every slide in a grid; tap to go there, long-press/right-click for the slide menu,
@@ -765,22 +767,6 @@ private fun Thumb(i: Int, s: SlideM, d: Deck, on: Boolean, menu: @Composable Col
         }
         Text("${i + 1}", style = MaterialTheme.typography.labelSmall, textDecoration = if (s.hidden) androidx.compose.ui.text.style.TextDecoration.LineThrough else null)
     }
-}
-
-
-
-/** Find & replace over the slides' editable text. */
-@Composable
-private fun FindReplaceDialog(d: DeckDoc, onDismiss: () -> Unit, onReplace: (String, String) -> Unit) {
-    var find by remember { mutableStateOf("") }; var rep by remember { mutableStateOf("") }
-    val n = remember(find, d.version) { d.countMatches(find) }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.find_and_replace)) },
-        text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(find, { find = it }, singleLine = true, label = { Text(stringResource(R.string.find)) }, supportingText = { if (find.isNotEmpty()) Text(pluralStringResource(R.plurals.matches, n, n)) })
-            OutlinedTextField(rep, { rep = it }, singleLine = true, label = { Text(stringResource(R.string.replace_with)) })
-        } },
-        confirmButton = { ExTextButton(enabled = n > 0, onClick = { onReplace(find, rep) }) { Text(stringResource(R.string.replace_all)) } },
-        dismissButton = { ExTextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } })
 }
 
 /** The words of a slide, shape by shape (table cells too), one line each. */

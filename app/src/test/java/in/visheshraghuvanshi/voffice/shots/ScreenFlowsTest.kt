@@ -773,6 +773,7 @@ class ScreenFlowsTest : ScreenTestBase() {
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/ScreenFlowsTest-flow-deck-setup.png")
         rule.onNodeWithContentDescription(str(R.string.find_and_replace)).performClick(); settle()
         rule.onAllNodes(hasSetTextAction() and hasText(str(R.string.find))).onLast().performTextInput(word); settle()
+        rule.onNodeWithText(str(R.string.replace)).performClick(); settle()
         rule.onNode(hasSetTextAction() and hasText(str(R.string.replace_with))).performTextInput("Zqx"); settle()
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/ScreenFlowsTest-flow-deck-find.png")
         rule.onNodeWithText(str(R.string.replace_all)).performClick(); settle()

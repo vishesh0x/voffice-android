@@ -43,8 +43,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import `in`.visheshraghuvanshi.voffice.R
 import `in`.visheshraghuvanshi.voffice.core.quietly
+import `in`.visheshraghuvanshi.voffice.office.DeckDoc
+import `in`.visheshraghuvanshi.voffice.office.SHit
 import `in`.visheshraghuvanshi.voffice.office.Sheet
 import `in`.visheshraghuvanshi.voffice.office.findCells
+import `in`.visheshraghuvanshi.voffice.office.nextHit
 import `in`.visheshraghuvanshi.voffice.office.replaceCells
 import `in`.visheshraghuvanshi.voffice.office.stepCell
 import kotlinx.coroutines.Dispatchers
@@ -141,4 +144,33 @@ internal fun SheetFindBar(st: SheetState, sh: Sheet, onClose: () -> Unit) {
             st.toast(ctx.getString(R.string.replaced_n, n))
         }
     }, onClose = onClose, modifier = Modifier.onFocusChanged { st.finding = it.hasFocus })
+}
+
+/**
+ * Find and replace in the slides of [d]. [found] is the match that the slide shows with a mark, and [onFound] goes to another one. The
+ * arrows go on from the slide that is open ([slide]). [edit] makes a change with its undo step.
+ */
+@Composable
+internal fun DeckFindBar(d: DeckDoc, slide: Int, found: SHit?, onFound: (SHit?) -> Unit, edit: ((DeckDoc) -> Unit) -> Unit, say: (String) -> Unit, onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    val q = remember { FindState() }
+    var hits by remember { mutableStateOf(emptyList<SHit>()) }
+    var more by remember { mutableStateOf(false) }
+    fun look() {
+        val l = d.find(q.find, q.matchCase, q.whole, FIND_LIMIT + 1)
+        more = l.size > FIND_LIMIT; hits = if (more) l.subList(0, FIND_LIMIT) else l
+    }
+    // The slides are already read for the screen, so this is quick. It looks again after each change, also one on the slide itself.
+    LaunchedEffect(q.find, q.matchCase, q.whole, d, d.version) { look() }
+    DisposableEffect(Unit) { onDispose { onFound(null) } }
+    FindBarView(q, found?.let { hits.indexOf(it) } ?: -1, hits.size, more, onQuery = { onFound(null) }, onStep = { onFound(nextHit(hits, slide, found, it)) }, onReplace = {
+        nextHit(hits, slide, found, 0)?.let { h ->
+            edit { it.replace(listOf(h), q.replace) }
+            look()   // the next match after the new words
+            onFound(nextHit(hits, h.slide, SHit(h.slide, h.shape, h.from + q.replace.length, 0), 0))
+        }
+    }, onReplaceAll = {
+        var n = 0; edit { n = it.replaceAll(q.find, q.replace, q.matchCase, q.whole) }
+        onFound(null); say(ctx.getString(R.string.replaced_n, n))
+    }, onClose = onClose)
 }

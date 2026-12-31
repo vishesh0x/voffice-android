@@ -1,5 +1,6 @@
 package `in`.visheshraghuvanshi.voffice.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,8 +26,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.asComposePath
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -41,6 +45,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import `in`.visheshraghuvanshi.voffice.R
 import `in`.visheshraghuvanshi.voffice.office.*
+import `in`.visheshraghuvanshi.voffice.ui.theme.LocalPaperScheme
 import kotlin.math.roundToInt
 
 /**
@@ -187,7 +192,7 @@ private const val MAX_ZOOM = 4f
  * the slide comes nearer, and the caret stays in view over the keyboard. [content] gets the size of the slide in pixels.
  */
 @Composable
-internal fun SlideStage(aspect: Float, wPt: Float, text: SlideTextEdit, modifier: Modifier = Modifier, content: @Composable BoxScope.(Float, Float) -> Unit) {
+internal fun SlideStage(aspect: Float, wPt: Float, text: SlideTextEdit, modifier: Modifier = Modifier, show: Rect? = null, content: @Composable BoxScope.(Float, Float) -> Unit) {
     BoxWithConstraints(modifier.clipToBounds()) {
         val density = LocalDensity.current
         val vw = constraints.maxWidth.toFloat(); val vh = constraints.maxHeight.toFloat()
@@ -222,8 +227,9 @@ internal fun SlideStage(aspect: Float, wPt: Float, text: SlideTextEdit, modifier
                 if (nw > vw || nh > vh) at = inside(Offset(vw / 2 - (sh.x + sh.w / 2) * nw, vh / 2 - (sh.y + sh.h / 2) * nh), nw, nh)
             } else before?.let { zoom = it; before = null; at = null }
         }
-        LaunchedEffect(text.caret, vw, vh, w) {
-            val c = text.caret ?: return@LaunchedEffect
+        LaunchedEffect(text.caret, show, vw, vh, w) {
+            // A match of Find ([show]) comes into view on a slide that is larger than the stage.
+            val c = text.caret ?: show?.takeIf { !text.isOpen && (w > vw || h > vh) } ?: return@LaunchedEffect
             val p = stage.value.first; val room = minOf(pad, vh / 8)
             val y = if (p.y + c.bottom + room > vh) vh - c.bottom - room else if (p.y + c.top - room < 0) room - c.top else p.y
             val x = if (p.x + c.left + room > vw) vw - c.left - room else if (p.x + c.left - room < 0) room - c.left else p.x
@@ -257,4 +263,14 @@ internal fun SlideStage(aspect: Float, wPt: Float, text: SlideTextEdit, modifier
             }.graphicsLayer { transformOrigin = TransformOrigin(0f, 0f); scaleX = live; scaleY = live }) { content(w, h) }
         }
     }
+}
+
+/** The mark on a match of Find: the letters of [hit] on the slide [s] of [w] x [h] pixels. [at] gets the place of the mark. */
+@Composable
+internal fun FoundText(s: SlideM, hit: SHit, w: Float, h: Float, k: Float, at: (Rect?) -> Unit) {
+    val place = remember(s, hit, w, h) { s.shapes.getOrNull(hit.shape)?.let { SlideText.placeOf(it, hit.from, hit.to, w, h, k) }?.asComposePath() }
+    LaunchedEffect(place) { at(place?.getBounds()) }
+    if (place == null) return
+    val ink = LocalPaperScheme.current.tertiary
+    Canvas(Modifier.fillMaxSize().testTag("found-text")) { drawPath(place, ink.copy(alpha = 0.3f)); drawPath(place, ink, style = Stroke(1.5.dp.toPx())) }
 }

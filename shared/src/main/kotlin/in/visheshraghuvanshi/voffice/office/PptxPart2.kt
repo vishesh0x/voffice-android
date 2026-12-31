@@ -258,18 +258,30 @@ interface DeckDoc {
     /** Makes the deck what it was at that moment. */
     fun goBack(to: documents.core.DeckMoment) {}
 
-    /** How often [find] appears in the slides' editable text (case ignored). The matching is in the Rust core. */
-    fun countMatches(find: String): Int =
-        documents.core.findMatches(editableLines().map { it.words }, find, false, false, Int.MAX_VALUE.toLong()).size
-
-    /** Replaces every [find] (case ignored) in the slides' editable text; returns how many were replaced. */
-    fun replaceAll(find: String, replacement: String): Int {
-        val lines = editableLines()
-        val r = documents.core.findReplaceTexts(lines.map { it.words }, find, replacement, false, false)
-        lines.forEachIndexed { i, l -> if (r.texts[i] != l.words) setText(l, r.texts[i]) }
-        return r.count
+    /** Where [find] is in the text of the shapes, slide by slide. The matching is in the Rust core. Table cells and layout artwork are left out. */
+    fun find(find: String, matchCase: Boolean = false, wholeWords: Boolean = false, limit: Int = Int.MAX_VALUE): List<SHit> {
+        if (find.isEmpty()) return emptyList()
+        val at = ArrayList<Pair<Int, Int>>(); val texts = ArrayList<String>()
+        deck().slides.forEachIndexed { i, s -> s.shapes.forEachIndexed { k, sh ->
+            if (sh.lines.any { it.ref != null }) { at += i to k; texts += sh.lines.joinToString("\n") { it.words } }
+        } }
+        return documents.core.findMatches(texts, find, matchCase, wholeWords, limit.toLong()).map { h -> at[h.para].let { (i, k) -> SHit(i, k, h.start, h.end) } }
     }
+    /** Puts [with] in the place of [hits] (as [DeckDoc.find] gives them); the new words look as the words that go. Returns how many it replaced. */
+    fun replace(hits: List<SHit>, with: String): Int = 0
 
-    private fun editableLines(): List<SLine> =
-        deck().slides.flatMap { s -> s.shapes.flatMap { sh -> sh.lines.filter { it.ref != null } } }
+    /** How often [find] appears in the text of the slides. */
+    fun countMatches(find: String, matchCase: Boolean = false, wholeWords: Boolean = false): Int = find(find, matchCase, wholeWords).size
+
+    /** Replaces every [find] in the text of the slides; returns how many were replaced. */
+    fun replaceAll(find: String, replacement: String, matchCase: Boolean = false, wholeWords: Boolean = false): Int = replace(find(find, matchCase, wholeWords), replacement)
+}
+
+/** A match of the Find bar: a shape of a slide ([SlideM.shapes]), and the letters in its text (its lines with a line end between them). */
+data class SHit(val slide: Int, val shape: Int, val from: Int, val to: Int)
+
+/** The match that an arrow of the Find bar goes to: from [last], or from the start of slide [slide]. [step]: 1 next, -1 before, 0 the one there or else the next. */
+fun nextHit(hits: List<SHit>, slide: Int, last: SHit?, step: Int): SHit? {
+    val me = last?.takeIf { it.slide == slide }
+    return hits.getOrNull(documents.core.deckNextHit(hits.map { documents.core.DeckHit(it.slide, it.shape, it.from, it.to) }, slide, me?.shape ?: -1, me?.from ?: -1, step))
 }

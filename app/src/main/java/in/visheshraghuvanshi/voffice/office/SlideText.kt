@@ -3,6 +3,7 @@ package `in`.visheshraghuvanshi.voffice.office
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Matrix
 import android.graphics.Typeface
@@ -289,6 +290,19 @@ object SlideText {
         place(c, laid, l, t, bw, bh)
         laid.layout.draw(c)
         c.restore()
+    }
+
+    /** The letters [from] to [to] of the text of [sh] (as [words] counts them), as they stand on a slide of [w] x [h] pixels, [k] pixels for a point. */
+    fun placeOf(sh: SShape, from: Int, to: Int, w: Float, h: Float, k: Float): Path? {
+        val l = sh.x * w; val t = sh.y * h; val bw = sh.w * w; val bh = sh.h * h
+        val laid = lay(sh, bw, bh, k, false) ?: return null
+        val n = laid.layout.text.length; if (from >= to || to > n) return null
+        val p = Path(); laid.layout.getSelectionPath(from, to, p)
+        val m = Matrix()
+        if (sh.rotation != 0f) m.preRotate(sh.rotation, l + bw / 2, t + bh / 2)
+        m.preTranslate(l + bw / 2, t + bh / 2); if (laid.turn != 0f) m.preRotate(laid.turn); m.preTranslate(-laid.boxW / 2 + laid.left, -laid.boxH / 2 + laid.top)
+        p.transform(m)
+        return p
     }
 
     /** Moves the paper to where the layout of a text in the box at [l], [t] starts. */

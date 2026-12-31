@@ -168,6 +168,9 @@ abstract class RustDeckDoc(private val handle: DeckHandle) : DeckDoc {
         now
     }
     override fun setText(line: SLine, text: String) { mut(slideOf(line)) { with(RustDeck) { line.refId() }?.let { handle.setText(it, text) } } }
+    override fun replace(hits: List<SHit>, with: String): Int = hits.groupBy { it.slide to it.shape }.entries.sumOf { (at, l) ->
+        mut(at.first) { handle.replaceText(at.first, at.second, l.map { it.from }, l.map { it.to }, with) }
+    }
     override fun move(i: Int, to: Int) = mut { handle.moveSlide(i, to) }
     override fun delete(i: Int) = mut { handle.delete(i) }
     override fun duplicate(i: Int) = mut { handle.duplicate(i) }
