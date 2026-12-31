@@ -152,8 +152,20 @@ private fun drawGeom(c: Canvas, geom: String, l: Float, t: Float, w: Float, h: F
         }
     }
 
-/** [frames]: pictures to draw in place of some of the slide's pictures (the frame on show of an animated GIF). */
-fun Pptx.draw(c: Canvas, s: SlideM, w: Float, h: Float, wPt: Float, frames: Map<Picture, android.graphics.Bitmap>? = null) {
+/** What a layer of the slide show draws of its shapes: all but the paragraphs [skip], or nothing but the paragraph [only] ([SLine.at]). */
+class ShapePart(val skip: Set<Int> = emptySet(), val only: Int? = null) {
+    fun hides(ln: SLine): Boolean = if (only != null) ln.at != only else ln.at in skip
+}
+
+/** Where the paragraph [at] of [sh] stands, in fractions of the slide (null: it has no words). */
+fun Pptx.paragraphBox(sh: SShape, at: Int, w: Float, h: Float, wPt: Float): RectF? {
+    val l = sh.x * w; val t = sh.y * h; val bw = sh.w * w; val bh = sh.h * h
+    val box = SlideText.lay(sh, bw, bh, w / wPt, false)?.let { SlideText.boxOf(it, sh.lines, at, l, t, bw, bh) } ?: return null
+    return RectF(minOf(l, box.left) / w, box.top / h, maxOf(l + bw, box.right) / w, box.bottom / h)
+}
+
+/** [frames]: pictures to draw in place of some of the slide's pictures (the frame on show of an animated GIF). [part]: what to draw of the shapes. */
+fun Pptx.draw(c: Canvas, s: SlideM, w: Float, h: Float, wPt: Float, frames: Map<Picture, android.graphics.Bitmap>? = null, part: ShapePart = ShapePart()) {
         val bg = s.bg ?: Color.WHITE
         if (!s.layer) c.drawColor(bg)   // a layer is drawn over its slide: only the shapes, text coloured for the slide's background
         val dark = luminance(bg) < 0.4
@@ -165,6 +177,8 @@ fun Pptx.draw(c: Canvas, s: SlideM, w: Float, h: Float, wPt: Float, frames: Map<
             val l = sh.x * w; val t = sh.y * h; val bw = sh.w * w; val bh = sh.h * h
             c.save()
             if (sh.rotation != 0f) c.rotate(sh.rotation, l + bw / 2, t + bh / 2)
+            val onDark = textOnDark(sh, bg)
+            if (part.only != null) { SlideText.lay(sh, bw, bh, k, onDark, hide = part::hides)?.let { SlideText.draw(c, it, l, t, bw, bh) }; c.restore(); continue }
             sh.look?.shadow?.let { drawShadow(c, sh, it, l, t, bw, bh, k) }
             val hasFill = fillPaint(fillP, sh, l, t, bw, bh)
             val hasLine = sh.table == null && linePaint(lineP, sh, k)
@@ -177,7 +191,7 @@ fun Pptx.draw(c: Canvas, s: SlideM, w: Float, h: Float, wPt: Float, frames: Map<
             }
             sh.table?.let { drawTable(c, it, l, t, bw, bh, k, sh.line ?: 0xFF333333.toInt(), dark, sh.tableFill) }
             sh.chart?.let { drawChart(c, it, l, t, bw, bh, k, dark) }
-            SlideText.lay(sh, bw, bh, k, textOnDark(sh, bg))?.let { SlideText.draw(c, it, l, t, bw, bh) }
+            SlideText.lay(sh, bw, bh, k, onDark, hide = part::hides)?.let { SlideText.draw(c, it, l, t, bw, bh) }
             c.restore()
         }
     }

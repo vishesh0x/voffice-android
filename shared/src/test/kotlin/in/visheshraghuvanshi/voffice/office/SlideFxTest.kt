@@ -120,4 +120,12 @@ class SlideFxTest {
         val own = listOf(SlideFx.anim(9, SlideFx.EXIT, 0))
         assertEquals(own, SlideFx.animsOf(SlideM(s.shapes, anims = own)))
     }
+
+    @Test fun anotherEffectDoesNotKeepTheOldSideAndAmount() {
+        val spin = SlideFx.anim(9, SlideFx.EMPHASIS, 2, SlideFx.AFTER_PREVIOUS, 250, 3000).copy(amount = 90f, sub = 2u, paraFrom = 1, paraTo = 1, repeat = 2000u)
+        val grow = SlideFx.withEffect(spin, SlideFx.EMPHASIS, 1)
+        assertEquals(1.5f, SlideTimeline(listOf(grow), listOf(9u)).stateAt(0u, UInt.MAX_VALUE).first { it.para == 1 }.scale, 0.001f)
+        // The trigger, the delay, the paragraph and the repeats stay.
+        assertEquals(SlideFx.anim(9, SlideFx.EMPHASIS, 1, SlideFx.AFTER_PREVIOUS, 250).copy(paraFrom = 1, paraTo = 1, repeat = 2000u), grow)
+    }
 }

@@ -3,6 +3,8 @@ package `in`.visheshraghuvanshi.voffice.office
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Matrix
 import android.graphics.Typeface
 import android.graphics.text.LineBreaker
 import android.text.Layout
@@ -74,7 +76,9 @@ object SlideText {
 
     /** The height of the lines from [from] to [to], one text line of the file; the gaps are over its first and under its last row. */
     internal class Height(private val from: Int, private val to: Int, private val before: Int, private val after: Int, private val fixed: Float, private val even: Boolean,
-                          private val times: Float, private val sizes: List<Pair<Int, Float>>) : LineHeightSpan, Mine {
+                          private val times: Float, private val sizes: List<Pair<Int, Float>>,
+                          /** How much of a line is over its baseline, from the font. Android's own measures of a row are not always the same for a slide and a text field. */
+                          private val rise: Float) : LineHeightSpan, Mine {
         override fun chooseHeight(text: CharSequence, start: Int, end: Int, spanstartv: Int, lineHeight: Int, fm: Paint.FontMetricsInt) {
             val own = (fm.descent - fm.ascent).coerceAtLeast(1)
             // The largest letters of this row say how high it is.
@@ -82,7 +86,7 @@ object SlideText {
             for ((e, s) in sizes) { if (at < end && e > start) size = maxOf(size, s); at = e }
             if (size == 0f) size = sizes.lastOrNull()?.second ?: 0f
             val want = when { fixed > 0f -> fixed; even -> size * EVEN_LINE * times; else -> own * SINGLE * times }
-            val up = want * -fm.ascent / own
+            val up = if (fixed > 0f || even) want * rise else want * -fm.ascent / own
             fm.ascent = -up.roundToInt(); fm.descent = want.roundToInt() + fm.ascent
             if (start <= from) fm.ascent -= before
             if (end >= to) fm.descent += after
@@ -123,13 +127,15 @@ object SlideText {
 
     /**
      * Gives [t], which holds the [words] of [lines], the look of these lines. [k] is pixels for a point. Looks that this gave
-     * before are taken off, and everything else in [t] (the marks of the keyboard, the selection) stays.
+     * before are taken off, and everything else in [t] (the marks of the keyboard, the selection) stays. The lines of [hide]
+     * keep their room but are not seen (paragraphs that come in later in a show).
      */
-    fun look(t: Spannable, sh: SShape, lines: List<SLine>, k: Float, dark: Boolean, pale: Boolean = false) {
+    fun look(t: Spannable, sh: SShape, lines: List<SLine>, k: Float, dark: Boolean, pale: Boolean = false, hide: (SLine) -> Boolean = { false }) {
         t.getSpans(0, t.length, Mine::class.java).forEach { t.removeSpan(it) }
-        fun ink(c: Int?): Int { val full = c ?: if (dark) Color.WHITE else 0xFF111111.toInt(); return if (pale) Color.argb(0x99, Color.red(full), Color.green(full), Color.blue(full)) else full }
+        fun inkOf(c: Int?): Int { val full = c ?: if (dark) Color.WHITE else 0xFF111111.toInt(); return if (pale) Color.argb(0x99, Color.red(full), Color.green(full), Color.blue(full)) else full }
         var at = 0
         lines.forEachIndexed { i, ln ->
+            val hidden = hide(ln); fun ink(c: Int?) = if (hidden) Color.TRANSPARENT else inkOf(c)
             val words = ln.words; val end = (at + words.length).coerceAtMost(t.length)
             val stop = (end + 1).coerceAtMost(t.length)   // with the line end: it has the height of its line too
             val runs = ln.runs.ifEmpty { listOf(SRun(words.length, ln.sizePt, ln.bold, ln.italic, ln.underline, ln.color, ln.font)) }
@@ -140,7 +146,7 @@ object SlideText {
                 val e = if (last) stop else (at + r.end).coerceIn(from, end)
                 val size = (r.sizePt * k).coerceAtLeast(2f)
                 fun put(a: Int, b: Int, s: Float) { if (a < b) t.setSpan(Look(s, face(r.font, r.bold, r.italic), ink(r.color), r.underline, r.strike,
-                    if (r.sizePt > 0f) r.letterPt / r.sizePt else 0f, r.rise / 100f, r.back), a, b, Spanned.SPAN_EXCLUSIVE_INCLUSIVE) }
+                    if (r.sizePt > 0f) r.letterPt / r.sizePt else 0f, r.rise / 100f, r.back.takeIf { !hidden }), a, b, Spanned.SPAN_EXCLUSIVE_INCLUSIVE) }
                 if (r.caps == 1 && t.length >= e && !sameCase(t, words, from, at)) {
                     // Small capitals: the letters that were small are capitals of 80 %.
                     var a = from
@@ -171,6 +177,8 @@ object SlideText {
             val mark = if (para != null) ((para.margin + para.indent) * k).coerceAtLeast(0f) else ln.level * 27f * k
             val rest = if (para != null) para.margin * k else mark + if (sign != null) size * 1.1f else 0f
             val first = if (sign == null) mark else maxOf(if (rest > mark) rest else 0f, mark + markPaint!!.measureText(sign) + size * 0.2f)
+            val fonts = TextPaint().apply { textSize = 100f; typeface = face(runs.first().font, runs.first().bold, runs.first().italic) }.fontMetrics
+            val rise = -fonts.ascent / (fonts.descent - fonts.ascent).coerceAtLeast(1f)
             // Android starts a paragraph at each line end, also at a line break inside a line of the file.
             var a = at
             while (true) {
@@ -179,7 +187,7 @@ object SlideText {
                 val begins = a == at; val ends = nl >= end
                 if (a < b || (a == b && a == t.length)) {
                     val flags = if (a == b) Spanned.SPAN_INCLUSIVE_INCLUSIVE else Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                    t.setSpan(Height(a, b, 0, if (ends) after.roundToInt() else 0, (para?.linePt ?: 0f) * k, para?.even == true, ln.spacing, sizes), a, b, flags)
+                    t.setSpan(Height(a, b, 0, if (ends) after.roundToInt() else 0, (para?.linePt ?: 0f) * k, para?.even == true, ln.spacing, sizes, rise), a, b, flags)
                     val f = if (begins) first else rest
                     if (f > 0f || rest > 0f || sign != null) t.setSpan(Margin(f.roundToInt(), rest.roundToInt(), mark.roundToInt(), sign.takeIf { begins }, markPaint), a, b, flags)
                     // Left and right are those of the paper; Android counts from the side where the words of a paragraph start.
@@ -205,7 +213,7 @@ object SlideText {
      * Lays out the text of [sh] in a box of [bw] x [bh] pixels, [k] pixels for a point. Text that the file wants to shrink
      * shrinks until it fits, as in PowerPoint; other text keeps its size and runs over the box.
      */
-    fun lay(sh: SShape, bw: Float, bh: Float, k: Float, dark: Boolean, lines: List<SLine> = sh.lines, forEdit: Boolean = false, pale: Boolean = false): LaidText? {
+    fun lay(sh: SShape, bw: Float, bh: Float, k: Float, dark: Boolean, lines: List<SLine> = sh.lines, forEdit: Boolean = false, pale: Boolean = false, hide: (SLine) -> Boolean = { false }): LaidText? {
         if (lines.isEmpty() || bw <= 0f || bh <= 0f) return null
         val turn = ((sh.textTurn % 360f) + 360f) % 360f
         val side = abs(turn - 90f) < 45f || abs(turn - 270f) < 45f
@@ -221,7 +229,7 @@ object SlideText {
         lateinit var layout: StaticLayout; lateinit var paint: TextPaint; var width = inner
         for (attempt in 0 until 10) {
             val kk = k * scale
-            look(text, sh, lines, kk, dark, pale)
+            look(text, sh, lines, kk, dark, pale, hide)
             // An empty last line has no letter that could give it a height: the paint does.
             paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = (lines.last().sizePt * kk).coerceAtLeast(2f); typeface = face(lines.last().font, lines.last().bold, lines.last().italic) }
             // wrap="none": each line of the file on one row, as wide as it needs; it stays placed by its alignment in the box.
@@ -248,6 +256,24 @@ object SlideText {
     fun top(sh: SShape, total: Float, h: Float, k: Float): Float {
         val ins = sh.insets.takeIf { it.size == 4 }
         return topOf(if (sh.anchor >= 0) sh.anchor else if (sh.center) 1 else 0, total, h, (ins?.get(1) ?: 3.6f) * k, (ins?.get(3) ?: 3.6f) * k)
+    }
+
+    /** Where the lines of the paragraph [at] ([SLine.at]) stand, for a text in the box at [l], [t]; null: there is none. */
+    fun boxOf(laid: LaidText, lines: List<SLine>, at: Int, l: Float, t: Float, bw: Float, bh: Float): RectF? {
+        var from = 0; var box: RectF? = null; val lay = laid.layout
+        for (ln in lines) {
+            val end = from + ln.words.length
+            if (ln.at == at) for (row in lay.getLineForOffset(from)..lay.getLineForOffset(end)) {
+                val r = RectF(lay.getLineLeft(row), lay.getLineTop(row).toFloat(), lay.getLineRight(row), lay.getLineBottom(row).toFloat())
+                box?.union(r) ?: run { box = r }
+            }
+            from = end + 1
+        }
+        return box?.apply {
+            offset(-laid.boxW / 2 + laid.left, -laid.boxH / 2 + laid.top)
+            Matrix().also { it.setRotate(laid.turn) }.mapRect(this)
+            offset(l + bw / 2, t + bh / 2)
+        }
     }
 
     /** Draws a text in the box at [l], [t]. */

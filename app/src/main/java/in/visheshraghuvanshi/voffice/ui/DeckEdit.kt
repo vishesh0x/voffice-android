@@ -421,7 +421,7 @@ private fun BuildList(slide: SlideM, set: (List<documents.core.SlideAnim>) -> Un
                                 Text(classLabel(c), Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                                 val count = if (c == MOTION_CLASS) MotionNames.size else effectNames(c).size
                                 for (e in 0 until count) {
-                                    DropdownMenuItem(text = { Text(effectLabel(c, e)) }, onClick = { fx = false; change(i) { it.`class` = c.toUByte(); it.effect = e.toUShort(); it.durationMs = 0u; it } },
+                                    DropdownMenuItem(text = { Text(effectLabel(c, e)) }, onClick = { fx = false; change(i) { SlideFx.withEffect(it, c, e) } },
                                         trailingIcon = if (c == cls && e == effect) ({ Icon(Icons.Rounded.Check, null) }) else null)
                                 }
                             }

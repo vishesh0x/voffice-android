@@ -38,7 +38,8 @@ class EditingFeaturesTest {
     // ================================================================= slides
 
     private fun openDeck(name: String, bytes: ByteArray): DeckDoc = readZip(bytes.inputStream()).let { if (name.endsWith(".odp")) OdpDoc(it) else PptxDoc(it) }
-    private fun texts(d: Deck) = d.slides.map { s -> s.shapes.flatMap { it.lines }.map { it.text } }
+    /** The words on each slide; an empty line, as in a shape with no words, is not one of them. */
+    private fun texts(d: Deck) = d.slides.map { s -> s.shapes.flatMap { it.lines }.map { it.text }.filter { it.isNotBlank() } }
     private fun bytesOf(d: DeckDoc) = ByteArrayOutputStream().also { d.write(it) }.toByteArray()
 
     private fun png(w: Int = 64, h: Int = 32): ImageBlock {
