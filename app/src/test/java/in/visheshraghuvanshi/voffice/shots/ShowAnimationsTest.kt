@@ -252,9 +252,18 @@ class ShowAnimationsTest {
         page = 1; step = 0; go(350); near("The new slide is in its place", 480f, partly("The blue box", BLUE).at!!.left)
     }
 
+    private val morph = "<mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"><mc:Choice xmlns:p159=\"http://schemas.microsoft.com/office/powerpoint/2015/09/main\" Requires=\"p159\">" +
+        "<p:transition spd=\"slow\"><p159:morph option=\"byObject\"/></p:transition></mc:Choice><mc:Fallback><p:transition spd=\"slow\"><p:fade/></p:transition></mc:Fallback></mc:AlternateContent>"
+
+    /** Most shapes of PowerPoint have a text with one empty paragraph: such a shape has no words, and is matched by its kind and colour. */
+    @Test fun aMorphMatchesShapesWithAnEmptyText() {
+        fun empty(b: String) = b.replace("</p:sp>", "<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang=\"en-US\"/></a:p></p:txBody></p:sp>")
+        open(deck(slide(empty(box(4, RED, 0, 10, 20, 20))), slide(empty(box(5, RED, 70, 10, 20, 20)), transition = morph)))
+        page = 1; go(500)
+        val mid = see(RED).at!!; assertTrue("The red box is on its way: $mid", mid.left in 60..500 && mid.width() < 200)
+    }
+
     @Test fun aMorphLeavesOutWhatIsNotThereYet() {
-        val morph = "<mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"><mc:Choice xmlns:p159=\"http://schemas.microsoft.com/office/powerpoint/2015/09/main\" Requires=\"p159\">" +
-            "<p:transition spd=\"slow\"><p159:morph option=\"byObject\"/></p:transition></mc:Choice><mc:Fallback><p:transition spd=\"slow\"><p:fade/></p:transition></mc:Fallback></mc:AlternateContent>"
         val d = deck(slide(box(4, RED, 0, 10, 20, 20)), slide(box(4, RED, 70, 10, 20, 20) + box(6, BLUE, 40, 60, 20, 20), listOf(ShowOnScreen.fadeIn(6)), transition = morph))
         open(d); page = 1; go(500)
         val mid = see(RED).at!!; assertTrue("The red box is on its way: $mid", mid.left in 60..500)

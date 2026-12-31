@@ -873,11 +873,11 @@ private fun MorphStage(a: SlideM, b: SlideM, d: Deck, inA: (Int) -> Boolean, inB
     class Unit(val slide: SlideM, val name: String, val text: String, val box: SlideRect, val pic: String, val look: String)
     class Morph(val baseA: SlideM, val baseB: SlideM, val ua: List<Unit>, val ub: List<Unit>, val pairs: List<Pair<Int, Int>>)
     val m = remember(a, b) {
-        fun units(s: SlideM, seen: (Int) -> Boolean) = s.shapes.filter { it.key != null && seen(it.key!!) }.groupBy { it.key!! }.values.map { g ->
+        fun units(s: SlideM, seen: (Int) -> Boolean) = s.shapes.filter { it.key != null && it.place == null && seen(it.key!!) }.groupBy { it.key!! }.values.map { g ->
             Unit(SlideM(g, s.bg, layer = true), g.firstNotNullOfOrNull { it.name }.orEmpty(), g.joinToString("\n") { sh -> sh.lines.joinToString("\n") { it.words } }.trim(), boxOf(g),
                 // The same picture (same bytes), and a shape of the same kind and colour with no text, match too, as in PowerPoint.
                 g.mapNotNull { it.image }.joinToString("|") { "${it.bytes.size}:${it.bytes.contentHashCode()}" },
-                if (g.size == 1 && g[0].image == null && g[0].lines.isEmpty() && g[0].table == null && g[0].chart == null) "${g[0].geom}:${g[0].fill}:${g[0].line}" else "") }
+                if (g.size == 1 && g[0].image == null && g[0].lines.all { it.words.isBlank() } && g[0].table == null && g[0].chart == null) "${g[0].geom}:${g[0].fill}:${g[0].line}" else "") }
         val ua = units(a, inA); val ub = units(b, inB)
         val pairs = ArrayList<Pair<Int, Int>>()
         quietly {
