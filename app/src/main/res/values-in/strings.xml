@@ -1741,6 +1741,11 @@
     <string name="design">Desain</string>
     <string name="jump_to_part">Buka bagian panel</string>
     <string name="thesaurus_word">Kata yang dicari</string>
+    <string name="ignore">Abaikan</string>
+    <string name="word_noun">Kata benda</string>
+    <string name="word_verb">Kata kerja</string>
+    <string name="word_adjective">Kata sifat</string>
+    <string name="word_adverb">Kata keterangan</string>
     <string name="sheet_rotate_vertical">Vertikal (bertumpuk)</string>
     <string name="go_to_cell">Buka sel atau rentang</string>
     <string name="points_n">%1$s pt</string>

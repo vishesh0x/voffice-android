@@ -36,7 +36,7 @@ object ShowOnScreen {
         (if (para == null) "/>" else "><p:txEl><p:pRg st=\"$para\" end=\"$para\"/></p:txEl></p:spTgt>") + "</p:tgtEl>"
 
     /** One effect: its preset, when it starts, and its behaviours ([body]) as PowerPoint writes them. */
-    class Fx(val id: Int, val cls: String, val preset: Int, val sub: Int, val start: String, val delay: Int = 0, val para: Int? = null, val attrs: String = "", val body: String)
+    class Fx(val id: Int, val cls: String, val preset: Int, val sub: Int, val start: String, val delay: Int = 0, val para: Int? = null, val attrs: String = "", val each: String = "", val body: String)
 
     private fun visible(t: String, to: String, at: Int) = "<p:set><p:cBhvr><p:cTn id=\"0\" dur=\"1\" fill=\"hold\"><p:stCondLst><p:cond delay=\"$at\"/></p:stCondLst></p:cTn>$t" +
         "<p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val=\"$to\"/></p:to></p:set>"
@@ -58,37 +58,53 @@ object ShowOnScreen {
         body = "<p:animMotion origin=\"layout\" path=\"$path\" pathEditMode=\"relative\" ptsTypes=\"\"><p:cBhvr><p:cTn id=\"0\" dur=\"$ms\" fill=\"hold\"/>${target(id)}" +
             "<p:attrNameLst><p:attrName>ppt_x</p:attrName><p:attrName>ppt_y</p:attrName></p:attrNameLst></p:cBhvr></p:animMotion>")
 
-    /** The timing of a slide: a new click for each clickEffect, a new inner group for each afterEffect. */
-    fun timing(fx: List<Fx>): String {
-        if (fx.isEmpty()) return ""
+    /** [f] letter by letter ("lt") or word by word ("wd"), each [gap] ms after the one before it. */
+    fun each(f: Fx, type: String, gap: Int) = Fx(f.id, f.cls, f.preset, f.sub, f.start, f.delay, f.para, f.attrs, "<p:iterate type=\"$type\"><p:tmAbs val=\"$gap\"/></p:iterate>", f.body)
+
+    /**
+     * The timing of a slide: a new click for each clickEffect, a new inner group for each afterEffect. [taps]: the effects that start with
+     * a tap on a shape, by its id.
+     */
+    fun timing(fx: List<Fx>, taps: Map<Int, List<Fx>> = emptyMap()): String {
+        if (fx.isEmpty() && taps.isEmpty()) return ""
+        var id = 2
+        val more = taps.entries.joinToString("") { (on, list) ->
+            val cond = "<p:cond evt=\"onClick\" delay=\"0\"><p:tgtEl><p:spTgt spid=\"$on\"/></p:tgtEl></p:cond>"
+            id += 100
+            "<p:seq concurrent=\"1\" nextAc=\"seek\"><p:cTn id=\"$id\" restart=\"whenNotActive\" fill=\"hold\" evtFilter=\"cancelBubble\" nodeType=\"interactiveSeq\"><p:stCondLst>$cond</p:stCondLst>" +
+                "<p:endSync evt=\"end\" delay=\"0\"><p:rtn val=\"all\"/></p:endSync><p:childTnLst>${clicks(list, id, "0")}</p:childTnLst></p:cTn><p:nextCondLst>$cond</p:nextCondLst></p:seq>"
+        }
+        return "<p:timing><p:tnLst><p:par><p:cTn id=\"1\" dur=\"indefinite\" restart=\"never\" nodeType=\"tmRoot\"><p:childTnLst><p:seq concurrent=\"1\" nextAc=\"seek\">" +
+            "<p:cTn id=\"2\" dur=\"indefinite\" nodeType=\"mainSeq\"><p:childTnLst>${clicks(fx, 2, "indefinite")}</p:childTnLst></p:cTn>" +
+            "<p:prevCondLst><p:cond evt=\"onPrev\" delay=\"0\"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst>" +
+            "<p:nextCondLst><p:cond evt=\"onNext\" delay=\"0\"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq>$more</p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>"
+    }
+
+    private fun clicks(fx: List<Fx>, first: Int, wait: String): String {
         val clicks = ArrayList<ArrayList<ArrayList<Fx>>>()
         for (f in fx) when {
             f.start == "clickEffect" || clicks.isEmpty() -> clicks += arrayListOf(arrayListOf(f))
             f.start == "afterEffect" -> clicks.last() += arrayListOf(f)
             else -> clicks.last().last() += f
         }
-        var id = 2
-        fun par(cond: String, attrs: String, inner: String) = "<p:par><p:cTn id=\"${++id}\"$attrs fill=\"hold\"><p:stCondLst>$cond</p:stCondLst><p:childTnLst>$inner</p:childTnLst></p:cTn></p:par>"
-        val main = clicks.joinToString("") { c ->
+        var id = first
+        fun par(cond: String, attrs: String, inner: String, each: String = "") = "<p:par><p:cTn id=\"${++id}\"$attrs fill=\"hold\"><p:stCondLst>$cond</p:stCondLst>$each<p:childTnLst>$inner</p:childTnLst></p:cTn></p:par>"
+        return clicks.joinToString("") { c ->
             val open = if (c[0][0].start == "clickEffect") "" else "<p:cond evt=\"onBegin\" delay=\"0\"><p:tn val=\"2\"/></p:cond>"
-            par("<p:cond delay=\"indefinite\"/>$open", "", c.joinToString("") { g ->
+            par("<p:cond delay=\"$wait\"/>$open", "", c.joinToString("") { g ->
                 par("<p:cond delay=\"0\"/>", "", g.joinToString("") { f ->
-                    par("<p:cond delay=\"${f.delay}\"/>", " presetID=\"${f.preset}\" presetClass=\"${f.cls}\" presetSubtype=\"${f.sub}\" grpId=\"0\" nodeType=\"${f.start}\"${f.attrs}", f.body)
+                    par("<p:cond delay=\"${f.delay}\"/>", " presetID=\"${f.preset}\" presetClass=\"${f.cls}\" presetSubtype=\"${f.sub}\" grpId=\"0\" nodeType=\"${f.start}\"${f.attrs}", f.body, f.each)
                 })
             })
         }
-        return "<p:timing><p:tnLst><p:par><p:cTn id=\"1\" dur=\"indefinite\" restart=\"never\" nodeType=\"tmRoot\"><p:childTnLst><p:seq concurrent=\"1\" nextAc=\"seek\">" +
-            "<p:cTn id=\"2\" dur=\"indefinite\" nodeType=\"mainSeq\"><p:childTnLst>$main</p:childTnLst></p:cTn>" +
-            "<p:prevCondLst><p:cond evt=\"onPrev\" delay=\"0\"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst>" +
-            "<p:nextCondLst><p:cond evt=\"onNext\" delay=\"0\"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq></p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>"
     }
 
     /** A slide with a plain background: its shapes, its animations and the transition into it. */
-    fun slide(shapes: String, fx: List<Fx> = emptyList(), transition: String = "", bg: String = "FFFFFF") =
+    fun slide(shapes: String, fx: List<Fx> = emptyList(), transition: String = "", bg: String = "FFFFFF", taps: Map<Int, List<Fx>> = emptyMap()) =
         "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><p:sld xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" " +
             "xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" showMasterSp=\"0\">" +
             "<p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val=\"$bg\"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>$shapes</p:spTree></p:cSld>" +
-            "<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>$transition${timing(fx)}</p:sld>"
+            "<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>$transition${timing(fx, taps)}</p:sld>"
 
     /** The launch deck of the corpus with these slides in place of its first ones, read as the app reads a file. */
     fun deck(vararg slides: String, w: Int = W, h: Int = H): Deck {

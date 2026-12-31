@@ -1772,6 +1772,11 @@
     <string name="design">डिज़ाइन</string>
     <string name="jump_to_part">पैनल के किसी भाग पर जाएँ</string>
     <string name="thesaurus_word">खोजने के लिए शब्द</string>
+    <string name="ignore">अनदेखा करें</string>
+    <string name="word_noun">संज्ञा</string>
+    <string name="word_verb">क्रिया</string>
+    <string name="word_adjective">विशेषण</string>
+    <string name="word_adverb">क्रिया विशेषण</string>
     <string name="sheet_rotate_vertical">खड़ा (एक के ऊपर एक)</string>
     <string name="go_to_cell">सेल या श्रेणी पर जाएँ</string>
     <string name="points_n">%1$s pt</string>

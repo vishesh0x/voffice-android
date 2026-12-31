@@ -9,6 +9,7 @@ import androidx.compose.material3.Badge
 import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material3.AssistChip
 import `in`.visheshraghuvanshi.voffice.office.Runs
+import `in`.visheshraghuvanshi.voffice.office.RustDoc
 import `in`.visheshraghuvanshi.voffice.office.TextCase
 import `in`.visheshraghuvanshi.voffice.office.Notes as DocNotes
 import `in`.visheshraghuvanshi.voffice.office.Templates
@@ -122,6 +123,8 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
     var nameAfter by remember { mutableStateOf<(() -> Unit)?>(null) }
     var askRejectReload by remember { mutableStateOf(false) }
     var showFind by remember { mutableStateOf(false) }
+    // The grammar problems to ignore while this document is open.
+    val grammarIgnored = remember(uri) { mutableSetOf<String>() }
     var reader by remember { mutableStateOf<ReadAloud?>(null) }
     DisposableEffect(Unit) { onDispose { reader?.shutdown() } }
     var showDiscard by remember { mutableStateOf(false) }
@@ -741,13 +744,12 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
     if (showSaveAs) SaveAsDialog(onPick = { f -> showSaveAs = false; copyFormat = f; saveCopy.launch(f.mime to title.substringBeforeLast('.') + "." + f.ext) }, onDismiss = { showSaveAs = false })
     if (showSymbols) SymbolDialog(onPick = { showSymbols = false; insertText(it) }, onDismiss = { showSymbols = false })
     if (showSpelling) model?.let { mm -> SpellingDialog(mm, speller, onChange = { changed(); spellRound++ }, onDismiss = { showSpelling = false; spellRound++ }) }
-    if (showGrammar) model?.let { mm -> GrammarDialog(mm, onJump = { showGrammar = false; scope.launch { listState.animateScrollToItem(itemOf(it)) } }, onDismiss = { showGrammar = false }) }
+    if (showGrammar) model?.let { mm -> GrammarDialog(mm, grammarIgnored, onChange = { changed(); history?.record() }, onJump = { showGrammar = false; scope.launch { listState.animateScrollToItem(itemOf(it)) } }, onDismiss = { showGrammar = false }) }
     if (showThesaurus) cur?.takeIf { !it.isBlock }?.let { p ->
-        val range = TextCase.wordAt(p.text, minOf(p.sel.start, p.sel.end).coerceIn(0, p.text.length))
+        val range = remember(p) { RustDoc.wordAt(p.text, p.sel.start, p.sel.end) }
         ThesaurusDialog(p.text.substring(range), onPick = { s ->
             showThesaurus = false
-            p.runs = Runs.edit(p.runs, p.text.substring(0, range.first) + s + p.text.substring(range.last + 1), p.pending); p.pending = null
-            p.jump = TextRange(range.first + s.length); changed()
+            model?.let { mm -> p.jump = TextRange(mm.putSynonym(p, range, s)); p.pending = null; changed() }
         }, onDismiss = { showThesaurus = false })
     }
     if (showWatermark) model?.let { mm -> WatermarkDialog(mm.watermark, onDone = { mm.watermark = it; changed(); showWatermark = false }, onDismiss = { showWatermark = false }) }

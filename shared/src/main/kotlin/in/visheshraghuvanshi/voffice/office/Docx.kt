@@ -701,6 +701,32 @@ class DocModel(paras: List<Para> = listOf(Para()), looks: DocLooks = DocLooks.De
         p.runs = Runs.edit(p.runs, t.substring(0, start) + replacement + t.substring(end), null)
     }
 
+    /** Puts [with] in place of [start] until [end] of [p]; with Track Changes on the change is marked. Returns where the cursor goes. */
+    fun putText(p: Para, start: Int, end: Int, with: String): Int {
+        val t = p.text; val new = t.substring(0, start) + with + t.substring(end)
+        if (trackChanges) return Runs.editTracked(p.runs, new, null, end).let { (runs, at) -> p.runs = runs; at }
+        p.runs = Runs.edit(p.runs, new, null); return start + with.length
+    }
+
+    /** Puts suggestion [k] of [issue] in the text. False, and no change, when the paragraph is no longer the one that was checked. */
+    fun fix(issue: RustDoc.GrammarIssue, k: Int): Boolean {
+        val p = paras.getOrNull(issue.para) ?: return false; val with = issue.suggestions.getOrNull(k) ?: return false
+        if (p.isBlock || p.text != issue.text) return false
+        putText(p, issue.start, issue.end, with); return true
+    }
+
+    /** Puts the synonym [with] in place of the word at [word], and "an" for an "a" before it where needed. Returns where the cursor goes. */
+    fun putSynonym(p: Para, word: IntRange, with: String): Int {
+        val c = documents.core.thesaurusReplace(p.text, word.first.toUInt(), (word.last + 1).toUInt(), with)
+        val at = putText(p, word.first, word.last + 1, with)
+        // The article is its own change: in one change with the word, the word would take the format of the article.
+        val article = c.text.removeSuffix(with).trimEnd(); val from = c.start.toInt()
+        if (from >= word.first) return at
+        val old = p.text.substring(from, word.first).trimEnd()
+        if (old == article) return at
+        val len = p.text.length; putText(p, from, from + old.length, article); return at + p.text.length - len
+    }
+
     /** Text-only view for formats without tables/images: table rows become tab-separated lines, images are left out. */
     fun flatText(): List<Para> = paras.flatMap { p ->
         val t = p.table

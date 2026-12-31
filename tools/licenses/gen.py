@@ -29,6 +29,8 @@ ANDROID = [
 EXTRA = [
     ("Text recognition", "Google ML Kit Text Recognition v2 (Latin, Devanagari, Chinese, Japanese, Korean models)", "16.0.1",
      "ML Kit Terms of Service", "mlkit.txt"),
+    # The word list of the thesaurus and the grammar check, inside voffice-core (made by rust/tools/words/make.py).
+    ("Words", "Open English WordNet (from Princeton WordNet)", "2026 edition", "CC-BY-4.0", "words.txt"),
 ]
 
 def crate_rows():
@@ -55,6 +57,7 @@ def main():
     for f in os.listdir(os.path.join(OUT, "texts")): os.remove(os.path.join(OUT, "texts", f))
     shared = {"ofl-paper-mono.txt": "docs/licenses/PaperMono-OFL.txt", "ofl-atkinson.txt": "docs/licenses/AtkinsonHyperlegibleNext-OFL.txt",
               "mlkit.txt": "docs/licenses/MLKit-notice.txt"}
+    shared["words.txt"] = os.path.join(RUST, "core/src/docs/words/LICENSE.txt")
     for k, v in shared.items():
         open(os.path.join(OUT, "texts", k), "w").write(open(os.path.join(ROOT, v)).read())
     rows = list(ANDROID)

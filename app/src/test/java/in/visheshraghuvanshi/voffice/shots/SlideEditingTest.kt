@@ -45,7 +45,9 @@ class SlideEditingTest : ScreenTestBase() {
     private val field: SlideEditText? get() = rule.runOnIdle { find(root) }
     private fun type(t: String) { rule.runOnIdle { val c = find(root)!!.onCreateInputConnection(EditorInfo())!!; t.forEach { c.commitText(it.toString(), 1) } }; settle(4) }
     private fun picture(name: String) = rule.onRoot().captureRoboImage("build/outputs/roborazzi/SlideEditingTest-$name.png")
-    private fun read(f: File) = f.inputStream().use { PptxDoc(readZip(it)) }
+    /** Reads a saved file. It is also left in build/outputs/slide-editing, for check_interop.sh to open it in LibreOffice. */
+    private fun read(f: File) = f.also { it.copyTo(File("build/outputs/slide-editing", "${name.methodName}.pptx"), overwrite = true) }.inputStream().use { PptxDoc(readZip(it)) }
+    @get:Rule val name = org.junit.rules.TestName()
     private fun save() { rule.onNodeWithText(str(R.string.save)).performClick(); settle(30) }
 
     @Test fun anEmptyPlaceTakesTextWithTheLookOfItsLayout() {

@@ -118,6 +118,9 @@ import documents.core.SlideNamedRect
 import `in`.visheshraghuvanshi.voffice.office.Picture
 import documents.core.SlideRect
 import documents.core.SlideShapeState
+import documents.core.SlideRun
+import documents.core.SlideTap
+import documents.core.SlideText
 import documents.core.SlideTimeline
 import documents.core.SlideTransition
 import documents.core.slideEase
@@ -180,7 +183,7 @@ private class AudienceWindow(ctx: Context, display: Display, private val view: C
 @Composable
 private fun Audience(d: Deck, page: Int, step: Int, st: ShowState, replayKey: Int = 0) {
     Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
-        TransitionStage(d, page.coerceIn(0, d.slides.lastIndex), step, replayKey)
+        TransitionStage(d, page.coerceIn(0, d.slides.lastIndex), step, replayKey, taps = st.taps)
         MediaLayer(d, page.coerceIn(0, d.slides.lastIndex), step, st, Modifier.fillMaxSize(), interactive = false)
         InkLayer(st, page, d.wPt / d.hPt, interactive = false, Modifier.fillMaxSize())
         st.blank?.let { Box(Modifier.fillMaxSize().background(it)) }
@@ -204,6 +207,8 @@ class ShowState {
     var timerPaused by mutableStateOf(false)
     /** Which embedded media are playing, by "page:shape" — shared so the audience screen plays what the presenter starts. */
     val mediaPlaying = androidx.compose.runtime.mutableStateMapOf<String, Boolean>()
+    /** The taps so far on shapes of the slide on show that start effects. */
+    var taps by mutableStateOf<List<SlideTap>>(emptyList())
     fun toggleMedia(key: String) { mediaPlaying[key] = mediaPlaying[key] != true }
     fun toggle(t: Int) { tool = if (tool == t) NONE else t; laser = null }
     fun blankWith(c: Color) { blank = if (blank == c) null else c }
@@ -608,7 +613,7 @@ private fun isGif(sh: SShape): Boolean = sh.image?.let { p -> p.bytes.size > 6 &
  */
 class SlidePlay private constructor(val slide: SlideM) {
     /** A layer. [key] and [para] name the look it follows ([SlideShapeState]; null: it is still), and [draws] says what it draws of its shapes. */
-    class Part(val key: Int?, val para: Int, val slide: SlideM, val gifs: List<Picture>, val draws: ShapePart = ShapePart()) {
+    class Part(val key: Int?, val para: Int, val slide: SlideM, val gifs: List<Picture>, val draws: ShapePart = ShapePart(), val byPiece: Boolean = false) {
         private val whole = boxOf(slide.shapes)
         private var own: SlideRect? = null
         /** The box that the layer grows, turns and is uncovered in: of the shape, or of its paragraph. */
@@ -620,7 +625,10 @@ class SlidePlay private constructor(val slide: SlideM) {
     val anims = SlideFx.animsOf(slide)
     private val keys = slide.shapes.mapNotNull { it.key }.distinct().map { it.toUInt() }
     // With a fault in the timing, the slide still shows, with all of its shapes.
-    private val timeline: SlideTimeline? = if (anims.isEmpty()) null else runCatching { SlideTimeline(anims, keys) }.getOrNull()
+    private val timeline: SlideTimeline? = if (anims.isEmpty()) null else runCatching {
+        val texts = if (anims.none { it.by.toInt() != 0 }) emptyList() else slide.shapes.flatMap { sh -> sh.lines.mapNotNull { l -> sh.key?.let { SlideText(it.toUInt(), l.at, l.text, l.prefix) } } }
+        SlideTimeline.withText(anims, keys, texts)
+    }.getOrNull()
     private val calm: SlideTimeline? by lazy { if (anims.isEmpty()) null else runCatching { SlideTimeline.calm(anims, keys) }.getOrNull() }
     /** Clicks the slide's animations take before the next slide. */
     val clicks: Int = timeline?.clicks()?.toInt() ?: slide.clicks
@@ -629,6 +637,7 @@ class SlidePlay private constructor(val slide: SlideM) {
     init {
         val animated = anims.map { it.key.toInt() }.toSet()
         val paras = timeline?.stateBefore().orEmpty().filter { it.para >= 0 }.groupBy({ it.key.toInt() }, { it.para })
+        val pieces = timeline?.textBefore().orEmpty().map { id(it.key.toInt(), it.para) }.toSet()
         fun special(sh: SShape) = sh.key in animated || isGif(sh)
         val first = slide.shapes.indexOfFirst(::special)
         if (first < 0) { base = slide; parts = emptyList() }
@@ -639,7 +648,7 @@ class SlidePlay private constructor(val slide: SlideM) {
                 if (run.isNotEmpty()) {
                     val layer = SlideM(run, slide.bg, layer = true); val own = paras[runKey].orEmpty()
                     out += Part(runKey, -1, layer, run.filter(::isGif).mapNotNull { it.image }, ShapePart(skip = own.toSet()))
-                    own.sorted().forEach { p -> out += Part(runKey, p, layer, emptyList(), ShapePart(only = p)) }
+                    own.sorted().forEach { p -> out += Part(runKey, p, layer, emptyList(), ShapePart(only = p), id(runKey!!, p) in pieces) }
                 }
                 run = ArrayList()
             }
@@ -660,10 +669,32 @@ class SlidePlay private constructor(val slide: SlideM) {
      * The look of every animated shape and paragraph [t] ms into [click]: [DONE] when all of it has played, [BEFORE] when nothing has
      * started. [still]: with fades in place of movement.
      */
-    fun states(click: Int, t: Int, still: Boolean = false): Map<Long, SlideShapeState> {
+    fun states(click: Int, t: Int, still: Boolean = false, taps: List<SlideTap> = emptyList()): Map<Long, SlideShapeState> {
         val line = (if (still) calm else timeline) ?: return emptyMap()
-        val all = if (t == BEFORE) line.stateBefore() else line.stateAt(click.coerceAtLeast(0).toUInt(), if (t == DONE) UInt.MAX_VALUE else t.coerceAtLeast(0).toUInt())
+        val all = if (t == BEFORE) line.stateBefore() else line.look(click.coerceAtLeast(0).toUInt(), ms(t), taps)
         return all.associateBy { id(it.key.toInt(), it.para) }
+    }
+    /** The runs of the paragraphs that go by word or by letter, at the moment of [states]. With fades in place of movement there are none. */
+    fun runs(click: Int, t: Int, taps: List<SlideTap> = emptyList()): Map<Long, List<SlideRun>> {
+        val line = timeline ?: return emptyMap()
+        val all = if (t == BEFORE) line.textBefore() else line.textAt(click.coerceAtLeast(0).toUInt(), ms(t), taps)
+        return all.associate { id(it.key.toInt(), it.para) to it.runs }
+    }
+    private fun ms(t: Int): UInt = if (t == DONE) UInt.MAX_VALUE else t.coerceAtLeast(0).toUInt()
+
+    /** The effects of [tap] run for this long. One with no end counts as one time. */
+    fun duration(tap: SlideTap): Int = timeline?.tapMs(tap.on, tap.click)?.toInt() ?: 0
+    fun runsOn(tap: SlideTap): Boolean = timeline?.tapRunsOn(tap.on, tap.click) ?: false
+    private val boxes by lazy {
+        val on = anims.mapNotNull { it.on }.toSet()
+        slide.shapes.mapNotNull { sh -> sh.key?.toUInt()?.takeIf { it in on }?.let { documents.core.SlideBox(it, SlideRect(sh.x, sh.y, sh.w, sh.h), sh.rotation) } }
+    }
+    /** [taps] with one more when a tap at [at] (fractions of the slide) after [click] clicks starts effects; null when it does not. */
+    fun tapped(at: Offset, aspect: Float, click: Int, taps: List<SlideTap>): List<SlideTap>? {
+        if (boxes.isEmpty()) return null
+        val c = click.coerceIn(0, clicks).toUInt()
+        val on = timeline?.tapped(at.x, at.y, aspect, boxes, c, UInt.MAX_VALUE, taps.map { it.copy(tMs = UInt.MAX_VALUE) }) ?: return null
+        return timeline.tap(taps, on, c)
     }
 
     /**
@@ -696,6 +727,18 @@ private fun ShapesLayer(slide: SlideM, d: Deck, modifier: Modifier, part: ShapeP
     val draw = remember(slide, d, part) { val f: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit = {
         drawIntoCanvas { c -> Pptx.draw(c.nativeCanvas, slide, size.width, size.height, d.wPt, part = part) } }; f }
     androidx.compose.foundation.Canvas(modifier, onDraw = draw)
+}
+
+/** A paragraph whose text goes by word or by letter: only the runs that are on their way are drawn on their own. */
+@Composable
+private fun PiecesLayer(part: SlidePlay.Part, d: Deck, modifier: Modifier, runs: () -> List<SlideRun>?) {
+    val text = remember(part, d) { arrayOfNulls<Pair<androidx.compose.ui.geometry.Size, `in`.visheshraghuvanshi.voffice.office.PieceText?>>(1) }
+    androidx.compose.foundation.Canvas(modifier) {
+        val now = runs() ?: return@Canvas
+        val laid = text[0]?.takeIf { it.first == size }
+            ?: (size to `in`.visheshraghuvanshi.voffice.office.PieceText.of(part.slide, part.para, size.width, size.height, d.wPt)).also { text[0] = it }
+        drawIntoCanvas { c -> laid.second?.draw(c.nativeCanvas, now) }
+    }
 }
 
 /**
@@ -771,7 +814,7 @@ private fun Modifier.transitionLayer(layer: () -> documents.core.SlideLayer?): M
  * transition ends: its animations do not start again and its picture is not drawn again. The slides next to it are drawn ahead.
  */
 @Composable
-fun TransitionStage(d: Deck, page: Int, step: Int = Int.MAX_VALUE, replayKey: Int = 0, entering: Boolean = true) {
+fun TransitionStage(d: Deck, page: Int, step: Int = Int.MAX_VALUE, replayKey: Int = 0, entering: Boolean = true, taps: List<SlideTap> = emptyList()) {
     val reduced = LocalReducedMotion.current
     fun played(s: SlideM?): SlideTransition {
         val src = transitionOf(s); val kind = src.kind.toInt()
@@ -793,6 +836,8 @@ fun TransitionStage(d: Deck, page: Int, step: Int = Int.MAX_VALUE, replayKey: In
     // The step of the slide on show, and of the one that leaves it.
     val lastStep = remember { intArrayOf(step) }
     var leftAt by remember { mutableIntStateOf(0) }
+    val lastTaps = remember { arrayOf(taps) }
+    var leftTaps by remember { mutableStateOf<List<SlideTap>>(emptyList()) }
     var lastReplay by remember { mutableIntStateOf(replayKey) }
     if (page != shown || replayKey != lastReplay) {
         // A replay re-enters the same slide from the one before it (or from black on the first slide).
@@ -801,11 +846,13 @@ fun TransitionStage(d: Deck, page: Int, step: Int = Int.MAX_VALUE, replayKey: In
         back = !replaying && page < shown
         from = if (replaying) page - 1 else shown
         leftAt = if (replaying) Int.MAX_VALUE else lastStep[0]
+        leftTaps = if (replaying) emptyList() else lastTaps[0]
         shown = page; settled = back
         t = played(d.slides.getOrNull(if (back) from else page))
         progress.floatValue = if (lengthOf(t) == 0) 1f else 0f
     }
     // A click while the slide still comes in: the slide is there at once, and the click plays.
+    lastTaps[0] = taps
     if (step != lastStep[0]) { if (page == shown && from != page && progress.floatValue > 0f) progress.floatValue = 1f; lastStep[0] = step }
     val ms = lengthOf(t)
     LaunchedEffect(shown, replayKey) {
@@ -840,7 +887,7 @@ fun TransitionStage(d: Deck, page: Int, step: Int = Int.MAX_VALUE, replayKey: In
                 // A shape that is not there at that moment (its entrance comes later, or it has left) has no part in the morph.
                 fun seen(s: SlideM, i: Int): (Int) -> Boolean {
                     val p = SlidePlay.of(s)
-                    val st = if (i == shown && !back) p.states(0, SlidePlay.BEFORE) else p.states(stepOf(i).coerceIn(0, p.clicks), SlidePlay.DONE)
+                    val st = if (i == shown && !back) p.states(0, SlidePlay.BEFORE) else p.states(stepOf(i).coerceIn(0, p.clicks), SlidePlay.DONE, taps = if (i == shown) emptyList() else leftTaps)
                     return { k -> st[SlidePlay.id(k, -1)]?.let { it.visible && it.opacity > 0f } ?: true }
                 }
                 MorphStage(a, b, d, seen(a, if (back) shown else leaving), seen(b, if (back) leaving else shown)) { val p = progress.floatValue; if (back) 1f - p else p }
@@ -855,7 +902,7 @@ fun TransitionStage(d: Deck, page: Int, step: Int = Int.MAX_VALUE, replayKey: In
                     val isOut = i == outgoing
                     Box(Modifier.fillMaxSize().transitionLayer { frame.value?.let { if (isOut) it.outgoing else it.incoming } }) {
                         BuildStage(d.slides[i], d, stepOf(i), Modifier.fillMaxSize(), waiting = i == shown && running,
-                            replayKey = replayKey, settled = i != shown || settled)
+                            replayKey = replayKey, settled = i != shown || settled, taps = if (i == shown) taps else leftTaps)
                     }
                 }
             }
@@ -924,41 +971,64 @@ private fun Modifier.uncovered(box: SlideRect, state: () -> SlideShapeState?): M
     } else clipRect(l + s.clipL * w, t + s.clipT * h, l + s.clipR * w, t + s.clipB * h) { this@drawWithContent.drawContent() }
 }
 
+/** The start of a tap whose effects are over. */
+private const val OVER = Long.MIN_VALUE
+
 /**
  * A slide after [step] clicks, its animations played by the Rust core's timeline: entrances, emphasis, exits and paths, each shape or
  * paragraph fading, moving, growing or turning as the timeline says. Going forward one click plays that click's effects for their real
  * length; the effects that start by themselves play when the slide opens, once it is no longer [waiting] for its transition. Going back
  * or jumping shows the end state at once, and so does a slide that comes to the screen [settled]. Effects without an end go on for as
- * long as the slide is there. With animations turned off on the device, shapes fade and nothing moves. Animated GIF pictures play.
+ * long as the slide is there. Each of the [taps] on a shape plays its effects from the moment it is new. With animations turned off on the device, shapes fade and nothing moves. Animated GIF pictures play.
  */
 @Composable
-fun BuildStage(s: SlideM, d: Deck, step: Int, modifier: Modifier = Modifier, waiting: Boolean = false, replayKey: Int = 0, settled: Boolean = false) {
+fun BuildStage(s: SlideM, d: Deck, step: Int, modifier: Modifier = Modifier, waiting: Boolean = false, replayKey: Int = 0, settled: Boolean = false,
+               taps: List<SlideTap> = emptyList()) {
     val play = remember(s) { SlidePlay.of(s) }
     if (play.parts.isEmpty()) { SlideCanvas(s, d, modifier, border = false, sync = true); return }
     val reduced = LocalReducedMotion.current
     val click = step.coerceIn(0, play.clicks)
     /** What is on the screen: the click, the time in it, and whether its effects play now. One object for each run of the slide. */
-    class Run { var click by mutableIntStateOf(if (settled) click else -1); val time = mutableIntStateOf(SlidePlay.DONE); var playing by mutableStateOf(false) }
+    class Run { var click by mutableIntStateOf(if (settled) click else -1); val time = mutableIntStateOf(SlidePlay.DONE); var playing by mutableStateOf(false)
+        /** The frame that the click began with, and the first frame of each tap; those that were there before this stage are over. */
+        var begin = -1L; val tapped = HashMap<UInt, Long>().also { m -> if (settled) taps.forEach { m[it.id] = OVER } }
+        /** The taps with the time since each of them. */
+        var taps by mutableStateOf(if (settled) taps.map { it.copy(tMs = UInt.MAX_VALUE) } else emptyList())
+    }
     val run = remember(s, replayKey) { Run() }
     if (run.click != click) {
         run.playing = click == run.click + 1 && (play.duration(click) > 0 || waiting)
         run.time.intValue = if (run.playing) (if (click == 0) SlidePlay.BEFORE else 0) else SlidePlay.DONE
-        run.click = click
+        run.click = click; run.begin = -1L
     }
-    LaunchedEffect(run, click, waiting, reduced) {
+    LaunchedEffect(run, click, waiting, reduced, taps) {
         if (waiting) return@LaunchedEffect
         val len = play.duration(click); val endless = play.runsOn(click) && !reduced
-        if (!run.playing && !endless) return@LaunchedEffect
-        val begin = withFrameMillis { it } - if (run.playing) 0 else len
-        if (run.playing) run.time.intValue = 0
+        if (run.playing) run.time.intValue = maxOf(run.time.intValue.takeIf { run.begin >= 0 } ?: 0, 0)
         while (true) {
-            val e = (withFrameMillis { it } - begin).toInt()
-            if (e >= len) { run.playing = false; if (!endless) break }
-            run.time.intValue = e
+            var more = run.playing || endless
+            if (more) {
+                val now = withFrameMillis { it }
+                if (run.begin < 0) run.begin = now - if (run.playing) 0 else len
+                val e = (now - run.begin).toInt()
+                if (e >= len) { run.playing = false; more = endless }
+                run.time.intValue = if (more) e else SlidePlay.DONE
+            }
+            if (taps.isNotEmpty() || run.taps.isNotEmpty()) {
+                val now = if (taps.all { run.tapped[it.id] == OVER }) 0 else withFrameMillis { it }
+                run.taps = taps.map { tap ->
+                    val since = run.tapped.getOrPut(tap.id) { now }
+                    val e = if (since == OVER) Int.MAX_VALUE.toLong() else now - since
+                    val over = e >= play.duration(tap) && (reduced || !play.runsOn(tap))
+                    if (over) run.tapped[tap.id] = OVER else more = true
+                    tap.copy(tMs = if (over) UInt.MAX_VALUE else e.toUInt())
+                }
+            }
+            if (!more) break
         }
-        run.time.intValue = SlidePlay.DONE
     }
-    val states = remember(run, reduced) { androidx.compose.runtime.derivedStateOf { play.states(run.click, run.time.intValue, still = reduced) } }
+    val states = remember(run, reduced) { androidx.compose.runtime.derivedStateOf { play.states(run.click, run.time.intValue, still = reduced, taps = run.taps) } }
+    val runs = remember(run) { androidx.compose.runtime.derivedStateOf { play.runs(run.click, run.time.intValue, run.taps) } }
     Box(modifier.aspectRatio(d.wPt / d.hPt).clipToBounds()) {
         SlideCanvas(play.base, d, Modifier.fillMaxSize(), border = false, sync = true)
         for (part in play.parts) {
@@ -974,7 +1044,8 @@ fun BuildStage(s: SlideM, d: Deck, step: Int, modifier: Modifier = Modifier, wai
                     scaleX = st.scale; scaleY = st.scale; rotationZ = st.rotationDeg
                 }.uncovered(box) { look.value }.graphicsLayer {}   // the inner layer keeps the drawn shape: uncovering it does not draw it again
             }
-            if (part.gifs.isNotEmpty()) GifLayer(part, d, m) else ShapesLayer(part.slide, d, m, part.draws)
+            if (part.byPiece && !reduced) PiecesLayer(part, d, m) { runs.value[SlidePlay.id(part.key!!, part.para)] }
+            else if (part.gifs.isNotEmpty()) GifLayer(part, d, m) else ShapesLayer(part.slide, d, m, part.draws)
         }
     }
 }
@@ -1016,14 +1087,16 @@ fun SlideShow(d: Deck, start: Int, onPage: (Int) -> Unit, onExit: () -> Unit, in
     val currentReplay by rememberUpdatedState(replayKey)
     LaunchedEffect(page) { onPage(page); st.mediaPlaying.clear() }
     var previewJob by remember { mutableStateOf<Job?>(null) }
-    fun go(to: Int) { previewJob?.cancel(); wentBack = to < page; page = to.coerceIn(0, d.slides.lastIndex); step = 0 }
+    fun go(to: Int) { previewJob?.cancel(); wentBack = to < page; page = to.coerceIn(0, d.slides.lastIndex); step = 0; st.taps = emptyList() }
     fun clicksOf(i: Int) = SlidePlay.of(d.slides[i]).clicks
-    fun next() { previewJob?.cancel(); if (step < clicksOf(page)) step++ else if (page < d.slides.lastIndex) { page++; step = 0; wentBack = false } }
-    fun prev() { previewJob?.cancel(); if (step > 0) step-- else if (page > 0) { page--; step = clicksOf(page); wentBack = true } }
+    fun next() { previewJob?.cancel(); if (step < clicksOf(page)) step++ else if (page < d.slides.lastIndex) { page++; step = 0; st.taps = emptyList(); wentBack = false } }
+    fun prev() { previewJob?.cancel(); if (step > 0) { step--; st.taps = st.taps.filter { it.after.toInt() <= step } } else if (page > 0) { page--; step = clicksOf(page); st.taps = emptyList(); wentBack = true } }
+    /** A tap at [at] (fractions of the slide): true when it starts effects of a shape. */
+    fun tapAt(at: Offset): Boolean { st.taps = SlidePlay.of(d.slides[page]).tapped(at, d.wPt / d.hPt, step, st.taps) ?: return false; previewJob?.cancel(); return true }
     // Replay this slide's transition and then each build click, for checking them mid-show.
     fun preview() {
         previewJob?.cancel()
-        step = 0; replayKey++; wentBack = false
+        step = 0; replayKey++; st.taps = emptyList(); wentBack = false
         val play = SlidePlay.of(d.slides[page])
         val transitionMs = lengthOf(transitionOf(d.slides[page]))
         previewJob = scope.launch {
@@ -1100,9 +1173,9 @@ fun SlideShow(d: Deck, start: Int, onPage: (Int) -> Unit, onExit: () -> Unit, in
         val shown = remember { androidx.compose.animation.core.Animatable(if (reduced) 1f else 0f) }
         LaunchedEffect(Unit) { shown.animateTo(1f, tween(220, easing = Motion.decelerate)) }
         Box(Modifier.fillMaxSize().background(Color.Black)) { Box(Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }) {
-            if (external != null || presenter) PresenterView(d, page, step, st, ::next, ::prev, onExit, keys, external?.name, onAudience = if (external == null) ({ presenter = false }) else null,
+            if (external != null || presenter) PresenterView(d, page, step, st, ::next, ::prev, ::tapAt, onExit, keys, external?.name, onAudience = if (external == null) ({ presenter = false }) else null,
                 replayKey = replayKey, settled = wentBack, onPreview = ::preview, onSaveInkPdf = ::onSaveInkPdf, onSaveInkPng = ::onSaveInkPng)
-            else AudienceOnDevice(d, page, step, st, ::next, ::prev, onExit, { presenter = true }, keys,
+            else AudienceOnDevice(d, page, step, st, ::next, ::prev, ::tapAt, onExit, { presenter = true }, keys,
                 replayKey = replayKey, entering = fresh, onPreview = ::preview, onSaveInkPdf = ::onSaveInkPdf, onSaveInkPng = ::onSaveInkPng)
             if (st.typed.isNotEmpty()) Text(stringResource(R.string.go_to_slide_n, st.typed.toInt()), Modifier.align(Alignment.BottomStart).padding(16.dp)
                 .background(Color.Black.copy(alpha = 0.7f), androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 6.dp), color = Color.White)
@@ -1112,7 +1185,7 @@ fun SlideShow(d: Deck, start: Int, onPage: (Int) -> Unit, onExit: () -> Unit, in
 }
 
 @Composable
-private fun AudienceOnDevice(d: Deck, page: Int, step: Int, st: ShowState, next: () -> Unit, prev: () -> Unit, onExit: () -> Unit, onPresenter: () -> Unit, keys: Modifier,
+private fun AudienceOnDevice(d: Deck, page: Int, step: Int, st: ShowState, next: () -> Unit, prev: () -> Unit, tapAt: (Offset) -> Boolean, onExit: () -> Unit, onPresenter: () -> Unit, keys: Modifier,
                              replayKey: Int, entering: Boolean, onPreview: () -> Unit, onSaveInkPdf: () -> Unit, onSaveInkPng: () -> Unit) {
     // Tap the right two thirds (or swipe left) for the next slide, the left third (or swipe right) for the previous one; with the pen,
     // eraser or laser on, touches draw, erase or point instead. A tap on a shape with a hyperlink opens it instead of moving on.
@@ -1149,13 +1222,14 @@ private fun AudienceOnDevice(d: Deck, page: Int, step: Int, st: ShowState, next:
                 }
             }
         }
-        .pointerInput(drawing) { if (!drawing) detectTapGestures { o ->
+        .pointerInput(drawing, page, step) { if (!drawing) detectTapGestures { o ->
             val link = if (st.blank == null) linkAt(d.slides[page], frac(o, size.width, size.height), step) else null
             when {
                 st.blank != null -> st.blank = null
                 !toolsShown && o.y < topBand -> poke++
                 link != null -> if (!openLink(ctx, link))
                     android.widget.Toast.makeText(ctx, R.string.link_no_app, android.widget.Toast.LENGTH_SHORT).show()
+                tapAt(frac(o, size.width, size.height)) -> {}
                 o.x < size.width / 3f -> prev()
                 else -> next()
             }
@@ -1164,7 +1238,7 @@ private fun AudienceOnDevice(d: Deck, page: Int, step: Int, st: ShowState, next:
             var dx = 0f
             detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragEnd = { if (dx < -60f) next() else if (dx > 60f) prev() }) { _, drag -> dx += drag }
         }) {
-        TransitionStage(d, page, step, replayKey, entering)
+        TransitionStage(d, page, step, replayKey, entering, st.taps)
         MediaLayer(d, page, step, st, Modifier.fillMaxSize(), interactive = true)
         InkLayer(st, page, d.wPt / d.hPt, interactive = true, Modifier.fillMaxSize())
         st.blank?.let { c -> Box(Modifier.fillMaxSize().background(c).pointerInput(Unit) { detectTapGestures { st.blank = null } }) }
@@ -1196,7 +1270,7 @@ private fun AudienceOnDevice(d: Deck, page: Int, step: Int, st: ShowState, next:
 }
 
 @Composable
-private fun PresenterView(d: Deck, page: Int, step: Int, st: ShowState, next: () -> Unit, prev: () -> Unit, onExit: () -> Unit, keys: Modifier, screen: String?, onAudience: (() -> Unit)?,
+private fun PresenterView(d: Deck, page: Int, step: Int, st: ShowState, next: () -> Unit, prev: () -> Unit, tapAt: (Offset) -> Boolean, onExit: () -> Unit, keys: Modifier, screen: String?, onAudience: (() -> Unit)?,
                           replayKey: Int, settled: Boolean, onPreview: () -> Unit, onSaveInkPdf: () -> Unit, onSaveInkPng: () -> Unit) {
     val ctx = LocalContext.current
     var showNotesPage by remember { mutableStateOf(false) }
@@ -1215,7 +1289,8 @@ private fun PresenterView(d: Deck, page: Int, step: Int, st: ShowState, next: ()
                                 if (drawing) return@pointerInput
                                 detectTapGestures { o ->
                                     val link = linkAt(d.slides[page], Offset(o.x / size.width, o.y / size.height), step)
-                                    if (link != null && !openLink(ctx, link))
+                                    if (link == null) tapAt(Offset(o.x / size.width, o.y / size.height))
+                                    else if (!openLink(ctx, link))
                                         android.widget.Toast.makeText(ctx, R.string.link_no_app, android.widget.Toast.LENGTH_SHORT).show()
                                 }
                             }
@@ -1234,7 +1309,7 @@ private fun PresenterView(d: Deck, page: Int, step: Int, st: ShowState, next: ()
                                     }
                                 }
                             }) {
-                            BuildStage(d.slides[page], d, step, Modifier.fillMaxWidth(), replayKey = replayKey, settled = settled)
+                            BuildStage(d.slides[page], d, step, Modifier.fillMaxWidth(), replayKey = replayKey, settled = settled, taps = st.taps)
                             MediaLayer(d, page, step, st, Modifier.matchParentSize(), interactive = true)
                             // Ink drawn here shows on the audience's screen too.
                             InkLayer(st, page, d.wPt / d.hPt, interactive = true, Modifier.matchParentSize())

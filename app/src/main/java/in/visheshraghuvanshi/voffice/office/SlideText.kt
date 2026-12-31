@@ -258,6 +258,13 @@ object SlideText {
         return topOf(if (sh.anchor >= 0) sh.anchor else if (sh.center) 1 else 0, total, h, (ins?.get(1) ?: 3.6f) * k, (ins?.get(3) ?: 3.6f) * k)
     }
 
+    /** The letters of the paragraph [at] in the text of [lines]: from the first one to the place after the last one. */
+    fun rangeOf(lines: List<SLine>, at: Int): IntRange? {
+        var from = 0; var first = -1; var end = 0
+        for (ln in lines) { if (ln.at == at) { if (first < 0) first = from; end = from + ln.words.length }; from += ln.words.length + 1 }
+        return if (first < 0) null else first..end
+    }
+
     /** Where the lines of the paragraph [at] ([SLine.at]) stand, for a text in the box at [l], [t]; null: there is none. */
     fun boxOf(laid: LaidText, lines: List<SLine>, at: Int, l: Float, t: Float, bw: Float, bh: Float): RectF? {
         var from = 0; var box: RectF? = null; val lay = laid.layout
@@ -279,10 +286,15 @@ object SlideText {
     /** Draws a text in the box at [l], [t]. */
     fun draw(c: Canvas, laid: LaidText, l: Float, t: Float, bw: Float, bh: Float) {
         c.save()
+        place(c, laid, l, t, bw, bh)
+        laid.layout.draw(c)
+        c.restore()
+    }
+
+    /** Moves the paper to where the layout of a text in the box at [l], [t] starts. */
+    internal fun place(c: Canvas, laid: LaidText, l: Float, t: Float, bw: Float, bh: Float) {
         c.translate(l + bw / 2, t + bh / 2)
         if (laid.turn != 0f) c.rotate(laid.turn)
         c.translate(-laid.boxW / 2 + laid.left, -laid.boxH / 2 + laid.top)
-        laid.layout.draw(c)
-        c.restore()
     }
 }

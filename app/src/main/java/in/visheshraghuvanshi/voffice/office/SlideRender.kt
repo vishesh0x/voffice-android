@@ -261,6 +261,87 @@ fun Pptx.drawPlaces(c: Canvas, s: SlideM, w: Float, h: Float, wPt: Float, frame:
     }
 }
 
+/**
+ * One paragraph that comes in, or goes, by word or by letter: each run of its text that is on its way is drawn on its own, moved, grown
+ * and faded about its own middle. Laid out once for a layer of [w] x [h] pixels, with the other paragraphs of its shape left clear.
+ */
+class PieceText private constructor(private val sh: SShape, private val laid: LaidText, private val at: IntRange,
+                                    /** The letters of the number before the words: a run counts them, and the layout draws them as a mark. */
+                                    private val number: Int, private val w: Float, private val h: Float) {
+    private val lay = laid.layout
+    private val text = lay.text as android.text.Spannable
+    private val paths = HashMap<Long, Path>()
+    /** The rows that a run is not on are left clear: high letters of the next row reach into the box of a row. */
+    private class Clear : android.text.style.CharacterStyle(), android.text.style.UpdateAppearance {
+        override fun updateDrawState(p: TextPaint) { p.color = Color.TRANSPARENT; p.bgColor = Color.TRANSPARENT }
+    }
+    private val clear = List(2) { Clear() }
+    private fun onlyRowsOf(from: Int, to: Int) {
+        text.setSpan(clear[0], 0, lay.getLineStart(lay.getLineForOffset(from)), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        text.setSpan(clear[1], lay.getLineEnd(lay.getLineForOffset((to - 1).coerceAtLeast(from))), text.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
+    private fun path(from: Int, to: Int): Path = paths.getOrPut(from.toLong() shl 32 or to.toLong()) { Path().also { lay.getSelectionPath(from, to, it) } }
+    /** The bullet or number of the paragraph: beside the words of its first row. */
+    private val mark: Path by lazy {
+        val row = lay.getLineForOffset(at.first); val top = lay.getLineTop(row).toFloat(); val bottom = lay.getLineBottom(row).toFloat(); val far = lay.width + w
+        val start = lay.getPrimaryHorizontal(at.first)
+        Path().apply { if (lay.getParagraphDirection(row) >= 0) addRect(-far, top, start, bottom, Path.Direction.CW) else addRect(start, top, far, bottom, Path.Direction.CW) }
+    }
+
+    fun draw(c: Canvas, runs: List<documents.core.SlideRun>) {
+        val l = sh.x * w; val t = sh.y * h; val bw = sh.w * w; val bh = sh.h * h
+        c.save()
+        if (sh.rotation != 0f) c.rotate(sh.rotation, l + bw / 2, t + bh / 2)
+        val length = at.last - at.first
+        for ((i, r) in runs.withIndex()) {
+            val s = r.state
+            if (!s.visible || s.opacity <= 0f) continue
+            val from = at.first + (r.from.toInt() - number).coerceIn(0, length); val to = at.first + (r.to.toInt() - number).coerceIn(from - at.first, length)
+            // The spaces after a word are not in its box.
+            val end = (from + text.substring(from, to).trimEnd().length).coerceAtLeast(minOf(from + 1, to))
+            val moves = s.dx != 0f || s.dy != 0f || s.scale != 1f || s.rotationDeg != 0f || s.opacity < 1f || s.wedge < 1f || s.clipL > 0f || s.clipT > 0f || s.clipR < 1f || s.clipB < 1f
+            onlyRowsOf(from, to)
+            c.save()
+            c.translate(s.dx * w, s.dy * h)
+            SlideText.place(c, laid, l, t, bw, bh)
+            fun with(shape: Path) = if (i == 0) Path(shape).apply { addPath(mark) } else shape
+            if (!moves) {
+                if (to - from < length) c.clipPath(with(path(from, to)))
+                lay.draw(c)
+            } else {
+                val shape = path(from, end)
+                val b = RectF().also { shape.computeBounds(it, true) }
+                c.rotate(s.rotationDeg, b.centerX(), b.centerY()); c.scale(s.scale, s.scale, b.centerX(), b.centerY())
+                if (s.wedge < 1f) {
+                    val r2 = maxOf(b.width(), b.height())
+                    c.clipPath(Path().apply { moveTo(b.centerX(), b.centerY()); arcTo(RectF(b.centerX() - r2, b.centerY() - r2, b.centerX() + r2, b.centerY() + r2), -90f, 360f * s.wedge.coerceIn(0.001f, 0.999f)); close() })
+                }
+                if (s.clipL > 0f || s.clipT > 0f || s.clipR < 1f || s.clipB < 1f)
+                    c.clipRect(b.left + s.clipL * b.width(), b.top + s.clipT * b.height(), b.left + s.clipR * b.width(), b.top + s.clipB * b.height())
+                val room = lay.paint.textSize * 2
+                if (s.opacity < 1f) c.saveLayerAlpha(if (i == 0) -lay.width - w else b.left - room, b.top - room, if (i == 0) lay.width + w else b.right + room, b.bottom + room, (s.opacity * 255).toInt())
+                c.clipPath(with(shape))
+                lay.draw(c)
+                if (s.opacity < 1f) c.restore()
+            }
+            c.restore()
+        }
+        c.restore()
+    }
+
+    companion object {
+        /** The paragraph [at] of the layer [s] (null: it has no words). */
+        fun of(s: SlideM, at: Int, w: Float, h: Float, wPt: Float): PieceText? {
+            for (sh in s.shapes) {
+                if (sh.place != null || sh.lines.none { it.at == at }) continue
+                val laid = SlideText.lay(sh, sh.w * w, sh.h * h, w / wPt, textOnDark(sh, s.bg), hide = { it.at != at }) ?: continue
+                return PieceText(sh, laid, SlideText.rangeOf(sh.lines, at) ?: continue, sh.lines.first { it.at == at }.prefix.length, w, h)
+            }
+            return null
+        }
+    }
+}
+
 private fun drawTable(c: Canvas, rows: List<List<String>>, l: Float, t: Float, bw: Float, bh: Float, k: Float, line: Int, dark: Boolean, fills: List<List<Int?>>? = null) {
         val nCols = rows.maxOf { it.size }.coerceAtLeast(1)
         val cw = bw / nCols; val rh = bh / rows.size
