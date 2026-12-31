@@ -54,7 +54,7 @@ jobs:
       matrix:
         api: ["29", "33", "34", "35", "37.0"]
     steps:
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: apks
           path: apks
@@ -99,7 +99,7 @@ jobs:
       matrix:
         api: ["29", "30", "31", "33", "34", "35", "36", "37.0"]
     steps:
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: apks
           path: apks
