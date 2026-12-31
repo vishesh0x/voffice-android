@@ -48,7 +48,7 @@ abstract class NameBundleTask : DefaultTask() {
     }
 }
 
-val appVersion = "2.5.2"
+val appVersion = "2.5.3"
 
 plugins {
     alias(libs.plugins.android.application)
@@ -77,7 +77,7 @@ android {
         applicationId = "in.visheshraghuvanshi.voffice"
         minSdk = 29
         targetSdk = 37
-        versionCode = 17
+        versionCode = 18
         versionName = appVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // The Rust core and the ML Kit text recognition models ship native code for 4 ABIs, which is most of the APK size, so by default every ABI gets its own APK

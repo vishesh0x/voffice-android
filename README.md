@@ -5,7 +5,7 @@ No account, no cloud, no ads and **no internet permission**.
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-* Version 2.5.2 (versionCode 17)
+* Version 2.5.3 (versionCode 18)
 * Download: Google Play (the only store)
 * Package: `in.visheshraghuvanshi.voffice` · min SDK 29 · target SDK 37 · compile SDK 37.2
 * Built with Kotlin, Jetpack Compose (Material 3 Expressive) and a Rust core
@@ -56,7 +56,7 @@ web, EPUB and pictures). A damaged file opens with what can be read, as a copy, 
 password-protected Word, Excel, PowerPoint, OpenDocument or PDF file asks for its password, and a save keeps the password. An
 old .doc, .xls or .ppt with a password opens too. A file type that Voffice cannot open gives a plain message and an "Open in
 another app" button.
-See `docs/RELEASE_NOTES_2.4.0.md` and, in voffice-core, `docs/ROBUSTNESS.md`. For version 2.5 (Word features and a design review of every screen), see `docs/RELEASE_NOTES_2.5.0.md`. For version 2.5.1 (saves that keep the whole file), see `docs/RELEASE_NOTES_2.5.1.md`. For version 2.5.2 (dark mode, Trash on Android 17, the crop view of the scanner), see `docs/RELEASE_NOTES_2.5.2.md`.
+See `docs/RELEASE_NOTES_2.4.0.md` and, in voffice-core, `docs/ROBUSTNESS.md`. For version 2.5 (Word features and a design review of every screen), see `docs/RELEASE_NOTES_2.5.0.md`. For version 2.5.1 (saves that keep the whole file), see `docs/RELEASE_NOTES_2.5.1.md`. For version 2.5.2 (dark mode, Trash on Android 17, the crop view of the scanner), see `docs/RELEASE_NOTES_2.5.2.md`. For version 2.5.3 (text on the slide, animations, grammar and thesaurus), see `docs/RELEASE_NOTES_2.5.3.md`.
 
 ## Builds
 There is one build, for Google Play. Text recognition is Google ML Kit Text Recognition v2 with the bundled models (Latin, Devanagari,

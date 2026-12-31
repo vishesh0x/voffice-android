@@ -1,0 +1,10 @@
+Voffice 2.5.3
+• PPT: tap a text on the slide and type there
+• New slides use the layouts of your file
+• Slide show: animations follow the time and direction in the file
+• Find bar in sheets and slides, with match case and whole words
+• English grammar repairs with a tap; Thesaurus by meaning
+• Documents: the paper is as high as the page
+• Redaction: you can still select the other words
+• Long press opens the file menu again
+• Stickers on files, and a stamp for finished work
