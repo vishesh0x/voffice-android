@@ -23,7 +23,7 @@ import org.junit.runner.RunWith
 class WritingToolsOnDeviceTest {
     private val ins = InstrumentationRegistry.getInstrumentation()
     private val ctx get() = ins.targetContext
-    private fun find(what: String, scroll: Boolean = false): AccessibilityNodeInfo = OnScreen.look(what, scroll = scroll) ?: run {
+    private fun find(what: String, scroll: Boolean = false, part: Boolean = false): AccessibilityNodeInfo = OnScreen.look(what, part, scroll) ?: run {
         quietly { java.io.File(ctx.getExternalFilesDir(null), "failed.png").outputStream().use { o -> ins.uiAutomation.takeScreenshot().compress(android.graphics.Bitmap.CompressFormat.PNG, 90, o) } }
         throw AssertionError("no \"$what\" on the screen: ${OnScreen.words()}")
     }
@@ -35,10 +35,9 @@ class WritingToolsOnDeviceTest {
         try {
             runBlocking { ctx.prefs.setOnboarded(true); ctx.prefs.addRecent(DocEntry(uri.toString(), name, 8, System.currentTimeMillis())) }
             ActivityScenario.launch(MainActivity::class.java).use {
-                assertTrue("the file opens", OnScreen.press(find(name)))
-                val text = find("It was a big day.")
-                text.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-                assertTrue("the word is selected", text.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, Bundle().apply {
+                assertTrue("the file opens", OnScreen.press(find(name, part = true)))
+                assertTrue("the text can be edited", OnScreen.press(find("It was a big day.")))
+                assertTrue("the word is selected", find("It was a big day.").performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, Bundle().apply {
                     putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, 9); putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, 12) }))
                 press(R.string.more_actions); press(R.string.thesaurus, scroll = true)
                 assertTrue("a synonym can be pressed", OnScreen.press(find("large")))
