@@ -110,6 +110,7 @@ android {
         // The emulator tests open a few of them too (form.pdf is the one of the app tests).
         getByName("androidTest") {
             assets.directories.add((project.extensions.extraProperties.get("vofficeCoreDir") as File).resolve("rust/core/tests/fixtures/corpus").path)
+            assets.directories.add((project.extensions.extraProperties.get("vofficeCoreDir") as File).resolve("rust/core/tests/fixtures/encrypted").path)
             assets.directories.add(projectDir.resolve("src/test/resources/pdf").path)
         }
     }
