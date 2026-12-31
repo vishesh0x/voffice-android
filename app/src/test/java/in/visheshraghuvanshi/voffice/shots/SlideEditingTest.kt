@@ -135,7 +135,7 @@ class SlideEditingTest : ScreenTestBase() {
         val f = copyOf("launch.pptx"); open(f, "samples")
         rule.onNodeWithContentDescription(str(R.string.new_slide)).performClick(); settle(5)
         rule.onAllNodesWithText(str(R.string.layout_title_only), ignoreCase = true).onLast().performClick(); settle()
-        rule.onNodeWithContentDescription(str(R.string.ph_title)).performClick(); settle(); type("Agenda")
+        rule.onNode(hasTestTag("obj:text") and hasContentDescription(str(R.string.ph_title))).performClick(); settle(); type("Agenda")
         rule.onNodeWithContentDescription(str(R.string.done)).performClick(); settle(); save()
         assertEquals(listOf("Agenda"), read(f).deck().slides[1].shapes.flatMap { it.lines }.map { it.words })
     }

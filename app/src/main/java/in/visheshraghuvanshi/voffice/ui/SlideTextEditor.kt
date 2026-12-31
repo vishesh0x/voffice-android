@@ -1,5 +1,6 @@
 package `in`.visheshraghuvanshi.voffice.ui
 
+import android.graphics.text.LineBreaker
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
@@ -201,7 +202,7 @@ internal class SlideEditText(ctx: Context) : EditText(ctx) {
         minHeight = 0; minimumHeight = 0; minWidth = 0; minimumWidth = 0
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
         imeOptions = EditorInfo.IME_FLAG_NO_FULLSCREEN or EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.IME_ACTION_NONE
-        setLineSpacing(0f, 1f); breakStrategy = Layout.BREAK_STRATEGY_SIMPLE; hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE; isFallbackLineSpacing = true
+        setLineSpacing(0f, 1f); breakStrategy = LineBreaker.BREAK_STRATEGY_SIMPLE; hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE; isFallbackLineSpacing = true
         addTextChangedListener(object : TextWatcher {
             var was = 0; var end = 0; var added = 0
             override fun beforeTextChanged(s: CharSequence, start: Int, count: Int, after: Int) { was = selectionEnd.coerceAtLeast(0) }

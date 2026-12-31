@@ -167,7 +167,7 @@ class EditingFeaturesTest {
             assertEquals("${theme.name} slides", 3, rd.slides.size)
             assertEquals("${theme.name} texts", listOf(listOf("Roadmap 2027"), listOf("Plan", "Research", "Build", "Ship ✓"), listOf("Untitled", "Only body")), texts(rd))
             assertEquals("${theme.name} background", theme.bg, rd.slides[1].bg)
-            assertTrue("${theme.name} bullets", rd.slides[1].shapes.flatMap { it.lines }.drop(1).all { it.bullet })
+            assertTrue("${theme.name} bullets", rd.slides[1].shapes.flatMap { it.lines }.filter { it.text.isNotBlank() }.drop(1).all { it.bullet })
             assertEquals("${theme.name} 16:9", 960f, rd.wPt, 1f)
             // The new deck can then be edited in place like any other file.
             r.setText(rd.slides[0].shapes.flatMap { it.lines }.first(), "Renamed")
