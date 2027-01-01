@@ -90,4 +90,14 @@ class SheetFeaturesTest {
         s.unmerge(1, 4); assertEquals(listOf(Merge(4, 1, 4, 2)), s.merges.toList())
         s.deleteCol(2); assertEquals(emptyList<Merge>(), s.merges.toList())   // B5:C5 became one cell
     }
+
+    /** A chart over more than 1,000 rows shows each of them, and a range of whole columns stops at the last row in use. */
+    @Test fun chartOfManyRows() {
+        val s = Sheet("Log"); s.set(0, 0, "Day"); s.set(0, 1, "Sales")
+        for (r in 1..2500) { s.set(r, 0, "d$r"); s.set(r, 1, "$r") }
+        val d = s.chartData(ChartSpec(1, 0, 0, 2500, 1, header = true))
+        assertEquals(2500, d.categories.size); assertEquals("d2500", d.categories.last()); assertEquals(2500.0, d.series.single().second.last(), 0.0)
+        val all = s.chartData(ChartSpec(1, 0, 0, 1_048_575, 16_383, header = true))
+        assertEquals(2500, all.categories.size); assertEquals(1, all.series.size)
+    }
 }
