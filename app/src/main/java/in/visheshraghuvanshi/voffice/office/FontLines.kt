@@ -4,7 +4,6 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.text.Layout
 import android.text.TextPaint
-import documents.core.DocFontFacts
 import documents.core.docFontFacts
 import documents.core.docFontSample
 
@@ -16,13 +15,12 @@ internal class FontFit(val ascent: Float, val descent: Float, val wide: Float)
 
 /** What the core knows of the fonts of a document, for the typefaces that the device has in their place. */
 internal class FontFits(private val face: (String?, Boolean, Boolean) -> Typeface) {
-    private val facts = HashMap<String, DocFontFacts?>()
-    private val fits = HashMap<Triple<String?, Boolean, Boolean>, FontFit>()
+    private val fits = java.util.concurrent.ConcurrentHashMap<List<Any?>, FontFit>()
 
-    fun of(font: String?, bold: Boolean, italic: Boolean): FontFit = fits.getOrPut(Triple(font, bold, italic)) {
+    fun of(font: String?, bold: Boolean, italic: Boolean): FontFit = fits.getOrPut(listOf(font, bold, italic, font != null && DocFonts.has(font))) {
         val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 1000f; typeface = face(font, bold, italic) }
         // A font that the file carries is the font itself.
-        val f = font?.takeIf { DocFonts.typeface(it, bold, italic) == null }?.let { n -> facts.getOrPut(n) { docFontFacts(n) } }
+        val f = font?.takeIf { !DocFonts.has(it) }?.let(::docFontFacts)
         if (f == null) return@getOrPut p.fontMetrics.let { FontFit(-it.ascent / 1000f, it.descent / 1000f, 1f) }
         val own = p.measureText(SAMPLE) / 1000f / SAMPLE.length
         FontFit(f.ascent, f.descent, (f.widths[(if (bold) 1 else 0) + if (italic) 2 else 0] / own).coerceIn(0.7f, 1.3f))

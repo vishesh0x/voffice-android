@@ -34,5 +34,14 @@ class WordFontTest {
         }
     }
 
+    @Test fun wordsOnASlideAreAsWideToo() {
+        val s = documents.core.docFontSample().take(70)
+        for ((font, more, width) in WIDTHS) {
+            val sh = `in`.visheshraghuvanshi.voffice.office.SShape(0f, 0f, 1f, 1f, listOf(`in`.visheshraghuvanshi.voffice.office.SLine(s, 12f, bold = "b/" in more, italic = "i/" in more, font = font)))
+            val laid = `in`.visheshraghuvanshi.voffice.office.SlideText.lay(sh, 900f, 100f, 1f, false)!!
+            assertEquals("$font $more", width, laid.layout.getLineWidth(0), width * 0.03f)
+        }
+    }
+
     private val WIDTHS = listOf(Triple("Times New Roman", "", 347f), Triple("Times New Roman", "<w:b/>", 368f), Triple("Arial", "", 381f), Triple("Calibri", "<w:i/>", 346f), Triple("Courier New", "", 490f))
 }

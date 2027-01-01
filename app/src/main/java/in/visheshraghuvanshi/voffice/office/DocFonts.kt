@@ -53,6 +53,9 @@ object DocFonts {
         return Typeface.create(tf, if (bold) 700 else 400, italic)
     }
 
+    /** Whether an open document carries the font [name]. */
+    fun has(name: String): Boolean = key(name) in faces
+
     /** The carried font for [name] as a Compose family, or null when no open document carries it. */
     fun family(name: String?): FontFamily? = name?.let { faces[key(it)] }?.let { FontFamily(it) }
 

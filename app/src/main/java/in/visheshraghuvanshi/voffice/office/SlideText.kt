@@ -61,13 +61,16 @@ object SlideText {
     internal fun face(font: String?, bold: Boolean, italic: Boolean): Typeface = DocFonts.typeface(font, bold, italic)
         ?: Typeface.create(familyOf(font), when { bold && italic -> Typeface.BOLD_ITALIC; bold -> Typeface.BOLD; italic -> Typeface.ITALIC; else -> Typeface.NORMAL })
 
+    /** How wide the letters stand: as with the font of the file, also where the device shows another one in its place. */
+    internal val fits = FontFits(::face)
+
     /** The look of a part of a line. Marks the spans of this app: the editor takes away only these. */
     internal interface Mine
 
     internal class Look(private val size: Float, private val face: Typeface, private val color: Int, private val underline: Boolean, private val strike: Boolean,
-                        private val letter: Float, private val rise: Float, private val back: Int?) : MetricAffectingSpan(), Mine {
+                        private val letter: Float, private val rise: Float, private val back: Int?, private val wide: Float) : MetricAffectingSpan(), Mine {
         private fun put(p: TextPaint) {
-            p.typeface = face; p.letterSpacing = letter
+            p.typeface = face; p.letterSpacing = letter / wide; p.textScaleX = wide
             // A raised or lowered part is smaller, as in PowerPoint.
             p.textSize = if (rise != 0f) size * 2f / 3f else size
             if (rise != 0f) p.baselineShift -= (size * rise).let { if (it.isFinite()) it.coerceIn(-10000f, 10000f).roundToInt() else 0 }
@@ -151,7 +154,7 @@ object SlideText {
                 val e = if (last) stop else (at + r.end).coerceIn(from, end)
                 val size = (r.sizePt * k).coerceAtLeast(2f)
                 fun put(a: Int, b: Int, s: Float) { if (a < b) t.setSpan(Look(s, face(r.font, r.bold, r.italic), ink(r.color), r.underline, r.strike,
-                    if (r.sizePt > 0f) r.letterPt / r.sizePt else 0f, r.rise / 100f, r.back.takeIf { !hidden }), a, b, Spanned.SPAN_EXCLUSIVE_INCLUSIVE) }
+                    if (r.sizePt > 0f) r.letterPt / r.sizePt else 0f, r.rise / 100f, r.back.takeIf { !hidden }, fits.of(r.font, r.bold, r.italic).wide), a, b, Spanned.SPAN_EXCLUSIVE_INCLUSIVE) }
                 if (r.caps == 1 && t.length >= e && !sameCase(t, words, from, at)) {
                     // Small capitals: the letters that were small are capitals of 80 %.
                     var a = from
