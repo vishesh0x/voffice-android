@@ -29,7 +29,7 @@ jobs:
             -q '[.workflow_runs[] | select(.name == "CI")][0].head_sha // empty')
           test -n "$core" || { echo "no core commit with a good CI run" >&2; exit 1; }
           now=$(git rev-parse HEAD:voffice-core)
-          git -C voffice-core fetch -q origin main
+          git -C voffice-core fetch -q --unshallow origin main || git -C voffice-core fetch -q origin main
           # Never go back: main can use a newer commit already.
           if [ "$core" = "$now" ] || git -C voffice-core merge-base --is-ancestor "$core" "$now"; then
             echo "Up to date"; exit 0
