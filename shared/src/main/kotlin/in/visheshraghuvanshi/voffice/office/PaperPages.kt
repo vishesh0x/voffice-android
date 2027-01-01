@@ -52,8 +52,10 @@ class HeadBody internal constructor(val para: Para) {
 }
 
 /** Header or footer [body] of the file ([DocModel.kept]) on the page of section [section], for a text that is [width] wide. */
-fun DocModel.headBody(body: UInt, section: Int, width: Float): HeadBody? {
-    val k = kept ?: return null
+fun DocModel.headBody(body: UInt, section: Int, width: Float): HeadBody? = kept?.let { headBody(it, body, section, width) }
+
+/** The same of any document that the core holds, as the text in the shapes of a drawing ([DocScene.words]). */
+fun headBody(k: documents.core.DocKept, body: UInt, section: Int, width: Float): HeadBody? {
     val b = k.headBody(body, section.toUInt()) ?: return null
     val t = with(RustDoc) { table(b.table) }.also { it.borders = false; it.cellPad = 0f }
     val zero = listOf(0f, 0f, 0f, 0f)

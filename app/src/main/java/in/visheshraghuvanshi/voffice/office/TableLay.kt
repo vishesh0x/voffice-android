@@ -20,7 +20,7 @@ private class Loose(val scene: DocScene, val x: Float, val y: Float, val ofCell:
 
 private class CellLay(val r: Int, val c: Int, val rows: Int, val x: Float, val w: Float, val room: FloatArray, val parts: List<Part>, val loose: List<Loose>, val content: Float, val middle: Int, val fill: Int?)
 
-internal class TableLay(private val maker: ParaMaker, val grid: TableGrid) {
+internal class TableLay(private val maker: ParaMaker, val grid: TableGrid, /** The least height of the first row. */ least: Float = 0f) {
     /** For a header or a footer: the corner of the sheet, where its objects have their places from. */
     var sheet: Pair<Float, Float>? = null
     private val t = grid.table
@@ -45,6 +45,7 @@ internal class TableLay(private val maker: ParaMaker, val grid: TableGrid) {
             val set = grid.height(r)
             (if (set == null) need else if (set.second) set.first else maxOf(need, set.first)).coerceAtLeast(1f)
         }
+        if (rows > 0) heights[0] = maxOf(heights[0], least)
         for (k in cells) if (k.rows > 1) {
             val last = k.r + k.rows - 1
             heights[last] += (k.content + k.room[0] + k.room[2] - (k.r..last).sumOf { heights[it].toDouble() }.toFloat()).coerceAtLeast(0f)
@@ -53,8 +54,8 @@ internal class TableLay(private val maker: ParaMaker, val grid: TableGrid) {
 
     private fun lay(own: List<Para>, rich: Boolean, r: Int, c: Int, rows: Int, x: Float, w: Float, room: FloatArray, middle: Int, fill: Int?, plain: Look): CellLay {
         val m = maker.m; val placed = grid.place != null && rich; val wide = (w - room[1] - room[3]).coerceAtLeast(8f)
-        val labels = HashMap<Para, String>().also { l -> labelsInCell(own, m.looks, m.kept).forEachIndexed { i, s -> l[own[i]] = s } }
-        val ps = shownInCell(own, m.kept); val wholes = WholeObjects(ps)
+        val labels = HashMap<Para, String>().also { l -> labelsInCell(own, m.looks, maker.kept).forEachIndexed { i, s -> l[own[i]] = s } }
+        val ps = shownInCell(own, maker.kept); val wholes = WholeObjects(ps)
         val parts = ArrayList<Part>(); val loose = ArrayList<Loose>(); var y = 0f
         for ((i, p) in ps.withIndex()) {
             val drawings = wholes.drawings(p)
@@ -67,7 +68,7 @@ internal class TableLay(private val maker: ParaMaker, val grid: TableGrid) {
             if (wholes.hides(p) || p.drawnAlone && p.text.isEmpty()) continue
             val inner = p.table; val im = p.image
             if (inner != null) {
-                val lay = TableLay(maker, TableGrid(p, m.kept, wide)); val h = lay.heights.sum(); val over = lay.grid.place?.over?.coerceIn(0f, 500f) ?: 0f
+                val lay = TableLay(maker, TableGrid(p, maker.kept, wide)); val h = lay.heights.sum(); val over = lay.grid.place?.over?.coerceIn(0f, 500f) ?: 0f
                 parts += Inner(y + over, h, lay); y += over + h + (lay.grid.place?.under?.coerceIn(0f, 500f) ?: 0f)
                 continue
             }
@@ -83,7 +84,7 @@ internal class TableLay(private val maker: ParaMaker, val grid: TableGrid) {
             val l = maker.lay(p, if (grid.place == null) look.copy(line = p.line ?: 1f) else look, labels[p].orEmpty(), before, after, wide)
             val h = l.around(0) + l.heights.sum() + l.around(2); val f = l.place?.takeIf { it.framed }
             y += before
-            parts += Words(y, h, l, above = f != null && i > 0 && f.joins(ps[i - 1].place(m.kept)), below = f != null && i < ps.lastIndex && f.joins(ps[i + 1].place(m.kept)))
+            parts += Words(y, h, l, above = f != null && i > 0 && f.joins(ps[i - 1].place(maker.kept)), below = f != null && i < ps.lastIndex && f.joins(ps[i + 1].place(maker.kept)))
             y += h + after
         }
         return CellLay(r, c, rows, x, w, room, parts, loose, y, middle, fill)
@@ -135,7 +136,7 @@ internal class TableLay(private val maker: ParaMaker, val grid: TableGrid) {
             val cell = y + lead - from - (k.r until r).sumOf { heights[it].toDouble() }.toFloat(); val first = cell + textTop(k)
             val left = x + k.x + if (grid.mirrored) k.room[3] else k.room[1]
             // Objects that the text does not see can stand over the edge of the cell.
-            fun loose(behind: Boolean) { if (k.r == r && from <= 0f) for (o in k.loose) if (o.behind == behind) c.withTranslation((sheet?.first ?: left) + o.x, (if (o.ofCell) sheet?.second ?: cell else first) + o.y) { o.scene.draw(this, 1f, paper(k)) } }
+            fun loose(behind: Boolean) { if (k.r == r && from <= 0f) for (o in k.loose) if (o.behind == behind) c.withTranslation((sheet?.first ?: left) + o.x, (if (o.ofCell) sheet?.second ?: cell else first) + o.y) { o.scene.draw(this, 1f, paper(k), maker) } }
             loose(true)
             c.withClip(x + k.x, y, x + k.x + k.w, y + h) {
                 if (k.rows == 1 && (from > 0f || goesOn)) clipRect(x + k.x, y + lead - 0.5f, x + k.x + k.w, y + lead + to - from + 0.5f)
@@ -143,7 +144,7 @@ internal class TableLay(private val maker: ParaMaker, val grid: TableGrid) {
                     is Words -> paragraph(this, k, p, left, first + p.y)
                     is Inner -> { var at = first + p.y; for (n in 0 until p.lay.rows) { p.lay.draw(this, left + p.lay.grid.x, at, n, 0f, p.lay.heights[n], false); at += p.lay.heights[n] } }
                     is Pic -> `in`.visheshraghuvanshi.voffice.core.ImageProc.decodeBytes(p.image.bytes, 1200)?.let { bm -> drawBitmap(bm, null, RectF(left + p.x, first + p.y, left + p.x + p.w, first + p.y + p.h), Paint(Paint.FILTER_BITMAP_FLAG)); bm.recycle() }
-                    is Art -> withTranslation(left + p.x, first + p.y) { p.scene.draw(this, p.k, paper(k)) }
+                    is Art -> withTranslation(left + p.x, first + p.y) { p.scene.draw(this, p.k, paper(k), maker) }
                 }
             }
             loose(false)

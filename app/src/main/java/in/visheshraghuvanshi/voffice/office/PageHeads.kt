@@ -15,6 +15,7 @@ internal class PageHeads(private val m: DocModel, private val maker: ParaMaker, 
         val kept = m.kept ?: return null
         val s = kept.head(now, footer, page.toUInt(), section.toUInt(), opens)
         val body = s.body ?: return Shown(s.text, null)
+        maker.page = number to pages
         val sheet = sheets[section.coerceIn(0, sheets.lastIndex)]
         val l = laid.getOrPut(Triple(body, section, footer)) {
             m.headBody(body, section, sheet.page.textWidth)?.let { b -> if (b.counts) b.tell(number, pages); Laid(b, TableLay(maker, TableGrid(b.para, kept, sheet.page.textWidth)), number to pages) }

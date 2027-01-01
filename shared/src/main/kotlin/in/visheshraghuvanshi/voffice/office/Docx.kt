@@ -354,7 +354,9 @@ data class HfArt(val pic: ImageBlock? = null, val slot: Int = 0, val rule: Strin
  * edge of one on the page is from that of the sheet, and [around] how the text goes around it.
  */
 class DocScene(val slide: SlideM, val w: Float, val h: Float, val align: Int = 0, val alt: String = "", val inText: Boolean = false, val place: documents.core.DocPlace? = null, val x: Float? = null,
-    val around: documents.core.DocAround? = null)
+    val around: documents.core.DocAround? = null,
+    /** The text in the shapes [texts] as the file has it, body i of it in shape texts[i]: see [headBody]. */
+    val words: documents.core.DocKept? = null, val texts: List<Int> = emptyList())
 
 /**
  * The object of the file that the picture or the text box of a paragraph is a piece of: number [of] of the document, which shows in

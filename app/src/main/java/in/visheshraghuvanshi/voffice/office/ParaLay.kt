@@ -18,7 +18,26 @@ internal class Laid(val look: Look, val paint: TextPaint, val layout: StaticLayo
            val high: (StaticLayout) -> List<Float>)
 
 /** Lays out the paragraphs of [m], in the text and in the cells of its tables. */
-internal class ParaMaker(val m: DocModel) {
+internal class ParaMaker(val m: DocModel, /** What holds the places of the paragraphs. */ val kept: documents.core.DocKept? = m.kept,
+                         /** The colour of text without one. */ private val ink: Int = 0xFF000000.toInt()) {
+    /** The number of the page that is drawn, and how many there are: for the text of shapes in a header. */
+    var page = "1" to "1"
+    private val boxes = HashMap<Triple<DocScene, Int, Pair<String, String>?>, TableLay?>()
+    private val inner = HashMap<Pair<documents.core.DocKept, Boolean>, ParaMaker>()
+
+    /** The text of shape number [i] of [d] ([DocScene.texts]), laid out [width] points wide and at least [height] high. [dark]: what is behind it. */
+    fun box(d: DocScene, i: Int, width: Float, height: Float, middle: Int, dark: Boolean): TableLay? {
+        val words = d.words ?: return null
+        boxes[Triple(d, i, null)]?.let { return it }
+        return boxes.getOrPut(Triple(d, i, page)) {
+            val body = headBody(words, i.toUInt(), 0, width) ?: return@getOrPut null
+            if (body.counts) body.tell(page.first, page.second)
+            body.para.table!!.vAlign[0] = middle
+            val maker = inner.getOrPut(words to dark) { ParaMaker(m, words, if (dark) 0xFFFFFFFF.toInt() else 0xFF000000.toInt()) }
+            TableLay(maker, TableGrid(body.para, words, width), height).also { if (!body.counts) boxes[Triple(d, i, null)] = it }
+        }
+    }
+
     val body: Look = m.looks.byStyle[PStyle.BODY] ?: m.looks.body
     private val tabEvery = m.tabEvery()
     private val fits = FontFits(::face)
@@ -62,9 +81,9 @@ internal class ParaMaker(val m: DocModel) {
 
     /** Lays [p] out in the look [look] for [width] points. */
     fun lay(p: Para, look: Look, label: String, before: Float, after: Float, width: Float): Laid {
-        val place = p.place(m.kept)
+        val place = p.place(kept)
         // Text without a colour of its own is white on a dark colour behind its paragraph, as in Word.
-        val auto = if (place != null && `in`.visheshraghuvanshi.voffice.ui.isDark(place.shade)) 0xFFFFFFFF.toInt() else 0xFF000000.toInt()
+        val auto = if (place != null && `in`.visheshraghuvanshi.voffice.ui.isDark(place.shade)) 0xFFFFFFFF.toInt() else ink
         val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             textSize = look.sizePt; typeface = face(look.font, look.bold, look.italic)
             color = if (look.color != 0) look.color else auto

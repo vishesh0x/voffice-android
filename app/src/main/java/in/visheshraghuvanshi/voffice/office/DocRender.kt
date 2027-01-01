@@ -108,7 +108,7 @@ fun Docx.layoutPages(doc: DocModel, begin: (Int) -> android.graphics.Canvas, end
         }
         val paperColor = if (pg.color != 0) pg.color else android.graphics.Color.WHITE
         fun drawn(c: android.graphics.Canvas, n: Int, behind: Boolean) {
-            for ((d, x, y) in arts[n].orEmpty()) if (d.place?.behind == behind) { c.save(); c.translate(x, y); d.draw(c, 1f, paperColor); c.restore() }
+            for ((d, x, y) in arts[n].orEmpty()) if (d.place?.behind == behind) { c.save(); c.translate(x, y); d.draw(c, 1f, paperColor, maker); c.restore() }
         }
         var canvas: android.graphics.Canvas? = null; var sheetNo = 0; var before = -1
         layoutBody(m, maker, sheets, heads, begin = { n, sec -> val pg = sheets[sec.coerceIn(0, sheets.lastIndex)].page; (sheet?.invoke(n, pg) ?: begin(n)).also { c ->
@@ -132,8 +132,25 @@ fun Docx.layoutPages(doc: DocModel, begin: (Int) -> android.graphics.Canvas, end
     }
 
 /** Draws the scene at the origin, [k] pixels for a point; [paper] is the colour under it, for text without a colour. */
-fun DocScene.draw(c: android.graphics.Canvas, k: Float, paper: Int) =
-    Pptx.draw(c, SlideM(slide.shapes, bg = paper, layer = true), w * k, h * k, w)
+fun DocScene.draw(c: android.graphics.Canvas, k: Float, paper: Int) = draw(c, k, paper, null)
+
+/** The same, with the text of its shapes as [maker] lays out paragraphs: with its pictures, tables and lists. */
+internal fun DocScene.draw(c: android.graphics.Canvas, k: Float, paper: Int, maker: ParaMaker?) {
+    val own = if (maker == null || words == null) null else texts.withIndex().associate { (i, at) -> slide.shapes.getOrNull(at) to i }
+    Pptx.draw(c, SlideM(slide.shapes, bg = paper, layer = true), w * k, h * k, w, part = ShapePart(words = own?.let { all -> words@{ sh, l, t, bw, bh, onDark ->
+        val i = all[sh] ?: return@words false
+        val r = SlideText.room(sh, bw, bh, k); val wide = (r.width() / k).coerceAtLeast(8f); val high = (r.height() / k).coerceAtLeast(0f)
+        val lay = maker!!.box(this, i, wide, high, if (sh.anchor in 1..2) sh.anchor else 0, onDark) ?: return@words false
+        c.withTranslation(l + bw / 2, t + bh / 2) {
+            SlideText.turn(sh).let { if (it != 0f) rotate(it) }
+            translate(r.left, r.top); scale(k, k)
+            // Text that is higher than its shape goes over the edge that it does not stand at.
+            val over = lay.heights[0] - high
+            lay.draw(this, 0f, if (over > 0f) when (sh.anchor) { 1 -> -over / 2; 2 -> -over; else -> 0f } else 0f, 0, 0f, lay.heights[0], false)
+        }
+        true
+    } }))
+}
 
     /** The body of [layoutPages]: paragraphs, tables and pictures page by page, then the footnotes and the endnotes. */
 private fun layoutBody(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, heads: PageHeads, begin: (Int, Int) -> android.graphics.Canvas, end: () -> Unit, onPara: ((Int, Int, Float) -> Unit)? = null) {
@@ -333,7 +350,7 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
                 if (onPara != null && idx < m.paras.size && words == null) onPara(idx, pageNo, y)
                 beside.forEachIndexed { k, d ->
                     val (x, at) = place((idx.toLong() shl 20) + k, d.around!!, d.w, d.h, y + if (y > top) words?.before ?: 0f else 0f)
-                    if (onPara == null) page.canvas.withTranslation(x, at) { d.draw(page.canvas, 1f, if (pg.color != 0) pg.color else 0xFFFFFFFF.toInt()) }
+                    if (onPara == null) page.canvas.withTranslation(x, at) { d.draw(page.canvas, 1f, if (pg.color != 0) pg.color else 0xFFFFFFFF.toInt(), maker) }
                 }
             }
             // One on the page has its own size and side, also where that is in the margins.
@@ -349,7 +366,7 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
                     val k = fit(d)
                     pass(left, minOf(width, d.w * k), d.h * k); ensure(d.h * k)
                     val x = if (free(d) && k == 1f) d.x ?: left else left + when (d.align) { 1 -> (width - d.w * k) / 2; 2 -> width - d.w * k; else -> 0f }
-                    if (onPara == null) { page.canvas.save(); page.canvas.translate(x, y); d.draw(page.canvas, k, if (pg.color != 0) pg.color else 0xFFFFFFFF.toInt()); page.canvas.restore() }
+                    if (onPara == null) { page.canvas.save(); page.canvas.translate(x, y); d.draw(page.canvas, k, if (pg.color != 0) pg.color else 0xFFFFFFFF.toInt(), maker); page.canvas.restore() }
                     y += d.h * k + 6f
                 }
                 if (hidden || p.drawnAlone && p.text.isEmpty()) continue

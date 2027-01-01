@@ -155,8 +155,9 @@ private fun drawGeom(c: Canvas, geom: String, l: Float, t: Float, w: Float, h: F
         }
     }
 
-/** What a layer of the slide show draws of its shapes: all but the paragraphs [skip], or nothing but the paragraph [only] ([SLine.at]). */
-class ShapePart(val skip: Set<Int> = emptySet(), val only: Int? = null) {
+/** What a layer of the slide show draws of its shapes: all but the paragraphs [skip], or nothing but the paragraph [only] ([SLine.at]).
+ * [words]: draws the text of a shape in the box at left, top, width, height, on a dark colour or not, where it says that it did. */
+class ShapePart(val skip: Set<Int> = emptySet(), val only: Int? = null, val words: ((SShape, Float, Float, Float, Float, Boolean) -> Boolean)? = null) {
     fun hides(ln: SLine): Boolean = if (only != null) ln.at != only else ln.at in skip
 }
 
@@ -195,7 +196,7 @@ fun Pptx.draw(c: Canvas, s: SlideM, w: Float, h: Float, wPt: Float, frames: Map<
             sh.grid?.let { SlideTable.draw(c, it, l, t, k, bg) { cv, p, x, y, pw, ph -> drawPicture(cv, SShape(0f, 0f, 1f, 1f), p, x, y, pw, ph, k, frames) } }
                 ?: sh.table?.let { drawTable(c, it, l, t, bw, bh, k, sh.line ?: 0xFF333333.toInt(), dark, sh.tableFill) }
             sh.chart?.let { ChartDraw.draw(c, it, l, t, bw, bh, k, if (dark) Color.WHITE else 0xFF333333.toInt()) }
-            SlideText.lay(sh, bw, bh, k, onDark, hide = part::hides)?.let { SlideText.draw(c, it, l, t, bw, bh) }
+            if (part.words?.invoke(sh, l, t, bw, bh, onDark) != true) SlideText.lay(sh, bw, bh, k, onDark, hide = part::hides)?.let { SlideText.draw(c, it, l, t, bw, bh) }
             }
         }
     }

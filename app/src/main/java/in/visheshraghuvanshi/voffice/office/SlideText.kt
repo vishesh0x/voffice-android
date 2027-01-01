@@ -270,6 +270,15 @@ object SlideText {
         return if (down) floatArrayOf(t, e, b, l) else if (up) floatArrayOf(b, l, t, e) else floatArrayOf(l, t, e, b)
     }
 
+    /** How far the text of [sh] is turned in its shape: 0, 90 or 270 degrees, or as the shape says. */
+    fun turn(sh: SShape): Float = ((sh.textTurn % 360f) + 360f) % 360f
+    /** The place for the text of [sh] in a box of [bw] x [bh] pixels, from the middle of the box, already turned with the text. */
+    fun room(sh: SShape, bw: Float, bh: Float, k: Float): RectF {
+        val side = turn(sh).let { abs(it - 90f) < 45f || abs(it - 270f) < 45f }
+        val w = if (side) bh else bw; val h = if (side) bw else bh; val ins = space(sh, w, h, k)
+        return RectF(-w / 2 + ins[0], -h / 2 + ins[1], w / 2 - ins[2], h / 2 - ins[3])
+    }
+
     /** Where a text of this height starts in its box. */
     private fun topOf(anchor: Int, total: Float, h: Float, insT: Float, insB: Float) = when (anchor) { 1 -> insT + (h - insT - insB - total) / 2f; 2 -> h - insB - total; else -> insT }
 
