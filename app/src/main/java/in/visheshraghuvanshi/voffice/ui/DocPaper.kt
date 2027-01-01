@@ -209,21 +209,25 @@ fun spacing(m: DocModel, i: Int, top: Boolean): Dp {
 /**
  * One block of the page: white paper with the page margins left and right. With [newSheet] a new sheet starts here: the rest of the
  * sheet before ([restBefore], its bottom margin included), a gap that shows the desk, and the top margin of this one. [top] is the
- * top margin over the first block of the document. [onHeight] gets the height of the block with its spacing, without these.
+ * top margin over the first block of the document. [ink], [inkTop] and [inkRest]: the objects that lie on the sheet under this block,
+ * under its top margin and under the rest of the sheet before. [onHeight] gets the height of the block with its spacing, without these.
  */
 @Composable
-fun PaperRow(newSheet: Boolean, restBefore: () -> Dp, top: Dp, spaceTop: Dp, spaceBottom: Dp, indent: Float, lineNo: Int? = null, onHeight: (Int) -> Unit = {}, content: @Composable () -> Unit) {
+internal fun PaperRow(newSheet: Boolean, restBefore: () -> Dp, top: Dp, spaceTop: Dp, spaceBottom: Dp, indent: Float, lineNo: Int? = null, onHeight: (Int) -> Unit = {},
+             ink: SheetInk? = null, inkTop: SheetInk? = null, inkRest: SheetInk? = null, onOpen: (Para) -> Unit = {}, content: @Composable () -> Unit) {
     val r = LocalDocRender.current
     Column(Modifier.fillMaxWidth()) {
         if (newSheet) {
-            Spacer(Modifier.fillMaxWidth().height(restBefore().safePad(4096.dp)).background(r.paper))
+            BarePaper(restBefore(), inkRest, onOpen)
             Spacer(Modifier.fillMaxWidth().height(16.dp))
-            Spacer(Modifier.fillMaxWidth().height(r.marginT.safePad()).background(r.paper))
-        } else if (top > 0.dp) Spacer(Modifier.fillMaxWidth().height(top.safePad()).background(r.paper))
-        Box(Modifier.fillMaxWidth().onSizeChanged { onHeight(it.height) }.background(r.paper)) {
+            BarePaper(r.marginT, inkTop, onOpen)
+        } else if (top > 0.dp) BarePaper(top, inkTop, onOpen)
+        Box(Modifier.fillMaxWidth().onSizeChanged { onHeight(it.height) }.background(r.paper).sheetInk(ink, r)) {
+            SheetArtTaps(ink, behind = true, onOpen)
             Box(Modifier.fillMaxWidth().padding(start = textStart(r.marginL, indent, r.scale), end = r.marginR.safePad(), top = spaceTop.safePad(), bottom = spaceBottom.safePad())) {
                 content()
             }
+            SheetArtTaps(ink, behind = false, onOpen)
             // Line numbers (view only) sit in the left margin, level with their paragraph.
             if (lineNo != null) androidx.compose.material3.Text(lineNo.toString(), color = r.muted,
                 fontSize = (8f * r.scale.safePt(8f)).coerceIn(9f, 13f).sp,
@@ -232,19 +236,28 @@ fun PaperRow(newSheet: Boolean, restBefore: () -> Dp, top: Dp, spaceTop: Dp, spa
     }
 }
 
+/** Paper without text, with the objects that lie on it. */
+@Composable
+private fun BarePaper(height: Dp, ink: SheetInk?, onOpen: (Para) -> Unit, modifier: Modifier = Modifier) {
+    val r = LocalDocRender.current
+    Box(Modifier.fillMaxWidth().height(height.safePad(4096.dp)).background(r.paper).sheetInk(ink, r).then(modifier)) {
+        SheetArtTaps(ink, behind = true, onOpen); SheetArtTaps(ink, behind = false, onOpen)
+    }
+}
+
 /** The empty paper from the end of the text to the end of its sheet. A tap puts the cursor at the end of the text, as in Word. */
 @Composable
-fun SheetEnd(height: () -> Dp, onTap: () -> Unit) {
+internal fun SheetEnd(height: () -> Dp, ink: SheetInk? = null, onOpen: (Para) -> Unit = {}, onTap: () -> Unit) {
     val r = LocalDocRender.current
     val tap = androidx.compose.runtime.rememberUpdatedState(onTap)
-    Spacer(Modifier.fillMaxWidth().height(height().safePad(4096.dp)).background(r.paper).pointerInput(Unit) { detectTapGestures { tap.value() } })
+    BarePaper(height(), ink, onOpen, Modifier.pointerInput(Unit) { detectTapGestures { tap.value() } })
 }
 
 /** A header or footer on the paper, as on every printed page ({PAGE} shown as 1); tap to edit. [art] adds the file's logo and
  *  its line (under a header, over a footer). */
 @Composable
-fun HeaderFooterStrip(text: String, art: `in`.visheshraghuvanshi.voffice.office.HfArt = `in`.visheshraghuvanshi.voffice.office.HfArt(),
-                      header: Boolean = true, onEdit: () -> Unit) {
+internal fun HeaderFooterStrip(text: String, art: `in`.visheshraghuvanshi.voffice.office.HfArt = `in`.visheshraghuvanshi.voffice.office.HfArt(),
+                      header: Boolean = true, ink: SheetInk? = null, onEdit: () -> Unit) {
     val r = LocalDocRender.current
     val notes = `in`.visheshraghuvanshi.voffice.office.Notes
     val pic = art.pic
@@ -254,7 +267,7 @@ fun HeaderFooterStrip(text: String, art: `in`.visheshraghuvanshi.voffice.office.
     val picW = pic?.let { ((if (it.frac.isFinite()) it.frac.coerceIn(0.01f, 1f) else 0.6f) * r.looks.page.sane().textWidth * r.scale.safePt(8f)).coerceAtLeast(8f).dp.safePad() }
     val rule = art.ruleColor?.let { r.readable(it) }
     androidx.compose.foundation.layout.Column(
-        Modifier.fillMaxWidth().background(r.paper)
+        Modifier.fillMaxWidth().background(r.paper).sheetInk(ink, r)
             .clickable(onClickLabel = androidx.compose.ui.res.stringResource(`in`.visheshraghuvanshi.voffice.R.string.header_footer), role = androidx.compose.ui.semantics.Role.Button, onClick = onEdit)   // TalkBack said only "double tap to activate"
             .padding(start = r.marginL.safePad(), end = r.marginR.safePad(), top = 10.dp, bottom = 10.dp)) {
         if (!header && rule != null) Spacer(Modifier.fillMaxWidth().height(1.dp).background(rule))

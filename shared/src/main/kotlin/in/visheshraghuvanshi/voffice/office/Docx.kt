@@ -333,6 +333,34 @@ data class HfArt(val pic: ImageBlock? = null, val slot: Int = 0, val rule: Strin
     val textColor: Int? get() = color.takeIf { it.length == 6 }?.toLongOrNull(16)?.let { (0xFF000000 or it).toInt() }
 }
 
+/**
+ * A chart, a shape or a group of a document, [w] by [h] points, as a small slide: the editor and the print draw it, and nothing edits it.
+ * The file keeps it ([DocModel.kept]). [align]: 0 left, 1 centre, 2 right. [inText]: it stands in the text as a letter does.
+ * [place]: where it lies on the sheet, for one that the text does not see; the others take room in the text, and [x] is how far the left
+ * edge of one on the page is from that of the sheet.
+ */
+class DocScene(val slide: SlideM, val w: Float, val h: Float, val align: Int = 0, val alt: String = "", val inText: Boolean = false, val place: documents.core.DocPlace? = null, val x: Float? = null)
+
+/**
+ * The object of the file that the picture or the text box of a paragraph is a piece of: number [of] of the document, which shows in
+ * [pieces] paragraphs. The first one has its [look]. [box] and [pic] are what the paragraph shows of it as the file was read.
+ */
+class FilePiece(val of: Int, val pieces: Int, val look: DocScene?, private val box: TextBoxBlock?, private val pic: List<Number>?) {
+    /** Whether [p] still shows the piece as the file has it. */
+    fun isSame(p: Para): Boolean = if (box != null) p.textBox == box else pic != null && p.image?.let(::shown) == pic
+    companion object { fun shown(im: ImageBlock): List<Number> = listOf(im.frac, im.cropL, im.cropT, im.cropR, im.cropB, im.rotation, im.wrap) }
+}
+
+/** The objects of the file in [paras] that nobody changed: each shows as the file has it, in place of the paragraphs that are its pieces. */
+class WholeObjects(paras: List<Para>) {
+    private val whole: Set<Int> = HashMap<Int, Int>().also { n -> for (p in paras) p.piece?.let { if (it.isSame(p)) n.merge(it.of, 1, Int::plus) } }
+        .let { n -> if (n.isEmpty()) emptySet() else paras.mapNotNullTo(HashSet()) { p -> p.piece?.takeIf { n[it.of] == it.pieces }?.of } }
+    /** Whether an object of the file shows in place of [p]. */
+    fun hides(p: Para): Boolean = p.piece?.let { it.of in whole } == true
+    /** What is drawn at [p]. */
+    fun drawings(p: Para): List<DocScene> = if (hides(p)) listOfNotNull(p.piece?.look) + p.drawings else p.drawings
+}
+
 /** The paragraph settings that rarely change (one state for all of them, see [Para]). */
 private data class ParaFmt(val align: Int = 0, val image: ImageBlock? = null, val table: TableData? = null, val before: Float? = null,
                            val after: Float? = null, val line: Float? = null, val indent: Float = 0f, val firstLine: Float = 0f,
@@ -377,12 +405,19 @@ class Para(style: PStyle = PStyle.BODY, runs: List<Run> = emptyList()) {
     var sectionBreak: Boolean get() = fmt.sectionBreak; set(v) { if (v != fmt.sectionBreak) fmt = fmt.copy(sectionBreak = v) }
     /** The document's own style id (e.g. "Subtitle"), so the paragraph keeps that style's look; cleared when the style is changed here. */
     var styleId: String? = null
-    /** A piece of a very long line of a text file, cut so that the editor stays fast; saved to text it joins the line before it again. */
+    /** A piece of a very long line of a text file, cut so that the editor stays fast; saved to text it joins the line before it again.
+     *  With [pageBreak]: the text after a page break in a paragraph of a Word file; a save makes one paragraph of the parts again. */
     var joined: Boolean = false
     /** The number a numbered list starts at, on its first item (0: count on); from Markdown "3." items. */
     var start: Int = 0
     /** Which paragraph of the file this one is (from 1; 0 for a new one), so that a save puts back what the editor does not show. */
     var kept: Int = 0
+    /** The charts, shapes and groups of the file in this paragraph. */
+    var drawings: List<DocScene> = emptyList()
+    /** The object of the file that the picture or the text box here is a piece of. */
+    var piece: FilePiece? = null
+    /** The file has a drawing in the text here and no words: the paragraph has no line of text of its own. */
+    var drawnAlone: Boolean = false
     /** An empty paragraph in the place of a picture that cannot be shown; a save has the picture again. */
     var standIn: Boolean = false
     /** Direct paragraph formatting from the file (points; null = the style's). */
@@ -442,18 +477,19 @@ data class ParaSnap(val style: PStyle, val styleId: String?, val runs: List<Run>
                     val firstLine: Float, val pageBreak: Boolean, val level: Int = 0, val joined: Boolean = false,
                     val dropCap: Boolean = false, val sectionBreak: Boolean = false, val textBox: TextBoxBlock? = null, val mark: ImageBlock? = null,
                     val start: Int = 0, val keepNext: Boolean? = null, val keepLines: Boolean? = null, val widow: Boolean? = null,
-                    val hidden: Boolean = false, val kept: Int = 0, val standIn: Boolean = false) {
+                    val hidden: Boolean = false, val kept: Int = 0, val standIn: Boolean = false, val drawings: List<DocScene> = emptyList(), val drawnAlone: Boolean = false, val piece: FilePiece? = null) {
     fun toPara(): Para = Para(style, runs).also { p ->
         p.mark = mark
         p.styleId = styleId; p.align = align; p.image = image?.also { it.frac = frac }; p.table = table?.toTable()
         p.before = before; p.after = after; p.line = line; p.indent = indent; p.firstLine = firstLine; p.pageBreak = pageBreak; p.level = level; p.joined = joined; p.start = start
         p.dropCap = dropCap; p.sectionBreak = sectionBreak; p.textBox = textBox?.copy()
         p.keepNext = keepNext; p.keepLines = keepLines; p.widow = widow; p.hidden = hidden; p.kept = kept; p.standIn = standIn
+        p.drawings = drawings; p.drawnAlone = drawnAlone; p.piece = piece
     }
 }
 
 fun Para.snap() = ParaSnap(style, styleId, runs, align, image, image?.frac ?: 0f, table?.snap(), before, after, line, indent, firstLine, pageBreak, level, joined,
-    dropCap, sectionBreak, textBox?.copy(), mark, start, keepNext, keepLines, widow, hidden, kept, standIn)
+    dropCap, sectionBreak, textBox?.copy(), mark, start, keepNext, keepLines, widow, hidden, kept, standIn, drawings, drawnAlone, piece)
 
 /** Multi-level lists: each level's label, and the numbers of numbered paragraphs (each level counts on its own, as in Word).
  *  Implemented in the Rust core (`rust/core/src/doc/mod.rs` lists, reached through core_more). */

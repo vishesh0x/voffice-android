@@ -62,6 +62,9 @@ class DocxParityTest {
     private fun text(m: DocModel): String = buildString {
         val (fix, notes) = oldNotes(m)
         fun para(p: Para) {
+            // Text after a page break that stands in a paragraph starts the next page, as in Word and LibreOffice, so the new reader makes a
+            // part of its own of it, which goes on with the paragraph. The old reader left it on the page before the break.
+            if (p.joined && p.pageBreak && endsWith('\n')) setLength(length - 1)
             append(fix(p.text).trimEnd()).append('\n')
             if (p.image != null) append("[picture]\n")
             // Merged cells: the Rust reader keeps the covered cells empty in their place, the old one packed the row; so empty
@@ -81,12 +84,7 @@ class DocxParityTest {
             if (old.isFailure) continue
             val new = runCatching { Docx.read(ByteArrayInputStream(bytes), reject, keep) }
             assertTrue("$what $mode: the old reader opens it, the new one fails: ${new.exceptionOrNull()}", new.isSuccess)
-            // Text after a page break that stands in a paragraph starts the next page, as in Word and LibreOffice, so the new reader makes a
-            // paragraph of it. The old reader left it on the page before the break. So for a file with such a break, the line ends do not
-            // count; all the text must still be the same and in the same order.
-            val cut = new.getOrThrow().paras.any { it.pageBreak && !it.isBlock }
-            fun shown(m: DocModel) = text(m).let { if (cut) it.replace("\n", "") else it }
-            assertEquals(shown(old.getOrThrow()), shown(new.getOrThrow()), "$what $mode")
+            assertEquals(text(old.getOrThrow()), text(new.getOrThrow()), "$what $mode")
         }
     }
 

@@ -72,6 +72,16 @@ object RustDoc {
         return p
     }
 
+    private fun documents.core.DocDrawing.scene(): DocScene? = if (w > 0f && h > 0f && w.isFinite() && h.isFinite())
+        DocScene(SlideM(with(RustDeck) { shapes.map { it.kotlin() } }, layer = true), w, h, align, alt, inText, place, x) else null
+
+    private fun Para.draws(p: NPara) {
+        p.piece?.let { piece = FilePiece(it.`object`.toInt(), it.pieces.toInt(), it.look?.scene(), textBox?.copy(), image?.let(FilePiece::shown)) }
+        if (p.drawings.isEmpty()) return
+        drawings = p.drawings.mapNotNull { it.scene() }
+        drawnAlone = !isBlock && text.isEmpty() && drawings.any { it.inText }
+    }
+
     /**
      * [trimEnd]: drop empty paragraphs at the end again once pictures the platform cannot read are left out (the RTF reader
      * does this for its own result).
@@ -81,7 +91,7 @@ object RustDoc {
         val got = arrayOfNulls<Para>(n)
         for ((k, p) in d.paras.withIndex()) if (!p.standIn)
             got[k] = para(p.style, p.styleId, p.runs, p.align, p.image, p.table, p.before, p.after, p.line, p.indent, p.firstLine, p.pageBreak, p.level, p.joined, p.dropCap, p.sectionBreak, p.textBox, p.mark, p.start,
-                Triple(p.keepNext, p.keepLines, p.widow))?.also { it.hidden = p.hidden; it.kept = p.kept.toInt() }
+                Triple(p.keepNext, p.keepLines, p.widow))?.also { it.hidden = p.hidden; it.kept = p.kept.toInt(); it.draws(p) }
         // Which stand-ins stay, which page breaks they take over and what the end trim drops is
         // decided in the Rust core (core_more.rs); making the paragraphs stays here, because a
         // picture the platform cannot read is only known here.
@@ -90,14 +100,14 @@ object RustDoc {
             d.paras.map { it.image != null },
             got.map { it != null },
             d.paras.map { it.pageBreak },
-            d.paras.mapIndexed { k, p -> if (p.standIn) p.runs.all { it.text.isEmpty() } else got[k]?.text?.isEmpty() ?: true },
+            d.paras.mapIndexed { k, p -> p.drawings.isEmpty() && if (p.standIn) p.runs.all { it.text.isEmpty() } else got[k]?.text?.isEmpty() ?: true },
             d.paras.mapIndexed { k, p -> if (p.standIn) false else got[k]?.isBlock ?: false },
             d.paras.mapIndexed { k, p -> if (p.standIn) false else got[k]?.let { it.image != null || it.table != null } ?: false },
             trimEnd,
         )
         for ((k, p) in d.paras.withIndex()) {
             if (!p.standIn || !plan.keep[k]) continue
-            got[k] = para(p.style, p.styleId, p.runs, p.align, null, null, p.before, p.after, p.line, p.indent, p.firstLine, p.pageBreak, p.level, p.joined)?.also { it.standIn = true }
+            got[k] = para(p.style, p.styleId, p.runs, p.align, null, null, p.before, p.after, p.line, p.indent, p.firstLine, p.pageBreak, p.level, p.joined)?.also { it.standIn = true; it.draws(p) }
         }
         for (k in 0 until n) if (plan.clearBreak[k]) got[k]?.pageBreak = false
         val paras = ArrayList<Para>(n)

@@ -16,6 +16,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import `in`.visheshraghuvanshi.voffice.office.DocModel
 import `in`.visheshraghuvanshi.voffice.office.Docx
 import `in`.visheshraghuvanshi.voffice.office.Para
+import `in`.visheshraghuvanshi.voffice.office.WholeObjects
 import `in`.visheshraghuvanshi.voffice.office.placesOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -73,10 +74,48 @@ internal class DocSheets(private val m: DocModel) {
         Plan(first, prev, starts, sheet)
     }
 
+    /** The objects on each sheet (by its first paragraph), the sheet of each paragraph and how far down it each one starts. */
+    class Arts(private val on: Map<Int, List<SheetArt>>, private val sheet: IntArray, private val tops: FloatArray) {
+        /** What lies on the sheet of paragraph [i], for a box [down] points under the top of that paragraph. */
+        fun at(i: Int, down: Float = 0f): SheetInk? = sheet.getOrNull(i)?.let { on[it] }?.let { SheetInk(it, tops[i] + down) }
+        /** The same for a box that starts [y] points under the top of the sheet of paragraph [i]. */
+        fun from(i: Int, y: Float): SheetInk? = sheet.getOrNull(i)?.let { on[it] }?.let { SheetInk(it, y) }
+    }
+
+    /** The object of the file whose pieces show as paragraphs, because a person edits them; -1 for none. */
+    var open by mutableStateOf(-1)
+    val wholes: WholeObjects by derivedStateOf { WholeObjects(m.paras) }
+    /** Whether an object of the file shows in place of [p]. */
+    fun hides(p: Para) = p.piece != null && p.piece?.of != open && wholes.hides(p)
+    /** What is drawn at [p]. */
+    fun drawings(p: Para) = if (p.piece == null || hides(p)) wholes.drawings(p) else p.drawings
+
+    /** Null for a document that has no object on a sheet, and where no sheets show. */
+    val arts: Arts? by derivedStateOf {
+        val paras = m.paras
+        if (!paged || paras.none { p -> drawings(p).any { it.place != null } }) return@derivedStateOf null
+        val plan = plan; val page = m.looks.page.sane()
+        val sheet = IntArray(paras.size); val tops = FloatArray(paras.size)
+        val on = HashMap<Int, MutableList<SheetArt>>()
+        var s = plan.first
+        var y = heights[SheetPart.HEADER].let { if (it == null || it <= 0f) page.top else maxOf(page.top, it + 6f) }
+        for ((i, p) in paras.withIndex()) {
+            if (plan.starts.getOrElse(i) { -1 } >= 0) { s = i; y = page.top }
+            sheet[i] = s; tops[i] = y
+            for (d in drawings(p)) d.place?.let { on.getOrPut(s) { ArrayList() } += SheetArt(d, it.x, if (it.ofSheet) it.y else y + it.y, p.takeIf { p.piece != null }) }
+            if (!p.vanishes) y += heightOf(p)
+        }
+        Arts(on, sheet, tops)
+    }
+
+    private fun heightOf(p: Para) = heights[p] ?: places[p]?.height ?: ONE_LINE
+    /** The height of paragraph [i] in points, with its spacing. */
+    fun heightOf(i: Int): Float = m.paras.getOrNull(i)?.let { if (it.vanishes) 0f else heightOf(it) } ?: 0f
+
     /** The empty paper in points under the text of a sheet with the paragraphs [from] to [to], where [room] points are for text. */
     fun rest(from: Int, to: Int, room: Float): Float {
         var used = 0f
-        for (i in from..to) { val p = m.paras.getOrNull(i) ?: continue; if (!p.vanishes) used += heights[p] ?: places[p]?.height ?: ONE_LINE }
+        for (i in from..to) { val p = m.paras.getOrNull(i) ?: continue; if (!p.vanishes) used += heightOf(p) }
         return (room - used).coerceAtLeast(0f)
     }
 

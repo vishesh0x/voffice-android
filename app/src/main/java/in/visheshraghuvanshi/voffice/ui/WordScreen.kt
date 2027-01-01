@@ -506,6 +506,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                         val render = DocRender(looks, scale, (page.left * scale).dp.coerceAtLeast(0.dp), (page.right * scale).dp.coerceAtLeast(0.dp),
                             (page.top * scale).dp.coerceAtLeast(0.dp), (page.bottom * scale).dp.coerceAtLeast(0.dp), mode = readingMode)
                         val sheets = rememberDocSheets(m, { edits }, pages = !screenPage)
+                        sheets.open = if (touched) m.paras.getOrNull(focused)?.piece?.of ?: -1 else -1
                         val density = androidx.compose.ui.platform.LocalDensity.current
                         fun pt(px: Int) = px / density.density / scale
                         val head = m.headerOn(1); val headArt = if (m.firstPage) `in`.visheshraghuvanshi.voffice.office.HfArt() else m.headerArt
@@ -551,22 +552,43 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                                     }
                                 }
                             }
-                            if (hasHead) item(key = "header") { SheetPartBox(sheets, SheetPart.HEADER, ::pt) { HeaderFooterStrip(head, headArt, header = true) { showHF = true } } }
+                            if (hasHead) item(key = "header") { SheetPartBox(sheets, SheetPart.HEADER, ::pt) { HeaderFooterStrip(head, headArt, header = true, ink = sheets.arts?.from(sheets.plan.first, 0f)) { showHF = true } } }
                             val listNumbers = DocLists.numbers(m.paras)
+                            val openPiece = { q: Para -> focused = m.paras.indexOfFirst { it === q }.coerceAtLeast(0); touched = true }
                             val plan = sheets.plan
                             val lineNos = if (page.lineNumbers) { var n = 0; m.paras.map { p -> if (p.pageBreak) n = 0; ++n } } else null
                             itemsIndexed(m.paras, key = { _, p -> p.id }) { i, p ->
                               // Hidden text stays in the document, and takes no place on the page.
                               if (!p.vanishes) Box {
+                              // The object of the file shows in place of its pictures and texts until a tap opens them.
+                              val hidden = sheets.hides(p); val drawn = sheets.drawings(p)
+                              val bare = hidden && (screenPage && drawn.isEmpty() || !screenPage && drawn.none { it.place == null })
                               PaperRow(newSheet = if (screenPage) p.pageBreak && i > 0 else plan.starts.getOrElse(i) { -1 } >= 0,
                                 restBefore = { ((if (screenPage) page.bottom else restOf(plan.starts[i], i - 1, last = false)) * scale).dp },
                                 top = if (i == plan.first) (marginOver() * scale).dp else 0.dp, onHeight = { sheets.measured(p, pt(it)) },
-                                spaceTop = spacing(m, i, top = true), spaceBottom = spacing(m, i, top = false), indent = p.indent,
-                                lineNo = lineNos?.getOrNull(i)) {
+                                spaceTop = if (bare) 0.dp else spacing(m, i, top = true), spaceBottom = if (bare) 0.dp else spacing(m, i, top = false), indent = p.indent,
+                                onOpen = openPiece,
+                                lineNo = lineNos?.getOrNull(i), ink = sheets.arts?.at(i),
+                                inkTop = if (i == plan.first) sheets.arts?.at(i, -marginOver()) else if (plan.starts.getOrElse(i) { -1 } >= 0) sheets.arts?.from(i, 0f) else null,
+                                inkRest = if (plan.starts.getOrElse(i) { -1 } >= 0) sheets.arts?.at(i - 1, sheets.heightOf(i - 1)) else null) {
+                                if (hidden) {
+                                    val open = { focused = i; touched = true }
+                                    if (!screenPage) SheetArtWords(p, drawn, open)
+                                    if (!bare) DrawingsView(drawn, screenPage, p.indent, onSelect = open)
+                                    return@PaperRow
+                                }
+                                if (p.drawings.isNotEmpty()) {
+                                    if (!screenPage) SheetArtWords(p, drawn)
+                                    if (p.drawnAlone && p.text.isEmpty()) {
+                                        DrawingsView(drawn, screenPage, p.indent, touched && focused == i, { focused = i; touched = true }, { m.paras.removeAt(i); if (m.paras.isEmpty()) m.paras.add(Para()); changed() })
+                                        return@PaperRow
+                                    }
+                                }
                                 if (p.image != null) { ImageBlockView(p, touched && focused == i, { focused = i; touched = true }, { changed() }, { m.paras.removeAt(i); if (m.paras.isEmpty()) m.paras.add(Para()); changed() }); return@PaperRow }
                                 if (p.table != null) { TableBlockView(p, touched && focused == i, { focused = i; touched = true }, { changed() }, { m.paras.removeAt(i); if (m.paras.isEmpty()) m.paras.add(Para()); changed() }); return@PaperRow }
                                 if (p.textBox != null) { TextBoxBlockView(p, touched && focused == i, { focused = i; touched = true }, { changed() }, { m.paras.removeAt(i); if (m.paras.isEmpty()) m.paras.add(Para()); changed() }); return@PaperRow }
                                 val n = listNumbers.getOrElse(i) { 0 }
+                                val field = @Composable {
                                 ParaField(p, n, requestFocus = focusPara === p, onFocused = { focused = i; touched = true }, hint = m.paras.size == 1 || (touched && focused == i), onTyping = { on -> typing = (typing + if (on) 1 else -1).coerceAtLeast(0) }, onFocusHandled = { focusPara = null }, onEdited = { changed() },
                                     onSplit = { after ->
                                         if (p.style in listOf(PStyle.BULLET, PStyle.NUMBER) && p.text.isEmpty() && after.isEmpty()) { if (p.level > 0) p.level-- else p.style = PStyle.BODY }
@@ -577,8 +599,15 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                                     onBackspaceAtStart = {
                                         if (DocLists.isList(p) && p.level > 0) { p.level--; changed() }
                                         else if (p.style != PStyle.BODY) { p.style = PStyle.BODY; changed() }
+                                        else if (i > 0 && !m.paras[i - 1].isBlock && p.drawings.isNotEmpty()) {
+                                            // The drawings belong to this paragraph, so it stays; an empty one before it goes.
+                                            val prev = m.paras[i - 1]
+                                            if (prev.text.isEmpty() && prev.drawings.isEmpty()) { m.paras.removeAt(i - 1); changed() } else focusPara = prev
+                                        }
                                         else if (i > 0 && !m.paras[i - 1].isBlock) { val prev = m.paras[i - 1]; prev.runs = Runs.norm(prev.runs + p.runs); m.paras.removeAt(i); focusPara = prev; changed() }
                                     }, track = m.trackChanges, onComment = if (p.isBlock) null else ({ focused = i; showComments = true }))
+                                }
+                                if (p.drawings.any { screenPage || it.place == null }) Column { DrawingsView(drawn, screenPage, p.indent); Spacer(Modifier.height(6.dp)); field() } else field()
                               }
                               // A comment marker in the right margin of a commented paragraph.
                               val cs = m.comments.count { it.para === p }
@@ -590,9 +619,9 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                             if (m.footnotes.isNotEmpty()) item(key = "notes") { SheetPartBox(sheets, SheetPart.NOTES, ::pt) { FootnotesBlock(m) { changed() } } }
                             if (m.endnotes.isNotEmpty()) item(key = "endnotes") { SheetPartBox(sheets, SheetPart.ENDNOTES, ::pt) { EndnotesBlock(m) { changed() } } }
                             item(key = "sheet-end") {
-                                SheetEnd({ (restOf(plan.lastSheet, plan.last, last = true) * scale).dp }) { m.paras.getOrNull(plan.last)?.takeIf { !it.isBlock }?.let { focusPara = it } }
+                                SheetEnd({ (restOf(plan.lastSheet, plan.last, last = true) * scale).dp }, ink = sheets.arts?.at(plan.last, sheets.heightOf(plan.last)), onOpen = openPiece) { m.paras.getOrNull(plan.last)?.takeIf { !it.isBlock }?.let { focusPara = it } }
                             }
-                            if (hasFoot) item(key = "footer") { SheetPartBox(sheets, SheetPart.FOOTER, ::pt) { HeaderFooterStrip(m.footer, m.footerArt, header = false) { showHF = true } } }
+                            if (hasFoot) item(key = "footer") { SheetPartBox(sheets, SheetPart.FOOTER, ::pt) { HeaderFooterStrip(m.footer, m.footerArt, header = false, ink = sheets.arts?.from(sheets.plan.last, page.hPt - sheets.height(SheetPart.FOOTER))) { showHF = true } } }
                         }
                         }
                         if (gridOn) DocGridlines(scale, Modifier.padding(horizontal = gutter).width(paperW).fillMaxHeight())

@@ -86,10 +86,25 @@ fun Docx.layoutPages(doc: DocModel, begin: (Int) -> android.graphics.Canvas, end
                 c.drawText(wm, pg.wPt / 2, pg.hPt / 2 - (wmPaint.descent() + wmPaint.ascent()) / 2, wmPaint)
             }
         }
+        // The objects that the text does not see lie where the file puts them, behind the text of their page or over it.
+        val arts = HashMap<Int, MutableList<Triple<DocScene, Float, Float>>>()
+        val wholes = WholeObjects(m.paras)
+        if (m.paras.any { p -> wholes.drawings(p).any { it.place != null } }) {
+            val scratch = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
+            layoutBody(m, { _, _ -> android.graphics.Canvas(scratch) }, {}) { i, page, y ->
+                for (d in wholes.drawings(m.paras[i])) d.place?.let { arts.getOrPut(page) { ArrayList() } += Triple(d, it.x, if (it.ofSheet) it.y else y + it.y) }
+            }
+        }
+        val paperColor = if (pg.color != 0) pg.color else android.graphics.Color.WHITE
+        fun drawn(c: android.graphics.Canvas, n: Int, behind: Boolean) {
+            for ((d, x, y) in arts[n].orEmpty()) if (d.place?.behind == behind) { c.save(); c.translate(x, y); d.draw(c, 1f, paperColor); c.restore() }
+        }
+        var sheet: android.graphics.Canvas? = null; var sheetNo = 0
         layoutBody(m, begin = { n, sec -> begin(n).also { c ->
             // The page colour under everything on the page.
             if (pg.color != 0) c.drawColor(pg.color)
             watermark(c)
+            drawn(c, n, behind = true)
             // A section with a header or footer of its own shows it, as each letter of a mail merge.
             val header = m.headerOfSection(sec).takeIf { it != m.header } ?: m.headerOn(n)
             val footer = m.footerOfSection(sec).takeIf { it != m.footer } ?: m.footerOn(n)
@@ -97,8 +112,13 @@ fun Docx.layoutPages(doc: DocModel, begin: (Int) -> android.graphics.Canvas, end
             val own = m.hfKindOn(n) == 0
             hf(c, header, pg.top / 2 + 3f, n, if (own) m.headerArt else HfArt(), artBitmaps[0], header = true)
             hf(c, footer, pg.hPt - pg.bottom / 2 - (footer.split("\n").size - 1) * 11f + 3f, n, if (own) m.footerArt else HfArt(), artBitmaps[1], header = false)
-        } }, end = end)
+            sheet = c; sheetNo = n
+        } }, end = { sheet?.let { drawn(it, sheetNo, behind = false) }; end() })
     }
+
+/** Draws the scene at the origin, [k] pixels for a point; [paper] is the colour under it, for text without a colour. */
+fun DocScene.draw(c: android.graphics.Canvas, k: Float, paper: Int) =
+    Pptx.draw(c, SlideM(slide.shapes, bg = paper, layer = true), w * k, h * k, w)
 
     /** The body of [layoutPages]: paragraphs, tables and pictures page by page, then the footnotes and the endnotes. */
 private fun layoutBody(m: DocModel, begin: (Int, Int) -> android.graphics.Canvas, end: () -> Unit, onPara: ((Int, Int, Float) -> Unit)? = null) {
@@ -168,6 +188,7 @@ private fun layoutBody(m: DocModel, begin: (Int, Int) -> android.graphics.Canvas
             }
         }
         val all = m.paras + notes
+        val wholes = WholeObjects(m.paras)
         val pdfNums = DocLists.numbers(all)
         val frame = bottomY - top
         /** A text paragraph laid out for the column width, with its spacing, list label and line heights. */
@@ -227,6 +248,28 @@ private fun layoutBody(m: DocModel, begin: (Int, Int) -> android.graphics.Canvas
             if (idx in 1..m.paras.lastIndex && all[idx - 1].sectionBreak) section++
             if (p.pageBreak && idx > 0 && y > top) newPage()
             val im = p.image; val tb = p.table
+            // The charts, shapes and groups that take room come first, each under the other.
+            val hidden = wholes.hides(p)   // the object of the file shows in place of this paragraph
+            val inFlow = wholes.drawings(p).filter { it.place == null }
+            // One on the page has its own size and side, also where that is in the margins.
+            fun free(d: DocScene) = d.x != null && cols == 1
+            fun fit(d: DocScene) = minOf(1f, (if (free(d)) pg.wPt else width) / d.w, frame / d.h)
+            if (inFlow.isNotEmpty() || p.drawnAlone || hidden) {
+                if (onPara != null && idx < m.paras.size) {
+                    val first = inFlow.firstOrNull()?.let { it.h * fit(it) } ?: 0f
+                    val over = y > top && y + first > bottomY
+                    onPara(idx, if (over) pageNo + 1 else pageNo, if (over) top else y)
+                }
+                for (d in inFlow) {
+                    val k = fit(d)
+                    ensure(d.h * k)
+                    val x = if (free(d) && k == 1f) d.x ?: left else left + when (d.align) { 1 -> (width - d.w * k) / 2; 2 -> width - d.w * k; else -> 0f }
+                    if (onPara == null) { page.canvas.save(); page.canvas.translate(x, y); d.draw(page.canvas, k, if (pg.color != 0) pg.color else 0xFFFFFFFF.toInt()); page.canvas.restore() }
+                    y += d.h * k + 6f
+                }
+                if (hidden || p.drawnAlone && p.text.isEmpty()) continue
+            }
+            val placed = inFlow.isNotEmpty()   // its place is known already
             if (onPara != null && idx < m.paras.size && (im != null || tb != null)) { val over = y > top && y + 14f > bottomY; onPara(idx, if (over) pageNo + 1 else pageNo, if (over) top else y) }
             if (im != null && onPara != null) {   // only the places count: the picture need not be read
                 val dh = width * im.frac * im.hPx.coerceAtLeast(1) / im.wPx.coerceAtLeast(1)
@@ -272,7 +315,41 @@ private fun layoutBody(m: DocModel, begin: (Int, Int) -> android.graphics.Canvas
                 y += 6f
                 continue
             }
-            if (p.vanishes) { if (onPara != null && idx < m.paras.size) onPara(idx, pageNo, y); continue }
+            val box = p.textBox
+            if (box != null) {   // as on screen: in the middle, 85 % of the width, with its outline and its colour
+                val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 0.75f; color = 0xFF000000.toInt() }
+                val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = box.fill }
+                val x0 = left + width * 0.075f; val x1 = left + width * 0.925f
+                if (box.shape == 3) {
+                    ensure(20f)
+                    if (onPara != null && idx < m.paras.size) onPara(idx, pageNo, y)
+                    if (box.fill != 0) ink.color = box.fill
+                    page.canvas.drawLine(left + width * 0.1f, y + 10f, left + width * 0.9f, y + 10f, ink.apply { strokeWidth = 1.5f }); y += 20f
+                    continue
+                }
+                val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 11f; color = 0xFF000000.toInt(); typeface = face(body.font, false, false) }
+                val padX = 14f; val padY = 10f
+                val l = StaticLayout.Builder.obtain(box.text, 0, box.text.length, tp, (x1 - x0 - 2 * padX).toInt().coerceAtLeast(20)).setAlignment(Layout.Alignment.ALIGN_CENTER).build()
+                ensure(minOf(l.height + 2 * padY, frame))
+                if (onPara != null && idx < m.paras.size) onPara(idx, pageNo, y)
+                // A box that is higher than the page goes on, as a box of its own, on the next one.
+                var line = 0
+                while (line < l.lineCount) {
+                    var end = line + 1
+                    while (end < l.lineCount && l.getLineBottom(end) - l.getLineTop(line) + 2 * padY <= bottomY - y) end++
+                    val h = l.getLineBottom(end - 1) - l.getLineTop(line) + 2 * padY
+                    val r = android.graphics.RectF(x0, y, x1, y + h); val round = when (box.shape) { 1 -> 12f; 2 -> h / 2; else -> 0f }
+                    val c = page.canvas
+                    if (box.fill != 0) c.drawRoundRect(r, round, round, fill)
+                    c.drawRoundRect(r, round, round, ink)
+                    c.save(); c.translate(x0 + padX, y + padY - l.getLineTop(line)); c.clipRect(0f, l.getLineTop(line).toFloat(), l.width.toFloat(), l.getLineBottom(end - 1).toFloat()); l.draw(c); c.restore()
+                    y += h; line = end
+                    if (line < l.lineCount) nextFrame()
+                }
+                y += 6f
+                continue
+            }
+            if (p.vanishes) { if (onPara != null && !placed && idx < m.paras.size) onPara(idx, pageNo, y); continue }
             val t = built(idx)
             val layout = t.layout; val look = t.look; val paint = t.paint; val label = t.label; val mark = t.mark; val markW = t.markW
             // Keep with next: this paragraph, the ones after it that keep with next too, and the lines of the one after them
@@ -305,7 +382,7 @@ private fun layoutBody(m: DocModel, begin: (Int, Int) -> android.graphics.Canvas
             // a call into the core for each paragraph (a 100,000-line text file is laid out again while typing).
             var plan = if (t.heights.isNotEmpty() && t.heights.sum() <= bottomY - y) listOf(t.heights.size.toUInt())
                 else documents.core.docSplitLines(t.heights, bottomY - y, frame, y <= top, keepLines, widow)
-            if (onPara != null && idx < m.paras.size) { val over = y > top && plan.firstOrNull() == 0u; onPara(idx, if (over) pageNo + 1 else pageNo, if (over) top else y) }
+            if (onPara != null && !placed && idx < m.paras.size) { val over = y > top && plan.firstOrNull() == 0u; onPara(idx, if (over) pageNo + 1 else pageNo, if (over) top else y) }
             if (plan.firstOrNull() == 0u) { nextFrame(); plan = documents.core.docSplitLines(t.heights, bottomY - y, frame, true, keepLines, widow) }
             if (label.isNotEmpty() && layout.lineCount > 0) {   // the list label hangs in the indent, on the first line
                 ensure((layout.getLineBottom(0) - layout.getLineTop(0)).toFloat())
