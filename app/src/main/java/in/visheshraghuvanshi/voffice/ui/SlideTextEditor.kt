@@ -149,7 +149,7 @@ class SlideTextEdit(private val edit: (Boolean, (DeckDoc) -> Unit) -> Unit) {
         cell = null; needs = emptyList(); heights = emptyList(); changed = false; size = null
         val drop = fresh && d != null && o != null && now?.lines?.all { it.words.isBlank() } == true
         id = null; shape = -1; now = null; backing = null; look = null; caret = null; next = null; fresh = false; doc = null
-        if (drop) edit(true) { it.removeObject(slide, o!!) }
+        if (drop) edit(true) { it.removeObject(slide, o) }
         // The table and its frame have the heights in the file that they have on the screen.
         val was = d?.deck()?.slides?.getOrNull(slide)?.shapes?.getOrNull(at)?.grid?.rows
         if (rows != null && was != null && rows.indices.any { rows[it] > (was.getOrNull(it) ?: 0f) + 0.1f }) edit(true) { it.fitRows(slide, at, rows) }
@@ -353,6 +353,9 @@ internal class SlideEditText(ctx: Context) : EditText(ctx) {
     }
 }
 
+/** The widest text field in pixels (Compose measures at most 262,142). */
+private const val MAX_LINE_PX = 250_000
+
 /**
  * The text field over the open shape. The slide is [wPx] x [hPx] pixels and [wPt] points wide. It lays its words out as the
  * slide does, so they stay where they were. A text that is one of [samples] opens with all its words selected.
@@ -373,7 +376,7 @@ internal fun SlideTextField(state: SlideTextEdit, bg: Int?, wPx: Float, hPx: Flo
         state.caret = Rect(x, y + lay.getLineTop(row), x + 1f, y + lay.getLineBottom(row))
     }
     Box(Modifier.offset { IntOffset((sh.x * wPx).roundToInt(), (sh.y * hPx).roundToInt()) }
-        .size(with(density) { bw.toDp() }, with(density) { bh.toDp() }).graphicsLayer { rotationZ = sh.rotation + laid.turn }) {
+        .size(with(density) { bw.coerceAtMost(MAX_BOX_PX).toDp() }, with(density) { bh.coerceAtMost(MAX_BOX_PX).toDp() }).graphicsLayer { rotationZ = sh.rotation + laid.turn }) {
         Layout(content = {
             key(state.id, state.shape, state.cell) {
                 AndroidView(factory = { ctx ->
@@ -399,7 +402,8 @@ internal fun SlideTextField(state: SlideTextEdit, bg: Int?, wPx: Float, hPx: Flo
                 })
             }
         }) { parts, _ ->
-            val p = parts[0].measure(Constraints(minWidth = laid.width, maxWidth = laid.width))
+            val wide = laid.width.coerceAtMost(MAX_LINE_PX)   // a line with no wrap can be wider than one box on the screen can be
+            val p = parts[0].measure(Constraints(minWidth = wide, maxWidth = wide))
             layout(bw.roundToInt(), bh.roundToInt()) {
                 val x = (bw - laid.boxW) / 2f + laid.left
                 val y = (bh - laid.boxH) / 2f + SlideText.top(sh, p.height.toFloat(), laid.boxH, wPx / wPt)

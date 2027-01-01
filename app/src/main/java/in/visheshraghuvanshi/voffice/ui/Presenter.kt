@@ -182,6 +182,7 @@ private class AudienceWindow(ctx: Context, display: Display, private val view: C
 
 @Composable
 private fun Audience(d: Deck, page: Int, step: Int, st: ShowState, replayKey: Int = 0) {
+    if (d.slides.isEmpty()) return
     Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
         TransitionStage(d, page.coerceIn(0, d.slides.lastIndex), step, replayKey, taps = st.taps)
         MediaLayer(d, page.coerceIn(0, d.slides.lastIndex), step, st, Modifier.fillMaxSize(), interactive = false)
@@ -385,7 +386,7 @@ private fun MediaLayer(d: Deck, page: Int, step: Int, st: ShowState, modifier: M
     val mediaShapes = slide.shapes.withIndex().filter { it.value.media != null && it.value.build <= step }
     if (mediaShapes.isEmpty()) return
     BoxWithConstraints(modifier) {
-        val r = fit(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat(), d.wPt / d.hPt)
+        val r = fit(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat(), d.shape)
         val density = androidx.compose.ui.platform.LocalDensity.current
         for ((idx, sh) in mediaShapes) {
             val key = "$page:$idx"
@@ -870,7 +871,7 @@ fun TransitionStage(d: Deck, page: Int, step: Int = Int.MAX_VALUE, replayKey: In
         if (p >= 1f) null else runCatching { slideTransitionFrame(t.kind, t.direction, if (back) 1f - p else p) }.getOrNull()
     } }
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        val r = fit(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat(), d.wPt / d.hPt)
+        val r = fit(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat(), d.shape)
         val density = androidx.compose.ui.platform.LocalDensity.current
         // The slide on show and the ones before and after it are drawn ahead, at the size they are shown.
         val wPx = SlideBitmaps.bucket(r[2].toInt())
@@ -1029,7 +1030,7 @@ fun BuildStage(s: SlideM, d: Deck, step: Int, modifier: Modifier = Modifier, wai
     }
     val states = remember(run, reduced) { androidx.compose.runtime.derivedStateOf { play.states(run.click, run.time.intValue, still = reduced, taps = run.taps) } }
     val runs = remember(run) { androidx.compose.runtime.derivedStateOf { play.runs(run.click, run.time.intValue, run.taps) } }
-    Box(modifier.aspectRatio(d.wPt / d.hPt).clipToBounds()) {
+    Box(modifier.aspectRatio(d.shape).clipToBounds()) {
         SlideCanvas(play.base, d, Modifier.fillMaxSize(), border = false, sync = true)
         for (part in play.parts) {
             val k = part.key
@@ -1059,6 +1060,8 @@ private fun clock(s: Long) = if (s >= 3600) "%d:%02d:%02d".format(s / 3600, (s %
  */
 @Composable
 fun SlideShow(d: Deck, start: Int, onPage: (Int) -> Unit, onExit: () -> Unit, inkKey: String? = null, deckTitle: String = "presentation") {
+    // A deck with no slides has nothing to show.
+    if (d.slides.isEmpty()) { LaunchedEffect(Unit) { onExit() }; return }
     var page by remember { mutableIntStateOf(start.coerceIn(0, d.slides.lastIndex)) }
     // Clicks shown on this slide: shapes set to appear on click come in one per step before the next slide.
     var step by remember { mutableIntStateOf(0) }
@@ -1201,7 +1204,7 @@ private fun AudienceOnDevice(d: Deck, page: Int, step: Int, st: ShowState, next:
     LaunchedEffect(poke, drawing, explore) { toolsShown = true; if (!drawing && !explore) { kotlinx.coroutines.delay(3000); toolsShown = false } }
     val topBand = with(androidx.compose.ui.platform.LocalDensity.current) { 96.dp.toPx() }
     fun frac(o: Offset, w: Int, h: Int): Offset {
-        val r = fit(w.toFloat(), h.toFloat(), d.wPt / d.hPt)
+        val r = fit(w.toFloat(), h.toFloat(), d.shape)
         return Offset((o.x - r[0]) / r[2], (o.y - r[1]) / r[3])
     }
     Box(Modifier.fillMaxSize().background(Color.Black).then(keys)
@@ -1270,7 +1273,7 @@ private fun AudienceOnDevice(d: Deck, page: Int, step: Int, st: ShowState, next:
 }
 
 @Composable
-private fun PresenterView(d: Deck, page: Int, step: Int, st: ShowState, next: () -> Unit, prev: () -> Unit, tapAt: (Offset) -> Boolean, onExit: () -> Unit, keys: Modifier, screen: String?, onAudience: (() -> Unit)?,
+private fun PresenterView(d: Deck, page: Int, step: Int, st: ShowState, next: () -> Unit, prev: () -> Unit, tapAt: (Offset) -> Unit, onExit: () -> Unit, keys: Modifier, screen: String?, onAudience: (() -> Unit)?,
                           replayKey: Int, settled: Boolean, onPreview: () -> Unit, onSaveInkPdf: () -> Unit, onSaveInkPng: () -> Unit) {
     val ctx = LocalContext.current
     var showNotesPage by remember { mutableStateOf(false) }
@@ -1370,6 +1373,7 @@ private fun PresenterView(d: Deck, page: Int, step: Int, st: ShowState, next: ()
  */
 @Composable
 fun NotesPageDialog(d: Deck, start: Int, onDismiss: () -> Unit) {
+    if (d.slides.isEmpty()) return
     var page by remember { mutableIntStateOf(start.coerceIn(0, d.slides.lastIndex)) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize().padding(12.dp), shape = MaterialTheme.shapes.large) {
@@ -1411,6 +1415,7 @@ fun NotesPageDialog(d: Deck, start: Int, onDismiss: () -> Unit) {
  */
 @Composable
 fun SlidePreviewDialog(d: Deck, page: Int, onDismiss: () -> Unit) {
+    if (d.slides.isEmpty()) return
     val idx = page.coerceIn(0, d.slides.lastIndex)
     var step by remember(idx) { mutableIntStateOf(0) }
     var replayKey by remember(idx) { mutableIntStateOf(0) }

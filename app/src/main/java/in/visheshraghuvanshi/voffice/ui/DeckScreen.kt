@@ -83,7 +83,7 @@ fun SlideCanvas(slide: SlideM, deck: Deck, modifier: Modifier = Modifier, border
     // A slide is rendered once, on a background thread, into a cached bitmap: scrolling and recomposition only show a picture.
     // (Drawing it in the draw phase ran the whole renderer, text layout and picture scaling, on the UI thread for every redraw.)
     val shape = RoundedCornerShape(8.dp)
-    BoxWithConstraints(modifier.aspectRatio(deck.wPt / deck.hPt).clip(shape).background(if (slide.layer) Color.Transparent else Color(slide.bg ?: android.graphics.Color.WHITE))
+    BoxWithConstraints(modifier.aspectRatio(deck.shape).clip(shape).background(if (slide.layer) Color.Transparent else Color(slide.bg ?: android.graphics.Color.WHITE))
         .then(if (border) Modifier.border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), shape) else Modifier)
         // The slide is a picture: TalkBack reads its words instead (it read nothing before).
         .semantics { val t = slideTextCached(slide); if (t.isNotEmpty()) contentDescription = t }) {
@@ -565,7 +565,7 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                                 }
                                 val words = PlaceKinds.associateWith { placeWords(it) }
                                 val primary = `in`.visheshraghuvanshi.voffice.ui.theme.LocalPaperScheme.current.primary.toArgb()
-                                SlideStage(d.wPt / d.hPt, d.wPt, text, Modifier.fillMaxSize(), show = foundAt.takeIf { found != null }) { w, h ->
+                                SlideStage(d.shape, d.wPt, text, Modifier.fillMaxSize(), show = foundAt.takeIf { found != null }) { w, h ->
                                     text.k = w / d.wPt
                                     val shown = text.backing?.takeIf { text.isOpen } ?: sl
                                     SlideCanvas(shown, d, Modifier.fillMaxSize())
@@ -598,7 +598,7 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                                 var menuAt by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
                                 Box(Modifier.fillMaxSize().pinchZoom(slideZoom, null, w, constraints.maxHeight.toFloat())
                                     .pointerInput(slideZoom) { detectTapGestures(onDoubleTap = { slideZoom.toggle(it) }) }, contentAlignment = Alignment.Center) {
-                                    Box(Modifier.widthIn(max = 1000.dp).aspectRatio(d.wPt / d.hPt).onContextPress { menuAt = it }) {
+                                    Box(Modifier.widthIn(max = 1000.dp).aspectRatio(d.shape).onContextPress { menuAt = it }) {
                                         SlideCanvas(sl, d, Modifier.fillMaxSize().zoomed(slideZoom))
                                         MenuAt(menuAt, { menuAt = null }) { slideMenu(current) { menuAt = null } }
                                     }
@@ -608,7 +608,7 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                     }
                     if (win.compact && !editing && !outlineMode) {
                         // Reading on a phone: every slide full width in one scroll (no small stage floating in empty space).
-                        val list = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = current.coerceIn(0, d.slides.lastIndex))
+                        val list = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = current.coerceIn(0, d.slides.lastIndex.coerceAtLeast(0)))
                         // The slide that fills the screen most is the current one (Play starts there); at the end of the list it is the last slide.
                         LaunchedEffect(list) { snapshotFlow { mostVisiblePage(list) }.collect { current = it } }
                         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -743,7 +743,12 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
             text = { OutlinedTextField(name, { name = it }, singleLine = true, suffix = { Text(ext) }, label = { Text(stringResource(R.string.file_name)) }) },
             confirmButton = { ExTextButton(enabled = name.isNotBlank(), onClick = {
                 val fname = name.trim().replace('/', '-') + ext; showName = false
-                scope.launch { docUri = withContext(Dispatchers.IO) { ctx.saveToLibrary(fname) { val pd = doc; if (pd != null && !outlineMode) pd.write(it) else Pptx.write(deck!!, it) } }; Stamps.land(ctx, R.string.stamp_saved); dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(R.string.saved_to_folder, APP_FOLDER)); nameAfter?.invoke(); nameAfter = null }
+                scope.launch {
+                    // A failed write (full storage, a name the folder refuses) keeps the work and says so; it stopped the app.
+                    withContext(Dispatchers.IO) { runCatching { ctx.saveToLibrary(fname) { val pd = doc; if (pd != null && !outlineMode) pd.write(it) else Pptx.write(deck!!, it) } } }
+                        .onSuccess { docUri = it; Stamps.land(ctx, R.string.stamp_saved); dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(R.string.saved_to_folder, APP_FOLDER)); nameAfter?.invoke(); nameAfter = null }
+                        .onFailure { toast(ctx.getString(R.string.save_failed_try_again)) }
+                }
             }) { Text(stringResource(R.string.save)) } }, dismissButton = { ExTextButton(onClick = { showName = false; nameAfter = null }) { Text(stringResource(R.string.cancel)) } })
     }
     askPassword?.let { wrong ->

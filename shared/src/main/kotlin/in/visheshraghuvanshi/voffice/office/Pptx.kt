@@ -261,7 +261,10 @@ object SlideLayouts {
         documents.core.slideLayoutTextFor(layout, box.which, texts)
     internal class Box(val x: Float, val y: Float, val w: Float, val h: Float, val size: Float, val bold: Boolean, val center: Boolean, val bullet: Boolean, val which: Int)
 }
-class Deck(val slides: List<SlideM>, val wPt: Float = 960f, val hPt: Float = 540f)
+class Deck(val slides: List<SlideM>, val wPt: Float = 960f, val hPt: Float = 540f) {
+    /** Width / height as the screens use it: a file can have a slide of 0.1 x 200 inches, and a box of that shape is higher than a screen can have. */
+    val shape: Float get() = (wPt / hPt).let { if (it.isFinite() && it > 0f) it.coerceIn(0.02f, 50f) else 16f / 9f }
+}
 
 /** The preset shapes that can be added to a slide: DrawingML preset names, with their ODF draw:type. */
 object SlideShapes {

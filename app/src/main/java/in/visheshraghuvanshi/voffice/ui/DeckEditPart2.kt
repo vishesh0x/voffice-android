@@ -220,7 +220,8 @@ fun ObjectOverlay(objs: List<SObject>, selected: Int?, onSelect: (Int?) -> Unit,
                 if (open) onOpen(o, p)
             }
             Box(Modifier.offset { IntOffset(((snap?.let { it.x * wPx } ?: (o.x * wPx + move.x)) + follow.x).roundToInt(), ((snap?.let { it.y * hPx } ?: (o.y * hPx + move.y)) + follow.y).roundToInt()) }
-                .size(with(density) { w.toDp() }, with(density) { boxH.toDp() })
+                // An object can be thousands of slides wide in a file, which is more than one box on the screen can be.
+                .size(with(density) { w.coerceAtMost(MAX_BOX_PX).toDp() }, with(density) { boxH.coerceAtMost(MAX_BOX_PX).toDp() })
                 .pageFrame(primary, if (on || inMulti) 2.dp else 1.dp, if (on || inMulti) 1f else if (place != null) 0f else if (o.fromFile) 0.22f else 0.35f)
                 .background(if (inMulti && !on) primary.copy(alpha = 0.10f) else Color.Transparent)
                 .background(if (on && (move != Offset.Zero || grow != Offset.Zero)) primary.copy(alpha = 0.12f) else Color.Transparent)
@@ -259,6 +260,9 @@ fun ObjectOverlay(objs: List<SObject>, selected: Int?, onSelect: (Int?) -> Unit,
         }
     }
 }
+
+/** The largest side of one box on the screen, in pixels: Compose stops the app on a box of more than 32,766 on both sides. */
+internal const val MAX_BOX_PX = 32_000f
 
 /** How near (a fraction of the slide) a dragged edge or centre must come to a guide before it snaps. */
 private const val SNAP_TOL = 0.012f
@@ -526,7 +530,7 @@ internal fun FxPreview(deck: Deck, current: Int) {
         if (phase == 2 && slide.clicks > 0) Text(pageOf(step.coerceAtLeast(1), slide.clicks),
             style = MaterialTheme.typography.labelMedium.counterDirection(), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    if (phase != 0) Box(Modifier.fillMaxWidth().aspectRatio(deck.wPt / deck.hPt).clip(MaterialTheme.shapes.small)) {
+    if (phase != 0) Box(Modifier.fillMaxWidth().aspectRatio(deck.shape).clip(MaterialTheme.shapes.small)) {
         val e = t * t * (3f - 2f * t)
         if (phase == 1 && prev != null) {
             SlideCanvas(prev, deck, Modifier.fillMaxSize())

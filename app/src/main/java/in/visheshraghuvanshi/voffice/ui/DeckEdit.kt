@@ -86,7 +86,7 @@ internal fun SlideEditPanel(d: DeckDoc, deck: Deck, current: Int, modifier: Modi
     var sizing by remember { mutableStateOf(false) }
     if (themes) ThemeDialog(theme, { themes = false }) { t -> edit(false) { it.applyTheme(t) }; themes = false }
     if (sizing) SlideSizeDialog(deck.wPt, deck.hPt, { sizing = false }) { w, h, fit -> edit(false) { it.setSlideSize(w, h, fit) }; sizing = false }
-    val aspect = deck.wPt / deck.hPt
+    val aspect = deck.shape
     // The panel is one long scroll (text, insert, design, transition, animations, notes): a row of chips at the top jumps to each part.
     val panelScroll = rememberScrollState()
     val jumpScope = rememberCoroutineScope()

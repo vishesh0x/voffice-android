@@ -35,7 +35,7 @@ class SlideTypingTest {
     /** Undo goes back to a number of the core that was seen before; the screen must still hear about it. */
     @Test fun undoIsANewVersion() {
         val d = deck(); val k = d.deck().slides[0].shapes.indexOfFirst { it.lines.isNotEmpty() }
-        val was = d.keep()!!; d.setShapeText(0, k, "Once", 3, 2); val v = d.version; d.goBack(was)
+        val was = d.keep(); d.setShapeText(0, k, "Once", 3, 2); val v = d.version; d.goBack(was)
         assertNotEquals(v, d.version); assertEquals("One", d.deck().slides[0].shapes[k].lines.single().words)
         val v2 = d.version; d.setShapeText(0, k, "Ones", 4, 3); assertTrue(d.version != v2 && d.version != v)
         assertEquals("Ones", d.deck().slides[0].shapes[k].lines.single().words)
