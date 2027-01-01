@@ -1,0 +1,8 @@
+Voffice 2.5.5
+• PPT: tables look as in the file, and you type directly in a cell
+• PPT: a text box grows with its text
+• Word: text above 200 pt keeps its size, and tables show more of their style
+• Charts show more than 1,000 rows
+• A long sheet with a filter opens quickly, and prints leave out empty pages
+• Full storage: the first save tells you, and your work stays open
+• Damaged slides, tables, PDF pages and forms do not stop the app

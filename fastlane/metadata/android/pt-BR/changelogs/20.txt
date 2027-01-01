@@ -1,0 +1,8 @@
+Voffice 2.5.5
+• PPT: as tabelas aparecem como no arquivo, e você digita direto na célula
+• PPT: uma caixa de texto cresce com o texto
+• Word: texto acima de 200 pt mantém o tamanho, e as tabelas mostram melhor o estilo
+• Os gráficos mostram mais de 1.000 linhas
+• Planilhas longas com filtro abrem rápido e são impressas sem páginas vazias
+• Sem espaço: o app avisa, e seu trabalho continua aberto
+• Slides, tabelas, PDFs e formulários danificados não fecham o app

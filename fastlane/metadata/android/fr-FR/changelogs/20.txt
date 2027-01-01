@@ -1,0 +1,8 @@
+Voffice 2.5.5
+• PPT : les tableaux s’affichent comme dans le fichier, et vous tapez dans la cellule
+• PPT : une zone de texte grandit avec son texte
+• Word : un texte de plus de 200 pt garde sa taille, les tableaux suivent mieux leur style
+• Les graphiques affichent plus de 1 000 lignes
+• Les longues feuilles filtrées s’ouvrent vite et s’impriment sans pages vides
+• Stockage plein : l’app le dit et votre travail reste ouvert
+• Diapos, tableaux et PDF endommagés n’arrêtent pas l’app

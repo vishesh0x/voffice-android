@@ -1,0 +1,8 @@
+Voffice 2.5.5
+• PPT: tabel tampil seperti di berkas, dan Anda mengetik langsung di sel
+• PPT: kotak teks membesar mengikuti teksnya
+• Word: teks di atas 200 pt tetap ukurannya, dan tabel lebih sesuai gayanya
+• Grafik menampilkan lebih dari 1.000 baris
+• Lembar panjang dengan filter terbuka cepat, dan cetakan tanpa halaman kosong
+• Penyimpanan penuh: aplikasi memberi tahu, dan pekerjaan Anda tetap terbuka
+• Slide, tabel, PDF, dan formulir yang rusak tidak menghentikan aplikasi

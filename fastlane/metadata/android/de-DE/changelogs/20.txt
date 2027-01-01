@@ -1,0 +1,8 @@
+Voffice 2.5.5
+• PPT: Tabellen sehen aus wie in der Datei, und Sie tippen direkt in die Zelle
+• PPT: Ein Textfeld wächst mit seinem Text
+• Word: Text über 200 pt behält seine Größe, Tabellen zeigen mehr von ihrer Vorlage
+• Diagramme zeigen mehr als 1.000 Zeilen
+• Lange Tabellen mit Filter öffnen schnell, Ausdrucke ohne leere Seiten
+• Speicher voll: Die App sagt es, und Ihre Arbeit bleibt offen
+• Beschädigte Folien, Tabellen, PDF-Seiten und Formulare stoppen die App nicht
