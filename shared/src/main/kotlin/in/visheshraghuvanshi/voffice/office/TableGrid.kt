@@ -26,8 +26,8 @@ fun shownInCell(ps: List<Para>, kept: DocKept?): List<Para> {
 /** The numbers of the paragraphs of a cell: those of the file, or the ones that the app counts. */
 fun labelsInCell(ps: List<Para>, looks: DocLooks, kept: DocKept?): List<String> = DocLists.labels(ps, looks, null).let { own -> ps.mapIndexed { i, p -> p.labelInCell(kept) ?: own[i] } }
 
-/** Gives the paragraphs in the cells of [t] their places, their drawings and the tables between them. */
-private fun hold(t: TableData, place: DocTablePlace?, kept: DocKept, no: Int, path: List<UInt>) {
+/** Gives the paragraphs in the cells of [t] their places, their drawings and the tables between them, which [tables] has by their paths. */
+internal fun hold(t: TableData, place: DocTablePlace?, kept: DocKept, path: List<UInt>, tables: (List<UInt>) -> List<documents.core.DocInnerTable>) {
     if (t.shifted) return
     if (place != null && place.rows.toInt() == t.rowCount && place.cols.toInt() == t.colCount) for (c in place.cells) {
         val ps = t.rich[TableData.richKey(c.row.toInt(), c.col.toInt())] ?: continue
@@ -35,12 +35,12 @@ private fun hold(t: TableData, place: DocTablePlace?, kept: DocKept, no: Int, pa
         for (a in c.art) ps.getOrNull(a.para.toInt())?.let { with(RustDoc) { it.holds(a.drawings, a.piece) } }
     }
     if (path.size >= 9) return   // deeper ones show as their text
-    val inner = kept.innerTables(no.toUInt(), path)
+    val inner = tables(path)
     for ((key, list) in inner.groupBy { TableData.richKey(it.row.toInt(), it.col.toInt()) }) {
         val first = t.rich[key]?.firstOrNull() ?: continue
         first.cellTables = list.map { i ->
             val p = Para().also { it.table = with(RustDoc) { table(i.table) }; it.placedTable = PlacedTable(kept, 0, i.place) }
-            hold(p.table!!, i.place, kept, no, i.path)
+            hold(p.table!!, i.place, kept, i.path, tables)
             CellTable(kept, i.at.toInt(), i.count.toInt(), p)
         }
     }
@@ -54,7 +54,7 @@ fun Para.tablePlace(kept: DocKept?): DocTablePlace? {
     val place = kept.tablePlace(this.kept.toUInt())
     placedTable = PlacedTable(kept, this.kept, place)
     // The paragraphs of a cell go with it to another row or column, so each has its place and its number itself.
-    hold(t, place, kept, this.kept, emptyList())
+    hold(t, place, kept, emptyList()) { kept.innerTables(this.kept.toUInt(), it) }
     return place
 }
 

@@ -21,6 +21,8 @@ private class Loose(val scene: DocScene, val x: Float, val y: Float, val ofCell:
 private class CellLay(val r: Int, val c: Int, val rows: Int, val x: Float, val w: Float, val room: FloatArray, val parts: List<Part>, val loose: List<Loose>, val content: Float, val middle: Int, val fill: Int?)
 
 internal class TableLay(private val maker: ParaMaker, val grid: TableGrid) {
+    /** For a header or a footer: the corner of the sheet, where its objects have their places from. */
+    var sheet: Pair<Float, Float>? = null
     private val t = grid.table
     val rows = grid.rows
     private val cells = ArrayList<CellLay>()
@@ -129,18 +131,20 @@ internal class TableLay(private val maker: ParaMaker, val grid: TableGrid) {
         val h = pieceHeight(r, from, to); val lead = if (from > 0f) over(r) else 0f
         val here = cells.filter { r in it.r until it.r + it.rows }
         for (k in here) k.fill?.let { f -> c.drawRect(x + k.x, y, x + k.x + k.w, y + h, Paint().apply { color = f }) }
-        for (k in here) c.withClip(x + k.x, y, x + k.x + k.w, y + h) {
-            val before = (k.r until r).sumOf { heights[it].toDouble() }.toFloat()
-            if (k.rows == 1 && (from > 0f || goesOn)) clipRect(x + k.x, y + lead - 0.5f, x + k.x + k.w, y + lead + to - from + 0.5f)
+        for (k in here) {
+            val cell = y + lead - from - (k.r until r).sumOf { heights[it].toDouble() }.toFloat(); val first = cell + textTop(k)
             val left = x + k.x + if (grid.mirrored) k.room[3] else k.room[1]
-            val cell = y + lead - from - before; val first = cell + textTop(k)
-            fun loose(behind: Boolean) { for (o in k.loose) if (o.behind == behind) withTranslation(left + o.x, (if (o.ofCell) cell else first) + o.y) { o.scene.draw(this, 1f, paper(k)) } }
+            // Objects that the text does not see can stand over the edge of the cell.
+            fun loose(behind: Boolean) { if (k.r == r && from <= 0f) for (o in k.loose) if (o.behind == behind) c.withTranslation((sheet?.first ?: left) + o.x, (if (o.ofCell) sheet?.second ?: cell else first) + o.y) { o.scene.draw(this, 1f, paper(k)) } }
             loose(true)
-            for (p in k.parts) when (p) {
-                is Words -> paragraph(this, k, p, left, first + p.y)
-                is Inner -> { var at = first + p.y; for (n in 0 until p.lay.rows) { p.lay.draw(this, left + p.lay.grid.x, at, n, 0f, p.lay.heights[n], false); at += p.lay.heights[n] } }
-                is Pic -> `in`.visheshraghuvanshi.voffice.core.ImageProc.decodeBytes(p.image.bytes, 1200)?.let { bm -> drawBitmap(bm, null, RectF(left + p.x, first + p.y, left + p.x + p.w, first + p.y + p.h), Paint(Paint.FILTER_BITMAP_FLAG)); bm.recycle() }
-                is Art -> withTranslation(left + p.x, first + p.y) { p.scene.draw(this, p.k, paper(k)) }
+            c.withClip(x + k.x, y, x + k.x + k.w, y + h) {
+                if (k.rows == 1 && (from > 0f || goesOn)) clipRect(x + k.x, y + lead - 0.5f, x + k.x + k.w, y + lead + to - from + 0.5f)
+                for (p in k.parts) when (p) {
+                    is Words -> paragraph(this, k, p, left, first + p.y)
+                    is Inner -> { var at = first + p.y; for (n in 0 until p.lay.rows) { p.lay.draw(this, left + p.lay.grid.x, at, n, 0f, p.lay.heights[n], false); at += p.lay.heights[n] } }
+                    is Pic -> `in`.visheshraghuvanshi.voffice.core.ImageProc.decodeBytes(p.image.bytes, 1200)?.let { bm -> drawBitmap(bm, null, RectF(left + p.x, first + p.y, left + p.x + p.w, first + p.y + p.h), Paint(Paint.FILTER_BITMAP_FLAG)); bm.recycle() }
+                    is Art -> withTranslation(left + p.x, first + p.y) { p.scene.draw(this, p.k, paper(k)) }
+                }
             }
             loose(false)
         }

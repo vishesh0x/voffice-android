@@ -19,28 +19,35 @@ import java.io.OutputStream
      * formatting, page breaks, tables and pictures. Paragraphs break across pages line by line.
      */
 fun Docx.exportPdf(m: DocModel, out: OutputStream) {
-        val pg = m.looks.page.sane()
         val pdf = PdfDocument()
         var cur: PdfDocument.Page? = null
-        layoutPages(m, begin = { n -> cur = pdf.startPage(PdfDocument.PageInfo.Builder(pg.wPt.toInt(), pg.hPt.toInt(), n).create()); cur!!.canvas },
+        fun page(n: Int, pg: PageSetup): android.graphics.Canvas { cur = pdf.startPage(PdfDocument.PageInfo.Builder(pg.wPt.toInt(), pg.hPt.toInt(), n).create()); return cur!!.canvas }
+        layoutPages(m, begin = { n -> page(n, m.looks.page.sane()) }, sheet = ::page,
             end = { cur?.let { pdf.finishPage(it) } })
         pdf.writeTo(out); pdf.close()
     }
 
-    /** Lays the document out on pages of its own size (points): [begin] gives the canvas of page n, [end] finishes the current page. */
-fun Docx.layoutPages(doc: DocModel, begin: (Int) -> android.graphics.Canvas, end: () -> Unit) {
+    /**
+     * Lays the document out on pages of its own size (points): [begin] gives the canvas of page n, [end] finishes the current page.
+     * [sheet], where there is one, gives it for the size of the page, because each section can have another.
+     */
+fun Docx.layoutPages(doc: DocModel, begin: (Int) -> android.graphics.Canvas, end: () -> Unit, sheet: ((Int, PageSetup) -> android.graphics.Canvas)? = null) {
         val m = doc.accepted()   // pages print the text with its tracked changes accepted
         DocFonts.use(m.fonts)
-        // "Page {PAGE} of {PAGES}" needs the page count before the first page is drawn: lay out once without drawing to count.
-        val total = if ((m.header + m.footer + m.firstHeader + m.firstFooter + m.evenHeader + m.evenFooter + m.sections.joinToString { it.header + it.footer }).contains(Notes.PAGES)) {
-            val scratch = createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
-            var n = 0; layoutBody(m, { p, _ -> n = p; android.graphics.Canvas(scratch) }, {}); n
-        } else 0
+        val sheets = m.paperPages(); val maker = ParaMaker(m); val heads = PageHeads(m, maker, sheets)
+        fun count(each: (Int) -> Unit) { val scratch = createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888); layoutBody(m, maker, sheets, heads, { _, sec -> each(sec); android.graphics.Canvas(scratch) }, {}) }
+        // "Page {PAGE} of {PAGES}" needs the page count before the first page is drawn, and a file can number its pages section by
+        // section: lay out once without drawing to count.
+        val sections = ArrayList<Int>()
+        val counts = (m.header + m.footer + m.firstHeader + m.firstFooter + m.evenHeader + m.evenFooter + m.sections.joinToString { it.header + it.footer }).let { it.contains(Notes.PAGES) || m.kept != null && it.contains(Notes.PAGE) }
+        if (counts) count { sections += it }
+        val total = sections.size
+        val numbers = if (counts) m.kept?.pageNumbers(sections.map { it.toUInt() }) else null
         val pg = m.looks.page.sane()
         val hfPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 9f; color = 0xFF555555.toInt(); textAlign = Paint.Align.CENTER }
         // Header and footer pictures (a logo), decoded once for all pages.
         val artBitmaps = listOf(m.headerArt, m.footerArt).map { a -> a.pic?.let { `in`.visheshraghuvanshi.voffice.core.ImageProc.decodeBytes(it.bytes, 800) } }
-        fun hf(c: android.graphics.Canvas, text: String, baseline: Float, n: Int, art: HfArt = HfArt(), bmp: android.graphics.Bitmap? = null, header: Boolean = true) {
+        fun hf(c: android.graphics.Canvas, text: String, baseline: Float, n: Int, art: HfArt = HfArt(), bmp: android.graphics.Bitmap? = null, header: Boolean = true, pg: PageSetup = sheets[0].page) {
             val pic = art.pic
             if (text.isBlank() && pic == null && art.ruleColor == null) return
             // The header's own font, colour and size, where the file gave them.
@@ -50,7 +57,7 @@ fun Docx.layoutPages(doc: DocModel, begin: (Int) -> android.graphics.Canvas, end
                 art.textColor?.let { color = it }
                 if (art.size > 0f) textSize = art.size.coerceIn(4f, 72f)
             }
-            val lines = Notes.fields(text, n, total).split("\n")
+            val lines = Notes.fields(numbers?.getOrNull(n - 1)?.let { text.replace(Notes.PAGE, it) } ?: text, n, total).split("\n")
             // The picture sits at the start of its tab place on the first line, as in Word.
             val picW = if (pic != null && bmp != null) (pic.frac * pg.textWidth).coerceIn(4f, pg.textWidth) else 0f
             val picH = if (picW > 0f) picW / pic!!.aspect.coerceIn(0.1f, 20f) else 0f
@@ -79,9 +86,9 @@ fun Docx.layoutPages(doc: DocModel, begin: (Int) -> android.graphics.Canvas, end
         // The watermark is drawn first, so the page's text lies over it: large, light grey, corner to corner.
         val wm = m.watermark.trim()
         val wmPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x40888888; textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD; textSize = 100f }
-        if (wm.isNotEmpty()) { val diag = Math.hypot(pg.wPt.toDouble(), pg.hPt.toDouble()).toFloat(); wmPaint.textSize = (100f * diag * 0.7f / wmPaint.measureText(wm)).coerceIn(24f, 160f) }
-        fun watermark(c: android.graphics.Canvas) {
+        fun watermark(c: android.graphics.Canvas, pg: PageSetup) {
             if (wm.isEmpty()) return
+            val diag = Math.hypot(pg.wPt.toDouble(), pg.hPt.toDouble()).toFloat(); wmPaint.textSize = 100f; wmPaint.textSize = (100f * diag * 0.7f / wmPaint.measureText(wm)).coerceIn(24f, 160f)
             c.withRotation(-Math.toDegrees(Math.atan2(pg.hPt.toDouble(), pg.wPt.toDouble())).toFloat(), pg.wPt / 2, pg.hPt / 2) {
                 c.drawText(wm, pg.wPt / 2, pg.hPt / 2 - (wmPaint.descent() + wmPaint.ascent()) / 2, wmPaint)
             }
@@ -91,7 +98,7 @@ fun Docx.layoutPages(doc: DocModel, begin: (Int) -> android.graphics.Canvas, end
         val wholes = WholeObjects(m.paras)
         if (m.paras.any { p -> wholes.drawings(p).any { it.place != null } }) {
             val scratch = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
-            layoutBody(m, { _, _ -> android.graphics.Canvas(scratch) }, {}) { i, page, y ->
+            layoutBody(m, maker, sheets, heads, { _, _ -> android.graphics.Canvas(scratch) }, {}) { i, page, y ->
                 for (d in wholes.drawings(m.paras[i])) d.place?.let { arts.getOrPut(page) { ArrayList() } += Triple(d, it.x, if (it.ofSheet) it.y else y + it.y) }
             }
         }
@@ -99,21 +106,25 @@ fun Docx.layoutPages(doc: DocModel, begin: (Int) -> android.graphics.Canvas, end
         fun drawn(c: android.graphics.Canvas, n: Int, behind: Boolean) {
             for ((d, x, y) in arts[n].orEmpty()) if (d.place?.behind == behind) { c.save(); c.translate(x, y); d.draw(c, 1f, paperColor); c.restore() }
         }
-        var sheet: android.graphics.Canvas? = null; var sheetNo = 0
-        layoutBody(m, begin = { n, sec -> begin(n).also { c ->
+        var canvas: android.graphics.Canvas? = null; var sheetNo = 0; var before = -1
+        layoutBody(m, maker, sheets, heads, begin = { n, sec -> val pg = sheets[sec.coerceIn(0, sheets.lastIndex)].page; (sheet?.invoke(n, pg) ?: begin(n)).also { c ->
             // The page colour under everything on the page.
             if (pg.color != 0) c.drawColor(pg.color)
-            watermark(c)
+            watermark(c, pg)
+            val opens = sec != before; before = sec
+            val number = numbers?.getOrNull(n - 1) ?: n.toString()
+            val shown = listOf(false, true).map { heads.on(n, sec, opens, it, number, total.toString()) }
+            for (f in 0..1) shown[f]?.let { heads.draw(c, it, sec, f == 1) }
             drawn(c, n, behind = true)
             // A section with a header or footer of its own shows it, as each letter of a mail merge.
-            val header = m.headerOfSection(sec).takeIf { it != m.header } ?: m.headerOn(n)
-            val footer = m.footerOfSection(sec).takeIf { it != m.footer } ?: m.footerOn(n)
+            val header = shown[0]?.text ?: m.headerOfSection(sec).takeIf { it != m.header } ?: m.headerOn(n)
+            val footer = shown[1]?.text ?: m.footerOfSection(sec).takeIf { it != m.footer } ?: m.footerOn(n)
             // The file's logo and lines go with the default header and footer (not a different first page's or even pages').
             val own = m.hfKindOn(n) == 0
-            hf(c, header, pg.top / 2 + 3f, n, if (own) m.headerArt else HfArt(), artBitmaps[0], header = true)
-            hf(c, footer, pg.hPt - pg.bottom / 2 - (footer.split("\n").size - 1) * 11f + 3f, n, if (own) m.footerArt else HfArt(), artBitmaps[1], header = false)
-            sheet = c; sheetNo = n
-        } }, end = { sheet?.let { drawn(it, sheetNo, behind = false) }; end() })
+            if (shown[0]?.lay == null) hf(c, header, pg.top / 2 + 3f, n, if (own) m.headerArt else HfArt(), artBitmaps[0], header = true, pg = pg)
+            if (shown[1]?.lay == null) hf(c, footer, pg.hPt - pg.bottom / 2 - (footer.split("\n").size - 1) * 11f + 3f, n, if (own) m.footerArt else HfArt(), artBitmaps[1], header = false, pg = pg)
+            canvas = c; sheetNo = n
+        } }, end = { canvas?.let { drawn(it, sheetNo, behind = false) }; end() })
     }
 
 /** Draws the scene at the origin, [k] pixels for a point; [paper] is the colour under it, for text without a colour. */
@@ -121,23 +132,66 @@ fun DocScene.draw(c: android.graphics.Canvas, k: Float, paper: Int) =
     Pptx.draw(c, SlideM(slide.shapes, bg = paper, layer = true), w * k, h * k, w)
 
     /** The body of [layoutPages]: paragraphs, tables and pictures page by page, then the footnotes and the endnotes. */
-private fun layoutBody(m: DocModel, begin: (Int, Int) -> android.graphics.Canvas, end: () -> Unit, onPara: ((Int, Int, Float) -> Unit)? = null) {
-        val pg = m.looks.page.sane()
-        val top = pg.top; val bottomY = pg.hPt - pg.bottom
-        // Newspaper columns: text fills a column top to bottom, then the next, then the next page.
-        val cols = pg.cols.coerceIn(1, 4); val gap = if (cols > 1) pg.colGap else 0f
-        val width = (pg.textWidth - gap * (cols - 1)) / cols
-        var col = 0
-        var left = pg.left
-        var pageNo = 1
-        class Pg(val canvas: android.graphics.Canvas)
+private fun layoutBody(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, heads: PageHeads, begin: (Int, Int) -> android.graphics.Canvas, end: () -> Unit, onPara: ((Int, Int, Float) -> Unit)? = null) {
+        // Columns over a section that goes on on the same page have the same height, which is known after they are laid out once.
+        val even = HashMap<Pair<Int, Int>, Float>()
+        if (sheets.indices.any { sheets[it].page.cols > 1 && it < sheets.lastIndex && sheets[it + 1].starts == 1 }) {
+            val scratch = createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
+            for (k in 1..6) { val was = HashMap(even); layoutRun(m, maker, sheets, heads, even, { _, _ -> android.graphics.Canvas(scratch) }, {}, null); if (was == even) break }
+        }
+        layoutRun(m, maker, sheets, heads, even, begin, end, onPara)
+}
+
+private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, heads: PageHeads, even: HashMap<Pair<Int, Int>, Float>, begin: (Int, Int) -> android.graphics.Canvas, end: () -> Unit, onPara: ((Int, Int, Float) -> Unit)? = null) {
         var section = 0   // of the paragraph now laid out
+        var sheet = sheets[0]; var pg = sheet.page
+        var pageNo = 1; var opens = true
+        var top = pg.top; var floor = pg.hPt - pg.bottom
+        fun room() { heads.room(pageNo, section, opens).let { top = it.first; floor = it.second } }
+        // Newspaper columns: text fills a column top to bottom, then the next, then the next page.
+        var cols = 1; var gap = 0f; var width = 0f; var col = 0; var left = 0f
+        /** Where the columns of this section start on this page, and how high those are that are full. */
+        var band = 0f; val full = ArrayList<Float>()
+        fun take() { cols = pg.cols.coerceIn(1, 20); gap = if (cols > 1) pg.colGap else 0f; width = ((pg.textWidth - gap * (cols - 1)) / cols).coerceAtLeast(20f); col = 0; left = pg.left }
+        class Pg(val canvas: android.graphics.Canvas)
+        take(); room(); band = top
         var page = Pg(begin(pageNo, section))
         var y = top
-        fun newPage() { end(); pageNo++; page = Pg(begin(pageNo, section)); y = top; col = 0; left = pg.left }
+        /** The lower end of this column. */
+        var bottomY = floor
+        fun limit() { bottomY = if (col < cols - 1) even[section to pageNo]?.let { minOf(band + it, floor) } ?: floor else floor }
+        limit()
+        // Paragraphs and tables laid out ahead (keep with next looks at the ones after), until they are drawn.
+        val laid = HashMap<Int, Laid>()
+        val tables = HashMap<Int, TableLay>()
+        fun newPage() { end(); pageNo++; opens = false; room(); page = Pg(begin(pageNo, section)); y = top; band = top; full.clear(); col = 0; left = pg.left; limit() }
         /** Where text goes when the current column is full: the next column, or the next page. */
-        fun nextFrame() { if (col < cols - 1) { col++; left = pg.left + col * (width + gap); y = top } else newPage() }
+        fun nextFrame() { if (col < cols - 1) { full += y - band; col++; left = pg.left + col * (width + gap); y = band; limit() } else newPage() }
         fun ensure(h: Float) { if (y + h > bottomY && y > top) nextFrame() }
+        /** Columns over a section that goes on are of one height: the next run knows it. */
+        fun makeEven() {
+            if (cols < 2) return
+            val last = y - band; val key = section to pageNo; val now = even[key]
+            if (now == null) even[key] = (full.sum() + last) / cols + 1f
+            // The last column has more than the others: all get a part of it.
+            else if (col == cols - 1 && last > now + 0.5f) even[key] = now + (last - now) / cols + 1f
+        }
+        /** The next section starts on a new page, which can have another size, or it goes on here with other columns. */
+        fun nextSection() {
+            val next = sheets[(section + 1).coerceAtMost(sheets.lastIndex)]
+            laid.clear(); tables.clear()
+            val same = kotlin.math.abs(next.page.wPt - pg.wPt) < 1f && kotlin.math.abs(next.page.hPt - pg.hPt) < 1f
+            if (next.starts == 1 && same) {
+                makeEven()
+                y = maxOf(y, band + (full.maxOrNull() ?: 0f)); section++; sheet = next; pg = next.page; take(); band = y; full.clear(); limit()
+                return
+            }
+            section++; sheet = next; pg = next.page; take()
+            fun open() { end(); pageNo++; opens = true; room(); page = Pg(begin(pageNo, section)); y = top; band = top; full.clear(); limit() }
+            open()
+            // A section that starts on an odd or an even page can need an empty page before it.
+            if (next.starts == 2 && pageNo % 2 == 1 || next.starts == 3 && pageNo % 2 == 0) open()
+        }
         /** Draws a laid-out paragraph at [x]: [plan] says how many lines go in each column or page (`doc_split_lines`). */
         fun drawLayout(l: StaticLayout, x: Float, strikes: List<Strike>, plan: List<UInt>) {
             var line = 0
@@ -152,7 +206,6 @@ private fun layoutBody(m: DocModel, begin: (Int, Int) -> android.graphics.Canvas
                 line = end
             }
         }
-        val maker = ParaMaker(m)
         // Footnotes are printed after the text, under a short rule, smaller.
         val notes = (if (m.footnotes.isEmpty()) emptyList() else listOf(Para(PStyle.BODY, listOf(Run("―――――", size = 9f)))) +
             m.footnotes.mapIndexed { k, t -> Para(PStyle.BODY, listOf(Run("${Notes.sup(k + 1)} $t", size = 9f))).also { it.after = 2f } }) +
@@ -162,9 +215,6 @@ private fun layoutBody(m: DocModel, begin: (Int, Int) -> android.graphics.Canvas
         val all = m.paras + notes
         val wholes = WholeObjects(m.paras)
         val labels = DocLists.labels(all, m.looks, m.kept)
-        val frame = bottomY - top
-        // Paragraphs laid out ahead (keep with next looks at the ones after), until they are drawn.
-        val laid = HashMap<Int, Laid>()
         fun built(i: Int): Laid = laid.getOrPut(i) {
             val p = all[i]; val look = m.looks.of(p); val mine = i < m.paras.size
             maker.lay(p, look, labels[i], if (mine) m.space(i, top = true) else p.before ?: look.before, if (mine) m.space(i, top = false) else p.after ?: look.after, width)
@@ -183,12 +233,12 @@ private fun layoutBody(m: DocModel, begin: (Int, Int) -> android.graphics.Canvas
             val x0 = left + (if (f.rtl == true) f.right else f.start) - f.rules[1].room; val x1 = left + width - (if (f.rtl == true) f.start else f.right) + f.rules[3].room
             drawParaBox(page.canvas, f, android.graphics.RectF(x0, y0, x1, y1), topLine = !above, bottomLine = whole && !below)
         }
-        // Tables laid out ahead, as the paragraphs.
-        val tables = HashMap<Int, TableLay>()
         fun tableLay(i: Int): TableLay = tables.getOrPut(i) { TableLay(maker, TableGrid(all[i], m.kept, width)) }
         for ((idx, p) in all.withIndex()) {
-            if (idx in 1..m.paras.lastIndex && all[idx - 1].sectionBreak) section++
-            if (p.pageBreak && idx > 0 && y > top) newPage()
+            if (idx in 1..m.paras.lastIndex && all[idx - 1].sectionBreak) nextSection()
+            if (p.pageBreak && idx > 0 && (y > top || col > 0)) newPage()
+            // The room of the next column or page.
+            val frame = when { col + 1 == cols - 1 -> floor - band; col + 1 < cols -> (even[section to pageNo] ?: (floor - band)).coerceAtMost(floor - band); else -> floor - top }.coerceAtLeast(20f)
             val im = p.image; val tb = p.table
             // The charts, shapes and groups that take room come first, each under the other.
             val hidden = wholes.hides(p)   // the object of the file shows in place of this paragraph
@@ -439,7 +489,8 @@ fun Docx.placesOf(m: DocModel): DocPlaces {
     val n = m.paras.size
     val at = DocPlaces(IntArray(n) { 1 }, FloatArray(n))
     val scratch = createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
-    layoutBody(m.accepted(), { _, _ -> android.graphics.Canvas(scratch) }, {}) { i, page, y -> if (i < n) { at.pages[i] = page; at.tops[i] = y } }
+    val now = m.accepted(); val sheets = now.paperPages(); val maker = ParaMaker(now)
+    layoutBody(now, maker, sheets, PageHeads(now, maker, sheets), { _, _ -> android.graphics.Canvas(scratch) }, {}) { i, page, y -> if (i < n) { at.pages[i] = page; at.tops[i] = y } }
     scratch.recycle()
     return at
 }
