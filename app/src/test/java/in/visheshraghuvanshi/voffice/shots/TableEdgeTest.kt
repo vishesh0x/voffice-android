@@ -8,12 +8,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import `in`.visheshraghuvanshi.voffice.office.Deck
 import `in`.visheshraghuvanshi.voffice.office.DocLooks
 import `in`.visheshraghuvanshi.voffice.office.HfArt
 import `in`.visheshraghuvanshi.voffice.office.ImageBlock
+import `in`.visheshraghuvanshi.voffice.office.Look
 import `in`.visheshraghuvanshi.voffice.office.SChart
 import `in`.visheshraghuvanshi.voffice.office.SShape
 import `in`.visheshraghuvanshi.voffice.office.SlideM
@@ -32,7 +34,11 @@ import `in`.visheshraghuvanshi.voffice.ui.SlideBitmaps
 import `in`.visheshraghuvanshi.voffice.ui.LocalDocRender
 import `in`.visheshraghuvanshi.voffice.ui.PaperRow
 import `in`.visheshraghuvanshi.voffice.ui.TableBlockView
+import `in`.visheshraghuvanshi.voffice.ui.docTextStyle
 import `in`.visheshraghuvanshi.voffice.ui.fitColumns
+import `in`.visheshraghuvanshi.voffice.ui.runSpan
+import `in`.visheshraghuvanshi.voffice.ui.safePad
+import `in`.visheshraghuvanshi.voffice.ui.safePt
 import `in`.visheshraghuvanshi.voffice.ui.spacing
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -167,6 +173,45 @@ class TableEdgeTest : ScreenTestBase() {
             }
         }
         rule.onNodeWithText("Page text").assertIsDisplayed()
+    }
+
+    /** In Word a negative indent puts the text into the left margin of the page; only the sum may not go below the paper. */
+    @Test fun aNegativeIndentHangsInTheMargin() {
+        shot("paper-hanging") {
+            val render = remember { DocRender(DocLooks.Default, 1f, 72.dp, 24.dp, 24.dp, 24.dp) }
+            CompositionLocalProvider(LocalDocRender provides render) {
+                Column {
+                    PaperRow(false, { 0.dp }, 0.dp, 0.dp, 0.dp, 0f) { Text("At the margin") }
+                    PaperRow(false, { 0.dp }, 0.dp, 0.dp, 0.dp, -36f) { Text("In the margin") }
+                    PaperRow(false, { 0.dp }, 0.dp, 0.dp, 0.dp, -400f) { Text("Off the paper") }
+                    PaperRow(false, { 0.dp }, 0.dp, 0.dp, 0.dp, Float.NaN) { Text("No number") }
+                }
+            }
+        }
+        fun left(t: String) = rule.onNodeWithText(t).getUnclippedBoundsInRoot().left.value
+        assertEquals(72f, left("At the margin"), 0.5f)
+        assertEquals(36f, left("In the margin"), 0.5f)
+        assertEquals(0f, left("Off the paper"), 0.5f)
+        assertEquals(72f, left("No number"), 0.5f)
+    }
+
+    /** Word has text of up to 1638 points: a sign on one page is as large as the file says, on a large zoom too. */
+    @Test fun largeTextKeepsItsSize() {
+        val r = DocRender(DocLooks.Default, 2f, 24.dp, 24.dp, 24.dp, 24.dp)
+        assertEquals(800f, docTextStyle(Look(sizePt = 400f), null, r).fontSize.value, 0.5f)
+        assertEquals(800f, runSpan(Run("A", size = 400f), r)!!.fontSize.value, 0.5f)
+        // Values that no Word file can have are still held.
+        assertTrue(docTextStyle(Look(sizePt = 1e9f), null, r).fontSize.value <= 1638f * 2f)
+        assertTrue(runSpan(Run("A", size = Float.POSITIVE_INFINITY), r)?.fontSize?.value.let { it == null || it.isNaN() || it <= 1638f * 2f })
+    }
+
+    /** At a large zoom the margins, indents and spaces grow with the text. */
+    @Test fun spacesGrowWithTheZoom() {
+        assertEquals(800f, 800.dp.safePad().value, 0.001f)
+        assertEquals(0f, (-5).dp.safePad().value, 0.001f)
+        assertEquals(0f, Float.NaN.dp.safePad().value, 0.001f)
+        assertTrue(1e9f.dp.safePad().value <= 20_000f)
+        assertEquals(1000f, 1000f.safePt(), 0.001f)
     }
 
     /** The spacing helper never hands Compose a negative or non-finite padding. */

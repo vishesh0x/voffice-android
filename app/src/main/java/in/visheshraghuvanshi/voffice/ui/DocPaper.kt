@@ -59,15 +59,26 @@ class DocRender(val looks: DocLooks, val scale: Float, val marginL: Dp, val marg
 
 val LocalDocRender = staticCompositionLocalOf { DocRender(DocLooks.Default, 1.4f, 24.dp, 24.dp, 24.dp, 24.dp) }
 
+/** The largest text of Word, in points, and its largest indent or space (22 inches). */
+private const val MAX_TEXT_PT = 1638f
+private const val MAX_SPACE_PT = 1584f
+
 /**
  * A padding value from a document file, made safe for Compose: padding must be finite and
  * non-negative, and a hostile file must not push text off the page with a huge value.
- * Negative indents and spacing are legal in Word files; on screen they read as no space.
+ * The limit is that of Word at the largest zoom, so a real file keeps its spaces at each zoom.
  */
-internal fun Dp.safePad(max: Dp = 512.dp): Dp = if (value.isFinite()) coerceIn(0.dp, max) else 0.dp
+internal fun Dp.safePad(max: Dp = (MAX_SPACE_PT * 8f).dp): Dp = if (value.isFinite()) coerceIn(0.dp, max) else 0.dp
 
 /** The same guard for a point value from the file, before it becomes dp. */
-internal fun Float.safePt(max: Float = 512f): Float = if (isFinite()) coerceIn(0f, max) else 0f
+internal fun Float.safePt(max: Float = MAX_SPACE_PT): Float = if (isFinite()) coerceIn(0f, max) else 0f
+
+/**
+ * Where the text of a paragraph starts from the edge of the paper: the margin and the indent. A negative indent puts the text into
+ * the margin, as in Word; it stops at the edge of the paper.
+ */
+internal fun textStart(margin: Dp, indentPt: Float, scale: Float): Dp =
+    (margin.safePad() + ((if (indentPt.isFinite()) indentPt.coerceIn(-MAX_SPACE_PT, MAX_SPACE_PT) else 0f) * scale.safePt(8f)).dp).safePad()
 
 /** Pages are paper: white, with the document's own (black by default) ink, whatever the app theme. */
 val PaperColor = Color.White
@@ -101,7 +112,7 @@ fun fontFamilyOf(name: String?): FontFamily = `in`.visheshraghuvanshi.voffice.of
 
 /** The text style of a paragraph from its look (and its own direct spacing / alignment). */
 fun docTextStyle(look: Look, p: Para?, r: DocRender): TextStyle {
-    val size = (look.sizePt.safePt(200f) * r.scale.safePt(8f)).coerceAtLeast(1f)
+    val size = (look.sizePt.safePt(MAX_TEXT_PT) * r.scale.safePt(8f)).coerceAtLeast(1f)
     val line = (p?.line ?: look.line).let { if (it.isFinite()) it.coerceIn(0.5f, 4f) else 1.08f }
     return TextStyle(
         fontFamily = fontFamilyOf(look.font), fontSize = size.sp,
@@ -128,7 +139,7 @@ fun runSpan(run: Run, r: DocRender): SpanStyle? {
     if (run.hidden) return SpanStyle(fontSize = 0.01.sp, letterSpacing = 0.sp, color = Color.Transparent)
     // Tracked changes look as in Word: insertions underlined, deletions struck through, both in the reviewer colour.
     val deco = listOfNotNull(if (run.u || run.link != null || run.rev == 1) TextDecoration.Underline else null, if (run.strike || run.rev == 2) TextDecoration.LineThrough else null)
-    val base = if (run.size > 0f && run.size.isFinite()) (run.size.safePt(200f) * r.scale.safePt(8f)).sp else androidx.compose.ui.unit.TextUnit.Unspecified
+    val base = if (run.size > 0f && run.size.isFinite()) (run.size.safePt(MAX_TEXT_PT) * r.scale.safePt(8f)).sp else androidx.compose.ui.unit.TextUnit.Unspecified
     return SpanStyle(
         fontWeight = if (run.b) FontWeight.Bold else null, fontStyle = if (run.i) FontStyle.Italic else null,
         textDecoration = if (deco.isEmpty()) null else TextDecoration.combine(deco),
@@ -166,7 +177,7 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.drawDoubleStrikes(layout: a
         val s = o; val e = minOf(o + run.text.length, n); o += run.text.length
         if (!run.doubleStrike || run.hidden || s >= e) continue
         val color = if (run.rev != 0) r.revision else if (run.color != 0) r.readable(run.color) else r.ink
-        val em = (emPx(run) * if (run.va != 0) 0.6f else 1f).let { if (it.isFinite()) it.coerceIn(0f, 512f) else 0f }
+        val em = (emPx(run) * if (run.va != 0) 0.6f else 1f).let { if (it.isFinite()) it.coerceIn(0f, 65_536f) else 0f }
         val w = (em * 0.05f).coerceAtLeast(1f)
         for (l in layout.getLineForOffset(s)..layout.getLineForOffset(e - 1)) {
             val a = maxOf(s, layout.getLineStart(l)); val b = minOf(e, layout.getLineEnd(l, visibleEnd = true))
@@ -210,7 +221,7 @@ fun PaperRow(newSheet: Boolean, restBefore: () -> Dp, top: Dp, spaceTop: Dp, spa
             Spacer(Modifier.fillMaxWidth().height(r.marginT.safePad()).background(r.paper))
         } else if (top > 0.dp) Spacer(Modifier.fillMaxWidth().height(top.safePad()).background(r.paper))
         Box(Modifier.fillMaxWidth().onSizeChanged { onHeight(it.height) }.background(r.paper)) {
-            Box(Modifier.fillMaxWidth().padding(start = (r.marginL + (indent.safePt() * r.scale.safePt(8f)).dp).safePad(), end = r.marginR.safePad(), top = spaceTop.safePad(), bottom = spaceBottom.safePad())) {
+            Box(Modifier.fillMaxWidth().padding(start = textStart(r.marginL, indent, r.scale), end = r.marginR.safePad(), top = spaceTop.safePad(), bottom = spaceBottom.safePad())) {
                 content()
             }
             // Line numbers (view only) sit in the left margin, level with their paragraph.
