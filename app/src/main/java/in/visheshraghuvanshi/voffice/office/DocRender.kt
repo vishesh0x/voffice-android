@@ -139,14 +139,16 @@ fun DocScene.draw(c: android.graphics.Canvas, k: Float, paper: Int) = draw(c, k,
 
 /** The same, with the text of its shapes as [maker] lays out paragraphs: with its pictures, tables and lists. */
 internal fun DocScene.draw(c: android.graphics.Canvas, k: Float, paper: Int, maker: ParaMaker?) {
-    val own = if (maker == null || words == null) null else texts.withIndex().associate { (i, at) -> slide.shapes.getOrNull(at) to i }
+    val own = if (maker == null || words == null && links.isEmpty()) null else slide.shapes.withIndex().associate { (i, sh) -> sh to i }
     Pptx.draw(c, SlideM(slide.shapes, bg = paper, layer = true), w * k, h * k, w, part = ShapePart(words = own?.let { all -> words@{ sh, l, t, bw, bh, onDark ->
-        val i = all[sh] ?: return@words false
+        val shape = all[sh] ?: return@words false; val flow = maker!!.part(this, shape, onDark); val i = texts.indexOf(shape)
+        if (flow == null && i < 0) return@words false
         val r = SlideText.room(sh, bw, bh, k); val wide = (r.width() / k).coerceAtLeast(8f); val high = (r.height() / k).coerceAtLeast(0f)
-        val lay = maker!!.box(this, i, wide, high, if (sh.anchor in 1..2) sh.anchor else 0, onDark) ?: return@words false
+        val lay = flow?.lay ?: maker.box(this, i, wide, high, if (sh.anchor in 1..2) sh.anchor else 0, onDark) ?: return@words false
         c.withTranslation(l + bw / 2, t + bh / 2) {
             SlideText.turn(sh).let { if (it != 0f) rotate(it) }
             translate(r.left, r.top); scale(k, k)
+            if (flow != null) { if (flow.to > flow.from) lay.draw(this, 0f, 0f, 0, flow.from, flow.to, flow.to < lay.heights[0]); return@withTranslation }
             // Text that is higher than its shape goes over the edge that it does not stand at.
             val over = lay.heights[0] - high
             lay.draw(this, 0f, if (over > 0f) when (sh.anchor) { 1 -> -over / 2; 2 -> -over; else -> 0f } else 0f, 0, 0f, lay.heights[0], false)

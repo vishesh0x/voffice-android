@@ -127,6 +127,25 @@ internal class TableLay(private val maker: ParaMaker, val grid: TableGrid, /** T
         return if (at <= from && clear(limit)) maxOf(limit, from) else at
     }
 
+    /** For a table of one cell: the part and the letter that the first line from [y] starts with (null: no line is left). */
+    fun mark(y: Float): Pair<Int, Int>? {
+        val k = cells.firstOrNull() ?: return null; val top = textTop(k)
+        k.parts.forEachIndexed { i, p ->
+            if (p !is Words) { if (top + p.y >= y - 0.05f) return i to 0 }
+            else { var at = top + p.y + p.laid.around(0); p.laid.heights.forEachIndexed { n, h -> if (at >= y - 0.05f) return i to p.laid.layout.getLineStart(n.coerceAtMost(p.laid.layout.lineCount - 1)); at += h } }
+        }
+        return null
+    }
+
+    /** Where the line with this [mark] is, which another layout of the same text gave. */
+    fun at(mark: Pair<Int, Int>): Float {
+        val k = cells.firstOrNull() ?: return 0f; val p = k.parts.getOrNull(mark.first) ?: return 0f
+        if (mark == 0 to 0) return 0f
+        val words = p as? Words ?: return textTop(k) + p.y
+        val n = words.laid.layout.getLineForOffset(mark.second.coerceIn(0, words.laid.layout.text.length))
+        return textTop(k) + p.y + words.laid.around(0) + words.laid.heights.take(n).sum()
+    }
+
     /** Draws the part of row [r] from [from] until [to] with its top left corner at ([x], [y]). [goesOn]: the rest is on the next page. */
     fun draw(c: Canvas, x: Float, y: Float, r: Int, from: Float, to: Float, goesOn: Boolean) {
         val h = pieceHeight(r, from, to); val lead = if (from > 0f) over(r) else 0f

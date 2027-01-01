@@ -73,4 +73,25 @@ class WordBoxTest {
         val b = print(t + p(""))[0]
         assertTrue(box(b, blue)!!.left >= box(b, red)!!.right && box(b, green)!!.left >= box(b, blue)!!.right)
     }
+
+    private fun linked(n: Int, x: Int, w: Int, inside: String) = "<w:r><w:drawing><wp:anchor behindDoc=\"0\"><wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"page\"><wp:posOffset>${x * 12700}</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"page\"><wp:posOffset>1270000</wp:posOffset></wp:positionV><wp:extent cx=\"${w * 12700}\" cy=\"${100 * 12700}\"/><wp:wrapNone/><wp:docPr id=\"$n\" name=\"s$n\"/>" +
+        data(w, 100, "").let { d -> d.substring(0, d.indexOf("<wps:bodyPr")) + (if (n == 0) "<wps:txbx id=\"7\"><w:txbxContent>$inside</w:txbxContent></wps:txbx>" else "<wps:linkedTxbx id=\"7\" seq=\"$n\"/>") + "<wps:bodyPr lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\"/></wps:wsp></a:graphicData></a:graphic>" } + "</wp:anchor></w:drawing></w:r>"
+
+    @Test fun textGoesOnInTheNextBox() {
+        // 3 lines of 30 points fit in a box of 100 points.
+        fun exact(r: String) = p(r, "<w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"600\" w:lineRule=\"exact\"/></w:pPr>")
+        val text = listOf(red, red, red, blue, blue, blue, green).joinToString("") { exact(m(it, "MM", 40)) }
+        val b = print(p(linked(0, 50, 100, text) + linked(1, 200, 100, text) + linked(2, 350, 100, text) + t("x"), tight))[0]
+        val r = box(b, red)!!; val u = box(b, blue)!!; val g = box(b, green)!!
+        assertTrue("$r $u $g", r.left in 49..53 && u.left in 199..203 && g.left in 349..353)
+        assertEquals("each starts at the top of its box", r.top.toFloat(), u.top.toFloat(), 1f); assertEquals(r.top.toFloat(), g.top.toFloat(), 1f)
+        assertTrue(r.bottom <= 192 && u.bottom <= 192)
+    }
+
+    @Test fun textGoesOnInABoxOfAnotherWidth() {
+        val b = print(p(linked(0, 50, 100, p(m(red, "word ".repeat(40), 40), tight)) + linked(1, 200, 300, "") + t("x"), tight))[0]
+        fun part(x: Int, w: Int) = box(android.graphics.Bitmap.createBitmap(b, x, 90, w, 400), red)!!
+        val one = part(40, 120); val two = part(190, 330)
+        assertTrue("$one", one.right <= 111 && one.bottom <= 112); assertTrue("$two", two.right in 250..311 && two.top in 8..22 && two.bottom <= 112)
+    }
 }

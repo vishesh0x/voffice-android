@@ -358,7 +358,9 @@ class DocScene(val slide: SlideM, val w: Float, val h: Float, val align: Int = 0
     /** For one in the text: how many letters of its paragraph stand before it. */
     val at: Int? = null,
     /** The text in the shapes [texts] as the file has it, body i of it in shape texts[i]: see [headBody]. */
-    val words: documents.core.DocKept? = null, val texts: List<Int> = emptyList())
+    val words: documents.core.DocKept? = null, val texts: List<Int> = emptyList(),
+    /** The boxes whose text can go on in another one. */
+    val links: List<documents.core.DocBoxLink> = emptyList())
 
 /**
  * The object of the file that the picture or the text box of a paragraph is a piece of: number [of] of the document, which shows in

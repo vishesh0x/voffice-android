@@ -25,6 +25,12 @@ internal class ParaMaker(val m: DocModel, /** What holds the places of the parag
     private val boxes = HashMap<Triple<DocScene, Int, Pair<String, String>?>, TableLay?>()
     private val inner = HashMap<Pair<documents.core.DocKept, Boolean>, ParaMaker>()
 
+    /** The boxes whose text goes on from one to the next. */
+    private val chains by lazy(LazyThreadSafetyMode.NONE) { BoxChains(m) }
+
+    /** What shape number [shape] of [d] shows of a text that goes through more than one box. */
+    fun part(d: DocScene, shape: Int, dark: Boolean): BoxPart? = if (d.links.isEmpty()) null else chains.part(d, shape, dark) { at, i, width -> at.words?.let { w -> headBody(w, i.toUInt(), 0, width)?.let { cell(it, w, width, 0f, 0, dark) } } }
+
     /** The text of shape number [i] of [d] ([DocScene.texts]), laid out [width] points wide and at least [height] high. [dark]: what is behind it. */
     fun box(d: DocScene, i: Int, width: Float, height: Float, middle: Int, dark: Boolean): TableLay? {
         val words = d.words ?: return null
@@ -32,10 +38,14 @@ internal class ParaMaker(val m: DocModel, /** What holds the places of the parag
         return boxes.getOrPut(Triple(d, i, page)) {
             val body = headBody(words, i.toUInt(), 0, width) ?: return@getOrPut null
             if (body.counts) body.tell(page.first, page.second)
-            body.para.table!!.vAlign[0] = middle
-            val maker = inner.getOrPut(words to dark) { ParaMaker(m, words, if (dark) 0xFFFFFFFF.toInt() else 0xFF000000.toInt()) }
-            TableLay(maker, TableGrid(body.para, words, width), height).also { if (!body.counts) boxes[Triple(d, i, null)] = it }
+            cell(body, words, width, height, middle, dark).also { if (!body.counts) boxes[Triple(d, i, null)] = it }
         }
+    }
+
+    private fun cell(body: HeadBody, words: documents.core.DocKept, width: Float, height: Float, middle: Int, dark: Boolean): TableLay {
+        body.para.table!!.vAlign[0] = middle
+        val maker = inner.getOrPut(words to dark) { ParaMaker(m, words, if (dark) 0xFFFFFFFF.toInt() else 0xFF000000.toInt()) }
+        return TableLay(maker, TableGrid(body.para, words, width), height)
     }
 
     val body: Look = m.looks.byStyle[PStyle.BODY] ?: m.looks.body
