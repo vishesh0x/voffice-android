@@ -1003,7 +1003,12 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
             confirmButton = { ExTextButton(enabled = name.isNotBlank(), onClick = {
                 val fname = name.trim().replace('/', '-') + listOf(".xlsx", ".ods", ".csv")[ext]; showName = false
                 wb!!.active = si
-                scope.launch { docUri = withContext(Dispatchers.IO) { ctx.saveToLibrary(fname) { Formats.writeSheet(wb!!, fname, it) } }; Stamps.land(ctx, R.string.stamp_saved); dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(R.string.saved_to_folder, APP_FOLDER)); nameAfter?.invoke(); nameAfter = null }
+                scope.launch {
+                    // A failed write (full storage, a name the folder refuses) keeps the work and says so; it stopped the app.
+                    withContext(Dispatchers.IO) { runCatching { ctx.saveToLibrary(fname) { Formats.writeSheet(wb!!, fname, it) } } }
+                        .onSuccess { docUri = it; Stamps.land(ctx, R.string.stamp_saved); dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(R.string.saved_to_folder, APP_FOLDER)); nameAfter?.invoke(); nameAfter = null }
+                        .onFailure { toast(ctx.getString(R.string.save_failed_try_again)) }
+                }
             }) { Text(stringResource(R.string.save)) } }, dismissButton = { ExTextButton(onClick = { showName = false; nameAfter = null }) { Text(stringResource(R.string.cancel)) } })
     }
     lossWarning?.let { l ->
