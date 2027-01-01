@@ -71,4 +71,27 @@ class WordAroundTest {
         val u = box(all[n], blue)!!; val g = box(all[n], green)!!
         assertTrue("$u $g", kotlin.math.abs(u.top - g.top) < 12 && u.bottom <= 755)
     }
+
+    private val line = "<w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"400\" w:lineRule=\"exact\"/></w:pPr>"
+    private fun lines(n: Int) = (1..n).joinToString("") { p(words(1), line) }
+
+    @Test fun anObjectWithNoRoomUnderItTakesItsParagraphToTheNextPage() {
+        // 33 lines of 20 points leave 40 points on the page, and the shape needs 80.
+        val all = print(lines(33) + p(shape(0, 0, "<wp:wrapTopAndBottom/>") + words(2, green), line))
+        assertEquals(2, all.size); assertEquals(null, box(all[0], blue)); assertEquals(null, box(all[0], green))
+        near("at the top of the next page", Rect(50, 50, 150, 130), box(all[1], blue)!!); assertTrue(box(all[1], green)!!.top >= 129)
+        // Text that stands beside it stays, and the shape goes up as far as it needs to.
+        val one = print(lines(33) + p(shape(200, 0, square()) + words(2, green), line)).single()
+        near("moved up", Rect(250, 670, 350, 750), box(one, blue)!!)
+        // Two that would lie over each other do not stay on one page.
+        val two = print(lines(28) + p(shape(200, 0, square()) + words(1), line) + lines(3) + p(shape(200, 0, square()) + words(2, green), line))
+        assertEquals(2, two.size); near("the first", Rect(250, 610, 350, 690), box(two[0], blue)!!); near("the second", Rect(250, 50, 350, 130), box(two[1], blue)!!)
+        assertEquals(null, box(two[0], green))
+    }
+
+    @Test fun anObjectWiderThanThePageKeepsItsPlace() {
+        val wide = shape(-30, 20, "<wp:wrapTopAndBottom/>").replace("${100 * 12700}", "${700 * 12700}")
+        val b = print(p(wide + words(2, green), line))[0]
+        near("from 20 to the edge of the page", Rect(20, 70, 600, 150), box(b, blue)!!)
+    }
 }

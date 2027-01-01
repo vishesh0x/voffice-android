@@ -302,6 +302,15 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
             if (b.top < y - 0.5f) early.getOrPut(pageNo) { LinkedHashMap() }[key] = b
             return x to at
         }
+        /** Whether an object of a paragraph at [own] has no room over the end of this page, and has it on the next one: only text that stands beside it can stay with it here. */
+        fun crowds(a: DocAround, w: Float, h: Float, own: Float): Boolean {
+            if (a.y.from.toInt() != 2 || own <= top + 0.5f) return false
+            val at = docSpotAt(a.y, h, pg.hPt, pg.top, pg.hPt - pg.bottom, own, own)
+            if (at + h <= floor + 0.5f || at - own + h > floor - top) return false
+            if (a.side.toInt() == 4) return true
+            val x = docSpotAt(a.x, w, pg.wPt, pg.left, pg.wPt - pg.right, left, left + width); val up = floor - h
+            return blocks.values.any { it.left < x + w && it.right > x && it.top < floor && it.bottom > up }
+        }
         /** What is [w] wide and [h] high and cannot go around an object goes on under it. */
         fun pass(x: Float, w: Float, h: Float) {
             if (blocks.isEmpty()) return
@@ -365,13 +374,14 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
             // The charts, shapes and groups that take room come first, each under the other.
             val hidden = wholes.hides(p)   // the object of the file shows in place of this paragraph
             val inLine = !hidden && p.drawings.any { it.standsInLine }
-            val (beside, inFlow) = wholes.drawings(p).filter { it.place == null && !it.standsInLine }.partition { it.around != null && it.h <= floor - top && it.w <= pg.wPt }
+            val (beside, inFlow) = wholes.drawings(p).filter { it.place == null && !it.standsInLine }.partition { it.around != null && it.h <= floor - top }
             if (beside.isNotEmpty()) {
                 // They stay with the first line of their paragraph.
                 val words = if (!hidden && (inLine || !(p.drawnAlone && p.text.isEmpty())) && im == null && tb == null && p.textBox == null) built(idx) else null
                 if (y > top) {
                     val (_, lines, widow) = if (words != null) keepsOf(p, words.look) else Triple(false, false, false)
                     if (documents.core.docSplitLines(words?.heights ?: listOf(14f), bottomY - y - (words?.before ?: 0f), frame, false, lines, widow).firstOrNull() == 0u) nextFrame()
+                    else if (beside.any { crowds(it.around!!, it.w, it.h, y + (words?.before ?: 0f)) }) nextFrame()
                 }
                 if (onPara != null && idx < m.paras.size && words == null) onPara(idx, pageNo, y)
                 beside.forEachIndexed { k, d ->
