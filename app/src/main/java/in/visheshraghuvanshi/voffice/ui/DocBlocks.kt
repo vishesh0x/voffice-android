@@ -211,7 +211,7 @@ private fun Modifier.edgeLines(e: List<TableEdge>, r: DocRender): Modifier = dra
 }
 
 /** Puts the content [x] from the left edge with the width that it wants, also over the edge of the text. */
-private fun Modifier.fromLeft(x: androidx.compose.ui.unit.Dp): Modifier = layout { m, c ->
+internal fun Modifier.fromLeft(x: androidx.compose.ui.unit.Dp): Modifier = layout { m, c ->
     val p = m.measure(androidx.compose.ui.unit.Constraints())
     layout(c.constrainWidth(p.width), p.height) { p.place(x.roundToPx(), 0) }
 }

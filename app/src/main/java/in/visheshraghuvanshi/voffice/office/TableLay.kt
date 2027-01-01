@@ -8,10 +8,19 @@ import androidx.core.graphics.withTranslation
 
 // A table laid out for the print and the PDF export, row by row. Lengths are in points.
 
-/** A cell with its paragraphs, each with its distance from the first one. */
-private class CellLay(val r: Int, val c: Int, val rows: Int, val x: Float, val w: Float, val room: FloatArray, val paras: List<Pair<Laid, Float>>, val content: Float, val middle: Int, val fill: Int?)
+/** A part of a cell: a paragraph, a table, a picture or an object in the text. [y]: from the first one; [h]: its height. */
+private sealed class Part(val y: Float, val h: Float)
+private class Words(y: Float, h: Float, val laid: Laid, val above: Boolean, val below: Boolean) : Part(y, h)
+private class Inner(y: Float, h: Float, val lay: TableLay) : Part(y, h)
+private class Pic(y: Float, h: Float, val image: ImageBlock, val x: Float, val w: Float) : Part(y, h)
+private class Art(y: Float, h: Float, val scene: DocScene, val x: Float, val k: Float) : Part(y, h)
 
-internal class TableLay(maker: ParaMaker, val grid: TableGrid) {
+/** An object that the text of the cell does not see: [y] is from the first line, or from the top of the cell ([ofCell]). */
+private class Loose(val scene: DocScene, val x: Float, val y: Float, val ofCell: Boolean, val behind: Boolean)
+
+private class CellLay(val r: Int, val c: Int, val rows: Int, val x: Float, val w: Float, val room: FloatArray, val parts: List<Part>, val loose: List<Loose>, val content: Float, val middle: Int, val fill: Int?)
+
+internal class TableLay(private val maker: ParaMaker, val grid: TableGrid) {
     private val t = grid.table
     val rows = grid.rows
     private val cells = ArrayList<CellLay>()
@@ -19,7 +28,6 @@ internal class TableLay(maker: ParaMaker, val grid: TableGrid) {
     val heights: FloatArray
 
     init {
-        val m = maker.m
         val plain = maker.body.copy(before = 0f, after = 0f, line = 1f)
         for (r in 0 until rows) for (c in 0 until grid.cols) {
             if (grid.isCovered(r, c)) continue
@@ -27,20 +35,8 @@ internal class TableLay(maker: ParaMaker, val grid: TableGrid) {
             val (rs, cs) = grid.span(r, c)
             val rich = t.richAt(r, c)?.takeIf { it.isNotEmpty() }
             val ps = rich ?: listOf(Para(PStyle.BODY, listOf(Run(t.cells[r].getOrElse(c) { "" }))))
-            val labels = DocLists.labels(ps, m.looks, null)
             val room = grid.room(r, c); val w = grid.wide(c, cs)
-            var y = 0f
-            val paras = ps.mapIndexed { i, p ->
-                val own = rich != null && p.styleId != null || rich != null && grid.place != null
-                val look = if (own) m.looks.of(p) else plain
-                // The paragraphs of a file's table have the space that their styles say.
-                val before = if (grid.place != null && rich != null) space(ps, m.looks, m.rules, i, top = true) else 0f
-                val after = if (grid.place != null && rich != null) space(ps, m.looks, m.rules, i, top = false) else 0f
-                val l = maker.lay(p, if (grid.place == null) look.copy(line = p.line ?: 1f) else look, p.labelInCell(m.kept) ?: labels[i], before, after, (w - room[1] - room[3]).coerceAtLeast(8f))
-                y += before
-                (l to y).also { y += l.around(0) + l.heights.sum() + l.around(2) + after }
-            }
-            cells += CellLay(r, c, rs, grid.left(c, cs), w, room, paras, y, t.vAlign[key] ?: 0, t.shading[key])
+            cells += lay(ps, rich != null, r, c, rs, grid.left(c, cs), w, room, t.vAlign[key] ?: 0, t.shading[key], plain)
         }
         heights = FloatArray(rows) { r ->
             val need = cells.filter { it.r == r && it.rows == 1 }.maxOfOrNull { it.content + it.room[0] + it.room[2] } ?: 0f
@@ -51,6 +47,44 @@ internal class TableLay(maker: ParaMaker, val grid: TableGrid) {
             val last = k.r + k.rows - 1
             heights[last] += (k.content + k.room[0] + k.room[2] - (k.r..last).sumOf { heights[it].toDouble() }.toFloat()).coerceAtLeast(0f)
         }
+    }
+
+    private fun lay(own: List<Para>, rich: Boolean, r: Int, c: Int, rows: Int, x: Float, w: Float, room: FloatArray, middle: Int, fill: Int?, plain: Look): CellLay {
+        val m = maker.m; val placed = grid.place != null && rich; val wide = (w - room[1] - room[3]).coerceAtLeast(8f)
+        val labels = HashMap<Para, String>().also { l -> labelsInCell(own, m.looks, m.kept).forEachIndexed { i, s -> l[own[i]] = s } }
+        val ps = shownInCell(own, m.kept); val wholes = WholeObjects(ps)
+        val parts = ArrayList<Part>(); val loose = ArrayList<Loose>(); var y = 0f
+        for ((i, p) in ps.withIndex()) {
+            val drawings = wholes.drawings(p)
+            for (d in drawings) {
+                d.place?.let { loose += Loose(d, it.x, if (it.ofSheet) it.y else y + it.y, it.ofSheet, it.behind) }
+                if (d.place != null) continue
+                val k = minOf(1f, wide / d.w)
+                parts += Art(y, d.h * k, d, if (d.x != null && k == 1f) d.x!! else when (d.align) { 1 -> (wide - d.w * k) / 2; 2 -> wide - d.w * k; else -> 0f }, k); y += d.h * k
+            }
+            if (wholes.hides(p) || p.drawnAlone && p.text.isEmpty()) continue
+            val inner = p.table; val im = p.image
+            if (inner != null) {
+                val lay = TableLay(maker, TableGrid(p, m.kept, wide)); val h = lay.heights.sum(); val over = lay.grid.place?.over?.coerceIn(0f, 500f) ?: 0f
+                parts += Inner(y + over, h, lay); y += over + h + (lay.grid.place?.under?.coerceIn(0f, 500f) ?: 0f)
+                continue
+            }
+            if (im != null) {
+                val iw = (im.frac * m.looks.page.sane().textWidth).coerceIn(1f, wide); val h = iw * im.hPx.coerceAtLeast(1) / im.wPx.coerceAtLeast(1)
+                parts += Pic(y, h, im, when (p.align) { 1 -> (wide - iw) / 2; 2 -> wide - iw; else -> 0f }, iw); y += h
+                continue
+            }
+            val look = if (placed || rich && p.styleId != null) m.looks.of(p) else plain
+            // The paragraphs of a file's table have the space that their styles say.
+            val before = if (placed) space(ps, m.looks, m.rules, i, top = true) else 0f
+            val after = if (placed) space(ps, m.looks, m.rules, i, top = false) else 0f
+            val l = maker.lay(p, if (grid.place == null) look.copy(line = p.line ?: 1f) else look, labels[p].orEmpty(), before, after, wide)
+            val h = l.around(0) + l.heights.sum() + l.around(2); val f = l.place?.takeIf { it.framed }
+            y += before
+            parts += Words(y, h, l, above = f != null && i > 0 && f.joins(ps[i - 1].place(m.kept)), below = f != null && i < ps.lastIndex && f.joins(ps[i + 1].place(m.kept)))
+            y += h + after
+        }
+        return CellLay(r, c, rows, x, w, room, parts, loose, y, middle, fill)
     }
 
     /** The room that the line of the box of a paragraph needs over it (0) or under it (2). */
@@ -64,12 +98,19 @@ internal class TableLay(maker: ParaMaker, val grid: TableGrid) {
     /** The top and the bottom of each line of text in row [r], from the top of the row. */
     private fun lines(r: Int): List<Pair<Float, Float>> = of(r).filter { it.rows == 1 }.flatMap { k ->
         val top = textTop(k)
-        k.paras.flatMap { (l, y) -> (0 until l.layout.lineCount).map { n -> val a = top + y + l.around(0); a + l.layout.getLineTop(n) to a + l.layout.getLineBottom(n) } }
+        k.parts.flatMap { p ->
+            when (p) {
+                is Words -> (0 until p.laid.layout.lineCount).map { n -> val a = top + p.y + p.laid.around(0); a + p.laid.layout.getLineTop(n) to a + p.laid.layout.getLineBottom(n) }
+                // A table in a cell goes on over pages line by line too.
+                is Inner -> { var at = top + p.y; (0 until p.lay.rows).flatMap { n -> val y = at; at += p.lay.heights[n]; p.lay.lines(n).map { y + it.first to y + it.second }.ifEmpty { listOf(y to at) } } }
+                else -> listOf(top + p.y to top + p.y + p.h)
+            }
+        }
     }
     /** Where the last line of text in row [r] ends. */
     fun textEnd(r: Int): Float = lines(r).maxOfOrNull { it.second } ?: 0f
     /** The least of row [r] that has to fit on a page: the first line of each cell. */
-    fun least(r: Int): Float = if (!grid.splits(r)) heights[r] else of(r).filter { it.rows == 1 }.maxOfOrNull { k -> textTop(k) + (k.paras.firstOrNull()?.first?.heights?.firstOrNull() ?: 0f) + k.room[2] } ?: heights[r]
+    fun least(r: Int): Float = if (!grid.splits(r)) heights[r] else of(r).filter { it.rows == 1 }.maxOfOrNull { k -> textTop(k) + (when (val p = k.parts.firstOrNull()) { is Words -> p.laid.heights.firstOrNull() ?: 0f; is Inner -> p.lay.least(0); null -> 0f; else -> p.h }) + k.room[2] } ?: heights[r]
 
     /** How high the part of row [r] from [from] until [to] is on its page: each part keeps the room over and under its text. */
     fun pieceHeight(r: Int, from: Float, to: Float): Float = to - from + (if (from > 0f) over(r) else 0f) + if (to < heights[r]) under(r) else 0f
@@ -92,18 +133,29 @@ internal class TableLay(maker: ParaMaker, val grid: TableGrid) {
             val before = (k.r until r).sumOf { heights[it].toDouble() }.toFloat()
             if (k.rows == 1 && (from > 0f || goesOn)) clipRect(x + k.x, y + lead - 0.5f, x + k.x + k.w, y + lead + to - from + 0.5f)
             val left = x + k.x + if (grid.mirrored) k.room[3] else k.room[1]
-            for ((i, e) in k.paras.withIndex()) paragraph(this, k, i, left, y + lead - from - before + textTop(k) + e.second)
+            val cell = y + lead - from - before; val first = cell + textTop(k)
+            fun loose(behind: Boolean) { for (o in k.loose) if (o.behind == behind) withTranslation(left + o.x, (if (o.ofCell) cell else first) + o.y) { o.scene.draw(this, 1f, paper(k)) } }
+            loose(true)
+            for (p in k.parts) when (p) {
+                is Words -> paragraph(this, k, p, left, first + p.y)
+                is Inner -> { var at = first + p.y; for (n in 0 until p.lay.rows) { p.lay.draw(this, left + p.lay.grid.x, at, n, 0f, p.lay.heights[n], false); at += p.lay.heights[n] } }
+                is Pic -> `in`.visheshraghuvanshi.voffice.core.ImageProc.decodeBytes(p.image.bytes, 1200)?.let { bm -> drawBitmap(bm, null, RectF(left + p.x, first + p.y, left + p.x + p.w, first + p.y + p.h), Paint(Paint.FILTER_BITMAP_FLAG)); bm.recycle() }
+                is Art -> withTranslation(left + p.x, first + p.y) { p.scene.draw(this, p.k, paper(k)) }
+            }
+            loose(false)
         }
         edges(c, x, y, r, h, here, from, goesOn)
     }
 
-    private fun paragraph(c: Canvas, k: CellLay, i: Int, x: Float, y: Float) {
-        val l = k.paras[i].first; val f = l.place?.takeIf { it.framed }; val w = k.w - k.room[1] - k.room[3]
+    /** The colour under the objects of a cell, for text without a colour. */
+    private fun paper(k: CellLay): Int = k.fill?.takeIf { it ushr 24 == 255 } ?: maker.m.looks.page.color.takeIf { it != 0 } ?: 0xFFFFFFFF.toInt()
+
+    private fun paragraph(c: Canvas, k: CellLay, p: Words, x: Float, y: Float) {
+        val l = p.laid; val f = l.place?.takeIf { it.framed }; val w = k.w - k.room[1] - k.room[3]
         val text = y + l.around(0); val end = text + l.heights.sum()
         if (f != null) {
-            val above = i > 0 && f.joins(k.paras[i - 1].first.place); val below = i < k.paras.lastIndex && f.joins(k.paras[i + 1].first.place)
             val x0 = x + (if (f.rtl == true) f.right else f.start) - f.rules[1].room; val x1 = x + w - (if (f.rtl == true) f.start else f.right) + f.rules[3].room
-            drawParaBox(c, f, RectF(x0, if (above) y - l.before else y, x1, if (below) end + l.around(2) + l.after else end + l.around(2)), topLine = !above, bottomLine = !below)
+            drawParaBox(c, f, RectF(x0, if (p.above) y - l.before else y, x1, if (p.below) end + l.around(2) + l.after else end + l.around(2)), topLine = !p.above, bottomLine = !p.below)
         }
         if (l.label.isNotEmpty() && l.layout.lineCount > 0) c.drawText(l.label, x + l.labelX, text + l.layout.getLineBaseline(0), l.labelPaint)
         c.withTranslation(x + l.xOff, text) { l.layout.draw(this); drawStrikes(this, l.layout, l.strikes) }

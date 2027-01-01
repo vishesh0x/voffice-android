@@ -34,7 +34,7 @@ import `in`.visheshraghuvanshi.voffice.office.Para
 import `in`.visheshraghuvanshi.voffice.office.draw
 
 /** Draws [d] with [pxPerPt] pixels for a point, at the origin. */
-private fun DrawScope.scene(d: DocScene, pxPerPt: Float, paper: Color) = drawIntoCanvas { d.draw(it.nativeCanvas, pxPerPt, paper.toArgb()) }
+internal fun DrawScope.scene(d: DocScene, pxPerPt: Float, paper: Color) = drawIntoCanvas { d.draw(it.nativeCanvas, pxPerPt, paper.toArgb()) }
 
 /**
  * The charts, shapes and groups of a paragraph that take room in the text, over its words. They are only for the eye: the file keeps

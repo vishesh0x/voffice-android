@@ -8,18 +8,53 @@ import documents.core.DocTablePlace
 /** What the core said of a table of the file. */
 internal class PlacedTable(val kept: DocKept, val no: Int, val place: DocTablePlace?)
 
+/** A table in a cell: it shows in place of [count] paragraphs of the cell, which have its text, from the one at [at] on. */
+internal class CellTable(val kept: DocKept, val at: Int, val count: Int, val para: Para)
+
+/** What shows in a cell with the paragraphs [ps]: these, and the tables in it. The cell has to have them as the file does. */
+fun shownInCell(ps: List<Para>, kept: DocKept?): List<Para> {
+    val tables = ps.firstOrNull()?.cellTables?.filter { it.kept === kept && it.at + it.count <= ps.size }.orEmpty()
+    // The empty paragraph of a picture that stands before it.
+    fun unseen(p: Para) = p.standIn && p.text.isEmpty() && !p.isBlock && p.drawings.isEmpty()
+    if (tables.isEmpty()) return if (ps.any(::unseen)) ps.filterNot(::unseen).ifEmpty { ps } else ps
+    val out = ArrayList<Para>(); var i = 0
+    for (t in tables) { while (i < t.at) out += ps[i++]; out += t.para; i = maxOf(i, t.at + t.count) }
+    while (i < ps.size) out += ps[i++]
+    return out.filterNot(::unseen)
+}
+
+/** The numbers of the paragraphs of a cell: those of the file, or the ones that the app counts. */
+fun labelsInCell(ps: List<Para>, looks: DocLooks, kept: DocKept?): List<String> = DocLists.labels(ps, looks, null).let { own -> ps.mapIndexed { i, p -> p.labelInCell(kept) ?: own[i] } }
+
+/** Gives the paragraphs in the cells of [t] their places, their drawings and the tables between them. */
+private fun hold(t: TableData, place: DocTablePlace?, kept: DocKept, no: Int, path: List<UInt>) {
+    if (t.shifted) return
+    if (place != null && place.rows.toInt() == t.rowCount && place.cols.toInt() == t.colCount) for (c in place.cells) {
+        val ps = t.rich[TableData.richKey(c.row.toInt(), c.col.toInt())] ?: continue
+        if (ps.size == c.paras.size) ps.forEachIndexed { i, p -> p.inCell = InCell(kept, c.paras[i], c.labels.getOrElse(i) { "" }) }
+        for (a in c.art) ps.getOrNull(a.para.toInt())?.let { with(RustDoc) { it.holds(a.drawings, a.piece) } }
+    }
+    if (path.size >= 9) return   // deeper ones show as their text
+    val inner = kept.innerTables(no.toUInt(), path)
+    for ((key, list) in inner.groupBy { TableData.richKey(it.row.toInt(), it.col.toInt()) }) {
+        val first = t.rich[key]?.firstOrNull() ?: continue
+        first.cellTables = list.map { i ->
+            val p = Para().also { it.table = with(RustDoc) { table(i.table) }; it.placedTable = PlacedTable(kept, 0, i.place) }
+            hold(p.table!!, i.place, kept, no, i.path)
+            CellTable(kept, i.at.toInt(), i.count.toInt(), p)
+        }
+    }
+}
+
 /** The place of this table as the file ([DocModel.kept]) has it. Null: a table made in the app, which has the width of the text. */
 fun Para.tablePlace(kept: DocKept?): DocTablePlace? {
     val t = table ?: return null
-    if (kept == null || this.kept <= 0) return null
     placedTable?.let { if (it.kept === kept && it.no == this.kept) return it.place }
+    if (kept == null || this.kept <= 0) return null
     val place = kept.tablePlace(this.kept.toUInt())
     placedTable = PlacedTable(kept, this.kept, place)
     // The paragraphs of a cell go with it to another row or column, so each has its place and its number itself.
-    if (place != null && !t.shifted && place.rows.toInt() == t.rowCount && place.cols.toInt() == t.colCount) for (c in place.cells) {
-        val ps = t.rich[TableData.richKey(c.row.toInt(), c.col.toInt())] ?: continue
-        if (ps.size == c.paras.size) ps.forEachIndexed { i, p -> p.inCell = InCell(kept, c.paras[i], c.labels.getOrElse(i) { "" }) }
-    }
+    hold(t, place, kept, this.kept, emptyList())
     return place
 }
 

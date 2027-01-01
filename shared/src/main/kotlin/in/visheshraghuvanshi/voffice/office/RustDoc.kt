@@ -49,7 +49,7 @@ object RustDoc {
     /** A paragraph, or null when it is a picture the platform cannot read. */
     private fun para(s: UByte, id: String?, rs: List<NRun>, align: Int, im: NImage?, table: NTable?, before: Float?, after: Float?, line: Float?,
                      indent: Float, first: Float, pageBreak: Boolean, level: Int, joined: Boolean, dropCap: Boolean = false, sectionBreak: Boolean = false, textBox: DocTextBox? = null, mark: NImage? = null, start: Int = 0,
-                     keeps: Triple<Boolean?, Boolean?, Boolean?> = Triple(null, null, null)): Para? {
+                     keeps: Triple<Boolean?, Boolean?, Boolean?> = Triple(null, null, null), inCell: Boolean = false): Para? {
         val p = Para(style(s), rs.map { it.kotlin() })
         p.styleId = id; p.align = align; p.before = before; p.after = after; p.line = line; p.indent = indent; p.firstLine = first
         p.pageBreak = pageBreak; p.level = level; p.joined = joined; p.dropCap = dropCap; p.sectionBreak = sectionBreak; p.start = start
@@ -57,28 +57,34 @@ object RustDoc {
         if (textBox != null) p.textBox = TextBoxBlock(textBox.text, textBox.shape, textBox.fill)
         // A mark the platform cannot decode is left out; the text stays.
         if (mark != null) p.mark = mark.block()
-        if (im != null) p.image = im.block() ?: return null
-        if (table != null) p.table = TableData(table.rows, table.borders, table.widths.ifEmpty { null }).also { t ->
-            for (sp in table.spans) t.spans[TableData.richKey(sp.row.toInt(), sp.col.toInt())] = sp.rowSpan.toInt() to sp.colSpan.toInt()
-            for (v in table.shading) t.shading[TableData.richKey(v.row.toInt(), v.col.toInt())] = v.value
-            for (v in table.textDir) t.textDir[TableData.richKey(v.row.toInt(), v.col.toInt())] = v.value
-            for (v in table.vAlign) t.vAlign[TableData.richKey(v.row.toInt(), v.col.toInt())] = v.value
-            t.cellPad = table.cellPad; t.borderStyle = table.borderStyle; t.repeatHeader = table.repeatHeader
-            t.lines = table.lines.map { TableEdge(it.width, it.color) }
-            for (c in table.rich) t.rich[TableData.richKey(c.row.toInt(), c.col.toInt())] = c.paras.mapNotNull { cp ->
-                para(cp.style, cp.styleId, cp.runs, cp.align, cp.image, null, cp.before, cp.after, cp.line, cp.indent, cp.firstLine, cp.pageBreak, cp.level, false)
-            }
-        }
+        // In a cell a picture that the platform cannot read stays, without a look: a cell with a paragraph less than in the file would
+        // lose the picture at a save.
+        if (im != null) p.image = im.block() ?: if (inCell) with(im) { ImageBlock(bytes, ext, w, h, frac, cropL, cropT, cropR, cropB, rotation, wrap, smaller) } else return null
+        if (table != null) p.table = table(table)
         return p
     }
 
     private fun documents.core.DocDrawing.scene(): DocScene? = if (w > 0f && h > 0f && w.isFinite() && h.isFinite())
         DocScene(SlideM(with(RustDeck) { shapes.map { it.kotlin() } }, layer = true), w, h, align, alt, inText, place, x) else null
 
-    private fun Para.draws(p: NPara) {
-        p.piece?.let { piece = FilePiece(it.`object`.toInt(), it.pieces.toInt(), it.look?.scene(), textBox?.copy(), image?.let(FilePiece::shown)) }
-        if (p.drawings.isEmpty()) return
-        drawings = p.drawings.mapNotNull { it.scene() }
+    internal fun table(table: NTable): TableData = TableData(table.rows, table.borders, table.widths.ifEmpty { null }).also { t ->
+        for (sp in table.spans) t.spans[TableData.richKey(sp.row.toInt(), sp.col.toInt())] = sp.rowSpan.toInt() to sp.colSpan.toInt()
+        for (v in table.shading) t.shading[TableData.richKey(v.row.toInt(), v.col.toInt())] = v.value
+        for (v in table.textDir) t.textDir[TableData.richKey(v.row.toInt(), v.col.toInt())] = v.value
+        for (v in table.vAlign) t.vAlign[TableData.richKey(v.row.toInt(), v.col.toInt())] = v.value
+        t.cellPad = table.cellPad; t.borderStyle = table.borderStyle; t.repeatHeader = table.repeatHeader
+        t.lines = table.lines.map { TableEdge(it.width, it.color) }
+        for (c in table.rich) t.rich[TableData.richKey(c.row.toInt(), c.col.toInt())] = c.paras.mapNotNull { cp ->
+            para(cp.style, cp.styleId, cp.runs, cp.align, cp.image, null, cp.before, cp.after, cp.line, cp.indent, cp.firstLine, cp.pageBreak, cp.level, false, inCell = true)?.also { it.standIn = cp.standIn }
+        }
+    }
+
+    private fun Para.draws(p: NPara) = holds(p.drawings, p.piece)
+    /** The objects of the file in this paragraph. */
+    internal fun Para.holds(list: List<documents.core.DocDrawing>, of: documents.core.DocPiece?) {
+        of?.let { piece = FilePiece(it.`object`.toInt(), it.pieces.toInt(), it.look?.scene(), textBox?.copy(), image?.let(FilePiece::shown)) }
+        if (list.isEmpty()) return
+        drawings = list.mapNotNull { it.scene() }
         drawnAlone = !isBlock && text.isEmpty() && drawings.any { it.inText }
     }
 
@@ -133,7 +139,7 @@ object RustDoc {
         return m
     }
 
-    private fun Para.cell() = DocCellPara(style.ordinal.toUByte(), styleId, runs.map { it.native() }, align, image?.native(), before, after, line, indent, firstLine, pageBreak, level)
+    private fun Para.cell() = DocCellPara(style.ordinal.toUByte(), styleId, runs.map { it.native() }, align, image?.native(), before, after, line, indent, firstLine, pageBreak, level, standIn)
 
     fun data(m: DocModel): DocData {
         // The place of a picture that comes back at a save, as long as nobody typed there.

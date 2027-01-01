@@ -422,6 +422,8 @@ class Para(style: PStyle = PStyle.BODY, runs: List<Run> = emptyList()) {
     internal var placed: Placed? = null
     internal var inCell: InCell? = null
     internal var placedTable: PlacedTable? = null
+    /** On the first paragraph of a cell: the tables in the cell. */
+    internal var cellTables: List<CellTable> = emptyList()
     /** The object of the file that the picture or the text box here is a piece of. */
     var piece: FilePiece? = null
     /** The file has a drawing in the text here and no words: the paragraph has no line of text of its own. */

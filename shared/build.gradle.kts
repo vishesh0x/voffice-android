@@ -38,6 +38,7 @@ val buildRustCore = tasks.register<Exec>("buildRustCore") {
     }
     inputs.dir(rustDir.resolve("core/src"))
     inputs.dir(rustDir.resolve("ffi/src"))
+    inputs.dir(rustDir.resolve("uniffi-bindgen/src"))
     inputs.files(rustDir.resolve("Cargo.toml"), rustDir.resolve("Cargo.lock"), rustDir.resolve("core/Cargo.toml"), rustDir.resolve("ffi/Cargo.toml"),
         rustDir.resolve("ffi/uniffi.toml"), rustDir.resolve("build-android.sh"), rustDir.resolve("build-host.sh"))
     inputs.property("abis", abiList)

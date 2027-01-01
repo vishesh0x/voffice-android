@@ -18,20 +18,21 @@ import java.util.zip.ZipOutputStream
 internal fun p(inner: String, props: String = "") = "<w:p>$props$inner</w:p>"
 internal fun t(s: String) = "<w:r><w:t>$s</w:t></w:r>"
 
-internal fun docx(body: String, styles: String = "", numbering: String = ""): ByteArray {
+internal fun docx(body: String, styles: String = "", numbering: String = "", pictures: Map<String, ByteArray> = emptyMap()): ByteArray {
     val ns = listOf("w" to "http://schemas.openxmlformats.org/wordprocessingml/2006/main", "wp" to "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing",
         "a" to "http://schemas.openxmlformats.org/drawingml/2006/main", "wps" to "http://schemas.microsoft.com/office/word/2010/wordprocessingShape").joinToString(" ") { "xmlns:${it.first}=\"${it.second}\"" }
     val rel = "http://schemas.openxmlformats.org/package/2006/relationships"
     val out = ByteArrayOutputStream()
     ZipOutputStream(out).use { z ->
         for ((n, s) in listOf(
-            "[Content_Types].xml" to "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"xml\" ContentType=\"application/xml\"/></Types>",
+            "[Content_Types].xml" to "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"xml\" ContentType=\"application/xml\"/><Default Extension=\"gif\" ContentType=\"image/gif\"/></Types>",
             "_rels/.rels" to "<Relationships xmlns=\"$rel\"><Relationship Id=\"a\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/></Relationships>",
-            "word/_rels/document.xml.rels" to "<Relationships xmlns=\"$rel\"><Relationship Id=\"s\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/><Relationship Id=\"n\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering\" Target=\"numbering.xml\"/></Relationships>",
+            "word/_rels/document.xml.rels" to "<Relationships xmlns=\"$rel\"><Relationship Id=\"s\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/><Relationship Id=\"n\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering\" Target=\"numbering.xml\"/>" + pictures.keys.joinToString("") { "<Relationship Id=\"$it\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image\" Target=\"media/$it.gif\"/>" } + "</Relationships>",
             "word/styles.xml" to "<w:styles $ns>$styles</w:styles>",
             "word/numbering.xml" to "<w:numbering $ns>$numbering</w:numbering>",
             "word/document.xml" to "<w:document $ns><w:body>$body<w:sectPr><w:pgSz w:w=\"12000\" w:h=\"16000\"/><w:pgMar w:left=\"1000\" w:right=\"1000\" w:top=\"1000\" w:bottom=\"1000\"/></w:sectPr></w:body></w:document>",
         )) { z.putNextEntry(ZipEntry(n)); z.write(s.toByteArray()); z.closeEntry() }
+        for ((n, b) in pictures) { z.putNextEntry(ZipEntry("word/media/$n.gif")); z.write(b); z.closeEntry() }
     }
     return out.toByteArray()
 }

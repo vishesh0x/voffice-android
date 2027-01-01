@@ -1,5 +1,25 @@
 package `in`.visheshraghuvanshi.voffice.ui
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import `in`.visheshraghuvanshi.voffice.core.ImageProc
+import `in`.visheshraghuvanshi.voffice.office.DocScene
+import `in`.visheshraghuvanshi.voffice.office.ImageBlock
+import `in`.visheshraghuvanshi.voffice.office.PStyle
+import `in`.visheshraghuvanshi.voffice.office.TableData
+import `in`.visheshraghuvanshi.voffice.office.WholeObjects
+import `in`.visheshraghuvanshi.voffice.office.labelsInCell
+import `in`.visheshraghuvanshi.voffice.office.shownInCell
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,13 +51,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
-import `in`.visheshraghuvanshi.voffice.office.DocLists
 import `in`.visheshraghuvanshi.voffice.office.Para
 import `in`.visheshraghuvanshi.voffice.office.Run
 import `in`.visheshraghuvanshi.voffice.office.TableEdge
 import `in`.visheshraghuvanshi.voffice.office.TableGrid
-import `in`.visheshraghuvanshi.voffice.office.labelInCell
-import `in`.visheshraghuvanshi.voffice.office.labels
 import `in`.visheshraghuvanshi.voffice.office.place
 import `in`.visheshraghuvanshi.voffice.office.plainPlace
 import `in`.visheshraghuvanshi.voffice.office.space
@@ -88,27 +105,65 @@ internal fun CellGrid(grid: TableGrid, at: CellColumns, render: DocRender, modif
     }
 }
 
-/** A table cell's own paragraphs, drawn with their styles and run formatting like body text, [width] points wide. */
+/** A table in a cell. It only shows: a tap opens the text of the cell. */
 @Composable
-internal fun RichCell(ps: List<Para>, render: DocRender, width: Float, modifier: Modifier, vAlign: Int = 0) {
+private fun InnerTable(p: Para, render: DocRender, width: Float) {
+    val t = p.table ?: return; val k = render.scale.safePt(8f)
+    val grid = remember(p, render, width) { TableGrid(p, render.kept, width) }
+    val rule = if (t.borders) render.ink else Color.Transparent
+    CellGrid(grid, CellColumns(grid.width * k, { c, n -> grid.left(c, n) * k }, { c, n -> grid.wide(c, n) * k }), render,
+        Modifier.padding(top = ((grid.place?.over ?: 0f).safePt() * k).dp.safePad(24.dp), bottom = ((grid.place?.under ?: 0f).safePt() * k).dp.safePad(24.dp)).fromLeft((grid.x * k).dp)) { r, c ->
+        val key = TableData.richKey(r, c); val shade = t.shading[key]; val inCell = if (shade != null) render.asPrinted() else render
+        val own = grid.room(r, c); val room = own.map { (it * k).dp.safePad(32.dp) }
+        val ps = t.richAt(r, c) ?: remember(p, r, c) { listOf(Para(PStyle.BODY, listOf(Run(t.cells[r].getOrElse(c) { "" })))) }
+        RichCell(ps, inCell, (grid.wide(c, grid.span(r, c).second) - own[1] - own[3]).coerceAtLeast(1f), Modifier.background(if (shade != null) Color(shade) else Color.Transparent)
+            .then(if (grid.fileLines) Modifier else Modifier.border(0.5.dp, rule))
+            .absolutePadding(top = room[0], left = if (grid.mirrored) room[3] else room[1], bottom = room[2], right = if (grid.mirrored) room[1] else room[3]), t.vAlign[key] ?: 0)
+    }
+}
+
+/** Objects over or under the text of a cell, each at its place from the top of the text. It takes no room. */
+@Composable
+private fun LooseArt(list: List<DocScene>, render: DocRender) {
+    val k = render.scale.safePt(8f)
+    for (d in list) { val at = d.place ?: continue
+        Canvas(Modifier.layout { m, _ -> val q = m.measure(Constraints.fixed((d.w * k).dp.roundToPx().coerceIn(1, 8000), (d.h * k).dp.roundToPx().coerceIn(1, 8000))); layout(0, 0) { q.place((at.x * k).dp.roundToPx(), (at.y * k).dp.roundToPx()) } }
+            .semantics { contentDescription = d.alt }) { scene(d, size.width / d.w, render.paper) } }
+}
+
+/** What stands in a cell of a table, [width] points wide: its own paragraphs, drawn with their styles and run formatting like body text, its tables and its drawings. */
+@Composable
+internal fun RichCell(own: List<Para>, render: DocRender, width: Float, modifier: Modifier, vAlign: Int = 0) {
     val k = render.scale.safePt(8f)
     val rules = remember(render) { render.kept?.spacing() }
-    val labels = remember(ps, render) { DocLists.labels(ps, render.looks, null) }
+    val labels = remember(own, render) { HashMap<Para, String>().also { l -> labelsInCell(own, render.looks, render.kept).forEachIndexed { i, s -> l[own[i]] = s } } }
+    val ps = remember(own, render) { shownInCell(own, render.kept) }
+    val wholes = remember(ps) { WholeObjects(ps) }
     Column(modifier, verticalArrangement = when (vAlign) { 1 -> Arrangement.Center; 2 -> Arrangement.Bottom; else -> Arrangement.Top }) {
+        // Those at a place in the cell (not in its text) stand from its first line, which is at its top as a rule.
+        LooseArt(ps.flatMap { p -> wholes.drawings(p).filter { it.place?.ofSheet == true } }, render)
         for ((i, p) in ps.withIndex()) {
-            if (p.image != null || p.table != null) continue
+            val drawings = wholes.drawings(p); val (loose, inText) = drawings.partition { it.place != null }
+            LooseArt(loose.filter { it.place?.ofSheet == false }, render)
+            for (d in inText) { val by = minOf(1f, width / d.w)
+                val at = if (d.x != null && by == 1f) d.x!! else when (d.align) { 1 -> (width - d.w * by) / 2; 2 -> width - d.w * by; else -> 0f }
+                Canvas(Modifier.fromLeft((at * k).dp).size((d.w * by * k).dp.safePad(8192.dp), (d.h * by * k).dp.safePad(8192.dp)).semantics { contentDescription = d.alt }) { scene(d, size.width / d.w, render.paper) } }
+            if (wholes.hides(p) || p.drawnAlone && p.text.isEmpty()) continue
+            if (p.table != null) { InnerTable(p, render, width); continue }
+            p.image?.let { CellPicture(it, p.align, render, width) }
+            if (p.image != null) continue
             val look = render.looks.of(p)
             val place = p.place(render.kept)
             fun pts(v: Float) = (v.safePt() * k).dp.safePad(24.dp)
             val before = pts(if (place != null) space(ps, render.looks, rules, i, top = true) else p.before ?: look.before)
             val after = pts(if (place != null) space(ps, render.looks, rules, i, top = false) else p.after ?: look.after)
             if (place == null) {
-                val lead = labels[i].let { if (it.isEmpty()) "" else "$it  " }
+                val lead = labels[p].orEmpty().let { if (it.isEmpty()) "" else "$it  " }
                 CellText(p, render, docTextStyle(look, p, render), lead, null, 0f, width, Modifier.fillMaxWidth().padding(start = (p.indent.safePt() * k).dp.safePad(), top = before, bottom = after))
                 continue
             }
             // The file says where the text, its number and its lines stand.
-            val own = docTextStyle(look, p, render); val label = p.labelInCell(render.kept) ?: labels[i]
+            val own = docTextStyle(look, p, render); val label = labels[p].orEmpty()
             val mark = place.mark?.takeIf { label.isNotEmpty() }; val markStyle = mark?.let { markStyle(own, it, render) }
             val measurer = rememberTextMeasurer(); val unit = k * LocalDensity.current.density
             val number = if (mark == null || !(unit > 0f)) null else NumberAt(place, mark, measurer.measure(label, markStyle!!, softWrap = false).size.width / unit, render.tabEvery, width)
@@ -126,6 +181,17 @@ internal fun RichCell(ps: List<Para>, render: DocRender, width: Float, modifier:
                 CellText(p, render, style, if (number == null && label.isNotEmpty()) "$label  " else "", place, from, width, Modifier.fillMaxWidth())
             }
         }
+    }
+}
+
+/** A picture in a cell, as wide as in the text of the page but not wider than the cell. */
+@Composable
+private fun CellPicture(im: ImageBlock, align: Int, render: DocRender, width: Float) {
+    val k = render.scale.safePt(8f); val w = (im.frac * render.looks.page.sane().textWidth).coerceIn(1f, width.coerceAtLeast(1f)); val h = w * im.hPx.coerceAtLeast(1) / im.wPx.coerceAtLeast(1)
+    val bm = produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, im) { value = withContext(Dispatchers.Default) { ImageProc.decodeBytes(im.bytes, 1200)?.asImageBitmap() } }.value
+    Box(Modifier.fillMaxWidth(), contentAlignment = when (align) { 1 -> Alignment.TopCenter; 2 -> Alignment.TopEnd; else -> Alignment.TopStart }) {
+        Canvas(Modifier.size((w * k).dp.safePad(8192.dp), (h * k).dp.safePad(8192.dp)).semantics { contentDescription = "" }) {
+            if (bm != null) drawImage(bm, dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt())) }
     }
 }
 
