@@ -68,7 +68,7 @@ fun GrammarDialog(m: DocModel, ignored: MutableSet<String>, onChange: () -> Unit
                 now == null -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { LoadingIndicator(); Text(stringResource(R.string.checking_spelling)) }
                 now.isEmpty() -> Text(stringResource(R.string.grammar_ok))
                 else -> Column {
-                    Text(stringResource(R.string.grammar_found, now.size), Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.labelLarge)
+                    Text(androidx.compose.ui.res.pluralStringResource(R.plurals.grammar_found, now.size, now.size), Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.labelLarge)
                     LazyColumn(Modifier.heightIn(max = 440.dp)) {
                         items(now) { issue ->
                             GrammarRow(issue, onFix = { k ->

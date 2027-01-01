@@ -184,7 +184,7 @@ internal class SheetState(uri: Uri?, private val ctx: Context) {
         if (filled == null || filled.all { it == null }) { toast(ctx.getString(R.string.sheet_flash_none)); return }
         push(); var n = 0
         fillRows.forEachIndexed { i, r -> filled[i]?.let { s.set(r, target, it); n++ } }
-        if (n > 0) { dirty = true; toast(ctx.getString(R.string.sheet_flash_done, n)) }
+        if (n > 0) { dirty = true; toast(ctx.resources.getQuantityString(R.plurals.sheet_flash_done, n, n)) }
     }
     /** Sparkline from the selection: a row of data puts it below, a column to the right, a block one per row at its right. */
     fun insertSparkline(kind: Int) {

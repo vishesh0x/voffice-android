@@ -119,6 +119,7 @@ fun HomeScreen(
     onSettings: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
+    val res = androidx.compose.ui.platform.LocalResources.current
     val win = LocalWin.current
     val scope = rememberCoroutineScope()
     // Coming back to this screen, the lists start from what it showed last time, so no empty list shows for a frame and the
@@ -200,7 +201,7 @@ fun HomeScreen(
             if (gone.isEmpty()) return@launch
             val one = gone.singleOrNull()
             val message = when {
-                one == null -> ctx.resources.getQuantityString(R.plurals.files_removed, gone.size, gone.size)
+                one == null -> res.getQuantityString(R.plurals.files_removed, gone.size, gone.size)
                 isLibraryUri(one.uri) -> ctx.getString(R.string.moved_to_trash, one.name)
                 else -> ctx.getString(R.string.removed_from_recents, one.name)
             }
@@ -331,7 +332,7 @@ fun HomeScreen(
                 }
                 if (win.shortH) TopAppBar(title = { Text(stringResource(R.string.title_with_sub, stringResource(R.string.app_name), count), Modifier.screenTitle(), maxLines = 1, overflow = TextOverflow.Ellipsis) }, actions = settingsAction, scrollBehavior = scroll, colors = barColors)
                 else LargeFlexibleTopAppBar(title = {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { VMark(30.dp); Text(stringResource(R.string.app_name), Modifier.screenTitle()) }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { VMark(size = 30.dp); Text(stringResource(R.string.app_name), Modifier.screenTitle()) }
                 }, subtitle = { Text(count) }, actions = settingsAction, scrollBehavior = scroll, colors = barColors)
             },
         ) { pad ->
@@ -469,7 +470,7 @@ fun HomeScreen(
                             onClick = {
                                 if (e.isZip()) scope.launch {
                                     val r = withContext(Dispatchers.IO) { runCatching { ctx.unzipToLibrary(e) } }
-                                    r.onSuccess { tick++; snack.showSnackbar(ctx.getString(R.string.extracted_n, it.size, APP_FOLDER)) }
+                                    r.onSuccess { tick++; snack.showSnackbar(res.getQuantityString(R.plurals.extracted_n, it.size, it.size, APP_FOLDER)) }
                                         .onFailure { snack.showSnackbar(ctx.getString(R.string.extract_failed)) }
                                 } else { DocOrigin.tap("recent", e.uri); open(e.uri.toUri()) }
                             },
@@ -487,7 +488,7 @@ fun HomeScreen(
                             onExtract = if (e.isZip()) ({
                                 scope.launch {
                                     val r = withContext(Dispatchers.IO) { runCatching { ctx.unzipToLibrary(e) } }
-                                    r.onSuccess { tick++; snack.showSnackbar(ctx.getString(R.string.extracted_n, it.size, APP_FOLDER)) }
+                                    r.onSuccess { tick++; snack.showSnackbar(res.getQuantityString(R.plurals.extracted_n, it.size, it.size, APP_FOLDER)) }
                                         .onFailure { snack.showSnackbar(ctx.getString(R.string.extract_failed)) }
                                 }
                             }) else null,

@@ -493,7 +493,7 @@ internal fun ChartInsertDialog(onDismiss: () -> Unit, onInsert: (Int, List<Strin
                 OutlinedTextField(series, { series = it }, Modifier.fillMaxWidth(), minLines = 3,
                     label = { Text(stringResource(R.string.chart_series_hint)) },
                     supportingText = { Text(stringResource(R.string.chart_parsed, parsed.size, categories.size) +
-                        if (lines > parsed.size) " · " + stringResource(R.string.chart_lines_dropped, lines - parsed.size) else "") },
+                        if (lines > parsed.size) " · " + androidx.compose.ui.res.pluralStringResource(R.plurals.chart_lines_dropped, lines - parsed.size, lines - parsed.size) else "") },
                     isError = lines > parsed.size)
             }
         },

@@ -64,6 +64,7 @@ class MergeData(val source: String, val names: List<String>, val records: List<M
 @Composable
 fun MailMergeDialog(m: DocModel, title: String, data: MergeData?, onData: (MergeData) -> Unit, onInsert: (String) -> Unit, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
+    val res = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     var record by rememberSaveable { mutableIntStateOf(0) }
     var custom by rememberSaveable { mutableStateOf("") }
@@ -91,7 +92,7 @@ fun MailMergeDialog(m: DocModel, title: String, data: MergeData?, onData: (Merge
             val r = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openOutputStream(dst)!!.use { f.write(MailMerge.merge(m, recs), title, it) } } }
             busy = false
             // A failure gives its reason (it said "Couldn't save: docx").
-            Toast.makeText(ctx, r.fold({ ctx.getString(R.string.merge_saved, recs.size) }, { e -> ctx.failureText(e, ctx.getString(R.string.export_failed)) }), Toast.LENGTH_LONG).show()
+            Toast.makeText(ctx, r.fold({ res.getQuantityString(R.plurals.merge_saved, recs.size, recs.size) }, { e -> ctx.failureText(e, ctx.getString(R.string.export_failed)) }), Toast.LENGTH_LONG).show()
             if (r.isSuccess) onDismiss()
         }
     }
@@ -106,7 +107,7 @@ fun MailMergeDialog(m: DocModel, title: String, data: MergeData?, onData: (Merge
                     "application/vnd.ms-excel", "application/vnd.oasis.opendocument.spreadsheet")) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Rounded.TableView, null); Text(if (data == null) stringResource(R.string.merge_choose_data) else data.source, Modifier.padding(start = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                if (data != null) Text(stringResource(R.string.merge_records, data.records.size), style = MaterialTheme.typography.labelLarge)
+                if (data != null) Text(androidx.compose.ui.res.pluralStringResource(R.plurals.merge_records, data.records.size, data.records.size), style = MaterialTheme.typography.labelLarge)
                 // 2. Fields to insert where the cursor is
                 Text(stringResource(R.string.insert_merge_field), style = MaterialTheme.typography.titleSmall)
                 val names = (data?.names.orEmpty() + used).distinct()

@@ -1,6 +1,5 @@
 <resources>
     <string name="add">Tambah</string>
-    <string name="add_another_page">Tambah halaman lain</string>
     <string name="add_chart">Tambah diagram</string>
     <string name="add_headings_heading_13_to">Tambahkan judul (Judul 1–3) untuk membuat daftar isi.</string>
     <string name="add_sheet">Tambah lembar</string>
@@ -48,8 +47,6 @@
     <string name="discard">Buang</string>
     <string name="document_info">Info dokumen</string>
     <string name="documents">Dokumen</string>
-    <string name="done_placing_image">Gambar sudah ditempatkan</string>
-    <string name="down">Bawah</string>
     <string name="drag_the_four_corners_onto">Seret keempat sudut ke tepi halaman.</string>
     <string name="draw_sign">Gambar dan tanda tangan</string>
     <string name="duplicate">Duplikat</string>
@@ -154,7 +151,6 @@
     <string name="undo_last_box">Urungkan kotak terakhir</string>
     <string name="unlock">Buka kunci</string>
     <string name="unsaved_changes">Perubahan belum disimpan</string>
-    <string name="up">Atas</string>
     <string name="value_or_formula">Nilai atau =rumus</string>
     <string name="watermark_text">Teks tanda air</string>
     <string name="where_files_are_saved">Lokasi penyimpanan file</string>
@@ -342,7 +338,6 @@
     <string name="xfa_form_hint">Ini adalah formulir XFA, dan Voffice tidak dapat mengisinya. Buka di program tempat formulir ini dibuat, atau gunakan Gambar dan tanda tangan untuk menulis di atasnya.</string>
     <string name="other_fields">Kolom lain</string>
     <string name="choose_ellipsis">Pilih…</string>
-    <string name="toggle_flash">Nyalakan atau matikan lampu kilat</string>
     <string name="capture_page">Ambil halaman</string>
     <string name="captured_page_n">Halaman %1$d diambil</string>
     <string name="cant_open_document">Tidak dapat membuka dokumen ini</string>
@@ -366,7 +361,6 @@
     <string name="rotate_right">Putar ke kanan</string>
     <string name="insert_blank_page_after">Sisipkan halaman kosong setelahnya</string>
     <string name="cant_organize">Tidak dapat mengatur file ini</string>
-    <string name="remove_signature_image">Hapus gambar tanda tangan</string>
     <string name="undo_stroke">Urungkan goresan</string>
     <string name="pick_ink_colour">Pilih warna tinta</string>
     <string name="cant_annotate">Tidak dapat memberi anotasi pada file ini</string>
@@ -493,7 +487,6 @@
     <string name="cant_print">Tidak dapat mencetak file ini</string>
     <string name="range_stats">%1$s · Jumlah data %2$d · Total %3$s · Rata-rata %4$s</string>
     <string name="date_format">Tanggal</string>
-    <string name="choose_template">Pilih template</string>
     <string name="template_blank">Kosong</string>
     <string name="template_blank_sub">Mulai dengan file kosong</string>
     <string name="tpl_doc_letter">Surat</string>
@@ -657,7 +650,6 @@
     <string name="ph_title">Judul</string>
     <string name="ph_subtitle">Subjudul</string>
     <string name="ph_body">Poin pertama</string>
-    <string name="ph_text">Teks</string>
     <string name="format_line">Format garis</string>
     <string name="sheet_name">Nama lembar</string>
     <string name="sheet_name_taken">Gunakan nama baru tanpa [ ] : * ? / \\</string>
@@ -730,8 +722,6 @@
         <item quantity="other">%1$d kecocokan ditandai di %2$d halaman</item>
     </plurals>
     <string name="build_progress">Klik %1$d dari %2$d</string>
-    <string name="appear_on_click">Muncul saat diklik</string>
-    <string name="appear_on_click_hint">Saat presentasi, setiap item yang diaktifkan masuk pada kliknya sendiri, sesuai urutan yang ditampilkan, dengan efek yang dipilih.</string>
     <string name="anim_table">Tabel</string>
     <string name="anim_chart">Diagram</string>
     <string name="anim_shape">Bentuk</string>
@@ -828,7 +818,9 @@
     <string name="mail_merge_hint">Isi kolom «Kolom» dari spreadsheet atau CSV. Baris pertama memberi nama kolom; setiap baris berikutnya membuat satu salinan dokumen ini.</string>
     <string name="merge_choose_data">Pilih file data</string>
     <string name="merge_data_unreadable">Tidak dapat membaca kolom dari file itu. Baris pertama harus menamai kolomnya.</string>
-    <string name="merge_records">%1$d data</string>
+    <plurals name="merge_records">
+        <item quantity="other">%1$d data</item>
+    </plurals>
     <string name="insert_merge_field">Sisipkan kolom gabungan</string>
     <string name="merge_field_name">Nama kolom</string>
     <string name="merge_preview">Data %1$d dari %2$d</string>
@@ -836,7 +828,9 @@
     <string name="merge_this_one">Data ini</string>
     <string name="merge_all">Gabungkan semua</string>
     <string name="merge_all_pdf">Gabungkan ke PDF</string>
-    <string name="merge_saved">%1$d data digabungkan</string>
+    <plurals name="merge_saved">
+        <item quantity="other">%1$d data digabungkan</item>
+    </plurals>
     <string name="previous">Sebelumnya</string>
     <string name="merge_other_field">Kolom lain…</string>
     <string name="different_first_page">Halaman pertama berbeda</string>
@@ -869,7 +863,6 @@
     <string name="spelling_left">%1$d lagi untuk ditinjau</string>
     <string name="ignore_all">Abaikan semua</string>
     <string name="done">Selesai</string>
-    <string name="check_spelling">Periksa ejaan</string>
     <string name="crop_pages">Pangkas halaman</string>
     <string name="crop_pages_sub">Rapikan margin</string>
     <string name="pdf_properties">Properti dokumen</string>
@@ -1023,7 +1016,6 @@
     <string name="line_start">Awal</string>
     <string name="line_end">Akhir</string>
     <plurals name="objects_selected">
-        <item quantity="one">%d objek dipilih</item>
         <item quantity="other">%d objek dipilih</item>
     </plurals>
     <string name="tr_morph">Morf</string>
@@ -1113,8 +1105,6 @@
     <string name="ph_picture">Gambar</string>
     <string name="slide_sorter">Penyortir slide</string>
     <string name="white_screen">Layar putih</string>
-    <string name="export_slide_image">Ekspor slide sebagai gambar</string>
-    <string name="export_slides_images">Ekspor slide sebagai gambar (ZIP)</string>
     <string name="export_video">Ekspor sebagai video (MP4)</string>
     <string name="video_exported">Video diekspor</string>
     <string name="images_exported">Gambar diekspor</string>
@@ -1123,7 +1113,9 @@
     <string name="fmt_png">Gambar (PNG, halaman pertama)</string>
     <string name="grammar">Tata bahasa</string>
     <string name="grammar_ok">Tidak ada masalah tata bahasa yang ditemukan.</string>
-    <string name="grammar_found">%1$d kemungkinan masalah</string>
+    <plurals name="grammar_found">
+        <item quantity="other">%1$d kemungkinan masalah</item>
+    </plurals>
     <string name="thesaurus">Tesaurus</string>
     <string name="thesaurus_none">Tidak ada sinonim yang ditemukan untuk “%1$s”.</string>
     <string name="ruler">Penggaris</string>
@@ -1195,16 +1187,16 @@
     <string name="zip_made">ZIP tersimpan di Documents/%1$s</string>
     <string name="zip_failed">Tidak dapat membuat ZIP</string>
     <string name="extract_zip">Ekstrak ZIP</string>
-    <string name="extracted_n">%1$d file diekstrak ke Documents/%2$s</string>
+    <plurals name="extracted_n">
+        <item quantity="other">%1$d file diekstrak ke Documents/%2$s</item>
+    </plurals>
     <string name="extract_failed">Tidak dapat mengekstrak ZIP ini</string>
     <string name="duplicated">Salinan tersimpan di Documents/%1$s</string>
     <string name="duplicate_failed">Tidak dapat menduplikat file ini</string>
     <string name="share_as_pdf">Bagikan sebagai PDF</string>
     <string name="share_pdf_failed">Tidak dapat membuat PDF dari file ini</string>
-    <string name="browse_folder">Jelajahi folder</string>
     <string name="folder">Folder</string>
     <string name="change_folder">Ganti folder</string>
-    <string name="folder_empty">Tidak ada dokumen di folder ini</string>
     <string name="custom_font">Font khusus</string>
     <string name="custom_font_hint">Impor font .ttf atau .otf; font ini dipakai untuk nama file dan dokumen.</string>
     <string name="import_font">Impor font</string>
@@ -1232,7 +1224,6 @@
     <string name="annotations">Anotasi</string>
     <string name="no_annotations_in_pdf">Tidak ada anotasi di PDF ini.</string>
     <string name="flatten_annotations">Ratakan anotasi ke halaman</string>
-    <string name="annot_all">Semua</string>
     <string name="move_to_folder">Pindahkan ke folder…</string>
     <string name="moved_to_folder">%1$s dipindahkan</string>
     <string name="copied_to_folder">%1$s disalin — aslinya tidak dapat dihapus, jadi kedua salinan ada</string>
@@ -1268,7 +1259,6 @@
     <string name="bookmarks_list">Penanda</string>
     <string name="no_bookmarks_yet">Belum ada penanda. Tambahkan dari menu Sisipkan.</string>
     <string name="delete_bookmark">Hapus penanda %1$s</string>
-    <string name="go_to_bookmark">Buka penanda %1$s</string>
     <string name="insert_caption">Sisipkan keterangan</string>
     <string name="caption_kind_figure">Gambar</string>
     <string name="caption_kind_table">Tabel</string>
@@ -1347,8 +1337,6 @@
     <string name="preview_transition">Pratinjau transisi dan animasi</string>
     <string name="replay_preview">Putar ulang pratinjau</string>
     <string name="notes_page">Halaman catatan</string>
-    <string name="export_slide_jpg">Ekspor slide sebagai JPG</string>
-    <string name="export_slides_jpg">Ekspor slide sebagai JPG (ZIP)</string>
     <string name="pdf_export_options">Ekspor sebagai PDF</string>
     <string name="pdf_layout">Tata letak</string>
     <string name="pdf_one_per_page">Slide</string>
@@ -1406,7 +1394,9 @@
     <string name="sheet_collapse_group">Ciutkan kelompok</string>
     <string name="sheet_flash_fill">Isi kilat</string>
     <string name="sheet_flash_none">Tidak ada pola yang ditemukan. Ketik satu atau dua contoh di kolom ini terlebih dahulu.</string>
-    <string name="sheet_flash_done">Isi kilat mengisi %1$d sel</string>
+    <plurals name="sheet_flash_done">
+        <item quantity="other">Isi kilat mengisi %1$d sel</item>
+    </plurals>
     <string name="sheet_pivot">Tabel pivot…</string>
     <string name="sheet_pivot_rows">Baris</string>
     <string name="sheet_pivot_cols">Kolom</string>
@@ -1417,10 +1407,8 @@
     <string name="sheet_pivot_average">Rata-rata</string>
     <string name="sheet_pivot_min">Minimum</string>
     <string name="sheet_pivot_max">Maksimum</string>
-    <string name="sheet_pivot_total">Total</string>
     <string name="sheet_pivot_grand">Total keseluruhan</string>
     <string name="sheet_pivot_sheet">Pivot</string>
-    <string name="sheet_sparkline">Sparkline</string>
     <string name="sheet_spark_line">Sparkline garis</string>
     <string name="sheet_spark_column">Sparkline kolom</string>
     <string name="sheet_spark_winloss">Sparkline menang/kalah</string>
@@ -1441,7 +1429,6 @@
     <string name="filter_by_colour">Filter berdasarkan warna</string>
     <string name="filter_fill_colour">Isian</string>
     <string name="filter_font_colour">Teks</string>
-    <string name="filter_no_colour">Tanpa warna</string>
     <string name="filter_clear_colour">Warna apa pun</string>
     <string name="file_password_protected">File ini dilindungi kata sandi, dan Voffice tidak dapat membukanya.</string>
     <string name="file_damaged">File ini rusak, dan Voffice tidak dapat membacanya.</string>
@@ -1491,7 +1478,6 @@
     <string name="cond_above_avg">Di atas rata-rata</string>
     <string name="cond_below_avg">Di bawah rata-rata</string>
     <string name="cond_icons_flags">Bendera</string>
-    <string name="pick_date">Pilih tanggal</string>
     <string name="owner_password">Kata sandi pemilik (opsional)</string>
     <string name="owner_password_hint">Menyimpan izin di bawah. Biarkan kosong agar dipakai kata sandi acak, sehingga batasan tidak dapat dicabut. Kata sandi di atas membuka file.</string>
     <string name="permissions_with_open_password">Diizinkan dengan kata sandi pembuka</string>
@@ -1764,7 +1750,9 @@
     <string name="merged_file_name">Gabungan</string>
     <string name="zip_default_name">File Voffice</string>
     <string name="chart_parsed">%1$d seri, %2$d kategori</string>
-    <string name="chart_lines_dropped">%1$d baris tanpa angka dan dilewati</string>
+    <plurals name="chart_lines_dropped">
+        <item quantity="other">%1$d baris tanpa angka dan dilewati</item>
+    </plurals>
     <string name="page_width_in">Lebar (in)</string>
     <string name="page_height_in">Tinggi (in)</string>
     <string name="margin_left_in">Margin kiri (in)</string>

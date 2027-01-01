@@ -1,6 +1,5 @@
 <resources>
     <string name="add">जोड़ें</string>
-    <string name="add_another_page">एक और पेज जोड़ें</string>
     <string name="add_chart">चार्ट जोड़ें</string>
     <string name="add_headings_heading_13_to">रूपरेखा बनाने के लिए शीर्षक (हेडिंग 1–3) जोड़ें।</string>
     <string name="add_sheet">शीट जोड़ें</string>
@@ -48,8 +47,6 @@
     <string name="discard">छोड़ें</string>
     <string name="document_info">दस्तावेज़ की जानकारी</string>
     <string name="documents">दस्तावेज़</string>
-    <string name="done_placing_image">तस्वीर रखना पूरा हुआ</string>
-    <string name="down">नीचे</string>
     <string name="drag_the_four_corners_onto">चारों कोनों को पेज के किनारों पर खींचें।</string>
     <string name="draw_sign">बनाएँ और हस्ताक्षर करें</string>
     <string name="duplicate">डुप्लिकेट</string>
@@ -155,7 +152,6 @@
     <string name="undo_last_box">आख़िरी बॉक्स पूर्ववत करें</string>
     <string name="unlock">अनलॉक करें</string>
     <string name="unsaved_changes">बिना सहेजे बदलाव</string>
-    <string name="up">ऊपर</string>
     <string name="value_or_formula">मान या =सूत्र</string>
     <string name="watermark_text">वॉटरमार्क टेक्स्ट</string>
     <string name="where_files_are_saved">फ़ाइलें कहाँ सहेजी जाती हैं</string>
@@ -350,7 +346,6 @@
     <string name="xfa_form_hint">यह एक XFA फ़ॉर्म है, और Voffice इसे नहीं भर सकता। इसे उसी प्रोग्राम में खोलें जिसके लिए यह बनाया गया था, या इस पर लिखने के लिए बनाएँ और हस्ताक्षर करें का उपयोग करें।</string>
     <string name="other_fields">अन्य फ़ील्ड</string>
     <string name="choose_ellipsis">चुनें…</string>
-    <string name="toggle_flash">फ़्लैश चालू/बंद करें</string>
     <string name="capture_page">पेज कैप्चर करें</string>
     <string name="captured_page_n">कैप्चर किया गया पेज %1$d</string>
     <string name="cant_open_document">यह दस्तावेज़ नहीं खुल सकता</string>
@@ -374,7 +369,6 @@
     <string name="rotate_right">दाएँ घुमाएँ</string>
     <string name="insert_blank_page_after">बाद में खाली पेज जोड़ें</string>
     <string name="cant_organize">इस फ़ाइल के पेज व्यवस्थित नहीं किए जा सकते</string>
-    <string name="remove_signature_image">हस्ताक्षर की तस्वीर हटाएँ</string>
     <string name="undo_stroke">स्ट्रोक पूर्ववत करें</string>
     <string name="pick_ink_colour">स्याही का रंग चुनें</string>
     <string name="cant_annotate">इस फ़ाइल पर नहीं लिखा जा सकता</string>
@@ -506,7 +500,6 @@
     <string name="range_stats">%1$s · गिनती %2$d · योग %3$s · औसत %4$s</string>
     <string name="date_format">तारीख</string>
     <!-- Templates -->
-    <string name="choose_template">टेम्पलेट चुनें</string>
     <string name="template_blank">खाली</string>
     <string name="template_blank_sub">खाली फ़ाइल से शुरू करें</string>
     <string name="tpl_doc_letter">पत्र</string>
@@ -679,7 +672,6 @@
     <string name="ph_title">शीर्षक</string>
     <string name="ph_subtitle">उपशीर्षक</string>
     <string name="ph_body">पहला बिंदु</string>
-    <string name="ph_text">टेक्स्ट</string>
     <string name="format_line">पंक्ति फ़ॉर्मैट करें</string>
     <string name="sheet_name">शीट का नाम</string>
     <string name="sheet_name_taken">[ ] : * ? / \\ के बिना नया नाम लिखें</string>
@@ -753,8 +745,6 @@
         <item quantity="other">%2$d पेज पर %1$d मिलान चिह्नित</item>
     </plurals>
     <string name="build_progress">क्लिक %2$d में से %1$d</string>
-    <string name="appear_on_click">क्लिक पर दिखाएं</string>
-    <string name="appear_on_click_hint">प्रस्तुति के समय चालू की गई हर चीज़ अपने क्लिक पर, दिखाए गए क्रम में, अपने चुने हुए प्रभाव के साथ दिखेगी।</string>
     <string name="anim_table">तालिका</string>
     <string name="anim_chart">चार्ट</string>
     <string name="anim_shape">आकृति</string>
@@ -851,7 +841,10 @@
     <string name="mail_merge_hint">स्प्रेडशीट या CSV से «फ़ील्ड» भरें। पहली पंक्ति फ़ील्ड के नाम देती है; उसके बाद की हर पंक्ति इस दस्तावेज़ की एक प्रति बनाती है।</string>
     <string name="merge_choose_data">डेटा फ़ाइल चुनें</string>
     <string name="merge_data_unreadable">उस फ़ाइल से फ़ील्ड नहीं पढ़े जा सके। पहली पंक्ति में कॉलम के नाम होने चाहिए।</string>
-    <string name="merge_records">%1$d रिकॉर्ड</string>
+    <plurals name="merge_records">
+        <item quantity="one">%1$d रिकॉर्ड</item>
+        <item quantity="other">%1$d रिकॉर्ड</item>
+    </plurals>
     <string name="insert_merge_field">मर्ज फ़ील्ड डालें</string>
     <string name="merge_field_name">फ़ील्ड का नाम</string>
     <string name="merge_preview">रिकॉर्ड %1$d / %2$d</string>
@@ -859,7 +852,10 @@
     <string name="merge_this_one">यह रिकॉर्ड</string>
     <string name="merge_all">सब मर्ज करें</string>
     <string name="merge_all_pdf">PDF में मर्ज करें</string>
-    <string name="merge_saved">%1$d रिकॉर्ड मर्ज किए गए</string>
+    <plurals name="merge_saved">
+        <item quantity="one">%1$d रिकॉर्ड मर्ज किया गया</item>
+        <item quantity="other">%1$d रिकॉर्ड मर्ज किए गए</item>
+    </plurals>
     <string name="previous">पिछला</string>
     <string name="merge_other_field">दूसरा फ़ील्ड…</string>
     <string name="different_first_page">पहला पेज अलग</string>
@@ -892,7 +888,6 @@
     <string name="spelling_left">%1$d देखने बाकी</string>
     <string name="ignore_all">सभी अनदेखा करें</string>
     <string name="done">हो गया</string>
-    <string name="check_spelling">वर्तनी जाँचें</string>
     <string name="crop_pages">पेज क्रॉप करें</string>
     <string name="crop_pages_sub">पेज के हाशिये काटें</string>
     <string name="pdf_properties">दस्तावेज़ की जानकारी</string>
@@ -1140,8 +1135,6 @@
     <string name="ph_picture">तस्वीर</string>
     <string name="slide_sorter">स्लाइड सॉर्टर</string>
     <string name="white_screen">सफ़ेद स्क्रीन</string>
-    <string name="export_slide_image">स्लाइड को तस्वीर के रूप में निर्यात करें</string>
-    <string name="export_slides_images">स्लाइड को तस्वीरों के रूप में निर्यात करें (ZIP)</string>
     <string name="export_video">वीडियो के रूप में निर्यात करें (MP4)</string>
     <string name="video_exported">वीडियो निर्यात हो गया</string>
     <string name="images_exported">तस्वीरें निर्यात हो गईं</string>
@@ -1150,7 +1143,10 @@
     <string name="fmt_png">तस्वीर (PNG, पहला पेज)</string>
     <string name="grammar">व्याकरण</string>
     <string name="grammar_ok">व्याकरण की कोई समस्या नहीं मिली।</string>
-    <string name="grammar_found">%1$d संभावित समस्या(एँ)</string>
+    <plurals name="grammar_found">
+        <item quantity="one">%1$d संभावित समस्या</item>
+        <item quantity="other">%1$d संभावित समस्याएँ</item>
+    </plurals>
     <string name="thesaurus">थिसॉरस</string>
     <string name="thesaurus_none">“%1$s” के लिए कोई पर्यायवाची नहीं मिला।</string>
     <string name="ruler">रूलर</string>
@@ -1222,16 +1218,17 @@
     <string name="zip_made">ZIP Documents/%1$s में सहेजा गया</string>
     <string name="zip_failed">ZIP नहीं बनाया जा सका</string>
     <string name="extract_zip">ZIP निकालें</string>
-    <string name="extracted_n">%1$d फ़ाइलें Documents/%2$s में निकाली गईं</string>
+    <plurals name="extracted_n">
+        <item quantity="one">%1$d फ़ाइल Documents/%2$s में निकाली गई</item>
+        <item quantity="other">%1$d फ़ाइलें Documents/%2$s में निकाली गईं</item>
+    </plurals>
     <string name="extract_failed">यह ZIP नहीं निकाला जा सका</string>
     <string name="duplicated">प्रति Documents/%1$s में सहेजी गई</string>
     <string name="duplicate_failed">इस फ़ाइल की प्रति नहीं बनाई जा सकी</string>
     <string name="share_as_pdf">PDF के रूप में साझा करें</string>
     <string name="share_pdf_failed">इस फ़ाइल से PDF नहीं बनाया जा सका</string>
-    <string name="browse_folder">फ़ोल्डर ब्राउज़ करें</string>
     <string name="folder">फ़ोल्डर</string>
     <string name="change_folder">फ़ोल्डर बदलें</string>
-    <string name="folder_empty">इस फ़ोल्डर में कोई दस्तावेज़ नहीं है</string>
     <string name="custom_font">कस्टम फ़ॉन्ट</string>
     <string name="custom_font_hint">.ttf या .otf फ़ॉन्ट इम्पोर्ट करें; यह फ़ाइल और दस्तावेज़ के नामों के लिए इस्तेमाल होता है।</string>
     <string name="import_font">फ़ॉन्ट इम्पोर्ट करें</string>
@@ -1259,7 +1256,6 @@
     <string name="annotations">एनोटेशन</string>
     <string name="no_annotations_in_pdf">इस PDF में कोई एनोटेशन नहीं है।</string>
     <string name="flatten_annotations">एनोटेशन को पेजों में समाहित करें</string>
-    <string name="annot_all">सभी</string>
     <string name="move_to_folder">फ़ोल्डर में ले जाएँ…</string>
     <string name="moved_to_folder">%1$s ले जाया गया</string>
     <string name="copied_to_folder">%1$s कॉपी हो गया — मूल फ़ाइल हटाई नहीं जा सकी, इसलिए दोनों प्रतियाँ मौजूद हैं</string>
@@ -1295,7 +1291,6 @@
     <string name="bookmarks_list">बुकमार्क</string>
     <string name="no_bookmarks_yet">अभी कोई बुकमार्क नहीं। डालें मेनू से एक जोड़ें।</string>
     <string name="delete_bookmark">बुकमार्क %1$s हटाएँ</string>
-    <string name="go_to_bookmark">बुकमार्क %1$s पर जाएँ</string>
     <string name="insert_caption">कैप्शन डालें</string>
     <string name="caption_kind_figure">आकृति</string>
     <string name="caption_kind_table">तालिका</string>
@@ -1374,8 +1369,6 @@
     <string name="preview_transition">ट्रांज़िशन और एनिमेशन का पूर्वावलोकन</string>
     <string name="replay_preview">पूर्वावलोकन फिर चलाएँ</string>
     <string name="notes_page">नोट्स पेज</string>
-    <string name="export_slide_jpg">स्लाइड को JPG के रूप में निर्यात करें</string>
-    <string name="export_slides_jpg">स्लाइड को JPG के रूप में निर्यात करें (ZIP)</string>
     <string name="pdf_export_options">PDF के रूप में निर्यात करें</string>
     <string name="pdf_layout">लेआउट</string>
     <string name="pdf_one_per_page">स्लाइड</string>
@@ -1433,7 +1426,10 @@
     <string name="sheet_collapse_group">समूह समेटें</string>
     <string name="sheet_flash_fill">फ़्लैश फ़िल</string>
     <string name="sheet_flash_none">कोई पैटर्न नहीं मिला। पहले इस कॉलम में एक या दो उदाहरण लिखें।</string>
-    <string name="sheet_flash_done">फ़्लैश फ़िल ने %1$d सेल भरे</string>
+    <plurals name="sheet_flash_done">
+        <item quantity="one">फ़्लैश फ़िल ने %1$d सेल भरा</item>
+        <item quantity="other">फ़्लैश फ़िल ने %1$d सेल भरे</item>
+    </plurals>
     <string name="sheet_pivot">पिवट तालिका…</string>
     <string name="sheet_pivot_rows">पंक्तियाँ</string>
     <string name="sheet_pivot_cols">कॉलम</string>
@@ -1444,10 +1440,8 @@
     <string name="sheet_pivot_average">औसत</string>
     <string name="sheet_pivot_min">न्यूनतम</string>
     <string name="sheet_pivot_max">अधिकतम</string>
-    <string name="sheet_pivot_total">कुल</string>
     <string name="sheet_pivot_grand">महायोग</string>
     <string name="sheet_pivot_sheet">पिवट</string>
-    <string name="sheet_sparkline">स्पार्कलाइन</string>
     <string name="sheet_spark_line">लाइन स्पार्कलाइन</string>
     <string name="sheet_spark_column">कॉलम स्पार्कलाइन</string>
     <string name="sheet_spark_winloss">जीत/हार स्पार्कलाइन</string>
@@ -1468,7 +1462,6 @@
     <string name="filter_by_colour">रंग से फ़िल्टर करें</string>
     <string name="filter_fill_colour">भराव</string>
     <string name="filter_font_colour">टेक्स्ट</string>
-    <string name="filter_no_colour">कोई रंग नहीं</string>
     <string name="filter_clear_colour">कोई भी रंग</string>
     <string name="file_password_protected">यह फ़ाइल पासवर्ड से सुरक्षित है, और Voffice इसे नहीं खोल सकता।</string>
     <string name="file_damaged">यह फ़ाइल खराब है, और Voffice इसे नहीं पढ़ सकता।</string>
@@ -1518,7 +1511,6 @@
     <string name="cond_above_avg">औसत से ऊपर</string>
     <string name="cond_below_avg">औसत से नीचे</string>
     <string name="cond_icons_flags">झंडे</string>
-    <string name="pick_date">तारीख चुनें</string>
     <string name="owner_password">मालिक का पासवर्ड (वैकल्पिक)</string>
     <string name="owner_password_hint">नीचे की अनुमतियाँ इसमें रहती हैं। खाली छोड़ने पर एक बेतरतीब पासवर्ड लगता है, ताकि सीमाएँ हटाई न जा सकें। ऊपर वाला पासवर्ड फ़ाइल खोलता है।</string>
     <string name="permissions_with_open_password">खोलने वाले पासवर्ड से अनुमति</string>
@@ -1795,7 +1787,10 @@
     <string name="merged_file_name">मिलाई गई</string>
     <string name="zip_default_name">Voffice फ़ाइलें</string>
     <string name="chart_parsed">%1$d सीरीज़, %2$d श्रेणियाँ</string>
-    <string name="chart_lines_dropped">%1$d पंक्तियों में संख्याएँ नहीं हैं और वे छोड़ी गईं</string>
+    <plurals name="chart_lines_dropped">
+        <item quantity="one">%1$d पंक्ति में संख्याएँ नहीं हैं और वह छोड़ी गई</item>
+        <item quantity="other">%1$d पंक्तियों में संख्याएँ नहीं हैं और वे छोड़ी गईं</item>
+    </plurals>
     <string name="page_width_in">चौड़ाई (in)</string>
     <string name="page_height_in">ऊँचाई (in)</string>
     <string name="margin_left_in">बायाँ हाशिया (in)</string>

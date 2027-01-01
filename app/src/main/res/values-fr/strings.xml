@@ -1,6 +1,5 @@
 <resources>
     <string name="add">Ajouter</string>
-    <string name="add_another_page">Ajouter une autre page</string>
     <string name="add_chart">Ajouter un graphique</string>
     <string name="add_headings_heading_13_to">Ajoutez des titres (Titre 1–3) pour créer une table des matières.</string>
     <string name="add_sheet">Ajouter une feuille</string>
@@ -48,8 +47,6 @@
     <string name="discard">Ignorer</string>
     <string name="document_info">Infos du document</string>
     <string name="documents">Documents</string>
-    <string name="done_placing_image">Image placée</string>
-    <string name="down">Bas</string>
     <string name="drag_the_four_corners_onto">Faites glisser les quatre coins sur les bords de la page.</string>
     <string name="draw_sign">Dessiner et signer</string>
     <string name="duplicate">Dupliquer</string>
@@ -154,7 +151,6 @@
     <string name="undo_last_box">Annuler le dernier cadre</string>
     <string name="unlock">Déverrouiller</string>
     <string name="unsaved_changes">Modifications non enregistrées</string>
-    <string name="up">Haut</string>
     <string name="value_or_formula">Valeur ou =formule</string>
     <string name="watermark_text">Texte du filigrane</string>
     <string name="where_files_are_saved">Emplacement des fichiers</string>
@@ -356,7 +352,6 @@
     <string name="xfa_form_hint">Il s’agit d’un formulaire XFA, que Voffice ne peut pas remplir. Ouvrez-le dans le programme pour lequel il a été créé, ou utilisez Dessiner et signer pour écrire dessus.</string>
     <string name="other_fields">Autres champs</string>
     <string name="choose_ellipsis">Choisir…</string>
-    <string name="toggle_flash">Activer ou désactiver le flash</string>
     <string name="capture_page">Capturer la page</string>
     <string name="captured_page_n">Page %1$d capturée</string>
     <string name="cant_open_document">Impossible d\'ouvrir ce document</string>
@@ -380,7 +375,6 @@
     <string name="rotate_right">Pivoter à droite</string>
     <string name="insert_blank_page_after">Insérer une page vide après</string>
     <string name="cant_organize">Impossible d\'organiser ce fichier</string>
-    <string name="remove_signature_image">Retirer l\'image de signature</string>
     <string name="undo_stroke">Annuler le trait</string>
     <string name="pick_ink_colour">Choisir la couleur de l\'encre</string>
     <string name="cant_annotate">Impossible d\'annoter ce fichier</string>
@@ -513,7 +507,6 @@
     <string name="cant_print">Impossible d\'imprimer ce fichier</string>
     <string name="range_stats">%1$s · Nombre %2$d · Somme %3$s · Moyenne %4$s</string>
     <string name="date_format">Date</string>
-    <string name="choose_template">Choisir un modèle</string>
     <string name="template_blank">Vide</string>
     <string name="template_blank_sub">Commencer avec un fichier vide</string>
     <string name="tpl_doc_letter">Lettre</string>
@@ -681,7 +674,6 @@
     <string name="ph_title">Titre</string>
     <string name="ph_subtitle">Sous-titre</string>
     <string name="ph_body">Premier point</string>
-    <string name="ph_text">Texte</string>
     <string name="format_line">Mettre en forme la ligne</string>
     <string name="sheet_name">Nom de la feuille</string>
     <string name="sheet_name_taken">Utilisez un nouveau nom sans [ ] : * ? / \\</string>
@@ -756,8 +748,6 @@
         <item quantity="other">%1$d occurrences marquées sur %2$d page(s)</item>
     </plurals>
     <string name="build_progress">Clic %1$d sur %2$d</string>
-    <string name="appear_on_click">Apparaître au clic</string>
-    <string name="appear_on_click_hint">Pendant le diaporama, chaque élément activé arrive à son propre clic, dans l\'ordre affiché, avec l\'effet choisi.</string>
     <string name="anim_table">Tableau</string>
     <string name="anim_chart">Graphique</string>
     <string name="anim_shape">Forme</string>
@@ -854,7 +844,11 @@
     <string name="mail_merge_hint">Remplissez les champs «Champ» depuis un classeur ou un CSV. La première ligne nomme les champs ; chaque ligne suivante crée une copie de ce document.</string>
     <string name="merge_choose_data">Choisir le fichier de données</string>
     <string name="merge_data_unreadable">Impossible de lire les champs de ce fichier. La première ligne doit nommer les colonnes.</string>
-    <string name="merge_records">%1$d enregistrements</string>
+    <plurals name="merge_records">
+        <item quantity="one">%1$d enregistrement</item>
+        <item quantity="many">%1$d enregistrements</item>
+        <item quantity="other">%1$d enregistrements</item>
+    </plurals>
     <string name="insert_merge_field">Insérer un champ de fusion</string>
     <string name="merge_field_name">Nom du champ</string>
     <string name="merge_preview">Enregistrement %1$d sur %2$d</string>
@@ -862,7 +856,11 @@
     <string name="merge_this_one">Cet enregistrement</string>
     <string name="merge_all">Tout fusionner</string>
     <string name="merge_all_pdf">Fusionner en PDF</string>
-    <string name="merge_saved">%1$d enregistrements fusionnés</string>
+    <plurals name="merge_saved">
+        <item quantity="one">%1$d enregistrement fusionné</item>
+        <item quantity="many">%1$d enregistrements fusionnés</item>
+        <item quantity="other">%1$d enregistrements fusionnés</item>
+    </plurals>
     <string name="previous">Précédent</string>
     <string name="merge_other_field">Autre champ…</string>
     <string name="different_first_page">Première page différente</string>
@@ -895,7 +893,6 @@
     <string name="spelling_left">%1$d à vérifier</string>
     <string name="ignore_all">Tout ignorer</string>
     <string name="done">Terminé</string>
-    <string name="check_spelling">Vérifier l\'orthographe</string>
     <string name="crop_pages">Rogner les pages</string>
     <string name="crop_pages_sub">Réduire les marges</string>
     <string name="pdf_properties">Propriétés du document</string>
@@ -1058,6 +1055,7 @@
     <string name="line_end">Fin</string>
     <plurals name="objects_selected">
         <item quantity="one">%d objet sélectionné</item>
+        <item quantity="many">%d objets sélectionnés</item>
         <item quantity="other">%d objets sélectionnés</item>
     </plurals>
     <string name="tr_morph">Morphose</string>
@@ -1147,8 +1145,6 @@
     <string name="ph_picture">Image</string>
     <string name="slide_sorter">Trieuse de diapositives</string>
     <string name="white_screen">Écran blanc</string>
-    <string name="export_slide_image">Exporter la diapositive en image</string>
-    <string name="export_slides_images">Exporter les diapositives en images (ZIP)</string>
     <string name="export_video">Exporter en vidéo (MP4)</string>
     <string name="video_exported">Vidéo exportée</string>
     <string name="images_exported">Images exportées</string>
@@ -1157,7 +1153,11 @@
     <string name="fmt_png">Image (PNG, première page)</string>
     <string name="grammar">Grammaire</string>
     <string name="grammar_ok">Aucun problème de grammaire trouvé.</string>
-    <string name="grammar_found">%1$d problème(s) possible(s)</string>
+    <plurals name="grammar_found">
+        <item quantity="one">%1$d problème possible</item>
+        <item quantity="many">%1$d problèmes possibles</item>
+        <item quantity="other">%1$d problèmes possibles</item>
+    </plurals>
     <string name="thesaurus">Thésaurus</string>
     <string name="thesaurus_none">Aucun synonyme trouvé pour « %1$s ».</string>
     <string name="ruler">Règle</string>
@@ -1229,16 +1229,18 @@
     <string name="zip_made">ZIP enregistré dans Documents/%1$s</string>
     <string name="zip_failed">Impossible de créer le ZIP</string>
     <string name="extract_zip">Extraire le ZIP</string>
-    <string name="extracted_n">%1$d fichiers extraits dans Documents/%2$s</string>
+    <plurals name="extracted_n">
+        <item quantity="one">%1$d fichier extrait dans Documents/%2$s</item>
+        <item quantity="many">%1$d fichiers extraits dans Documents/%2$s</item>
+        <item quantity="other">%1$d fichiers extraits dans Documents/%2$s</item>
+    </plurals>
     <string name="extract_failed">Impossible d\'extraire ce ZIP</string>
     <string name="duplicated">Copie enregistrée dans Documents/%1$s</string>
     <string name="duplicate_failed">Impossible de dupliquer ce fichier</string>
     <string name="share_as_pdf">Partager en PDF</string>
     <string name="share_pdf_failed">Impossible de créer un PDF à partir de ce fichier</string>
-    <string name="browse_folder">Parcourir un dossier</string>
     <string name="folder">Dossier</string>
     <string name="change_folder">Changer de dossier</string>
-    <string name="folder_empty">Aucun document dans ce dossier</string>
     <string name="custom_font">Police personnalisée</string>
     <string name="custom_font_hint">Importez une police .ttf ou .otf ; elle est utilisée pour les noms de fichiers et de documents.</string>
     <string name="import_font">Importer une police</string>
@@ -1266,7 +1268,6 @@
     <string name="annotations">Annotations</string>
     <string name="no_annotations_in_pdf">Aucune annotation dans ce PDF.</string>
     <string name="flatten_annotations">Aplatir les annotations dans les pages</string>
-    <string name="annot_all">Tout</string>
     <string name="move_to_folder">Déplacer vers un dossier…</string>
     <string name="moved_to_folder">%1$s déplacé</string>
     <string name="copied_to_folder">%1$s copié — l\'original n\'a pas pu être supprimé, les deux copies existent donc</string>
@@ -1302,7 +1303,6 @@
     <string name="bookmarks_list">Signets</string>
     <string name="no_bookmarks_yet">Aucun signet pour l\'instant. Ajoutez-en un depuis le menu Insérer.</string>
     <string name="delete_bookmark">Supprimer le signet %1$s</string>
-    <string name="go_to_bookmark">Aller au signet %1$s</string>
     <string name="insert_caption">Insérer une légende</string>
     <string name="caption_kind_figure">Figure</string>
     <string name="caption_kind_table">Tableau</string>
@@ -1381,8 +1381,6 @@
     <string name="preview_transition">Aperçu de la transition et des animations</string>
     <string name="replay_preview">Rejouer l\'aperçu</string>
     <string name="notes_page">Page de notes</string>
-    <string name="export_slide_jpg">Exporter la diapositive en JPG</string>
-    <string name="export_slides_jpg">Exporter les diapositives en JPG (ZIP)</string>
     <string name="pdf_export_options">Exporter en PDF</string>
     <string name="pdf_layout">Disposition</string>
     <string name="pdf_one_per_page">Diapositives</string>
@@ -1440,7 +1438,11 @@
     <string name="sheet_collapse_group">Réduire le groupe</string>
     <string name="sheet_flash_fill">Remplissage instantané</string>
     <string name="sheet_flash_none">Aucun motif trouvé. Saisissez d\'abord un ou deux exemples dans cette colonne.</string>
-    <string name="sheet_flash_done">Le remplissage instantané a rempli %1$d cellules</string>
+    <plurals name="sheet_flash_done">
+        <item quantity="one">Le remplissage instantané a rempli %1$d cellule</item>
+        <item quantity="many">Le remplissage instantané a rempli %1$d cellules</item>
+        <item quantity="other">Le remplissage instantané a rempli %1$d cellules</item>
+    </plurals>
     <string name="sheet_pivot">Tableau croisé dynamique…</string>
     <string name="sheet_pivot_rows">Lignes</string>
     <string name="sheet_pivot_cols">Colonnes</string>
@@ -1451,10 +1453,8 @@
     <string name="sheet_pivot_average">Moyenne</string>
     <string name="sheet_pivot_min">Minimum</string>
     <string name="sheet_pivot_max">Maximum</string>
-    <string name="sheet_pivot_total">Total</string>
     <string name="sheet_pivot_grand">Total général</string>
     <string name="sheet_pivot_sheet">Pivot</string>
-    <string name="sheet_sparkline">Graphiques sparkline</string>
     <string name="sheet_spark_line">Sparkline en ligne</string>
     <string name="sheet_spark_column">Sparkline en colonnes</string>
     <string name="sheet_spark_winloss">Sparkline gains/pertes</string>
@@ -1475,7 +1475,6 @@
     <string name="filter_by_colour">Filtrer par couleur</string>
     <string name="filter_fill_colour">Remplissage</string>
     <string name="filter_font_colour">Texte</string>
-    <string name="filter_no_colour">Aucune couleur</string>
     <string name="filter_clear_colour">Toute couleur</string>
     <string name="file_password_protected">Ce fichier est protégé par un mot de passe et Voffice ne peut pas l’ouvrir.</string>
     <string name="file_damaged">Ce fichier est endommagé et Voffice ne peut pas le lire.</string>
@@ -1525,7 +1524,6 @@
     <string name="cond_above_avg">Au-dessus de la moyenne</string>
     <string name="cond_below_avg">En dessous de la moyenne</string>
     <string name="cond_icons_flags">Drapeaux</string>
-    <string name="pick_date">Choisir une date</string>
     <string name="owner_password">Mot de passe propriétaire (facultatif)</string>
     <string name="owner_password_hint">Contient les autorisations ci-dessous. Laissez vide pour en utiliser un aléatoire : les limites ne pourront pas être levées. Le mot de passe ci-dessus ouvre le fichier.</string>
     <string name="permissions_with_open_password">Autorisé avec le mot de passe d’ouverture</string>
@@ -1806,7 +1804,11 @@
     <string name="merged_file_name">Fusionné</string>
     <string name="zip_default_name">Fichiers Voffice</string>
     <string name="chart_parsed">%1$d séries, %2$d catégories</string>
-    <string name="chart_lines_dropped">%1$d lignes sans nombres sont ignorées</string>
+    <plurals name="chart_lines_dropped">
+        <item quantity="one">%1$d ligne sans nombres est ignorée</item>
+        <item quantity="many">%1$d lignes sans nombres sont ignorées</item>
+        <item quantity="other">%1$d lignes sans nombres sont ignorées</item>
+    </plurals>
     <string name="page_width_in">Largeur (in)</string>
     <string name="page_height_in">Hauteur (in)</string>
     <string name="margin_left_in">Marge gauche (in)</string>

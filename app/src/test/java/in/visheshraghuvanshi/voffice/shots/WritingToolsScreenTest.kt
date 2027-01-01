@@ -54,13 +54,13 @@ class WritingToolsScreenTest : ScreenTestBase() {
 
     private fun fixIgnoreAndUndo(name: String, dark: Boolean = false) {
         openGrammar(name, dark, "All is well here.", "He go to school every day.", "This is a apple.", "I like tea , and coffee.")
-        assertTrue(count(str(R.string.grammar_found, 3)) > 0)
+        assertTrue(count(ctx.resources.getQuantityString(R.plurals.grammar_found, 3, 3)) > 0)
         // The words around the problem show, and a tap on the correct word puts it in the text.
         tap("goes")
-        assertTrue(count("He goes to school every day.") > 0); assertTrue(count(str(R.string.grammar_found, 2)) > 0)
+        assertTrue(count("He goes to school every day.") > 0); assertTrue(count(ctx.resources.getQuantityString(R.plurals.grammar_found, 2, 2)) > 0)
         // Ignore leaves the text as it is, also when Grammar opens again.
         rule.onAllNodesWithText(str(R.string.ignore)).onFirst().performClick(); settle(10)
-        assertTrue(count(str(R.string.grammar_found, 1)) > 0)
+        assertTrue(count(ctx.resources.getQuantityString(R.plurals.grammar_found, 1, 1)) > 0)
         // A comma alone on a button says nothing: it shows with its word.
         tap("tea,"); assertTrue(count("I like tea, and coffee.") > 0)
         rule.onNodeWithText(str(R.string.grammar_ok)).assertExists()
@@ -72,7 +72,7 @@ class WritingToolsScreenTest : ScreenTestBase() {
         rule.onNodeWithContentDescription(str(R.string.undo)).performClick(); settle()
         assertTrue(count("He go to school every day.") > 0)
         rule.onAllNodesWithContentDescription(str(R.string.undo)).fetchSemanticsNodes()
-        grammarFromMenu(); assertTrue(count(str(R.string.grammar_found, 2)) > 0)
+        grammarFromMenu(); assertTrue(count(ctx.resources.getQuantityString(R.plurals.grammar_found, 2, 2)) > 0)
     }
     @Test fun grammarOnAPhone() = fixIgnoreAndUndo("grammar-phone")
     @Test @Config(qualifiers = "w1280dp-h800dp-land-mdpi") fun grammarOnATablet() = fixIgnoreAndUndo("grammar-tablet")
@@ -81,7 +81,7 @@ class WritingToolsScreenTest : ScreenTestBase() {
     /** The list of a long document opens and scrolls: only the rows in view are drawn. A tap on a row goes to its paragraph. */
     @Test fun aLongListOpensAndARowGoesToItsParagraph() {
         openGrammar("grammar-long", false, *Array(1200) { if (it == 3) "This is a apple." else "He go to school every day." })
-        assertTrue(count(str(R.string.grammar_found, 1200)) > 0)
+        assertTrue(count(ctx.resources.getQuantityString(R.plurals.grammar_found, 1200, 1200)) > 0)
         assertTrue("rows drawn: ${count(str(R.string.ignore))}", count(str(R.string.ignore)) < 40)
         rule.onNode(hasText("This is a apple.", substring = true) and hasClickAction() and androidx.compose.ui.test.hasAnyAncestor(isDialog())).performClick(); settle()
         rule.onAllNodes(isDialog()).assertCountEquals(0)
