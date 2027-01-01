@@ -59,6 +59,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -98,7 +99,7 @@ internal fun DocRow(
     val src = remember { MutableInteractionSource() }
     val ctx = LocalContext.current
     // Rename only where the storage allows it (a read-only provider or a shared link does not): checked when the menu opens.
-    val renamable by produceState(false, e.uri, menu) { if (menu && onRename != null) value = withContext(Dispatchers.IO) { ctx.canRename(Uri.parse(e.uri)) } }
+    val renamable by produceState(false, e.uri, menu) { if (menu && onRename != null) value = withContext(Dispatchers.IO) { ctx.canRename(e.uri.toUri()) } }
     // Right-click (mouse or touchpad) opens the same menu as the ⋮ button; a long press starts selection. While files are picked, a tap
     // adds or takes away this file.
     val hi = selected || checked
@@ -111,7 +112,7 @@ internal fun DocRow(
         color = if (hi) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
         border = androidx.compose.foundation.BorderStroke(1.dp, if (hi) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant)) {
         Row(Modifier.padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            DocThumb(Uri.parse(e.uri), e.kind, 52.dp, version = e.time xor e.size, name = e.name)
+            DocThumb(e.uri.toUri(), e.kind, 52.dp, version = e.time xor e.size, name = e.name)
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(e.name, Modifier.weight(1f, fill = false), style = (if (selected) MaterialTheme.typography.titleMediumEmphasized else MaterialTheme.typography.titleMedium).asName(), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -128,7 +129,7 @@ internal fun DocRow(
                 ExIconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more_actions)) }
                 DropdownMenu(menu, { menu = false }) {
                     DropdownMenuItem(text = { Text(stringResource(if (starred) R.string.unstar else R.string.star)) }, leadingIcon = { Icon(if (starred) Icons.Rounded.StarBorder else Icons.Rounded.Star, null) }, onClick = { menu = false; onStar() })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.open_in_new_window)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null) }, onClick = { menu = false; ctx.openInNewWindow(Uri.parse(e.uri)) })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.open_in_new_window)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null) }, onClick = { menu = false; ctx.openInNewWindow(e.uri.toUri()) })
                     DropdownMenuItem(text = { Text(stringResource(R.string.share)) }, leadingIcon = { Icon(Icons.Rounded.Share, null) }, onClick = { menu = false; onShare() })
                     onSharePdf?.let { DropdownMenuItem(text = { Text(stringResource(R.string.share_as_pdf)) }, leadingIcon = { Icon(Icons.Rounded.PictureAsPdf, null) }, onClick = { menu = false; it() }) }
                     onDuplicate?.let { DropdownMenuItem(text = { Text(stringResource(R.string.duplicate)) }, leadingIcon = { Icon(Icons.Rounded.ContentCopy, null) }, onClick = { menu = false; it() }) }
@@ -271,7 +272,7 @@ internal fun StarredStrip(entries: List<DocEntry>, onOpen: (DocEntry) -> Unit, o
             items(entries, key = { it.uri }) { e ->
                 var menu by remember { mutableStateOf(false) }
                 val src = remember { MutableInteractionSource() }
-                val uri = remember(e.uri) { Uri.parse(e.uri) }
+                val uri = remember(e.uri) { e.uri.toUri() }
                 Surface(onClick = { onOpen(e) }, interactionSource = src, shape = MaterialTheme.shapes.large, color = cs.surfaceContainerLowest,
                     border = androidx.compose.foundation.BorderStroke(1.dp, cs.outlineVariant),
                     modifier = Modifier.width(208.dp).originBounds("starred", e.uri, MaterialTheme.shapes.large).bouncy(src, 0.97f).onSecondaryClick { menu = true }) {
@@ -308,7 +309,7 @@ internal fun JumpBackIn(entries: List<DocEntry>, starred: Set<String>, onOpen: (
             state = state, preferredItemWidth = 200.dp, itemSpacing = 8.dp, modifier = Modifier.fillMaxWidth().height(232.dp),
         ) { i ->
             val e = entries[i]
-            val uri = Uri.parse(e.uri)
+            val uri = e.uri.toUri()
             val px = with(androidx.compose.ui.platform.LocalDensity.current) { 220.dp.roundToPx() }
             val ver = e.time xor e.size
             val bmp by produceState(Previews.cached(uri, px, ver), uri, ver) { value = Previews.cached(uri, px, ver) ?: withContext(Dispatchers.IO) { Previews.render(ctx, uri, e.kind, px, ver) } }

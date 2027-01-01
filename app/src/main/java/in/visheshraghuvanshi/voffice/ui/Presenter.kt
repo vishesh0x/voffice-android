@@ -77,6 +77,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.graphics.createBitmap
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.compose.LocalSavedStateRegistryOwner
@@ -277,7 +279,7 @@ private fun openLink(ctx: Context, raw: String): Boolean {
         else -> "https://$raw"
     }
     return runCatching {
-        ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))
+        ctx.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addCategory(Intent.CATEGORY_BROWSABLE))
     }.isSuccess
 }
 
@@ -762,7 +764,7 @@ private fun GifLayer(part: SlidePlay.Part, d: Deck, modifier: Modifier) {
                 val a = dr as? android.graphics.drawable.AnimatedImageDrawable ?: return@runCatching null
                 val w = a.intrinsicWidth.coerceAtLeast(1); val h = a.intrinsicHeight.coerceAtLeast(1)
                 a.setBounds(0, 0, w, h); a.repeatCount = android.graphics.drawable.AnimatedImageDrawable.REPEAT_INFINITE
-                Gif(p, a, android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888))
+                Gif(p, a, createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888))
             }.getOrNull() }
         }
         value = decoded

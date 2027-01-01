@@ -16,6 +16,7 @@ import `in`.visheshraghuvanshi.voffice.office.Pptx
 import `in`.visheshraghuvanshi.voffice.office.SlideM
 import `in`.visheshraghuvanshi.voffice.office.draw
 import androidx.compose.ui.geometry.Offset
+import androidx.core.graphics.createBitmap
 import java.io.OutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -39,7 +40,7 @@ object DeckExport {
 
     fun renderSlide(deck: Deck, slide: SlideM, longEdge: Int = 1920): Bitmap {
         val (w, h) = imageSize(deck, longEdge)
-        val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val b = createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(b)
         c.drawColor(slide.bg ?: android.graphics.Color.WHITE)
         Pptx.draw(c, slide, w.toFloat(), h.toFloat(), deck.wPt)

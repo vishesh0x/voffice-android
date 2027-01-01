@@ -8,6 +8,7 @@ import android.graphics.drawable.Icon
 import android.net.Uri
 import `in`.visheshraghuvanshi.voffice.MainActivity
 import `in`.visheshraghuvanshi.voffice.R
+import androidx.core.net.toUri
 
 /**
  * The launcher shortcuts (long press on the app icon): Scan (where the scanner is on), Create new and Open a file, then the most
@@ -40,7 +41,7 @@ object AppShortcuts {
             recents.asSequence().filter { it.uri.startsWith("content://") && (it.uri in held || isLibraryUri(it.uri)) && it.name.isNotBlank() }
                 .take((max - size).coerceAtLeast(0)).toList().forEach { e ->
                     add(shortcut("file:" + e.uri, e.name, e.name, R.drawable.ic_shortcut_file,
-                        Intent(Intent.ACTION_VIEW, Uri.parse(e.uri)).setClass(ctx, MainActivity::class.java).putExtra(EXTRA_FROM_SHORTCUT, true), size))
+                        Intent(Intent.ACTION_VIEW, e.uri.toUri()).setClass(ctx, MainActivity::class.java).putExtra(EXTRA_FROM_SHORTCUT, true), size))
                 }
         }.take(max)
         val key = list.map { it.id + "|" + it.shortLabel }

@@ -51,6 +51,7 @@ import `in`.visheshraghuvanshi.voffice.office.Pptx
 import `in`.visheshraghuvanshi.voffice.office.draw
 import `in`.visheshraghuvanshi.voffice.office.layoutPages
 import `in`.visheshraghuvanshi.voffice.office.outlineToDeck
+import androidx.core.graphics.createBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -79,21 +80,21 @@ private fun preview(kind: Kind, id: String, w: Int): Bitmap? = runCatching {
     when (kind) {
         Kind.SLIDES -> {
             val (o, t) = Templates.deck(id); val d = outlineToDeck(o, BThemes[t]); val h = (w * d.hPt / d.wPt).toInt()
-            Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { Pptx.draw(Canvas(it), d.slides[0], w.toFloat(), h.toFloat(), d.wPt) }
+            createBitmap(w, h, Bitmap.Config.ARGB_8888).also { Pptx.draw(Canvas(it), d.slides[0], w.toFloat(), h.toFloat(), d.wPt) }
         }
         Kind.SHEET -> {
             val s = Templates.sheet(id).sheets[0]; val (pw, ph) = SheetRender.pageSize
             // the grid's top-left corner, at a readable scale
             val h = (w * 0.75f).toInt(); val k = w / (pw * 0.62f)
-            val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.WHITE) }
-            var first = true; val spare = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+            val out = createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.WHITE) }
+            var first = true; val spare = createBitmap(1, 1, Bitmap.Config.ARGB_8888)
             SheetRender.layoutPages(s, begin = { if (first) { first = false; Canvas(out).also { c -> c.scale(k, k); c.translate(-14f, -14f) } } else Canvas(spare) }, end = {})
             out
         }
         else -> {
             val m = Templates.doc(id); val pg = m.looks.page; val h = (w * pg.hPt / pg.wPt).toInt(); val k = w / pg.wPt
-            val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.WHITE) }
-            var first = true; val spare = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+            val out = createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.WHITE) }
+            var first = true; val spare = createBitmap(1, 1, Bitmap.Config.ARGB_8888)
             Docx.layoutPages(m, begin = { if (first) { first = false; Canvas(out).also { c -> c.scale(k, k) } } else Canvas(spare) }, end = {})
             out
         }

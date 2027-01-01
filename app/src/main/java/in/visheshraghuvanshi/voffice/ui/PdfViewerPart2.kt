@@ -74,6 +74,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -452,7 +453,7 @@ internal fun LinkSheet(address: String, onDone: () -> Unit) {
                 ExTextButton(onClick = onDone) { Text(stringResource(R.string.cancel)) }
                 ExButton(onClick = {
                     onDone()
-                    try { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(address)).addCategory(android.content.Intent.CATEGORY_BROWSABLE)) }
+                    try { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, address.toUri()).addCategory(android.content.Intent.CATEGORY_BROWSABLE)) }
                     catch (_: Exception) { android.widget.Toast.makeText(ctx, R.string.link_no_app, android.widget.Toast.LENGTH_SHORT).show() }
                 }) { Text(stringResource(R.string.link_open)) }
             }

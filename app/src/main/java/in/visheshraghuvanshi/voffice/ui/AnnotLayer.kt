@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.core.graphics.withClip
 import documents.core.DrawItemRec
 import `in`.visheshraghuvanshi.voffice.core.AnnotGroup
 import `in`.visheshraghuvanshi.voffice.core.PdfAnnotOps
@@ -207,11 +208,10 @@ private fun DrawScope.drawTextIn(text: String, box: Rect, fontPx: Float, pad: Fl
         .setIncludePad(false).build()
     drawIntoCanvas { c ->
         val nc = c.nativeCanvas
-        nc.save()
-        nc.clipRect(box.left, box.top, box.right, box.bottom)
-        nc.translate(box.left + pad, box.top + pad)
-        layout.draw(nc)
-        nc.restore()
+        nc.withClip(box.left, box.top, box.right, box.bottom) {
+            nc.translate(box.left + pad, box.top + pad)
+            layout.draw(nc)
+        }
     }
 }
 

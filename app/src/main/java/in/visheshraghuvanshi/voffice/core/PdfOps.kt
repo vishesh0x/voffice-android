@@ -4,6 +4,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.scale
 import java.io.ByteArrayOutputStream
 import java.io.File
 
@@ -72,7 +74,7 @@ object PdfOps {
         writeScanPdf(out, uris.size, 0.88f, false) { i -> ImageProc.decodeUri(ctx, uris[i], 2400) to emptyList() }
 
     /** [b] drawn on a white page with no transparency (for JPEG). */
-    fun onWhite(b: Bitmap): Bitmap = Bitmap.createBitmap(b.width, b.height, Bitmap.Config.ARGB_8888).also { out ->
+    fun onWhite(b: Bitmap): Bitmap = createBitmap(b.width, b.height, Bitmap.Config.ARGB_8888).also { out ->
         val c = android.graphics.Canvas(out); c.drawColor(android.graphics.Color.WHITE); c.drawBitmap(b, 0f, 0f, null)
         out.setHasAlpha(false)
     }
@@ -136,7 +138,7 @@ object PdfOps {
                 val px = ed.pixels(info.id)
                 var bmp = (if (px.jpeg) BitmapFactory.decodeByteArray(px.data, 0, px.data.size, BitmapFactory.Options().apply { inSampleSize = ImageProc.sampleFor(info.width, 1, maxW) }) else rawBitmap(px)) ?: continue
                 if (bmp.width > maxW) {
-                    val scaled = Bitmap.createScaledBitmap(bmp, maxW, (bmp.height.toLong() * maxW / bmp.width).toInt().coerceAtLeast(1), true)
+                    val scaled = bmp.scale(maxW, (bmp.height.toLong() * maxW / bmp.width).toInt().coerceAtLeast(1))
                     if (scaled !== bmp) bmp.recycle()
                     bmp = scaled
                 }
@@ -190,7 +192,7 @@ object PdfOps {
 
     /** The watermark text at 45°, in the same grey and transparency as the text watermark, on a transparent square. */
     internal fun watermarkPicture(text: String, side: Int = 1000): Bitmap {
-        val bmp = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(side, side, Bitmap.Config.ARGB_8888)
         val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
             color = android.graphics.Color.argb((0.16f * 255).toInt(), 0x59, 0x59, 0x59)
             typeface = android.graphics.Typeface.DEFAULT_BOLD; textAlign = android.graphics.Paint.Align.CENTER; textSize = 100f
@@ -246,7 +248,7 @@ object PdfOps {
             size *= 0.9f
             l = layout(size, shown)
         }
-        val bmp = Bitmap.createBitmap(pw, ph, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(pw, ph, Bitmap.Config.ARGB_8888)
         val c = android.graphics.Canvas(bmp)
         val top = if (multiline) pad else (ph - l.height) / 2f
         c.translate(pad, top)

@@ -61,6 +61,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.createBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collectLatest
@@ -118,7 +119,7 @@ object SlideBitmaps {
         var bw = w.coerceIn(1, 4096)
         var h = (bw * ratio).toInt().coerceAtLeast(1)
         if (h > 4096) { h = 4096; bw = (h / ratio).toInt().coerceAtLeast(1) }
-        val b = android.graphics.Bitmap.createBitmap(bw, h, android.graphics.Bitmap.Config.ARGB_8888)
+        val b = createBitmap(bw, h, android.graphics.Bitmap.Config.ARGB_8888)
         Pptx.draw(android.graphics.Canvas(b), slide, bw.toFloat(), h.toFloat(), deck.wPt)
         cache.put(Key(slide, w), b)
         return b

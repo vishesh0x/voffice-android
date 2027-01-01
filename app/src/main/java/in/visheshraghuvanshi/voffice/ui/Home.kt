@@ -60,6 +60,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -141,7 +142,7 @@ fun HomeScreen(
     val folderTree = settings.browseFolder
     val folderItems by produceState(emptyList<FolderEntry>(), source, folderTree, folderStack, tick) {
         value = if (source == 2 && folderTree != null) withContext(Dispatchers.IO) {
-            ctx.folderEntries(Uri.parse(folderTree), folderStack.lastOrNull()?.second)
+            ctx.folderEntries(folderTree.toUri(), folderStack.lastOrNull()?.second)
         } else emptyList()
     }
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -192,7 +193,7 @@ fun HomeScreen(
         val at = list.associate { e -> e.uri to recents.indexOfFirst { it.uri == e.uri } }
         scope.launch {
             val lib = list.filter { isLibraryUri(it.uri) }
-            val trashed = withContext(Dispatchers.IO) { lib.filter { ctx.trashLibrary(Uri.parse(it.uri)) } }
+            val trashed = withContext(Dispatchers.IO) { lib.filter { ctx.trashLibrary(it.uri.toUri()) } }
             val gone = list.filter { !isLibraryUri(it.uri) } + trashed
             gone.forEach { ctx.prefs.removeRecent(it.uri) }; tick++
             (lib - trashed.toSet()).let { if (it.isNotEmpty()) deleteTargets = it }
@@ -204,7 +205,7 @@ fun HomeScreen(
                 else -> ctx.getString(R.string.removed_from_recents, one.name)
             }
             undoable(message) {
-                val back = withContext(Dispatchers.IO) { trashed.filter { ctx.untrashLibrary(Uri.parse(it.uri)) } }
+                val back = withContext(Dispatchers.IO) { trashed.filter { ctx.untrashLibrary(it.uri.toUri()) } }
                 // In list order, so each entry goes back to the place it had.
                 (gone.filter { !isLibraryUri(it.uri) } + back).sortedBy { at[it.uri] ?: -1 }.forEach { e -> at[e.uri]?.takeIf { it >= 0 }?.let { ctx.prefs.putRecentAt(e, it) } }
                 tick++
@@ -296,13 +297,13 @@ fun HomeScreen(
                         onClear = { picked = emptySet() },
                         onAll = { picked = shown.map { it.uri }.toSet() },
                         onStar = { on -> scope.launch { ctx.prefs.setStarred(chosen.map { it.uri }, on) } },
-                        onShare = { ctx.shareMany(chosen.map { Uri.parse(it.uri) }) },
+                        onShare = { ctx.shareMany(chosen.map { it.uri.toUri() }) },
                         onTag = { tagging = true },
                         onMerge = {
                             merging = true
                             scope.launch {
                                 val out = uniqueFile(ctx.libraryDir(), ctx.getString(R.string.merged_file_name) + ".pdf")
-                                val r = withContext(Dispatchers.IO) { runCatching { ctx.publish(PdfOps.merge(ctx, chosen.map { Uri.parse(it.uri) }, out)) }.onFailure { out.delete() } }
+                                val r = withContext(Dispatchers.IO) { runCatching { ctx.publish(PdfOps.merge(ctx, chosen.map { it.uri.toUri() }, out)) }.onFailure { out.delete() } }
                                 merging = false
                                 r.onSuccess { picked = emptySet(); tick++; open(it) }
                                     .onFailure { snack.showSnackbar(ctx.getString(R.string.cant_merge, ctx.failureText(it, ""))) }
@@ -353,12 +354,12 @@ fun HomeScreen(
                 // Quick access: starred files, one tap away, before the latest ones.
                 val pinned = if (dashboard) (recents + library).distinctBy { it.uri }.filter { it.uri in starred }.take(12) else emptyList()
                 if (pinned.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }, key = "starred-strip") {
-                    StarredStrip(pinned, onOpen = { DocOrigin.tap("starred", it.uri); open(Uri.parse(it.uri)) }, onUnstar = { scope.launch { ctx.prefs.toggleStar(it.uri) } })
+                    StarredStrip(pinned, onOpen = { DocOrigin.tap("starred", it.uri); open(it.uri.toUri()) }, onUnstar = { scope.launch { ctx.prefs.toggleStar(it.uri) } })
                 }
                 val hero = if (dashboard) recents.take(8) else emptyList()
                 if (hero.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
-                    JumpBackIn(hero, starred, onOpen = { DocOrigin.tap("hero", it.uri); open(Uri.parse(it.uri)) }, onStar = { scope.launch { ctx.prefs.toggleStar(it.uri) } },
-                        onShare = { ctx.share(Uri.parse(it.uri)) }, onRemove = { remove(listOf(it)) })
+                    JumpBackIn(hero, starred, onOpen = { DocOrigin.tap("hero", it.uri); open(it.uri.toUri()) }, onStar = { scope.launch { ctx.prefs.toggleStar(it.uri) } },
+                        onShare = { ctx.share(it.uri.toUri()) }, onRemove = { remove(listOf(it)) })
                 }
                 if (dashboard && askReview && !reviewDone) item(span = { GridItemSpan(maxLineSpan) }, key = "review") {
                     ReviewCard({ answer ->
@@ -427,7 +428,7 @@ fun HomeScreen(
                     val dirs = folderItems.filter { it.isDir && (query.isBlank() || nameMatches(it.name, query)) }
                     items(dirs.size, key = { "dir-" + dirs[it].uri }) { i ->
                         val d = dirs[i]
-                        Surface(onClick = { folderDocumentId(Uri.parse(d.uri))?.let { folderStack = folderStack + (d.name to it) } },
+                        Surface(onClick = { folderDocumentId(d.uri.toUri())?.let { folderStack = folderStack + (d.name to it) } },
                             shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLowest,
                             border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -470,10 +471,10 @@ fun HomeScreen(
                                     val r = withContext(Dispatchers.IO) { runCatching { ctx.unzipToLibrary(e) } }
                                     r.onSuccess { tick++; snack.showSnackbar(ctx.getString(R.string.extracted_n, it.size, APP_FOLDER)) }
                                         .onFailure { snack.showSnackbar(ctx.getString(R.string.extract_failed)) }
-                                } else { DocOrigin.tap("recent", e.uri); open(Uri.parse(e.uri)) }
+                                } else { DocOrigin.tap("recent", e.uri); open(e.uri.toUri()) }
                             },
                             onStar = { scope.launch { ctx.prefs.toggleStar(e.uri) } },
-                            onShare = { ctx.share(Uri.parse(e.uri)) },
+                            onShare = { ctx.share(e.uri.toUri()) },
                             onRemove = { remove(listOf(e)) }, picking = picking, checked = e.uri in picked, onPick = { pick(e.uri) },
                             onRename = { renameTarget = e },
                             onDuplicate = {
@@ -528,7 +529,7 @@ fun HomeScreen(
                             translationX = 48.dp.toPx() * p * toEnd
                             alpha = 1f - 0.35f * p
                         }
-                    }) { key(sel) { pane(Uri.parse(sel)) { selected = null } } }
+                    }) { key(sel) { pane(sel.toUri()) { selected = null } } }
                 }
             }
         } else list(Modifier.fillMaxSize())
@@ -548,7 +549,7 @@ fun HomeScreen(
             confirmButton = { ExTextButton(onClick = {
                 deleteTargets = emptyList()
                 scope.launch {
-                    val left = withContext(Dispatchers.IO) { ts.filterNot { ctx.deleteLibraryForever(Uri.parse(it.uri)) } }
+                    val left = withContext(Dispatchers.IO) { ts.filterNot { ctx.deleteLibraryForever(it.uri.toUri()) } }
                     (ts - left.toSet()).forEach { ctx.prefs.removeRecent(it.uri) }; tick++
                     left.firstOrNull()?.let { snack.showSnackbar(ctx.getString(R.string.cant_delete_file, it.name)) }
                 }
@@ -566,7 +567,7 @@ fun HomeScreen(
             if (cleanFileName(name).isBlank()) return
             val ext = t.name.substringAfterLast('.', ""); val full = cleanFileName(name) + if (ext.isEmpty()) "" else ".$ext"
             scope.launch {
-                val nu = withContext(Dispatchers.IO) { if (full == t.name) Uri.parse(t.uri) else ctx.renameDoc(Uri.parse(t.uri), full) }
+                val nu = withContext(Dispatchers.IO) { if (full == t.name) t.uri.toUri() else ctx.renameDoc(t.uri.toUri(), full) }
                 if (nu == null) snack.showSnackbar(failed)
                 else { val shown = withContext(Dispatchers.IO) { ctx.queryMeta(nu).name }; ctx.prefs.renameRecent(t.uri, t.copy(uri = nu.toString(), name = shown)); if (selected == t.uri) selected = nu.toString(); tick++ }
             }

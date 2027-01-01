@@ -5,6 +5,8 @@ import androidx.annotation.StringRes
 import android.content.Context
 import android.graphics.*
 import android.net.Uri
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.scale
 import androidx.exifinterface.media.ExifInterface
 import kotlin.math.hypot
 import kotlin.math.max
@@ -82,7 +84,7 @@ object ImageProc {
     fun scaleDown(b: Bitmap, maxDim: Int): Bitmap {
         val s = maxDim.toFloat() / max(b.width, b.height)
         if (s >= 1f) return b
-        return Bitmap.createScaledBitmap(b, (b.width * s).toInt().coerceAtLeast(1), (b.height * s).toInt().coerceAtLeast(1), true)
+        return b.scale((b.width * s).toInt().coerceAtLeast(1), (b.height * s).toInt().coerceAtLeast(1))
     }
 
     fun warp(src: Bitmap, c: List<Pt>): Bitmap {
@@ -95,7 +97,7 @@ object ImageProc {
         val s = floatArrayOf(p[0].x, p[0].y, p[1].x, p[1].y, p[2].x, p[2].y, p[3].x, p[3].y)
         val dst = floatArrayOf(0f, 0f, ow.toFloat(), 0f, ow.toFloat(), oh.toFloat(), 0f, oh.toFloat())
         val m = Matrix().apply { setPolyToPoly(s, 0, dst, 0, 4) }
-        val out = Bitmap.createBitmap(ow, oh, Bitmap.Config.ARGB_8888)
+        val out = createBitmap(ow, oh, Bitmap.Config.ARGB_8888)
         Canvas(out).drawBitmap(src, m, Paint(Paint.FILTER_BITMAP_FLAG))
         return out
     }
@@ -126,7 +128,7 @@ object ImageProc {
             else -> { val s = 5f; val t = (-0.5f * s + 0.5f) * 255f
                 cm.set(floatArrayOf(0.299f * s, 0.587f * s, 0.114f * s, 0f, t, 0.299f * s, 0.587f * s, 0.114f * s, 0f, t, 0.299f * s, 0.587f * s, 0.114f * s, 0f, t, 0f, 0f, 0f, 1f, 0f)) }
         }
-        val out = Bitmap.createBitmap(b.width, b.height, Bitmap.Config.ARGB_8888)
+        val out = createBitmap(b.width, b.height, Bitmap.Config.ARGB_8888)
         Canvas(out).drawBitmap(b, 0f, 0f, Paint().apply { colorFilter = ColorMatrixColorFilter(cm) })
         return out
     }
@@ -167,7 +169,7 @@ object ImageProc {
      * as offices ask for a copy. 200 dpi: 1654 x 2339 px. The sides keep their own aspect ratio. Recycles [front] and [back].
      */
     fun idCardSheet(front: Bitmap, back: Bitmap, layout: IdLayout = IdLayout.ID_CARD): Bitmap {
-        val sheet = Bitmap.createBitmap(1654, 2339, Bitmap.Config.ARGB_8888)
+        val sheet = createBitmap(1654, 2339, Bitmap.Config.ARGB_8888)
         val c = android.graphics.Canvas(sheet)
         c.drawColor(android.graphics.Color.WHITE)
         val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG or android.graphics.Paint.ANTI_ALIAS_FLAG)

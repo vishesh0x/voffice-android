@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import `in`.visheshraghuvanshi.voffice.R
+import androidx.core.net.toUri
 
 /** The answers on the card, by the numbers of documents.core.reviewAskAnswered. */
 internal enum class ReviewAnswer { RATE, NOT_NOW, NEVER }
@@ -65,8 +66,8 @@ internal fun Context.fromPlayStore(): Boolean = runCatching {
 /** Opens the page of the app in Google Play, or in the browser; false when neither can. */
 internal fun Context.openStorePage(): Boolean {
     val places = listOf(
-        Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName")).setPackage(PLAY_STORE),
-        Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$packageName")),
+        Intent(Intent.ACTION_VIEW, "market://details?id=$packageName".toUri()).setPackage(PLAY_STORE),
+        Intent(Intent.ACTION_VIEW, "https://play.google.com/store/apps/details?id=$packageName".toUri()),
     )
     return places.any { try { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NEW_DOCUMENT)); true } catch (_: ActivityNotFoundException) { false } }
 }

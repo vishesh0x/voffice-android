@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.net.toUri
 import kotlin.math.roundToInt
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.*
@@ -219,9 +220,9 @@ private fun ToolCard(c: Card, ink: androidx.compose.ui.graphics.Color, n: Int, m
 private data class Picked(val uri: Uri, val name: String, val size: Long, val pages: Int?)
 private val PickedListSaver = androidx.compose.runtime.saveable.Saver<List<Picked>, ArrayList<String>>(
     save = { l -> ArrayList(l.flatMap { listOf(it.uri.toString(), it.name, it.size.toString(), (it.pages ?: -1).toString()) }) },
-    restore = { a -> a.chunked(4).map { (u, n, z, p) -> Picked(Uri.parse(u), n, z.toLong(), p.toInt().takeIf { it >= 0 }) } })
+    restore = { a -> a.chunked(4).map { (u, n, z, p) -> Picked(u.toUri(), n, z.toLong(), p.toInt().takeIf { it >= 0 }) } })
 private val UriListSaver = androidx.compose.runtime.saveable.Saver<List<Uri>, ArrayList<String>>(
-    save = { l -> ArrayList(l.map { it.toString() }) }, restore = { a -> a.map { Uri.parse(it) } })
+    save = { l -> ArrayList(l.map { it.toString() }) }, restore = { a -> a.map { it.toUri() } })
 
 @Composable
 fun ToolScreen(tool: Tool, initial: Uri?, onBack: () -> Unit, onOpen: (Uri) -> Unit) {

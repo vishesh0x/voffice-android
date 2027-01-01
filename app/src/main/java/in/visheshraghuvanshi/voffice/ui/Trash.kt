@@ -28,6 +28,7 @@ import `in`.visheshraghuvanshi.voffice.core.niceSize
 import `in`.visheshraghuvanshi.voffice.core.trashedEntries
 import `in`.visheshraghuvanshi.voffice.core.untrashLibrary
 import `in`.visheshraghuvanshi.voffice.ui.theme.asName
+import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -68,7 +69,7 @@ fun TrashDialog(onDismiss: () -> Unit, onChanged: () -> Unit) {
                     items(list, key = { it.doc.uri }) { t ->
                         HairCard(Modifier.listMotion(this).fillMaxWidth()) {
                             Row(Modifier.padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                DocThumb(Uri.parse(t.doc.uri), t.doc.kind, 44.dp, name = t.doc.name)
+                                DocThumb(t.doc.uri.toUri(), t.doc.kind, 44.dp, name = t.doc.name)
                                 Column(Modifier.weight(1f)) {
                                     Text(t.doc.name, style = MaterialTheme.typography.titleSmall.asName(), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(listOfNotNull(if (t.doc.size > 0) niceSize(t.doc.size) else null, if (t.expires > 0) stringResource(R.string.deleted_for_good_on, niceDate(t.expires)) else null).joinToString(" · "),
@@ -76,7 +77,7 @@ fun TrashDialog(onDismiss: () -> Unit, onChanged: () -> Unit) {
                                 }
                                 ExIconButton({
                                     scope.launch {
-                                        val ok = withContext(Dispatchers.IO) { ctx.untrashLibrary(Uri.parse(t.doc.uri)) }
+                                        val ok = withContext(Dispatchers.IO) { ctx.untrashLibrary(t.doc.uri.toUri()) }
                                         changed()
                                         snack.showSnackbar(ctx.getString(if (ok) R.string.restored_file else R.string.cant_restore_file, t.doc.name))
                                     }
@@ -95,7 +96,7 @@ fun TrashDialog(onDismiss: () -> Unit, onChanged: () -> Unit) {
             text = { Text(stringResource(R.string.cant_undo)) },
             confirmButton = { ExTextButton({
                 forever = null
-                scope.launch { withContext(Dispatchers.IO) { ctx.deleteLibraryForever(Uri.parse(t.doc.uri)) }; changed() }
+                scope.launch { withContext(Dispatchers.IO) { ctx.deleteLibraryForever(t.doc.uri.toUri()) }; changed() }
             }) { Text(stringResource(R.string.delete_forever), color = MaterialTheme.colorScheme.error) } },
             dismissButton = { ExTextButton({ forever = null }) { Text(stringResource(R.string.cancel)) } })
     }
@@ -106,7 +107,7 @@ fun TrashDialog(onDismiss: () -> Unit, onChanged: () -> Unit) {
             confirmButton = { ExTextButton({
                 emptyAll = false
                 val all = entries.orEmpty()
-                scope.launch { withContext(Dispatchers.IO) { all.forEach { ctx.deleteLibraryForever(Uri.parse(it.doc.uri)) } }; changed() }
+                scope.launch { withContext(Dispatchers.IO) { all.forEach { ctx.deleteLibraryForever(it.doc.uri.toUri()) } }; changed() }
             }) { Text(stringResource(R.string.empty_trash), color = MaterialTheme.colorScheme.error) } },
             dismissButton = { ExTextButton({ emptyAll = false }) { Text(stringResource(R.string.cancel)) } })
     }

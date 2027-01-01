@@ -47,6 +47,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.createBitmap
 import documents.core.AnnotRec
 import documents.core.AnnotType
 import documents.core.DrawItemRec
@@ -86,7 +87,7 @@ internal fun textBitmap(text: String, argb: Int): Bitmap {
     val paint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = argb; textSize = 72f }
     val w = text.lines().maxOf { paint.measureText(it) }.toInt().coerceAtLeast(1) + 16
     val layout = android.text.StaticLayout.Builder.obtain(text, 0, text.length, paint, w).build()
-    val bmp = Bitmap.createBitmap(w, layout.height.coerceAtLeast(1) + 8, Bitmap.Config.ARGB_8888)
+    val bmp = createBitmap(w, layout.height.coerceAtLeast(1) + 8, Bitmap.Config.ARGB_8888)
     android.graphics.Canvas(bmp).apply { translate(8f, 4f); layout.draw(this) }
     return bmp
 }
@@ -622,7 +623,7 @@ private fun loadSignature(ctx: android.content.Context, uri: Uri): Bitmap {
         val a = ((225 - lum) * 255 / 85).coerceIn(0, 255) // white paper -> transparent, dark ink -> opaque
         px[i] = AColor.argb(a, AColor.red(c), AColor.green(c), AColor.blue(c))
     }
-    val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); out.setPixels(px, 0, w, 0, 0, w, h)
+    val out = createBitmap(w, h, Bitmap.Config.ARGB_8888); out.setPixels(px, 0, w, 0, 0, w, h)
     if (out !== src) src.recycle()
     return out
 }

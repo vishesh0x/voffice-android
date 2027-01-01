@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.core.graphics.createBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import `in`.visheshraghuvanshi.voffice.R
@@ -328,9 +329,9 @@ const val FIND_LIMIT = 10_000
 private fun writeFirstPagePng(m: DocModel, o: OutputStream) {
     val pg = m.looks.page.sane()
     val w = (pg.wPt * 2).toInt().coerceAtLeast(1); val h = (pg.hPt * 2).toInt().coerceAtLeast(1)
-    val out = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+    val out = createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
         .apply { eraseColor(android.graphics.Color.WHITE) }
-    val spare = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
+    val spare = createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
     var first = true
     Docx.layoutPages(m, begin = {
         if (first) { first = false; android.graphics.Canvas(out).also { c -> c.scale(2f, 2f) } }

@@ -20,6 +20,8 @@ import `in`.visheshraghuvanshi.voffice.office.detect
 import `in`.visheshraghuvanshi.voffice.office.draw
 import `in`.visheshraghuvanshi.voffice.office.readDoc
 import `in`.visheshraghuvanshi.voffice.office.readSheet
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withTranslation
 
 /**
  * Small pictures of a file's real content for lists and the "Jump back in" carousel: the first PDF page, the first slide, a miniature
@@ -62,7 +64,7 @@ object Previews {
         val deck = Formats.readDeck(bytes, Formats.detect(ctx, uri, name))
         val s = deck.slides.firstOrNull() ?: return null
         val h = (width * deck.hPt / deck.wPt).toInt().coerceAtLeast(1)
-        return Bitmap.createBitmap(width, h, Bitmap.Config.ARGB_8888).also { Pptx.draw(Canvas(it), s, width.toFloat(), h.toFloat(), deck.wPt) }
+        return createBitmap(width, h, Bitmap.Config.ARGB_8888).also { Pptx.draw(Canvas(it), s, width.toFloat(), h.toFloat(), deck.wPt) }
     }
 
     /** First page of a document, laid out like the page: margins, a title, headings, body text, list bullets, table rows. */
@@ -74,7 +76,7 @@ object Previews {
             Formats.readDoc(java.io.ByteArrayInputStream(i.readUpTo(65_536)), format)
         } else Formats.readDoc(ctx, uri, name, format)
         val h = (width / A4).toInt()
-        val bmp = Bitmap.createBitmap(width, h, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(width, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp); c.drawColor(Color.WHITE)
         val k = width / 595f   // A4 points -> pixels
         val margin = 54f * k
@@ -106,7 +108,7 @@ object Previews {
             if (text.isBlank()) { y += size * k * 0.6f; continue }
             val lay = StaticLayout.Builder.obtain(text, 0, text.length, tp, (width - 2 * margin - if (bullet) 10f * k else 0f).toInt().coerceAtLeast(10))
                 .setAlignment(when (p.align) { 1 -> Layout.Alignment.ALIGN_CENTER; 2 -> Layout.Alignment.ALIGN_OPPOSITE; else -> Layout.Alignment.ALIGN_NORMAL }).setMaxLines(12).build()
-            c.save(); c.translate(margin + if (bullet) 10f * k else 0f, y); lay.draw(c); c.restore()
+            c.withTranslation(margin + if (bullet) 10f * k else 0f, y) { lay.draw(c) }
             y += lay.height + size * k * 0.5f
         }
         return bmp
@@ -116,7 +118,7 @@ object Previews {
     private fun sheet(ctx: Context, uri: Uri, width: Int): Bitmap? {
         val s = Formats.readSheet(ctx, uri, ctx.queryMeta(uri).name).sheets.firstOrNull() ?: return null
         val h = (width * 0.75f).toInt()
-        val bmp = Bitmap.createBitmap(width, h, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(width, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp); c.drawColor(Color.WHITE)
         val cols = 4; val rows = 9
         val head = width * 0.09f; val cw = (width - head) / cols; val rh = h / (rows + 1f)

@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -72,12 +73,12 @@ fun ScansScreen(onOpen: (Uri) -> Unit, onNewScan: () -> Unit, onImport: (List<Ur
     val snack = remember { SnackbarHostState() }
     // As on Home: a scan goes to the system trash with an Undo; without a system trash the delete is for good, so it asks first.
     fun remove(e: DocEntry) = scope.launch {
-        if (!withContext(Dispatchers.IO) { ctx.trashLibrary(Uri.parse(e.uri)) }) { deleteTarget = e; return@launch }
+        if (!withContext(Dispatchers.IO) { ctx.trashLibrary(e.uri.toUri()) }) { deleteTarget = e; return@launch }
         val at = ctx.prefs.recents.first().indexOfFirst { it.uri == e.uri }
         ctx.prefs.removeRecent(e.uri); tick++
         snack.currentSnackbarData?.dismiss()
         if (snack.showSnackbar(ctx.getString(R.string.moved_to_trash, e.name), ctx.getString(R.string.undo), withDismissAction = true, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) {
-            if (withContext(Dispatchers.IO) { ctx.untrashLibrary(Uri.parse(e.uri)) }) { if (at >= 0) ctx.prefs.putRecentAt(e, at); tick++ }
+            if (withContext(Dispatchers.IO) { ctx.untrashLibrary(e.uri.toUri()) }) { if (at >= 0) ctx.prefs.putRecentAt(e, at); tick++ }
             else snack.showSnackbar(ctx.getString(R.string.cant_restore_file, e.name))
         }
     }
@@ -104,7 +105,7 @@ fun ScansScreen(onOpen: (Uri) -> Unit, onNewScan: () -> Unit, onImport: (List<Ur
                 else -> {
                     item(span = { GridItemSpan(maxLineSpan) }, key = "title", contentType = "title") { SectionTitle(stringResource(R.string.your_scans), Modifier.padding(top = 8.dp)) }
                     itemsIndexed(scans, key = { _, e -> e.uri }, contentType = { _, _ -> "scan" }) { i, e ->
-                        ScanCard(e, onOpen = { DocOrigin.tap("scan", e.uri); onOpen(Uri.parse(e.uri)) }, onShare = { ctx.share(Uri.parse(e.uri)) }, onDelete = { remove(e) },
+                        ScanCard(e, onOpen = { DocOrigin.tap("scan", e.uri); onOpen(e.uri.toUri()) }, onShare = { ctx.share(e.uri.toUri()) }, onDelete = { remove(e) },
                             modifier = Modifier.animateItem().staggeredEntrance(i))
                     }
                 }
@@ -117,7 +118,7 @@ fun ScansScreen(onOpen: (Uri) -> Unit, onNewScan: () -> Unit, onImport: (List<Ur
             confirmButton = { ExTextButton(onClick = {
                 deleteTarget = null
                 scope.launch {
-                    if (withContext(Dispatchers.IO) { ctx.deleteLibraryForever(Uri.parse(t.uri)) }) { ctx.prefs.removeRecent(t.uri); tick++ }
+                    if (withContext(Dispatchers.IO) { ctx.deleteLibraryForever(t.uri.toUri()) }) { ctx.prefs.removeRecent(t.uri); tick++ }
                     else snack.showSnackbar(ctx.getString(R.string.cant_delete_file, t.name))
                 }
             }) { Text(stringResource(R.string.delete)) } },
@@ -157,7 +158,7 @@ private fun StartCard(onCamera: () -> Unit, onPhotos: () -> Unit) {
 @Composable
 private fun ScanCard(e: DocEntry, onOpen: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
-    val uri = remember(e.uri) { Uri.parse(e.uri) }
+    val uri = remember(e.uri) { e.uri.toUri() }
     val px = with(LocalDensity.current) { 200.dp.roundToPx() }
     val bmp by produceState(Previews.cached(uri, px), uri) { if (value == null) value = withContext(Dispatchers.IO) { Previews.render(ctx, uri, e.kind, px) } }
     // A scan can be saved as a picture, Word, text or table file too: its own type, not a PDF, sets the preview, icon and page count.

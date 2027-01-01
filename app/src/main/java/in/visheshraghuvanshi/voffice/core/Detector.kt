@@ -1,6 +1,8 @@
 package `in`.visheshraghuvanshi.voffice.core
 
 import android.graphics.Bitmap
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.scale
 import java.nio.ByteBuffer
 import kotlin.math.max
 
@@ -16,7 +18,7 @@ object Detector {
     }
 
     private fun bitmapOf(px: ByteArray, w: Int, h: Int): Bitmap =
-        Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { it.copyPixelsFromBuffer(ByteBuffer.wrap(px)) }
+        createBitmap(w, h, Bitmap.Config.ARGB_8888).also { it.copyPixelsFromBuffer(ByteBuffer.wrap(px)) }
 
     private fun pts(f: FloatArray) = List(4) { Pt(f[it * 2].coerceIn(0f, 1f), f[it * 2 + 1].coerceIn(0f, 1f)) }
 
@@ -32,7 +34,7 @@ object Detector {
     /** The page corners (TL, TR, BR, BL; 0..1) in a photo, or null when no page is found. */
     fun detect(src: Bitmap): List<Pt>? = try {
         val s = 480f / max(src.width, src.height)
-        val small = if (s < 1f) Bitmap.createScaledBitmap(src, (src.width * s).toInt(), (src.height * s).toInt(), true) else src
+        val small = if (s < 1f) src.scale((src.width * s).toInt(), (src.height * s).toInt()) else src
         try { RustScan.detect(pixels(small), small.width, small.height)?.let(::pts) } finally { if (small !== src) small.recycle() }
     } catch (_: Throwable) { null }
 
@@ -62,7 +64,7 @@ object Detector {
      */
     fun suggestFilter(src: Bitmap): ScanFilter? = try {
         val s = 900f / max(src.width, src.height)
-        val small = if (s < 1f) Bitmap.createScaledBitmap(src, (src.width * s).toInt().coerceAtLeast(1), (src.height * s).toInt().coerceAtLeast(1), true) else src
+        val small = if (s < 1f) src.scale((src.width * s).toInt().coerceAtLeast(1), (src.height * s).toInt().coerceAtLeast(1)) else src
         try {
             when (RustScan.pageKind(pixels(small), small.width, small.height)) { 0 -> ScanFilter.ORIGINAL; 1 -> ScanFilter.ENHANCE; else -> ScanFilter.WHITEPAPER }
         } finally { if (small !== src) small.recycle() }

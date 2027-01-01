@@ -5,6 +5,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
+import androidx.core.graphics.withClip
 import java.io.OutputStream
 
 /**
@@ -146,11 +147,11 @@ object SheetRender {
                         val lineH = ink.textSize * 1.25f
                         val blockH = lineH * lines.size
                         val top = when (f.valign) { 1 -> y + 2f; 3 -> y + rh - blockH - 2f; else -> y + (rh - blockH) / 2 }
-                        cv.save(); cv.clipRect(x, y, x + wC, y + rh)
+                        cv.withClip(x, y, x + wC, y + rh) {
                         if (f.rotation != 0) cv.rotate(if (f.rotation == 255) -90f else -f.rotation.toFloat(), x + wC / 2, y + rh / 2)
                         if (f.underline) ink.flags = ink.flags or Paint.UNDERLINE_TEXT_FLAG else ink.flags = ink.flags and Paint.UNDERLINE_TEXT_FLAG.inv()
                         lines.forEachIndexed { i, ln -> cv.drawText(ln, tx, top + lineH * (i + 1) - lineH * 0.25f, ink) }
-                        cv.restore()
+                        }
                     }
                     // Per-side borders over the fill.
                     fun side(b: BorderFmt, x1: Float, y1: Float, x2: Float, y2: Float) {

@@ -19,6 +19,7 @@ import android.text.style.AlignmentSpan
 import android.text.style.LeadingMarginSpan
 import android.text.style.LineHeightSpan
 import android.text.style.MetricAffectingSpan
+import androidx.core.graphics.withSave
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -289,10 +290,10 @@ object SlideText {
 
     /** Draws a text in the box at [l], [t]. */
     fun draw(c: Canvas, laid: LaidText, l: Float, t: Float, bw: Float, bh: Float) {
-        c.save()
-        place(c, laid, l, t, bw, bh)
-        laid.layout.draw(c)
-        c.restore()
+        c.withSave {
+            place(c, laid, l, t, bw, bh)
+            laid.layout.draw(c)
+        }
     }
 
     /** The letters [from] to [to] of the text of [sh] (as [words] counts them), as they stand on a slide of [w] x [h] pixels, [k] pixels for a point. */

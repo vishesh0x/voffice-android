@@ -7,6 +7,7 @@ import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.util.LruCache
+import androidx.core.graphics.createBitmap
 import java.io.Closeable
 import java.io.File
 
@@ -63,13 +64,13 @@ class PdfSource private constructor(
             checkOpen()
             // A page that PDFium cannot load (a damaged page in a file whose other pages are fine) shows as a blank page.
             val page = page(i) ?: run {
-                return Bitmap.createBitmap(widthPx.coerceAtLeast(1), (widthPx * 1.414f).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
+                return createBitmap(widthPx.coerceAtLeast(1), (widthPx * 1.414f).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
             }
             page.use { p ->
                 val (w, h) = fit(widthPx, p.width, p.height, maxPixels)
-                val b = try { Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888) } catch (e: OutOfMemoryError) {
+                val b = try { createBitmap(w, h, Bitmap.Config.ARGB_8888) } catch (e: OutOfMemoryError) {
                     // Low memory: let go of the kept pages and draw this one at half size, which is blurred but does not crash.
-                    cache.evictAll(); Bitmap.createBitmap((w / 2).coerceAtLeast(1), (h / 2).coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+                    cache.evictAll(); createBitmap((w / 2).coerceAtLeast(1), (h / 2).coerceAtLeast(1), Bitmap.Config.ARGB_8888)
                 }
                 b.also {
                     it.eraseColor(Color.WHITE)
@@ -93,7 +94,7 @@ class PdfSource private constructor(
             var w = (r - l) * p.width * scale; var h = (b - t) * p.height * scale
             if (w * h > maxPx) { val k = kotlin.math.sqrt(maxPx / (w * h)); scale *= k; w *= k; h *= k }
             val bw = w.toInt().coerceAtLeast(1); val bh = h.toInt().coerceAtLeast(1)
-            val bmp = try { Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888) } catch (e: OutOfMemoryError) { return@use null }
+            val bmp = try { createBitmap(bw, bh, Bitmap.Config.ARGB_8888) } catch (e: OutOfMemoryError) { return@use null }
             bmp.eraseColor(Color.WHITE)
             val m = android.graphics.Matrix().apply { postScale(scale, scale); postTranslate(-l * p.width * scale, -t * p.height * scale) }
             p.render(bmp, null, m, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)

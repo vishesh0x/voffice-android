@@ -6,6 +6,7 @@ import android.util.LruCache
 import `in`.visheshraghuvanshi.voffice.office.Formats
 import `in`.visheshraghuvanshi.voffice.office.PlainText
 import `in`.visheshraghuvanshi.voffice.office.detect
+import androidx.core.net.toUri
 
 /**
  * Text of the files on Home, for searching inside them. Read once per file version (its address and last change) and kept in
@@ -20,7 +21,7 @@ object ContentIndex {
         val key = "${e.uri}@${e.time}@${e.size}"
         cache.get(key)?.let { return it }
         val text = runCatching {
-            val uri = Uri.parse(e.uri)
+            val uri = e.uri.toUri()
             val format = Formats.detect(ctx, uri, e.name)
             when (format) {
                 "pdf" -> PdfOps.text(ctx, uri, null)

@@ -6,6 +6,9 @@ import android.graphics.pdf.PdfDocument
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withSave
+import androidx.core.graphics.withTranslation
 import java.io.OutputStream
 
 // Android drawing of slides (the slide model, readers and writers are in the shared module).
@@ -20,12 +23,10 @@ fun Pptx.drawShape(c: Canvas, geom: String, l: Float, t: Float, w: Float, h: Flo
     val o = Outlines.get(geom, w, h, emptyList()) ?: return drawGeom(c, geom, l, t, w, h, p)
     val fillP = Paint(p).apply { style = Paint.Style.FILL }
     val lineP = Paint(p).apply { style = Paint.Style.STROKE; strokeWidth = maxOf(1.5f, minOf(w, h) / 12f); strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
-    c.save(); c.translate(l, t)
-    for (part in o.parts) {
+    c.withTranslation(l, t) { for (part in o.parts) {
         if (part.fill && !o.open) c.drawPath(part.path, fillP)
         if (part.stroke && (o.open || !part.fill)) c.drawPath(part.path, lineP)
-    }
-    c.restore()
+    } }
 }
 
 /**
@@ -88,7 +89,7 @@ private fun shaded(c: Int, shade: Int): Int = when {
 private fun drawOutline(c: Canvas, sh: SShape, l: Float, t: Float, w: Float, h: Float, fill: Paint?, line: Paint?) {
     val o = Outlines.get(sh.geom, w, h, sh.adj)
     if (o == null) { fill?.let { drawGeom(c, sh.geom, l, t, w, h, it) }; line?.let { drawGeom(c, sh.geom, l, t, w, h, it) }; return }
-    c.save(); c.translate(l, t)
+    c.withTranslation(l, t) {
     if (sh.flipH || sh.flipV) c.scale(if (sh.flipH) -1f else 1f, if (sh.flipV) -1f else 1f, w / 2, h / 2)
     // a gradient is laid out on the slide (see fillPaint); the canvas is now in the box's own units
     val grad = fill?.shader
@@ -110,7 +111,7 @@ private fun drawOutline(c: Canvas, sh: SShape, l: Float, t: Float, w: Float, h: 
         }
     }
     grad?.setLocalMatrix(null)
-    c.restore()
+    }
 }
 
 private fun drawGeom(c: Canvas, geom: String, l: Float, t: Float, w: Float, h: Float, p: Paint) {
@@ -175,10 +176,10 @@ fun Pptx.draw(c: Canvas, s: SlideM, w: Float, h: Float, wPt: Float, frames: Map<
         for (sh in s.shapes) {
             if (sh.place != null) continue   // an empty place of the layout is only for the editor (drawPlaces)
             val l = sh.x * w; val t = sh.y * h; val bw = sh.w * w; val bh = sh.h * h
-            c.save()
+            c.withSave {
             if (sh.rotation != 0f) c.rotate(sh.rotation, l + bw / 2, t + bh / 2)
             val onDark = textOnDark(sh, bg)
-            if (part.only != null) { SlideText.lay(sh, bw, bh, k, onDark, hide = part::hides)?.let { SlideText.draw(c, it, l, t, bw, bh) }; c.restore(); continue }
+            if (part.only != null) { SlideText.lay(sh, bw, bh, k, onDark, hide = part::hides)?.let { SlideText.draw(c, it, l, t, bw, bh) }; continue }
             sh.look?.shadow?.let { drawShadow(c, sh, it, l, t, bw, bh, k) }
             val hasFill = fillPaint(fillP, sh, l, t, bw, bh)
             val hasLine = sh.table == null && linePaint(lineP, sh, k)
@@ -193,7 +194,7 @@ fun Pptx.draw(c: Canvas, s: SlideM, w: Float, h: Float, wPt: Float, frames: Map<
                 ?: sh.table?.let { drawTable(c, it, l, t, bw, bh, k, sh.line ?: 0xFF333333.toInt(), dark, sh.tableFill) }
             sh.chart?.let { drawChart(c, it, l, t, bw, bh, k, dark) }
             SlideText.lay(sh, bw, bh, k, onDark, hide = part::hides)?.let { SlideText.draw(c, it, l, t, bw, bh) }
-            c.restore()
+            }
         }
     }
 
@@ -214,7 +215,7 @@ private fun drawPicture(c: Canvas, sh: SShape, img: Picture, l: Float, t: Float,
         (v1 * bmp.height).toInt().coerceAtLeast((v0 * bmp.height).toInt() + 1))
     val sx = bw / (fx1 - fx0); val sy = bh / (fy1 - fy0)
     val dst = RectF(l + (u0 - fx0) * sx, t + (v0 - fy0) * sy, l + (u1 - fx0) * sx, t + (v1 - fy0) * sy)
-    c.save()
+    c.withSave {
     if (sh.flipH || sh.flipV) c.scale(if (sh.flipH) -1f else 1f, if (sh.flipV) -1f else 1f, l + bw / 2, t + bh / 2)
     if (sh.geom != "rect") Outlines.get(sh.geom, bw, bh, sh.adj)?.let { o ->
         val clip = Path(); o.parts.filter { it.fill }.forEach { clip.addPath(it.path) }
@@ -222,7 +223,7 @@ private fun drawPicture(c: Canvas, sh: SShape, img: Picture, l: Float, t: Float,
     }
     val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply { alpha = (sh.opacity.coerceIn(0f, 1f) * 255).toInt() }
     c.drawBitmap(bmp, src, dst, paint)
-    c.restore()
+    }
 }
 
 /** Whether the text of a shape stands on a dark colour, so that text with no colour of its own is white. */
@@ -240,7 +241,7 @@ fun Pptx.drawPlaces(c: Canvas, s: SlideM, w: Float, h: Float, wPt: Float, frame:
     s.shapes.forEachIndexed { i, sh ->
         val kind = sh.place ?: return@forEachIndexed
         val l = sh.x * w; val t = sh.y * h; val bw = sh.w * w; val bh = sh.h * h
-        c.save()
+        c.withSave {
         if (sh.rotation != 0f) c.rotate(sh.rotation, l + bw / 2, t + bh / 2)
         val hasFill = fillPaint(fillP, sh, l, t, bw, bh); val hasLine = linePaint(lineP, sh, k)
         if (hasFill || hasLine) drawOutline(c, sh, l, t, bw, bh, if (hasFill) fillP else null, if (hasLine) lineP else null)
@@ -258,7 +259,7 @@ fun Pptx.drawPlaces(c: Canvas, s: SlideM, w: Float, h: Float, wPt: Float, frame:
                 SlideText.draw(c, if (like == null) LaidText(laid.layout, laid.paint, laid.left, (bh - laid.layout.height) / 2f, laid.width, laid.boxW, laid.boxH, 0f, laid.k) else laid, l, t, bw, bh)
             }
         }
-        c.restore()
+        }
     }
 }
 
@@ -291,7 +292,7 @@ class PieceText private constructor(private val sh: SShape, private val laid: La
 
     fun draw(c: Canvas, runs: List<documents.core.SlideRun>) {
         val l = sh.x * w; val t = sh.y * h; val bw = sh.w * w; val bh = sh.h * h
-        c.save()
+        c.withSave {
         if (sh.rotation != 0f) c.rotate(sh.rotation, l + bw / 2, t + bh / 2)
         val length = at.last - at.first
         for ((i, r) in runs.withIndex()) {
@@ -302,8 +303,7 @@ class PieceText private constructor(private val sh: SShape, private val laid: La
             val end = (from + text.substring(from, to).trimEnd().length).coerceAtLeast(minOf(from + 1, to))
             val moves = s.dx != 0f || s.dy != 0f || s.scale != 1f || s.rotationDeg != 0f || s.opacity < 1f || s.wedge < 1f || s.clipL > 0f || s.clipT > 0f || s.clipR < 1f || s.clipB < 1f
             onlyRowsOf(from, to)
-            c.save()
-            c.translate(s.dx * w, s.dy * h)
+            c.withTranslation(s.dx * w, s.dy * h) {
             SlideText.place(c, laid, l, t, bw, bh)
             fun with(shape: Path) = if (i == 0) Path(shape).apply { addPath(mark) } else shape
             if (!moves) {
@@ -325,9 +325,9 @@ class PieceText private constructor(private val sh: SShape, private val laid: La
                 lay.draw(c)
                 if (s.opacity < 1f) c.restore()
             }
-            c.restore()
+            }
         }
-        c.restore()
+        }
     }
 
     companion object {
@@ -457,7 +457,7 @@ private fun Pptx.drawSlideBitmap(c: Canvas, deck: Deck, s: SlideM, dst: RectF, g
     val longEdge = 1440
     val scale = longEdge / maxOf(deck.wPt, deck.hPt)
     val w = maxOf(1, (deck.wPt * scale).toInt()); val h = maxOf(1, (deck.hPt * scale).toInt())
-    val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    val b = createBitmap(w, h, Bitmap.Config.ARGB_8888)
     draw(Canvas(b), s, w.toFloat(), h.toFloat(), deck.wPt)
     c.drawBitmap(b, null, dst, if (grayscale) grayPaint else bitmapPaint)
     b.recycle()
@@ -522,9 +522,10 @@ private fun Pptx.notesPage(pdf: PdfDocument, deck: Deck, i: Int, pageNo: Int, gr
         val width = (pageW - 2 * margin).toInt()
         val lay = StaticLayout.Builder.obtain(notes, 0, notes.length, tp, width)
             .setLineSpacing(4f, 1f).setIncludePad(false).build()
-        c.save(); c.translate(margin, dst.bottom + 30f)
-        c.clipRect(0f, 0f, width.toFloat(), pageH - margin - (dst.bottom + 30f))
-        lay.draw(c); c.restore()
+        c.withTranslation(margin, dst.bottom + 30f) {
+            c.clipRect(0f, 0f, lay.width.toFloat(), pageH - margin - (dst.bottom + 30f))
+            lay.draw(c)
+        }
     }
     pdf.finishPage(pg)
 }
@@ -585,7 +586,7 @@ private fun drawShadow(c: Canvas, sh: SShape, s: documents.core.SlideShadow, l: 
         if (s.blurPt > 0f) maskFilter = BlurMaskFilter((s.blurPt * k).coerceAtLeast(0.5f), BlurMaskFilter.Blur.NORMAL)
         if (!filled && sh.image == null) { style = Paint.Style.STROKE; strokeWidth = ((sh.look?.line?.widthPt ?: 1.2f) * k).coerceAtLeast(1f) }
     }
-    c.save(); c.translate(off[0] * k, off[1] * k)
-    if (sh.image != null) c.drawRect(l, t, l + bw, t + bh, p) else if (p.style == Paint.Style.STROKE) drawOutline(c, sh, l, t, bw, bh, null, p) else drawOutline(c, sh, l, t, bw, bh, p, null)
-    c.restore()
+    c.withTranslation(off[0] * k, off[1] * k) {
+        if (sh.image != null) c.drawRect(l, t, l + bw, t + bh, p) else if (p.style == Paint.Style.STROKE) drawOutline(c, sh, l, t, bw, bh, null, p) else drawOutline(c, sh, l, t, bw, bh, p, null)
+    }
 }

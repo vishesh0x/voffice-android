@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import kotlinx.coroutines.launch
 import `in`.visheshraghuvanshi.voffice.core.*
 import `in`.visheshraghuvanshi.voffice.prefs
@@ -145,7 +146,7 @@ private const val PRIVACY_URL = "https://voffice.visheshraghuvanshi.in/privacy"
 
 /** The app has no internet permission: this only hands the address to a browser, if there is one. */
 private fun openWeb(ctx: android.content.Context, url: String) {
-    runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
+    runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, url.toUri())) }
         .onFailure { android.widget.Toast.makeText(ctx, url, android.widget.Toast.LENGTH_LONG).show() }
 }
 

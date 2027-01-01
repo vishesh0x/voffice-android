@@ -6,6 +6,9 @@ import android.graphics.pdf.PdfDocument
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withRotation
+import androidx.core.graphics.withTranslation
 import java.io.OutputStream
 
 // Android layout and PDF export of documents (the document model, readers and writers are in the shared module).
@@ -30,7 +33,7 @@ fun Docx.layoutPages(doc: DocModel, begin: (Int) -> android.graphics.Canvas, end
         DocFonts.use(m.fonts)
         // "Page {PAGE} of {PAGES}" needs the page count before the first page is drawn: lay out once without drawing to count.
         val total = if ((m.header + m.footer + m.firstHeader + m.firstFooter + m.evenHeader + m.evenFooter + m.sections.joinToString { it.header + it.footer }).contains(Notes.PAGES)) {
-            val scratch = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
+            val scratch = createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
             var n = 0; layoutBody(m, { p, _ -> n = p; android.graphics.Canvas(scratch) }, {}); n
         } else 0
         val pg = m.looks.page.sane()
@@ -79,8 +82,9 @@ fun Docx.layoutPages(doc: DocModel, begin: (Int) -> android.graphics.Canvas, end
         if (wm.isNotEmpty()) { val diag = Math.hypot(pg.wPt.toDouble(), pg.hPt.toDouble()).toFloat(); wmPaint.textSize = (100f * diag * 0.7f / wmPaint.measureText(wm)).coerceIn(24f, 160f) }
         fun watermark(c: android.graphics.Canvas) {
             if (wm.isEmpty()) return
-            c.save(); c.rotate(-Math.toDegrees(Math.atan2(pg.hPt.toDouble(), pg.wPt.toDouble())).toFloat(), pg.wPt / 2, pg.hPt / 2)
-            c.drawText(wm, pg.wPt / 2, pg.hPt / 2 - (wmPaint.descent() + wmPaint.ascent()) / 2, wmPaint); c.restore()
+            c.withRotation(-Math.toDegrees(Math.atan2(pg.hPt.toDouble(), pg.wPt.toDouble())).toFloat(), pg.wPt / 2, pg.hPt / 2) {
+                c.drawText(wm, pg.wPt / 2, pg.hPt / 2 - (wmPaint.descent() + wmPaint.ascent()) / 2, wmPaint)
+            }
         }
         layoutBody(m, begin = { n, sec -> begin(n).also { c ->
             // The page colour under everything on the page.
@@ -128,7 +132,7 @@ private fun layoutBody(m: DocModel, begin: (Int, Int) -> android.graphics.Canvas
                 val end = (line + count.toInt()).coerceAtMost(l.lineCount)
                 if (end <= line) break
                 val c = page.canvas
-                c.save(); c.translate(x, y - l.getLineTop(line)); c.clipRect(0f, l.getLineTop(line).toFloat(), l.width.toFloat(), l.getLineBottom(end - 1).toFloat()); l.draw(c); drawStrikes(c, l, strikes); c.restore()
+                c.withTranslation(x, y - l.getLineTop(line)) { c.clipRect(0f, l.getLineTop(line).toFloat(), l.width.toFloat(), l.getLineBottom(end - 1).toFloat()); l.draw(c); drawStrikes(c, l, strikes) }
                 y += l.getLineBottom(end - 1) - l.getLineTop(line)
                 line = end
             }
@@ -354,7 +358,7 @@ class DocPlaces(val pages: IntArray, val tops: FloatArray)
 fun Docx.placesOf(m: DocModel): DocPlaces {
     val n = m.paras.size
     val at = DocPlaces(IntArray(n) { 1 }, FloatArray(n))
-    val scratch = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
+    val scratch = createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
     layoutBody(m.accepted(), { _, _ -> android.graphics.Canvas(scratch) }, {}) { i, page, y -> if (i < n) { at.pages[i] = page; at.tops[i] = y } }
     scratch.recycle()
     return at

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.MaterialTheme
+import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -217,22 +218,22 @@ fun AppNav(external: Uri?, onExternalConsumed: () -> Unit, note: String? = null,
                 screen("pdf?uri={uri}", uriArg) { b ->
                     val a = b.arguments!!.getString("uri")!!
                     BackHandler(isOutside(b)) { close(b) }
-                    Box(Modifier.fillMaxSize().documentBounds(a)) { PdfViewerScreen(Uri.parse(a), { close(b) }, ::goTool, closeIcon = isOutside(b)); KeepCopyBar(Uri.parse(a)) }
+                    Box(Modifier.fillMaxSize().documentBounds(a)) { PdfViewerScreen(a.toUri(), { close(b) }, ::goTool, closeIcon = isOutside(b)); KeepCopyBar(a.toUri()) }
                 }
                 screen("word?uri={uri}", uriArg) { b ->
                     val a = b.arguments!!.getString("uri")!!
                     BackHandler(isOutside(b)) { close(b) }
-                    Box(Modifier.fillMaxSize().documentBounds(a)) { WordScreen(if (a == "new" || a.startsWith("template:")) null else Uri.parse(a), { close(b) }, ::opened, closeIcon = isOutside(b), template = a.removePrefix("template:").takeIf { a.startsWith("template:") }); KeepCopyBar(Uri.parse(a)) }
+                    Box(Modifier.fillMaxSize().documentBounds(a)) { WordScreen(if (a == "new" || a.startsWith("template:")) null else a.toUri(), { close(b) }, ::opened, closeIcon = isOutside(b), template = a.removePrefix("template:").takeIf { a.startsWith("template:") }); KeepCopyBar(a.toUri()) }
                 }
                 screen("deck?uri={uri}", uriArg) { b ->
                     val a = b.arguments!!.getString("uri")!!
                     BackHandler(isOutside(b)) { close(b) }
-                    Box(Modifier.fillMaxSize().documentBounds(a)) { DeckScreen(if (a == "new" || a.startsWith("template:")) null else Uri.parse(a), { close(b) }, closeIcon = isOutside(b), template = a.removePrefix("template:").takeIf { a.startsWith("template:") }); KeepCopyBar(Uri.parse(a)) }
+                    Box(Modifier.fillMaxSize().documentBounds(a)) { DeckScreen(if (a == "new" || a.startsWith("template:")) null else a.toUri(), { close(b) }, closeIcon = isOutside(b), template = a.removePrefix("template:").takeIf { a.startsWith("template:") }); KeepCopyBar(a.toUri()) }
                 }
                 screen("sheet?uri={uri}", uriArg) { b ->
                     val a = b.arguments!!.getString("uri")!!
                     BackHandler(isOutside(b)) { close(b) }
-                    Box(Modifier.fillMaxSize().documentBounds(a)) { SheetScreen(if (a == "new" || a.startsWith("template:")) null else Uri.parse(a), { close(b) }, closeIcon = isOutside(b), template = a.removePrefix("template:").takeIf { a.startsWith("template:") }); KeepCopyBar(Uri.parse(a)) }
+                    Box(Modifier.fillMaxSize().documentBounds(a)) { SheetScreen(if (a == "new" || a.startsWith("template:")) null else a.toUri(), { close(b) }, closeIcon = isOutside(b), template = a.removePrefix("template:").takeIf { a.startsWith("template:") }); KeepCopyBar(a.toUri()) }
                 }
                 screen("templates/{kind}", listOf(navArgument("kind") { type = NavType.StringType })) { b ->
                     val kind = runCatching { Kind.valueOf(b.arguments!!.getString("kind")!!) }.getOrDefault(Kind.DOC)
@@ -247,7 +248,7 @@ fun AppNav(external: Uri?, onExternalConsumed: () -> Unit, note: String? = null,
                 screen("form?uri={uri}", uriArg) { b -> FormScreen(Uri.parse(b.arguments!!.getString("uri")), { nav.popBackStack() }, ::opened) }
                 screen("tool/{id}?uri={uri}", listOf(navArgument("id") { type = NavType.StringType }) + uriArg) { b ->
                     val tool = runCatching { Tool.valueOf(b.arguments!!.getString("id")!!) }.getOrDefault(Tool.MERGE)
-                    val u = b.arguments!!.getString("uri")!!.ifEmpty { null }?.let { Uri.parse(it) }
+                    val u = b.arguments!!.getString("uri")!!.ifEmpty { null }?.let { it.toUri() }
                     ToolScreen(tool, u, { nav.popBackStack() }, ::opened)
                 }
                 screen("camera") { ScanScreen(scan, onBack = { nav.popBackStack() }, onReview = { nav.navigate("scanedit") }) }

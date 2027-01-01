@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import documents.core.SlideFill
 import documents.core.SlideLine
 import documents.core.SlideShapeStyle
@@ -213,7 +214,7 @@ private fun storeSavedThemes(ctx: android.content.Context, themes: List<SlideThe
     val text = themes.joinToString("\n") { t ->
         listOf(t.name.replace("\t", " ").replace("\n", " "), t.colors.joinToString(","), t.majorFont, t.minorFont).joinToString("\t")
     }
-    ctx.getSharedPreferences(THEME_PREFS, android.content.Context.MODE_PRIVATE).edit().putString("themes", text).apply()
+    ctx.getSharedPreferences(THEME_PREFS, android.content.Context.MODE_PRIVATE).edit { putString("themes", text) }
 }
 
 /** The 12 theme colour slots, in the order [SlideTheme.colors] holds them. */

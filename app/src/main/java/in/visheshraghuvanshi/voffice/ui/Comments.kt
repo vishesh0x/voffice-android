@@ -30,10 +30,11 @@ import androidx.compose.ui.unit.dp
 import `in`.visheshraghuvanshi.voffice.R
 import `in`.visheshraghuvanshi.voffice.office.Comment
 import `in`.visheshraghuvanshi.voffice.office.DocModel
+import androidx.core.content.edit
 
 private const val AUTHOR_KEY = "comment_author"
 internal fun authorOf(ctx: Context) = ctx.getSharedPreferences("comments", Context.MODE_PRIVATE).getString(AUTHOR_KEY, "") ?: ""
-internal fun saveAuthor(ctx: Context, name: String) { ctx.getSharedPreferences("comments", Context.MODE_PRIVATE).edit().putString(AUTHOR_KEY, name).apply() }
+internal fun saveAuthor(ctx: Context, name: String) { ctx.getSharedPreferences("comments", Context.MODE_PRIVATE).edit { putString(AUTHOR_KEY, name) } }
 
 /**
  * The document's comments in reading order: what they are about, the comment, who and when; go to the paragraph or delete it.

@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import `in`.visheshraghuvanshi.voffice.R
+import androidx.core.graphics.createBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -74,7 +75,7 @@ internal fun strokesToBitmap(strokes: List<List<Offset>>, argb: Int, widthPx: Fl
     val l = pts.minOf { it.x } - pad; val t = pts.minOf { it.y } - pad
     val r = pts.maxOf { it.x } + pad; val b = pts.maxOf { it.y } + pad
     val scale = 2f
-    val bmp = Bitmap.createBitmap(((r - l) * scale).toInt().coerceAtLeast(1), ((b - t) * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+    val bmp = createBitmap(((r - l) * scale).toInt().coerceAtLeast(1), ((b - t) * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
     val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
         color = argb; style = android.graphics.Paint.Style.STROKE; strokeWidth = widthPx * scale
         strokeCap = android.graphics.Paint.Cap.ROUND; strokeJoin = android.graphics.Paint.Join.ROUND

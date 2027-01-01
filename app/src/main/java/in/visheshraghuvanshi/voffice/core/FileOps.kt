@@ -15,6 +15,7 @@ import `in`.visheshraghuvanshi.voffice.office.kindOf
 import `in`.visheshraghuvanshi.voffice.office.readDoc
 import `in`.visheshraghuvanshi.voffice.office.readSheet
 import `in`.visheshraghuvanshi.voffice.office.readZip
+import androidx.core.net.toUri
 import java.io.File
 
 /**
@@ -38,7 +39,7 @@ fun copyName(name: String, taken: Set<String>): String {
 fun Context.duplicate(e: DocEntry): DocEntry {
     val name = copyName(e.name, libraryEntries().mapTo(HashSet()) { it.name })
     val uri = saveToLibrary(name) { o ->
-        (contentResolver.openInputStream(Uri.parse(e.uri)) ?: throw java.io.FileNotFoundException(e.name)).use { it.copyTo(o) }
+        (contentResolver.openInputStream(e.uri.toUri()) ?: throw java.io.FileNotFoundException(e.name)).use { it.copyTo(o) }
     }
     return DocEntry(uri.toString(), name, e.size, System.currentTimeMillis())
 }
@@ -52,7 +53,7 @@ fun Context.zipEntries(entries: List<DocEntry>, name: String): DocEntry {
     var written = 0
     val uri = saveToLibrary(zipName) { o ->
         written = ZipFiles.zipStreaming(entries.map { e ->
-            e.name to { contentResolver.openInputStream(Uri.parse(e.uri)) ?: throw java.io.FileNotFoundException(e.name) }
+            e.name to { contentResolver.openInputStream(e.uri.toUri()) ?: throw java.io.FileNotFoundException(e.name) }
         }, o)
     }
     if (written == 0) throw java.io.IOException("Nothing could be added to the archive")
@@ -74,7 +75,7 @@ enum class MoveResult { MOVED, COPIED_ONLY, FAILED }
  * Returns the result and the new entry (null on failure). Call off the main thread.
  */
 fun Context.moveToFolder(e: DocEntry, treeUri: Uri): Pair<MoveResult, DocEntry?> {
-    val src = Uri.parse(e.uri)
+    val src = e.uri.toUri()
     if (src == treeUri) return MoveResult.FAILED to null
     val parentId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull() ?: return MoveResult.FAILED to null
     val parentDoc = DocumentsContract.buildDocumentUriUsingTree(treeUri, parentId)
@@ -130,7 +131,7 @@ fun Context.moveToFolder(e: DocEntry, treeUri: Uri): Pair<MoveResult, DocEntry?>
  * whose kind the app understands. Bounded by [ZipFiles] limits. Call off the main thread.
  */
 fun Context.unzipToLibrary(e: DocEntry): List<DocEntry> {
-    val input = contentResolver.openInputStream(Uri.parse(e.uri)) ?: throw java.io.FileNotFoundException(e.name)
+    val input = contentResolver.openInputStream(e.uri.toUri()) ?: throw java.io.FileNotFoundException(e.name)
     val entries = input.use { ZipFiles.unzip(it) }
     val taken = libraryEntries().mapTo(HashSet()) { it.name }
     val out = mutableListOf<DocEntry>()
@@ -158,7 +159,7 @@ fun DocEntry.isZip(): Boolean = name.lowercase().endsWith(".zip")
  * for the render; the chooser is started on the caller's thread.
  */
 fun Context.shareAsPdf(e: DocEntry): Boolean {
-    val uri = Uri.parse(e.uri)
+    val uri = e.uri.toUri()
     if (e.kind == Kind.PDF) { share(uri); return true }
     val file = runCatching {
         val format = Formats.detect(this, uri, e.name)
