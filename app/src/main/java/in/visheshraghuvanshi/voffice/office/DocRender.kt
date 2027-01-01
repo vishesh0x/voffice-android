@@ -192,14 +192,15 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
             // A section that starts on an odd or an even page can need an empty page before it.
             if (next.starts == 2 && pageNo % 2 == 1 || next.starts == 3 && pageNo % 2 == 0) open()
         }
-        /** Draws a laid-out paragraph at [x]: [plan] says how many lines go in each column or page (`doc_split_lines`). */
-        fun drawLayout(l: StaticLayout, off: Float, strikes: List<Strike>, plan: List<UInt>) {
+        /** Draws a laid-out paragraph [off] from the left: [plan] says how many lines go in each column or page (`doc_split_lines`). [next] is told of each part after the first. */
+        fun drawLayout(l: StaticLayout, off: Float, strikes: List<Strike>, plan: List<UInt>, next: (Int, Int) -> Unit) {
             var line = 0
             for (count in plan) {
                 if (count == 0u) { nextFrame(); continue }
                 if (line > 0) nextFrame()
                 val end = (line + count.toInt()).coerceAtMost(l.lineCount)
                 if (end <= line) break
+                if (line > 0) next(line, end - line)
                 val c = page.canvas
                 c.withTranslation(left + off, y - l.getLineTop(line)) { c.clipRect(0f, l.getLineTop(line).toFloat(), l.width.toFloat(), l.getLineBottom(end - 1).toFloat()); l.draw(c); drawStrikes(c, l, strikes) }
                 y += l.getLineBottom(end - 1) - l.getLineTop(line)
@@ -224,12 +225,12 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
             val p = m.paras.getOrNull(a)?.place(m.kept) ?: return false
             return m.paras.getOrNull(b)?.let { !it.pageBreak && p.joins(it.place(m.kept)) } == true
         }
-        /** The colour and the lines around the part of paragraph [i] that stands in this column. */
-        fun drawBox(f: documents.core.DocParaPlace, heights: List<Float>, plan: List<UInt>, i: Int) {
-            val above = sameBox(i - 1, i); val below = sameBox(i, i + 1); val n = plan.firstOrNull()?.toInt() ?: 0
-            val whole = n >= heights.size
-            val y0 = y - if (above && y > top) built(i).before.coerceAtMost(y - top) else 0f
-            val y1 = (if (above) y else y + f.rules[0].room) + heights.take(n).sum() + if (whole) (if (below) built(i).after else f.rules[2].room) else 0f
+        /** The colour and the lines around the part of paragraph [i] that stands in this column: [n] lines from line [from]. */
+        fun drawBox(f: documents.core.DocParaPlace, heights: List<Float>, from: Int, n: Int, i: Int) {
+            val above = from > 0 || sameBox(i - 1, i); val below = sameBox(i, i + 1)
+            val whole = from + n >= heights.size
+            val y0 = y - if (from == 0 && above && y > top) built(i).before.coerceAtMost(y - top) else 0f
+            val y1 = (if (above) y else y + f.rules[0].room) + heights.subList(from, (from + n).coerceAtMost(heights.size)).sum() + if (whole) (if (below) built(i).after else f.rules[2].room) else 0f
             val x0 = left + (if (f.rtl == true) f.right else f.start) - f.rules[1].room; val x1 = left + width - (if (f.rtl == true) f.start else f.right) + f.rules[3].room
             drawParaBox(page.canvas, f, android.graphics.RectF(x0, y0, x1, y1), topLine = !above, bottomLine = whole && !below)
         }
@@ -383,7 +384,7 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
             if (onPara != null && !placed && idx < m.paras.size) { val over = y > top && plan.firstOrNull() == 0u; onPara(idx, if (over) pageNo + 1 else pageNo, if (over) top else y) }
             if (plan.firstOrNull() == 0u) { nextFrame(); plan = documents.core.docSplitLines(t.heights, bottomY - y, frame, true, keepLines, widow) }
             val around = t.place?.takeIf { it.framed }
-            if (around != null && onPara == null) drawBox(around, t.heights, plan, idx)
+            if (around != null && onPara == null) drawBox(around, t.heights, 0, plan.firstOrNull()?.toInt() ?: 0, idx)
             if (around != null && !sameBox(idx - 1, idx)) y += around.rules[0].room
             if (label.isNotEmpty() && layout.lineCount > 0) {   // the list label hangs in the indent, on the first line
                 ensure((layout.getLineBottom(0) - layout.getLineTop(0)).toFloat())
@@ -398,7 +399,7 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
                     page.canvas.drawBitmap(bm, null, android.graphics.RectF(mx, mid - h / 2, mx + markW, mid + h / 2), Paint(Paint.FILTER_BITMAP_FLAG))
                 }
             }
-            drawLayout(layout, t.xOff, t.strikes, plan)
+            drawLayout(layout, t.xOff, t.strikes, plan) { from, n -> if (around != null && onPara == null) drawBox(around, t.heights, from, n, idx) }
             if (around != null && !sameBox(idx, idx + 1)) y += around.rules[2].room
             laid.remove(idx)
             if (look.ruleBelow != 0 && t.place == null) { page.canvas.drawLine(left, y + 4f, left + width, y + 4f, Paint().apply { color = look.ruleBelow; strokeWidth = 0.75f }); y += 5f }

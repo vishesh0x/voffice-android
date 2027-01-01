@@ -81,4 +81,10 @@ class WordPagesTest {
         val r = of(b, red)
         assertTrue("from the first column into the second: $r", r.left < 60 && r.right > 400)
     }
+
+    @Test fun theColourOfAParagraphGoesOnOnTheNextPage() {
+        val all = sheets(read(p(t("word ".repeat(1500)), "<w:pPr><w:shd w:val=\"clear\" w:fill=\"$green\"/></w:pPr>"), section()))
+        assertTrue(all.size > 1)
+        for (b in all) assertEquals(500f, of(b, green).width().toFloat(), 8f)
+    }
 }
