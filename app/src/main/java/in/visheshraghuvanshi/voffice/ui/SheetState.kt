@@ -23,8 +23,11 @@ internal class SheetState(uri: Uri?, private val ctx: Context) {
     var wb by mutableStateOf<Workbook?>(null)
     var error by mutableStateOf<String?>(null)
     var si by mutableIntStateOf(0)
-    var selR by mutableIntStateOf(0)
-    var selC by mutableIntStateOf(0)
+    private var atR by mutableIntStateOf(0)
+    private var atC by mutableIntStateOf(0)
+    /** The selected cell, always one of the sheet: down from the last row, or after the last rows are hidden, it stays there. */
+    var selR: Int get() = atR; set(v) { atR = v.coerceIn(0, 1_048_575) }
+    var selC: Int get() = atC; set(v) { atC = v.coerceIn(0, 16_383) }
     var edit by mutableStateOf("")
     var editing by mutableStateOf(false)
     var docUri by mutableStateOf(uri)
@@ -228,6 +231,6 @@ internal class SheetState(uri: Uri?, private val ctx: Context) {
                 ?.let { v -> s.choices(v).firstOrNull { it.equals(edit.trim(), ignoreCase = true) } } ?: edit
             push(); s.enter(selR, selC, typed); dirty = true
         }
-        editing = false; if (moveDown) { selR += 1; while (!s.rowVisible(selR)) selR += 1 }
+        editing = false; if (moveDown) { var to = selR + 1; while (!s.rowVisible(to)) to++; selR = to }
     }
 }

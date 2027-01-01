@@ -13,7 +13,8 @@ import java.io.OutputStream
  * shrink-to-fit, rotated text, fills, per-side borders, conditional data bars / colour scales / icons / top-bottom
  * highlights, sparklines and comment markers. Row heights come from the sheet (points); hidden and filtered-out rows
  * and hidden columns are left out, and gridlines follow the sheet's toggle. Columns are as wide as their content
- * (within limits, or their stored width); rows and columns that do not fit go on further pages, rows first.
+ * (within limits, or their stored width); rows and columns that do not fit go on further pages, rows first. A page with nothing
+ * on it is left out: one value in the last row and column of a sheet would else make 20 million pages.
  */
 object SheetRender {
     private const val PW = 842f; private const val PH = 595f; private const val M = 28f
@@ -35,9 +36,12 @@ object SheetRender {
         val cols = (0 until allCols).filter { s.colVisible(it) }.ifEmpty { listOf(0) }
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = FONT }
         fun shownText(r: Int, c: Int): String = s.shown(r, c)   // every number format, custom included, via the core
+        // Only the cells with a value are measured: a sheet has up to 16,384 columns of 1,048,576 rows.
+        val filled = s.cells.keys.groupBy({ (it and 0xFFFFF).toInt() }, { (it shr 20).toInt() })
+        val shownRows = if (rows.size == allRows) null else rows.toHashSet()
         val widths = cols.associateWith { c ->
             (s.colWidths[c] ?: s.usualCol)?.let { (it * 7f + 10f).coerceIn(36f, 220f) }
-                ?: ((rows.maxOfOrNull { r -> paint.measureText(shownText(r, c)) } ?: 0f) + 10f).coerceIn(36f, 220f)
+                ?: ((filled[c].orEmpty().filter { shownRows == null || it in shownRows }.maxOfOrNull { r -> paint.measureText(shownText(r, c)) } ?: 0f) + 10f).coerceIn(36f, 220f)
         }
         fun rowH(r: Int) = (s.rowHeights[r] ?: s.usualRow?.coerceAtLeast(ROW) ?: ROW).coerceIn(8f, 240f)
         // Column chunks that fit the page width, row chunks that fit its height.
@@ -52,7 +56,11 @@ object SheetRender {
         val headFill = Paint().apply { color = 0xFFF0F0F0.toInt() }
         val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = FONT; color = 0xFF202020.toInt() }
         val headInk = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = FONT - 0.5f; color = 0xFF606060.toInt(); textAlign = Paint.Align.CENTER }
-        for (rs in rowChunks) for (cc in colChunks) {
+        // What shows: values, cells with a look of their own inside the sheet in use, and sparklines.
+        val marks = s.cells.keys + s.fmts.filter { (k, f) -> f.fill != 0 && (k shr 20) < allRows && (k and 0xFFFFF) < allCols }.keys + s.sparklines.map { cellKey(it.r, it.c) }
+        val seen = marks.filter { k -> (shownRows == null || (k shr 20).toInt() in shownRows) && s.colVisible((k and 0xFFFFF).toInt()) }
+        for ((rp, cp) in documents.core.sheetPagesInUse(rowChunks.map { it.first() }, colChunks.map { it.first() }, seen)) {
+            val rs = rowChunks[rp]; val cc = colChunks[cp]
             val cv = begin(n++)
             val pageW = HEAD_W + cc.sumOf { widths[it]!!.toDouble() }.toFloat()
             // Header row (column letters) and header column (row numbers)

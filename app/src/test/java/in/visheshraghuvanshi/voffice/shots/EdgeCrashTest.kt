@@ -159,3 +159,59 @@ class EdgeCrashTest : ScreenTestBase() {
         rule.onAllNodesWithText("Asha").assertCountEquals(2)
     }
 }
+
+/** Pages for print and PDF at the limits of a file. */
+class EdgePagesTest : ScreenTestBase() {
+    private fun pages(m: DocModel): Int {
+        var n = 0
+        val spare = android.graphics.Canvas(android.graphics.Bitmap.createBitmap(8, 8, android.graphics.Bitmap.Config.ARGB_8888))
+        Docx.layoutPages(m, begin = { n++; spare }, end = {})
+        return n
+    }
+
+    private fun png(w: Int, h: Int) = java.io.ByteArrayOutputStream().also {
+        android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+    }.toByteArray()
+
+    /** Four text columns with a gap of a third of the text had no width left: a label with a small picture stopped the app. */
+    @Test fun fourColumnsWithAWideGap() {
+        val mark = ImageBlock(png(8, 8), "png", 8, 8, 0.02f)
+        val m = DocModel(listOf(Para(PStyle.BODY, "Label").also { it.mark = mark }, Para().also { it.table = TableData(listOf(listOf("a", "b"))) }))
+        m.looks = DocLooks(m.looks.byStyle, m.looks.byId, PageSetup(cols = 4, colGap = 9999f))
+        assertTrue(pages(m) >= 1)
+    }
+
+    /** One value in the last row: the print has the pages with cells, not 800 pages side by side for each of 32,000 down. */
+    @Test(timeout = 120_000) fun aCellInTheLastCorner() {
+        val s = Sheet("S"); s.set(0, 0, "first"); s.set(1_048_575, 16_383, "last")
+        var n = 0
+        val spare = android.graphics.Canvas(android.graphics.Bitmap.createBitmap(8, 8, android.graphics.Bitmap.Config.ARGB_8888))
+        assertEquals(2, SheetRender.layoutPages(s, begin = { n++; check(n < 50) { "too many pages" }; spare }, end = {}))
+    }
+}
+
+/** A long sheet with a filter: each row asked for the number of rows, and that looked at every cell (30,000 rows took minutes). */
+class LongFilteredSheetTest : ScreenTestBase() {
+    private fun long() = Sheet("Long").also { s ->
+        for (r in 0 until 30_000) for (c in 0 until 4) s.cells[cellKey(r, c)] = if (c == 1) (if (r % 2 == 0) "even" else "odd") else "$r"
+        s.filter = AutoFilter(0, 0, 3, mapOf(1 to setOf("odd")))
+    }
+
+    @Test fun theRowsOfAFilter() {
+        val s = long(); val t = System.nanoTime()
+        assertEquals(15_001, (0 until 30_000).count { s.rowVisible(it) })
+        val ms = (System.nanoTime() - t) / 1_000_000
+        assertTrue("$ms ms", ms < 10_000)
+        s.set(40_000, 9, "x"); assertEquals(40_001 to 10, s.rows to s.cols)
+        s.set(40_000, 9, ""); assertEquals(30_000 to 4, s.rows to s.cols)
+    }
+}
+
+/** Down and Enter on the last row of a sheet stay on it, and hiding the last rows selects one that shows. */
+class LastRowTest : ScreenTestBase() {
+    @Test fun theSelectionStaysInTheSheet() {
+        val st = SheetState(null, ApplicationProvider.getApplicationContext())
+        st.selR = 1_048_576; st.selC = 16_384
+        assertEquals(1_048_575 to 16_383, st.selR to st.selC)
+    }
+}

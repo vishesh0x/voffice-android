@@ -1,5 +1,6 @@
 package `in`.visheshraghuvanshi.voffice.office
 
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.getValue
@@ -298,14 +299,14 @@ class Sheet(var name: String) {
     }
     fun unmerge(r: Int, c: Int) { mergeCovering(r, c)?.let { merges.remove(it) } }
     fun rowVisible(r: Int): Boolean {
-        val f = filter
+        val f = filter ?: return r !in hiddenRows
         // The filter decision is in the Rust core; this gathers the row's shown texts and colours.
         return documents.core.rowVisibleDecision(
-            r in hiddenRows, f != null, f?.row ?: 0, rows, r,
-            f?.cols?.values?.map { it.toList() } ?: emptyList(),
-            f?.cols?.keys?.map { shown(r, it) } ?: emptyList(),
-            f?.colorCols?.map { it.color } ?: emptyList(),
-            f?.colorCols?.map { cc -> val fmt = fmtOf(r, cc.col); if (cc.font) fmt.color else fmt.fill } ?: emptyList(),
+            r in hiddenRows, true, f.row, rows, r,
+            f.cols.values.map { it.toList() },
+            f.cols.keys.map { shown(r, it) },
+            f.colorCols.map { it.color },
+            f.colorCols.map { cc -> val fmt = fmtOf(r, cc.col); if (cc.font) fmt.color else fmt.fill },
         )
     }
     fun fmtOf(r: Int, c: Int) = fmts[cellKey(r, c)] ?: bandFmt(r, c)
@@ -340,8 +341,14 @@ class Sheet(var name: String) {
         calc.edited(k, v)
         changed()
     }
-    val rows get() = (cells.keys.maxOfOrNull { (it shr 20).toInt() } ?: -1) + 1
-    val cols get() = (cells.keys.maxOfOrNull { (it and 0xFFFFF).toInt() } ?: -1) + 1
+    /** The rows and columns in use. Kept until a cell changes: the screen asks for it at each row, and to count looks at every cell. */
+    private val extent = derivedStateOf {
+        var r = -1L; var c = -1L
+        for (k in cells.keys) { r = maxOf(r, k shr 20); c = maxOf(c, k and 0xFFFFF) }
+        (r + 1).toInt() to (c + 1).toInt()
+    }
+    val rows get() = extent.value.first
+    val cols get() = extent.value.second
 
     // Formula values come from the Rust engine: the first value asked for after a change sends the changes there and gets the values
     // of all this sheet's formulas back in one call ([SheetCalc.values]); a change anywhere in the workbook drops them (formulas on
