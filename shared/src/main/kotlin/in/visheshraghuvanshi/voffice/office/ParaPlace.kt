@@ -11,13 +11,20 @@ import documents.core.docTabEnd
 /** What the core said last of a paragraph, as long as the paragraph is as it was then. */
 internal class Placed(val kept: DocKept, val ask: DocAsk, val place: DocParaPlace?)
 
+/** The place and the number of a paragraph in a cell of a table of the file. */
+internal class InCell(val kept: DocKept, val place: DocParaPlace, val label: String)
+
 /** The place of this paragraph as the file ([DocModel.kept]) has it. Null: a new paragraph or a block, which the rules of the app place. */
 fun Para.place(kept: DocKept?): DocParaPlace? {
+    if (kept != null) inCell?.let { if (it.kept === kept && !isBlock) return it.place }
     if (kept == null || this.kept <= 0 || isBlock) return null
     val ask = DocAsk(this.kept.toUInt(), style.ordinal.toUByte(), styleId, level, indent, firstLine, line)
     placed?.let { if (it.kept === kept && it.ask == ask) return it.place }
     return kept.place(ask).also { placed = Placed(kept, ask, it) }
 }
+
+/** The number or the bullet of a paragraph in a cell of the file; null: none that the file gives. */
+fun Para.labelInCell(kept: DocKept?): String? = inCell?.takeIf { kept != null && it.kept === kept }?.label
 
 /** Where the lines of the paragraph can start, from the edge of the column. */
 val DocParaPlace.start: Float get() = minOf(left, left + first)
@@ -35,7 +42,10 @@ fun DocModel.tabEvery(): Float = rules?.tab ?: 36f
  * one over the second, as in Word; some files ask for both together. "Contextual spacing" styles (list items) have none between
  * neighbours of the same style.
  */
-fun DocModel.space(i: Int, top: Boolean): Float {
+fun DocModel.space(i: Int, top: Boolean): Float = space(paras, looks, rules, i, top)
+
+/** The same for a paragraph of [paras], as those in a cell. */
+fun space(paras: List<Para>, looks: DocLooks, rules: documents.core.DocSpacing?, i: Int, top: Boolean): Float {
     fun own(k: Int, over: Boolean): Float {
         val p = paras[k]; val look = looks.of(p); val o = paras.getOrNull(if (over) k - 1 else k + 1)
         if (look.contextual && o != null && !o.isBlock && (o.styleId ?: o.style.name) == (p.styleId ?: p.style.name)) return 0f

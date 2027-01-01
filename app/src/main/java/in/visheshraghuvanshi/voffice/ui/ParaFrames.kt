@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import documents.core.DocParaPlace
 import documents.core.DocRule
 import `in`.visheshraghuvanshi.voffice.office.DocModel
+import `in`.visheshraghuvanshi.voffice.office.Para
 import `in`.visheshraghuvanshi.voffice.office.TabGap
 import `in`.visheshraghuvanshi.voffice.office.framed
 import `in`.visheshraghuvanshi.voffice.office.joins
@@ -24,10 +25,10 @@ import `in`.visheshraghuvanshi.voffice.office.place
 class ParaFrame(val place: DocParaPlace, val above: Boolean, val below: Boolean)
 
 /** The box around paragraph [i], or null. Neighbours with the same lines, colour and indents stand in one box, as in Word. */
-internal fun paraFrame(m: DocModel, i: Int): ParaFrame? {
-    val p = m.paras[i].place(m.kept)?.takeIf { it.framed } ?: return null
-    return ParaFrame(p, i > 0 && !m.paras[i].pageBreak && p.joins(m.paras[i - 1].place(m.kept)),
-        i < m.paras.lastIndex && !m.paras[i + 1].pageBreak && p.joins(m.paras[i + 1].place(m.kept)))
+internal fun paraFrame(m: DocModel, i: Int): ParaFrame? = paraFrame(m.paras, m.kept, i)
+internal fun paraFrame(ps: List<Para>, kept: documents.core.DocKept?, i: Int): ParaFrame? {
+    val p = ps[i].place(kept)?.takeIf { it.framed } ?: return null
+    return ParaFrame(p, i > 0 && !ps[i].pageBreak && p.joins(ps[i - 1].place(kept)), i < ps.lastIndex && !ps[i + 1].pageBreak && p.joins(ps[i + 1].place(kept)))
 }
 
 private const val TOP = 0; private const val LEFT = 1; private const val BOTTOM = 2; private const val RIGHT = 3

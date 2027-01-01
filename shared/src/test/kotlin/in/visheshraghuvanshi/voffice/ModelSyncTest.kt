@@ -45,7 +45,9 @@ class ModelSyncTest {
                 List::class -> if (depth > 8) emptyList<Any?>() else listOf(value(t.arguments[0].type!!, name, depth + 1))
                 Map::class -> if (depth > 8) emptyMap<Any?, Any?>() else mapOf(value(t.arguments[0].type!!, name, depth + 1) to value(t.arguments[1].type!!, name, depth + 1))
                 else -> if (c.java.isEnum) c.java.enumConstants.last() else {
-                    val ctor = c.primaryConstructor ?: return null
+                    // One of several kinds of record: the last of them that has fields.
+                    val kind = if (c.isSealed) c.sealedSubclasses.last { k -> k.primaryConstructor?.parameters?.isNotEmpty() == true } else c
+                    val ctor = kind.primaryConstructor ?: return null
                     ctor.callBy(ctor.parameters.associateWith { value(it.type, it.name ?: "", depth + 1) })
                 }
             }

@@ -233,7 +233,12 @@ class TableData(rows: List<List<String>>, borders: Boolean = true, widths: List<
     val rich = HashMap<Int, List<Para>>()
     /** The formatted paragraphs of cell [r], [c], or null when it has none or its text was edited. */
     fun richAt(r: Int, c: Int): List<Para>? = rich[richKey(r, c)]?.takeIf { ps -> richText(ps) == cells.getOrNull(r)?.getOrNull(c) }
+    /** Rows or columns were put in, taken out or moved: what the file says of single rows and cells does not hold. */
+    var shifted = false
+    /** The user chose other lines for the whole table: those of single cells in the file do not hold. */
+    var restyled by mutableStateOf(false)
     private fun shift(row: Boolean, at: Int, by: Int) {
+        shifted = true
         val entries = rich.entries.toList()
         val moved = documents.core.tableShiftKeys(entries.map { it.key }, row, at, by)
         rich.clear(); entries.forEachIndexed { i, e -> if (moved[i] >= 0) rich[moved[i]] = e.value }
@@ -252,7 +257,7 @@ class TableData(rows: List<List<String>>, borders: Boolean = true, widths: List<
         if (cells.size < 2 || col !in 0 until colCount) return
         val rows = cells.map { it.toList() }
         val order = documents.core.tableSortOrder(rows, col, ascending, header)
-        rich.clear() // row order changed: formatted cells no longer line up with their text
+        shifted = true; rich.clear() // row order changed: formatted cells no longer line up with their text
         cells.clear()
         order.forEach { r -> cells.add(mutableStateListOf<String>().also { it.addAll(rows[r]) }) }
     }
@@ -260,7 +265,7 @@ class TableData(rows: List<List<String>>, borders: Boolean = true, widths: List<
     /** Turns rows into columns and columns into rows. Column widths reset to equal. */
     fun transpose() {
         val rows = documents.core.tableTranspose(cells.map { it.toList() })
-        rich.clear(); widths.clear(); cells.clear()
+        shifted = true; rich.clear(); widths.clear(); cells.clear()
         rows.forEach { r -> cells.add(mutableStateListOf<String>().also { it.addAll(r) }) }
     }
 
@@ -274,7 +279,7 @@ class TableData(rows: List<List<String>>, borders: Boolean = true, widths: List<
     fun plain() = documents.core.tablePlain(cells.map { it.toList() })
     fun copy() = snap().toTable()
     fun snap() = TableSnap(cells.map { it.toList() }, borders, widths.toList().ifEmpty { null }, HashMap(rich),
-        HashMap(spans), HashMap(shading), HashMap(textDir), cellPad, borderStyle, repeatHeader, lines, colAlign, HashMap(vAlign))
+        HashMap(spans), HashMap(shading), HashMap(textDir), cellPad, borderStyle, repeatHeader, lines, colAlign, HashMap(vAlign), shifted, restyled)
     companion object {
         fun blank(rows: Int, cols: Int) = TableData(List(rows) { List(cols) { "" } })
         /** A cell key: row in the high 16 bits (read back with ushr, so rows up to 65,535 work; Word allows 32,767). */
@@ -290,10 +295,10 @@ data class TableSnap(val rows: List<List<String>>, val borders: Boolean, val wid
                      val spans: Map<Int, Pair<Int, Int>> = emptyMap(), val shading: Map<Int, Int> = emptyMap(),
                      val textDir: Map<Int, Int> = emptyMap(), val cellPad: Float = 5f, val borderStyle: Int = 0,
                      val repeatHeader: Boolean = false, val lines: List<TableEdge> = emptyList(), val colAlign: List<Int> = emptyList(),
-                     val vAlign: Map<Int, Int> = emptyMap()) {
+                     val vAlign: Map<Int, Int> = emptyMap(), val shifted: Boolean = false, val restyled: Boolean = false) {
     fun toTable() = TableData(rows, borders, widths).also {
         it.rich.putAll(rich); it.spans.putAll(spans); it.shading.putAll(shading); it.textDir.putAll(textDir); it.vAlign.putAll(vAlign)
-        it.cellPad = cellPad; it.borderStyle = borderStyle; it.repeatHeader = repeatHeader; it.lines = lines; it.colAlign = colAlign
+        it.cellPad = cellPad; it.borderStyle = borderStyle; it.repeatHeader = repeatHeader; it.lines = lines; it.colAlign = colAlign; it.shifted = shifted; it.restyled = restyled
     }
 }
 
@@ -415,6 +420,8 @@ class Para(style: PStyle = PStyle.BODY, runs: List<Run> = emptyList()) {
     /** The charts, shapes and groups of the file in this paragraph. */
     var drawings: List<DocScene> = emptyList()
     internal var placed: Placed? = null
+    internal var inCell: InCell? = null
+    internal var placedTable: PlacedTable? = null
     /** The object of the file that the picture or the text box here is a piece of. */
     var piece: FilePiece? = null
     /** The file has a drawing in the text here and no words: the paragraph has no line of text of its own. */

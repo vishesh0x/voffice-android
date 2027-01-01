@@ -44,6 +44,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.res.stringResource
 import `in`.visheshraghuvanshi.voffice.R
 
@@ -209,6 +210,12 @@ private fun Modifier.edgeLines(e: List<TableEdge>, r: DocRender): Modifier = dra
     if (e[3].width > 0f) drawRect(col(3), topLeft = androidx.compose.ui.geometry.Offset(size.width - w(3), 0f), size = androidx.compose.ui.geometry.Size(w(3), size.height))
 }
 
+/** Puts the content [x] from the left edge with the width that it wants, also over the edge of the text. */
+private fun Modifier.fromLeft(x: androidx.compose.ui.unit.Dp): Modifier = layout { m, c ->
+    val p = m.measure(androidx.compose.ui.unit.Constraints())
+    layout(c.constrainWidth(p.width), p.height) { p.place(x.roundToPx(), 0) }
+}
+
 /** An editable grid of text cells with row / column, merge, shading, padding, border and header controls. */
 @Composable
 fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: () -> Unit, onDelete: () -> Unit) {
@@ -243,41 +250,44 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
         val ownLines = t.lines.size == 6
         BoxWithConstraints(Modifier.fillMaxWidth()) {
         val avail = maxWidth.value
-        val colW = fitColumns(fr, wordW, avail)
-        val total = colW.sum()
-        Column((if (total > avail + 0.5f) Modifier.horizontalScroll(rememberScrollState()).width(total.dp) else Modifier.fillMaxWidth())
-            .then(if (ownLines) Modifier else Modifier.cellBorder(t.borderStyle, cellLine, hair))
+        // A table of the file has the place and the columns that the file says; in one of the app no column is too thin for its words.
+        val k = render.scale.safePt(8f)
+        val grid = remember(t, mapTick, render, avail, t.rowCount, t.colCount, fr, t.cellPad, t.lines, t.borders, t.restyled) { TableGrid(p, render.kept, if (k > 0f) avail / k else avail) }
+        val colW = if (grid.place != null) emptyList() else fitColumns(fr, wordW, avail)
+        val at = if (grid.place != null) CellColumns(grid.width * k, { c, n -> grid.left(c, n) * k }, { c, n -> grid.wide(c, n) * k })
+            else colW.runningFold(0f) { a, b -> a + b }.let { xs -> CellColumns(xs.last(), { c, _ -> xs[c] }, { c, n -> xs[c + n] - xs[c] }) }
+        val total = at.total
+        // One that goes far over the edge of the page scrolls.
+        val scrolls = if (grid.place == null) total > avail + 0.5f else grid.x * k + total > avail + render.marginR.value + 24f
+        CellGrid(grid, at, render, (if (scrolls) Modifier.horizontalScroll(rememberScrollState()) else if (grid.place != null) Modifier.fromLeft((grid.x * k).dp) else Modifier)
+            .then(if (ownLines || grid.fileLines) Modifier else Modifier.cellBorder(t.borderStyle, cellLine, hair))
             // TalkBack says the table's size and each cell's row and column (it heard many "Edit box" items with no place).
-            .semantics { collectionInfo = androidx.compose.ui.semantics.CollectionInfo(t.cells.size, t.colCount) }) {
-            t.cells.forEachIndexed { r, row ->
-                Row(Modifier.fillMaxWidth().cellHeight()) {
-                    for (c in 0 until t.colCount) {
-                        if (t.isCovered(r, c)) continue // covered by a merge: the spanning cell takes its width
-                        val (rowSpan, colSpan) = t.spanAt(r, c).let { (rs, cs) -> rs.coerceIn(1, maxOf(1, t.rowCount - r)) to cs.coerceIn(1, maxOf(1, t.colCount - c)) }
-                        val cw = (c until minOf(c + colSpan, t.colCount)).sumOf { colW.getOrElse(it) { 0f }.toDouble() }.toFloat()
-                            .coerceAtLeast(1f)
+            .semantics { collectionInfo = androidx.compose.ui.semantics.CollectionInfo(t.cells.size, t.colCount) }) { r, c ->
+                        val row = t.cells[r]
+                        val (rowSpan, colSpan) = grid.span(r, c)
                         val shade = t.shading[TableData.richKey(r, c)]
                         val inCell = if (shade != null) render.asPrinted() else render   // light ink on a light shading could not be read
                         val dir = (t.textDir[TableData.richKey(r, c)] ?: 0).coerceIn(0, 2)
                         val va = (t.vAlign[TableData.richKey(r, c)] ?: 0).coerceIn(0, 2)
                         val isCell = selected && cell == r to c
-                        var box = Modifier.width(cw.dp).fillMaxHeight()
+                        val room = grid.room(r, c).map { (it * k).dp.safePad(32.dp) }
+                        var box = Modifier
                             .semantics { collectionItemInfo = androidx.compose.ui.semantics.CollectionItemInfo(r, rowSpan, c, colSpan) }
-                            .then(if (rowSpan > 1) Modifier.heightIn(min = (36 * rowSpan).dp) else Modifier)
+                            .then(if (rowSpan > 1 && grid.place == null) Modifier.heightIn(min = (36 * rowSpan).dp) else Modifier)
                             .background(when {
                                 shade != null -> Color(shade)
                                 isCell -> render.accent.copy(alpha = 0.14f)
                                 t.repeatHeader && r == 0 -> render.muted.copy(alpha = 0.16f)
                                 else -> Color.Transparent
                             })
-                            .then(t.cellEdges(r, c, rowSpan, colSpan)?.let { e -> Modifier.edgeLines(e, render) } ?: Modifier)
-                            .cellBorder(t.borderStyle, if (isCell) render.accent else if (ownLines) Color.Transparent else cellLine, if (isCell) 1.5.dp else hair)
-                            .padding(horizontal = pad, vertical = pad / 2)
+                            .then(t.cellEdges(r, c, rowSpan, colSpan)?.takeIf { !grid.fileLines }?.let { e -> Modifier.edgeLines(e, render) } ?: Modifier)
+                            .cellBorder(t.borderStyle, if (isCell) render.accent else if (ownLines || grid.fileLines) Color.Transparent else cellLine, if (isCell) 1.5.dp else hair)
+                            .absolutePadding(top = room[0], left = if (grid.mirrored) room[3] else room[1], bottom = room[2], right = if (grid.mirrored) room[1] else room[3])
                         if (dir != 0) box = box.graphicsLayer { rotationZ = if (dir == 1) -90f else 90f }
                         val v = row.getOrElse(c) { "" }
                         val rich = t.richAt(r, c)
                         if (rich != null && editing != r to c) {
-                            RichCell(rich, inCell, box.clickable(onClickLabel = stringResource(R.string.edit_cell)) { editing = r to c; cell = r to c; onSelect() }, va)
+                            RichCell(rich, inCell, (grid.wide(c, colSpan) - grid.room(r, c).let { it[1] + it[3] }).coerceAtLeast(1f), box.clickable(onClickLabel = stringResource(R.string.edit_cell)) { editing = r to c; cell = r to c; onSelect() }, va)
                         } else {
                             val fr2 = remember { FocusRequester() }
                             if (editing == r to c) LaunchedEffect(Unit) { quietly { fr2.requestFocus() } }
@@ -290,9 +300,6 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                                 textStyle = (if (t.repeatHeader && r == 0) cellStyle.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) else cellStyle).let { if (inCell === render) it else it.copy(color = inCell.ink) },
                                 cursorBrush = SolidColor(inCell.accent))
                         }
-                    }
-                }
-            }
         }
         }
         // The tools follow the app's own direction (the page is always laid out left to right), each row fades at its end when it
@@ -305,7 +312,7 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                 AssistChip(onClick = { t.addCol(cell.second + 1); bump() }, label = { Text(stringResource(R.string.column_right)) }, leadingIcon = { Icon(Icons.Rounded.Add, null, Modifier.size(18.dp)) })
                 AssistChip(onClick = { t.delRow(cell.first); bump() }, enabled = t.rowCount > 1, label = { Text(stringResource(R.string.delete_row)) }, leadingIcon = { Icon(Icons.Rounded.Remove, null, Modifier.size(18.dp)) })
                 AssistChip(onClick = { t.delCol(cell.second); bump() }, enabled = t.colCount > 1, label = { Text(stringResource(R.string.delete_column)) }, leadingIcon = { Icon(Icons.Rounded.Remove, null, Modifier.size(18.dp)) })
-                FilterChip(selected = t.borders, onClick = { t.borders = !t.borders; bump() }, label = { Text(stringResource(R.string.table_lines)) }, leadingIcon = { Icon(Icons.Rounded.BorderAll, null, Modifier.size(18.dp)) })
+                FilterChip(selected = t.borders, onClick = { t.borders = !t.borders; t.restyled = true; bump() }, label = { Text(stringResource(R.string.table_lines)) }, leadingIcon = { Icon(Icons.Rounded.BorderAll, null, Modifier.size(18.dp)) })
                 AssistChip(onClick = { t.sortBy(cell.second); bump() }, label = { Text(stringResource(R.string.sort_column_a_z)) }, leadingIcon = { Icon(Icons.Rounded.SortByAlpha, null, Modifier.size(18.dp)) })
                 AssistChip(onClick = { t.transpose(); cell = 0 to 0; bump() }, label = { Text(stringResource(R.string.transpose_table)) }, leadingIcon = { Icon(Icons.Rounded.SwapHoriz, null, Modifier.size(18.dp)) })
                 AssistChip(onClick = { t.autoFitWidths(); bump() }, label = { Text(stringResource(R.string.auto_fit_columns)) }, leadingIcon = { Icon(Icons.Rounded.FitScreen, null, Modifier.size(18.dp)) })
@@ -364,7 +371,7 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(R.string.border_single, R.string.border_double, R.string.border_dashed, R.string.border_dotted, R.string.border_thick)
                     .forEachIndexed { v, id ->
-                        FilterChip(selected = t.borderStyle == v, onClick = { t.borderStyle = v; t.lines = emptyList(); bump() }, label = { Text(stringResource(id)) })
+                        FilterChip(selected = t.borderStyle == v, onClick = { t.borderStyle = v; t.lines = emptyList(); t.restyled = true; bump() }, label = { Text(stringResource(id)) })
                     }
             }
             HorizontalDivider()
@@ -372,17 +379,6 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                 colors = AssistChipDefaults.assistChipColors(labelColor = MaterialTheme.colorScheme.error, leadingIconContentColor = MaterialTheme.colorScheme.error))
         } }
     }
-}
-
-/**
- * A table row is as high as its highest cell, so that the fills and lines of the others go down to its end. A row of more pixels than
- * one box on the screen can have takes the heights of its cells as they are (a cell with thousands of lines stopped the app).
- */
-private fun Modifier.cellHeight(): Modifier = layout { m, c ->
-    val most = if (c.maxWidth < 8_000) 260_000 else 32_000
-    val h = m.minIntrinsicHeight(c.maxWidth)
-    val p = m.measure(if (h <= most) c.copy(minHeight = h, maxHeight = h) else c.copy(minHeight = 0))
-    layout(p.width, p.height) { p.placeRelative(0, 0) }
 }
 
 /**
@@ -416,31 +412,6 @@ internal fun fitColumns(frIn: List<Float>, minWIn: List<Float>, availIn: Float):
         }
     }
     return w.map { if (it.isFinite()) it.coerceIn(0f, 100_000f) else 0f }
-}
-
-/** A table cell's own paragraphs, drawn with their styles and run formatting like body text. */
-@Composable
-private fun RichCell(ps: List<Para>, render: DocRender, modifier: Modifier, vAlign: Int = 0) {
-    Column(modifier, verticalArrangement = when (vAlign) { 1 -> Arrangement.Center; 2 -> Arrangement.Bottom; else -> Arrangement.Top }) {
-        for (p in ps) {
-            if (p.image != null || p.table != null) continue
-            val look = render.looks.of(p)
-            val style = docTextStyle(look, p, render)
-            val lead = if (p.style == PStyle.BULLET) render.looks.bullet(p.level) + "  " else ""
-            val text = androidx.compose.ui.text.buildAnnotatedString {
-                append(lead)
-                for (run in p.runs) { if (run.hidden) continue; val t = shownCase(showTabs(run.text), run); val sp = runSpan(run, render); if (sp != null) withStyle(sp) { append(t) } else append(t) }
-            }
-            val before = ((p.before ?: look.before).safePt() * render.scale.safePt(8f)).dp.safePad(24.dp); val after = ((p.after ?: look.after).safePt() * render.scale.safePt(8f)).dp.safePad(24.dp)
-            var layout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
-            // Double strikethrough is drawn from the layout (the bullet in front shifts the runs by its length).
-            val struck = if (p.runs.any { it.doubleStrike }) listOf(Run(lead)) + p.runs.filterNot { it.hidden } else emptyList()
-            Text(text, Modifier.fillMaxWidth().padding(start = (p.indent.safePt() * render.scale.safePt(8f)).dp.safePad(), top = before, bottom = after)
-                .drawWithContent { drawContent(); val l = layout; if (l != null && struck.isNotEmpty()) drawDoubleStrikes(l, struck, render) { run ->
-                    if (run.size > 0f) (run.size * render.scale).sp.toPx() else if (style.fontSize.isSpecified) style.fontSize.toPx() else 14.sp.toPx() } },
-                style = style, onTextLayout = { layout = it })
-        }
-    }
 }
 
 /**
