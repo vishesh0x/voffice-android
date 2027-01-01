@@ -75,4 +75,10 @@ class WordPagesTest {
         assertTrue("the columns are about the same height: $u $k", k.bottom <= u.bottom + 2 && k.bottom > u.bottom - 30)
         assertTrue("the text after them is under both", g.top >= u.bottom); assertEquals(50f, g.left.toFloat(), 4f)
     }
+
+    @Test fun aLongParagraphGoesOnInTheNextColumn() {
+        val b = sheets(read(p(m(red, "word ".repeat(150), 40), tight), section(more = "<w:cols w:num=\"2\" w:space=\"400\"/>")))[0]
+        val r = of(b, red)
+        assertTrue("from the first column into the second: $r", r.left < 60 && r.right > 400)
+    }
 }

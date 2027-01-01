@@ -193,7 +193,7 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
             if (next.starts == 2 && pageNo % 2 == 1 || next.starts == 3 && pageNo % 2 == 0) open()
         }
         /** Draws a laid-out paragraph at [x]: [plan] says how many lines go in each column or page (`doc_split_lines`). */
-        fun drawLayout(l: StaticLayout, x: Float, strikes: List<Strike>, plan: List<UInt>) {
+        fun drawLayout(l: StaticLayout, off: Float, strikes: List<Strike>, plan: List<UInt>) {
             var line = 0
             for (count in plan) {
                 if (count == 0u) { nextFrame(); continue }
@@ -201,7 +201,7 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
                 val end = (line + count.toInt()).coerceAtMost(l.lineCount)
                 if (end <= line) break
                 val c = page.canvas
-                c.withTranslation(x, y - l.getLineTop(line)) { c.clipRect(0f, l.getLineTop(line).toFloat(), l.width.toFloat(), l.getLineBottom(end - 1).toFloat()); l.draw(c); drawStrikes(c, l, strikes) }
+                c.withTranslation(left + off, y - l.getLineTop(line)) { c.clipRect(0f, l.getLineTop(line).toFloat(), l.width.toFloat(), l.getLineBottom(end - 1).toFloat()); l.draw(c); drawStrikes(c, l, strikes) }
                 y += l.getLineBottom(end - 1) - l.getLineTop(line)
                 line = end
             }
@@ -398,7 +398,7 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
                     page.canvas.drawBitmap(bm, null, android.graphics.RectF(mx, mid - h / 2, mx + markW, mid + h / 2), Paint(Paint.FILTER_BITMAP_FLAG))
                 }
             }
-            drawLayout(layout, left + t.xOff, t.strikes, plan)
+            drawLayout(layout, t.xOff, t.strikes, plan)
             if (around != null && !sameBox(idx, idx + 1)) y += around.rules[2].room
             laid.remove(idx)
             if (look.ruleBelow != 0 && t.place == null) { page.canvas.drawLine(left, y + 4f, left + width, y + 4f, Paint().apply { color = look.ruleBelow; strokeWidth = 0.75f }); y += 5f }
