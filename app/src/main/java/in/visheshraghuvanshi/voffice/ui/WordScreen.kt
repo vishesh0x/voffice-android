@@ -504,7 +504,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                         val scale = fit * zoom.value
                         val paperW = (page.wPt * scale).dp
                         val render = DocRender(looks, scale, (page.left * scale).dp.coerceAtLeast(0.dp), (page.right * scale).dp.coerceAtLeast(0.dp),
-                            (page.top * scale).dp.coerceAtLeast(0.dp), (page.bottom * scale).dp.coerceAtLeast(0.dp), mode = readingMode)
+                            (page.top * scale).dp.coerceAtLeast(0.dp), (page.bottom * scale).dp.coerceAtLeast(0.dp), mode = readingMode, kept = m.kept)
                         val sheets = rememberDocSheets(m, { edits }, pages = !screenPage)
                         sheets.open = if (touched) m.paras.getOrNull(focused)?.piece?.of ?: -1 else -1
                         val density = androidx.compose.ui.platform.LocalDensity.current
@@ -553,7 +553,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                                 }
                             }
                             if (hasHead) item(key = "header") { SheetPartBox(sheets, SheetPart.HEADER, ::pt) { HeaderFooterStrip(head, headArt, header = true, ink = sheets.arts?.from(sheets.plan.first, 0f)) { showHF = true } } }
-                            val listNumbers = DocLists.numbers(m.paras)
+                            val labels = DocLists.labels(m.paras, m.looks, m.kept)
                             val openPiece = { q: Para -> focused = m.paras.indexOfFirst { it === q }.coerceAtLeast(0); touched = true }
                             val plan = sheets.plan
                             val lineNos = if (page.lineNumbers) { var n = 0; m.paras.map { p -> if (p.pageBreak) n = 0; ++n } } else null
@@ -563,10 +563,12 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                               // The object of the file shows in place of its pictures and texts until a tap opens them.
                               val hidden = sheets.hides(p); val drawn = sheets.drawings(p)
                               val bare = hidden && (screenPage && drawn.isEmpty() || !screenPage && drawn.none { it.place == null })
+                              val place = p.place(m.kept)
                               PaperRow(newSheet = if (screenPage) p.pageBreak && i > 0 else plan.starts.getOrElse(i) { -1 } >= 0,
                                 restBefore = { ((if (screenPage) page.bottom else restOf(plan.starts[i], i - 1, last = false)) * scale).dp },
                                 top = if (i == plan.first) (marginOver() * scale).dp else 0.dp, onHeight = { sheets.measured(p, pt(it)) },
-                                spaceTop = if (bare) 0.dp else spacing(m, i, top = true), spaceBottom = if (bare) 0.dp else spacing(m, i, top = false), indent = p.indent,
+                                spaceTop = if (bare) 0.dp else spacing(m, i, top = true), spaceBottom = if (bare) 0.dp else spacing(m, i, top = false), indent = place?.let { if (it.rtl == true) it.right else it.start } ?: p.indent,
+                                indentEnd = place?.let { if (it.rtl == true) it.start else it.right } ?: 0f, frame = if (bare) null else paraFrame(m, i),
                                 onOpen = openPiece,
                                 lineNo = lineNos?.getOrNull(i), ink = sheets.arts?.at(i),
                                 inkTop = if (i == plan.first) sheets.arts?.at(i, -marginOver()) else if (plan.starts.getOrElse(i) { -1 } >= 0) sheets.arts?.from(i, 0f) else null,
@@ -587,12 +589,11 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                                 if (p.image != null) { ImageBlockView(p, touched && focused == i, { focused = i; touched = true }, { changed() }, { m.paras.removeAt(i); if (m.paras.isEmpty()) m.paras.add(Para()); changed() }); return@PaperRow }
                                 if (p.table != null) { TableBlockView(p, touched && focused == i, { focused = i; touched = true }, { changed() }, { m.paras.removeAt(i); if (m.paras.isEmpty()) m.paras.add(Para()); changed() }); return@PaperRow }
                                 if (p.textBox != null) { TextBoxBlockView(p, touched && focused == i, { focused = i; touched = true }, { changed() }, { m.paras.removeAt(i); if (m.paras.isEmpty()) m.paras.add(Para()); changed() }); return@PaperRow }
-                                val n = listNumbers.getOrElse(i) { 0 }
-                                val field = @Composable {
-                                ParaField(p, n, requestFocus = focusPara === p, onFocused = { focused = i; touched = true }, hint = m.paras.size == 1 || (touched && focused == i), onTyping = { on -> typing = (typing + if (on) 1 else -1).coerceAtLeast(0) }, onFocusHandled = { focusPara = null }, onEdited = { changed() },
+                                                                val field = @Composable {
+                                ParaField(p, labels.getOrElse(i) { "" }, requestFocus = focusPara === p, onFocused = { focused = i; touched = true }, hint = m.paras.size == 1 || (touched && focused == i), onTyping = { on -> typing = (typing + if (on) 1 else -1).coerceAtLeast(0) }, onFocusHandled = { focusPara = null }, onEdited = { changed() },
                                     onSplit = { after ->
                                         if (p.style in listOf(PStyle.BULLET, PStyle.NUMBER) && p.text.isEmpty() && after.isEmpty()) { if (p.level > 0) p.level-- else p.style = PStyle.BODY }
-                                        else { val np = Para(if (p.style in listOf(PStyle.BULLET, PStyle.NUMBER)) p.style else PStyle.BODY, after).also { it.copyFmtFrom(p); if (it.style == p.style) { it.styleId = p.styleId; it.level = p.level } }
+                                        else { val np = Para(if (p.style in listOf(PStyle.BULLET, PStyle.NUMBER)) p.style else PStyle.BODY, after).also { it.copyFmtFrom(p); if (it.style == p.style) { it.styleId = p.styleId; it.level = p.level; it.indent = p.indent; it.firstLine = p.firstLine; it.before = p.before; it.after = p.after; it.line = p.line; it.kept = p.kept } }
                                             m.paras.add(i + 1, np); focusPara = np }
                                         changed()
                                     },
@@ -829,7 +830,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
     }
     if (showThumbs && model != null) ModalBottomSheet(onDismissRequest = { showThumbs = false }) {
         val mm = model!!
-        val probe = DocRender(mm.looks, 1f, 24.dp, 24.dp, 24.dp, 24.dp, mode = readingMode)
+        val probe = DocRender(mm.looks, 1f, 24.dp, 24.dp, 24.dp, 24.dp, mode = readingMode, kept = mm.kept)
         Box(Modifier.heightIn(max = 640.dp).padding(bottom = 16.dp)) {
             PageThumbs(mm, probe.paper, probe.ink) { idx ->
                 showThumbs = false; focused = idx; scope.launch { listState.animateScrollToItem(itemOf(idx)) } }

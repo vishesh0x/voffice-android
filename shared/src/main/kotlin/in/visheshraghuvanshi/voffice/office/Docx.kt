@@ -414,6 +414,7 @@ class Para(style: PStyle = PStyle.BODY, runs: List<Run> = emptyList()) {
     var kept: Int = 0
     /** The charts, shapes and groups of the file in this paragraph. */
     var drawings: List<DocScene> = emptyList()
+    internal var placed: Placed? = null
     /** The object of the file that the picture or the text box here is a piece of. */
     var piece: FilePiece? = null
     /** The file has a drawing in the text here and no words: the paragraph has no line of text of its own. */
@@ -576,6 +577,10 @@ class DocModel(paras: List<Para> = listOf(Para()), looks: DocLooks = DocLooks.De
     /** The document as it was read: a save puts back what this model does not hold (fields, content controls, tab stops,
      *  charts, headers with pictures). Null for a new document. */
     var kept: documents.core.DocKept? = null
+        set(v) { field = v; rules = v?.spacing() }
+    /** What the file says of the space between paragraphs and of tab stops. */
+    var rules: documents.core.DocSpacing? = null
+        private set
     /** The paragraphs of [kept] that could not be shown (pictures of an unknown kind), from 0. */
     var leftOut: List<UInt> = emptyList()
     /** Different odd and even pages (Word's "Different odd and even pages"): even pages show [evenHeader] and [evenFooter]. */

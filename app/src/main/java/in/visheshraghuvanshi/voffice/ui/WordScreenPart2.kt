@@ -86,16 +86,56 @@ internal fun ToggleIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, d
  *  one em wider (about Word's gap after a short label); the text keeps its length, so cursor positions stay put. */
 internal fun showTabs(s: String): String = s.replace('\t', '\u2003')
 
-internal fun androidx.compose.ui.text.AnnotatedString.Builder.tabGaps(text: CharSequence) {
-    for (k in text.indices) if (text[k] == '\t') addStyle(androidx.compose.ui.text.SpanStyle(letterSpacing = 1.em), k, k + 1)
+/** The tabs of a paragraph as they show now: their widths go into the text, and what fills them is drawn over it. */
+internal class TabsNow {
+    var gaps: List<TabGap> = emptyList(); private set
+    inner class Fill(private val shown: androidx.compose.ui.text.AnnotatedString, private val text: String, private val measure: (androidx.compose.ui.text.AnnotatedString) -> Float) {
+        fun apply(unit: Float, place: documents.core.DocParaPlace, from: Float, every: Float, width: Float): androidx.compose.ui.text.AnnotatedString {
+            gaps = if (!text.contains('\t') || !(unit > 0f)) emptyList() else tabGaps(text, place, from, every, width, maxOf(1f, 3f / unit)) { a, b -> measure(shown.subSequence(a, b)) / unit }
+            if (gaps.isEmpty()) return shown
+            return buildAnnotatedString {
+                append(shown)
+                // The em space that stands for the tab is drawn as wide as the tab. Small letters have whole pixels for their widths, so
+                // the width that comes out is measured once and put right.
+                for (g in gaps) {
+                    fun wide(by: Float) = androidx.compose.ui.text.SpanStyle(textGeometricTransform = androidx.compose.ui.text.style.TextGeometricTransform(scaleX = by))
+                    val want = g.width * unit; val tab = shown.subSequence(g.at, g.at + 1); val em = measure(tab)
+                    if (!(em > 0f)) continue
+                    val by = want / em; val got = measure(buildAnnotatedString { append(tab); addStyle(wide(by), 0, 1) })
+                    addStyle(wide(if (got > 0f) by * want / got else by), g.at, g.at + 1)
+                }
+            }
+        }
+    }
+    fun fill(shown: androidx.compose.ui.text.AnnotatedString, text: String, measure: (androidx.compose.ui.text.AnnotatedString) -> Float) = Fill(shown, text, measure)
 }
+
+/** Where the number of a list item and its text stand, in points from the edge of the column. [wide] is the width of the number. */
+internal class NumberAt(place: documents.core.DocParaPlace, mark: documents.core.DocMark, wide: Float, every: Float, column: Float) {
+    /** The start of the number. */
+    val number = place.left + place.first - when (mark.align) { 1 -> wide / 2; 2 -> wide; else -> 0f }
+    /** The start of the text of the first line. */
+    val text = (number + wide).let { end ->
+        when (mark.after.toInt()) { 0 -> documents.core.docTabEnd(place, end + mark.gap, every, column, 0f, 0f).to; 1 -> end + wide.coerceIn(2f, 4f); else -> end }
+    }
+}
+
+/** The look of the number of a list: that of the text, and what the list of the file says besides. */
+internal fun markStyle(text: TextStyle, mark: documents.core.DocMark, r: DocRender): TextStyle = text.copy(
+    textIndent = null, textAlign = TextAlign.Start,
+    fontFamily = if (mark.font.isNotEmpty()) fontFamilyOf(mark.font) else text.fontFamily,
+    fontSize = if (mark.size > 0f) (mark.size.safePt(1638f) * r.scale.safePt(8f)).sp else text.fontSize,
+    color = if (mark.color != 0) r.readable(mark.color) else text.color,
+    fontWeight = when (mark.bold) { true -> androidx.compose.ui.text.font.FontWeight.Bold; false -> androidx.compose.ui.text.font.FontWeight.Normal; else -> text.fontWeight },
+    fontStyle = when (mark.italic) { true -> androidx.compose.ui.text.font.FontStyle.Italic; false -> androidx.compose.ui.text.font.FontStyle.Normal; else -> text.fontStyle },
+)
 
 // The paragraph editor needs onValueChange to see each edit before it is applied (Enter splits the paragraph, Track Changes keeps deleted
 // text, Backspace at the start joins paragraphs). The TextFieldState API has no direct match for that yet, so it stays on TextFieldValue.
 @Suppress("DEPRECATION")
 @Composable
 internal fun ParaField(
-    p: Para, number: Int, requestFocus: Boolean, onFocused: () -> Unit, onFocusHandled: () -> Unit, hint: Boolean, onTyping: (Boolean) -> Unit,
+    p: Para, label: String, requestFocus: Boolean, onFocused: () -> Unit, onFocusHandled: () -> Unit, hint: Boolean, onTyping: (Boolean) -> Unit,
     onEdited: () -> Unit, onSplit: (List<Run>) -> Unit, onBackspaceAtStart: () -> Unit, track: Boolean = false, onComment: (() -> Unit)? = null,
 ) {
     var tfv by remember(p) { mutableStateOf(TextFieldValue(p.text)) }
@@ -109,8 +149,22 @@ internal fun ParaField(
     // The paragraph looks as it does in the document: its style's font, size, colour and spacing, with run formatting on top.
     val render = LocalDocRender.current
     val look = render.looks.of(p)
-    val style: TextStyle = docTextStyle(look, p, render)
-    val rich = remember(p.runs, render, p.dropCap) {
+    val place = p.place(render.kept)
+    val own = docTextStyle(look, p, render)
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val screen = androidx.compose.ui.platform.LocalDensity.current
+    val unit = render.scale.safePt(8f) * screen.density   // pixels for a point of the page
+    val column = render.looks.page.sane().textWidth
+    // A list of the file says where its number and its text stand.
+    val mark = place?.mark?.takeIf { label.isNotEmpty() }
+    val markStyle = mark?.let { k -> markStyle(own, k, render) }
+    val numberAt = remember(place, label, markStyle, render, column) {
+        if (mark == null) null else NumberAt(place, mark, if (unit > 0f) measurer.measure(label, markStyle!!, softWrap = false).size.width / unit else 0f, render.tabEvery, column)
+    }
+    val style: TextStyle = if (place == null) own else own.copy(textIndent = androidx.compose.ui.text.style.TextIndent(
+        firstLine = (((numberAt?.text ?: (place.left + place.first)) - place.start).coerceAtLeast(0f) * render.scale.safePt(8f)).sp, restLine = ((place.left - place.start) * render.scale.safePt(8f)).sp))
+    val tabs = remember(p) { TabsNow() }
+    val rich = remember(p.runs, render, p.dropCap, style, numberAt) {
         VisualTransformation { txt ->
             val a = buildAnnotatedString {
                 // Small caps shown as capitals (same length, so offsets stay put) for fonts without an smcp feature; all caps too.
@@ -120,7 +174,7 @@ internal fun ParaField(
                     if (r.smallCaps || r.caps) for (k in o until e) { val up = shown[k].uppercaseChar(); if (up.toString().length == 1) shown[k] = up }
                     o += r.text.length
                 }
-                append(showTabs(shown.toString())); tabGaps(txt.text); o = 0
+                append(showTabs(shown.toString())); o = 0
                 for (r in p.runs) {
                     val e = minOf(o + r.text.length, txt.text.length)
                     if (o < e) runSpan(r, render)?.let { addStyle(it, o, e) }
@@ -129,7 +183,8 @@ internal fun ParaField(
                 // Drop cap: the first letter large (inline; the editor does not float text around it).
                 if (p.dropCap && txt.text.isNotEmpty() && style.fontSize.isSpecified)
                     addStyle(androidx.compose.ui.text.SpanStyle(fontSize = style.fontSize * 2.6f), 0, 1)
-            }
+            }.let { a -> tabs.fill(a, txt.text) { part -> measurer.measure(part, style.copy(textIndent = null), softWrap = false).multiParagraph.maxIntrinsicWidth }.apply(unit,
+                place ?: plainPlace(), numberAt?.text ?: place?.let { it.left + it.first } ?: p.firstLine.safePt(), render.tabEvery, if (place != null) column else column - p.indent.safePt() - (if (label.isNotEmpty()) 18f + 18f * p.level.coerceIn(0, DocLists.MAX) else 0f)) }
             TransformedText(a, OffsetMapping.Identity)
         }
     }
@@ -145,18 +200,18 @@ internal fun ParaField(
         // Deleted (tracked) text is not checked.
         misspelt = speller.check(t).filter { x -> Runs.slice(p.runs, x.start, x.end).none { it.rev == 2 } }
     }
-    val rule = look.ruleBelow
+    val rule = if (place != null) 0 else look.ruleBelow   // the box of the paragraph has that line too
     Row(Modifier.fillMaxWidth().then(if (rule != 0) Modifier.drawBehind {
         // A paragraph border under the text (Word's Title style), 4 pt below it.
         val y = size.height + 4f * render.scale.safePt(8f) * density
         drawLine(Color(rule), androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), strokeWidth = (0.75f * render.scale.safePt(8f) * density).coerceAtLeast(1f))
     }.padding(bottom = (5f * render.scale.safePt(8f)).dp.safePad()) else Modifier)) {
         // List labels hang in the indent, as in Word (0.25" for the label).
-        val label = (18f * render.scale.safePt(8f)).dp.safePad()
-        if (DocLists.isList(p)) {
+        val labelRoom = (18f * render.scale.safePt(8f)).dp.safePad()
+        if (numberAt == null && label.isNotEmpty()) {
             // Each level indents a further 0.25"; numbers wider than the label (iii., 10.) widen it rather than wrap.
             if (p.level > 0) Spacer(Modifier.width((18f * render.scale.safePt(8f) * p.level.coerceIn(0, DocLists.MAX)).dp.safePad()))
-            Text(DocLists.label(p, number, render.looks), style = style.copy(textAlign = TextAlign.Start, textIndent = null), maxLines = 1, softWrap = false, modifier = Modifier.widthIn(min = label).padding(end = 2.dp))
+            Text(label, style = style.copy(textAlign = TextAlign.Start, textIndent = null), maxLines = 1, softWrap = false, modifier = Modifier.widthIn(min = labelRoom).padding(end = 2.dp))
         }
         // A mark (a small square before a label) sits on the first line, before the text.
         p.mark?.let { mk ->
@@ -192,11 +247,15 @@ internal fun ParaField(
                 } else { if (nv.selection != tfv.selection) p.pending = null; tfv = nv; p.sel = nv.selection }
             }
         Box(Modifier.weight(1f)) {
+        if (numberAt != null && place != null) {
+            val far = ((numberAt.number - place.start) * render.scale.safePt(8f)).dp; val right = place.rtl == true
+            Text(label, style = markStyle!!, maxLines = 1, softWrap = false, modifier = Modifier.align(if (right) Alignment.TopEnd else Alignment.TopStart).absoluteOffset(x = if (right) -far else far).wrapContentWidth(if (right) Alignment.End else Alignment.Start, unbounded = true))
+        }
         BasicTextField(
             value = tfv,
             onValueChange = change,
             textStyle = style, cursorBrush = SolidColor(render.accent), visualTransformation = rich, onTextLayout = { layout = it },
-            modifier = Modifier.fillMaxWidth().onRightClick { menuAt = it }.drawWithContent { drawContent(); val l = layout; if (l != null && misspelt.isNotEmpty() && l.layoutInput.text.length == tfv.text.length) drawSquiggles(l, misspelt, tfv.text.length, render.revision)
+            modifier = Modifier.fillMaxWidth().onRightClick { menuAt = it }.drawWithContent { drawContent(); val l = layout; if (l != null && tabs.gaps.any { it.lead != null } && l.layoutInput.text.length == tfv.text.length) drawTabLeads(l, tabs.gaps, style.color); if (l != null && misspelt.isNotEmpty() && l.layoutInput.text.length == tfv.text.length) drawSquiggles(l, misspelt, tfv.text.length, render.revision)
                     // Double strikethrough: two lines that Compose cannot draw as a text decoration.
                     if (l != null && l.layoutInput.text.length == tfv.text.length && p.runs.any { it.doubleStrike })
                         drawDoubleStrikes(l, p.runs, render) { run -> if (run.size > 0f && run.size.isFinite()) (run.size.safePt(200f) * render.scale.safePt(8f)).sp.toPx() else if (style.fontSize.isSpecified) style.fontSize.toPx() else 14.sp.toPx() } }.focusRequester(fr).onFocusChanged { f -> if (f.isFocused != wasFocused) { wasFocused = f.isFocused; onTyping(f.isFocused) }; if (f.isFocused) onFocused() }

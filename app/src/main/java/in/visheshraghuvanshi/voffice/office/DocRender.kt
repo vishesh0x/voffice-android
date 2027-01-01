@@ -189,25 +189,36 @@ private fun layoutBody(m: DocModel, begin: (Int, Int) -> android.graphics.Canvas
         }
         val all = m.paras + notes
         val wholes = WholeObjects(m.paras)
-        val pdfNums = DocLists.numbers(all)
+        val labels = DocLists.labels(all, m.looks, m.kept)
+        val tabEvery = m.tabEvery()
         val frame = bottomY - top
         /** A text paragraph laid out for the column width, with its spacing, list label and line heights. */
         class Laid(val look: Look, val paint: TextPaint, val layout: StaticLayout, val before: Float, val after: Float, val label: String,
-                   val hang: Float, val mark: ImageBlock?, val markW: Float, val xOff: Float, val strikes: List<Strike>, val heights: List<Float>)
+                   val hang: Float, val mark: ImageBlock?, val markW: Float, val xOff: Float, val strikes: List<Strike>, val heights: List<Float>,
+                   val place: documents.core.DocParaPlace?, val labelPaint: TextPaint, val labelX: Float)
         // Paragraphs laid out ahead (keep with next looks at the ones after), until they are drawn.
         val laid = HashMap<Int, Laid>()
         fun built(i: Int): Laid = laid.getOrPut(i) {
             val p = all[i]
             val look = m.looks.of(p)
-            val prev = all.getOrNull(i - 1); val next = all.getOrNull(i + 1)
-            fun same(o: Para?) = o != null && !o.isBlock && (o.styleId ?: o.style.name) == (p.styleId ?: p.style.name)
-            val before = if (look.contextual && same(prev)) 0f else p.before ?: look.before
-            val after = if (look.contextual && same(next)) 0f else p.after ?: look.after
+            val place = p.place(m.kept)
+            val before = if (i < m.paras.size) m.space(i, top = true) else p.before ?: look.before
+            val after = if (i < m.paras.size) m.space(i, top = false) else p.after ?: look.after
             val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                textSize = look.sizePt; color = if (look.color != 0) look.color else 0xFF000000.toInt(); typeface = face(look.font, look.bold, look.italic)
+                textSize = look.sizePt; typeface = face(look.font, look.bold, look.italic)
+                // Text without a colour of its own is white on a dark colour behind its paragraph, as in Word.
+                color = if (look.color != 0) look.color else if (place != null && `in`.visheshraghuvanshi.voffice.ui.isDark(place.shade)) 0xFFFFFFFF.toInt() else 0xFF000000.toInt()
             }
-            val label = DocLists.label(p, pdfNums[i], m.looks)
-            val hang = if (label.isNotEmpty()) 18f + 18f * p.level.coerceIn(0, DocLists.MAX) else 0f
+            val label = labels[i]
+            // A list of the file says where its number and its text stand.
+            val own = place?.mark?.takeIf { label.isNotEmpty() }
+            val labelPaint = if (own == null) paint else TextPaint(paint).apply {
+                typeface = face(own.font.ifEmpty { look.font }, own.bold ?: look.bold, own.italic ?: look.italic)
+                if (own.size > 0f) textSize = own.size
+                if (own.color != 0) color = own.color
+            }
+            val number = if (own != null) `in`.visheshraghuvanshi.voffice.ui.NumberAt(place, own, labelPaint.measureText(label), tabEvery, width) else null
+            val hang = if (label.isNotEmpty() && number == null) 18f + 18f * p.level.coerceIn(0, DocLists.MAX) else 0f
             val strikes = ArrayList<Strike>()
             val txt = android.text.SpannableStringBuilder().also { sb ->
                 if (p.runs.all { it.hidden }) sb.append(" ")
@@ -218,11 +229,35 @@ private fun layoutBody(m: DocModel, begin: (Int, Int) -> android.graphics.Canvas
             val mark = p.mark
             val markW = if (mark != null) (mark.frac * width).coerceIn(2f, width / 4) else 0f
             val markGap = if (mark != null) 2f else 0f
-            val layout = StaticLayout.Builder.obtain(txt, 0, txt.length, paint, (width - p.indent - hang - markW - markGap).toInt().coerceAtLeast(20)).setAlignment(align)
-                .setLineSpacing(0f, (p.line ?: look.line) * 1.0f)
+            val from = place?.start ?: p.indent
+            if (place != null) {   // the indents of the first line and of the others, from where the text can start
+                val first = Math.round((number?.text ?: (place.left + place.first)) - from).coerceAtLeast(0); val rest = Math.round(place.left - from).coerceAtLeast(0)
+                if (first != 0 || rest != 0) txt.setSpan(android.text.style.LeadingMarginSpan.Standard(first, rest), 0, txt.length, android.text.Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+                if (place.lineKind.toInt() != 0) txt.setSpan(LineHeight(Math.round(place.line.coerceIn(1f, 1584f)), place.lineKind.toInt() == 2), 0, txt.length, android.text.Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+            }
+            if (txt.contains('\t')) tabGaps(txt, place ?: plainPlace(), number?.text ?: place?.let { it.left + it.first } ?: 0f, tabEvery, if (place != null) width else width - p.indent - hang - markW - markGap) { a, b -> Layout.getDesiredWidth(txt, a, b, paint) }
+                .forEach { g -> txt.setSpan(TabSpan(g.width, g.lead), g.at, g.at + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
+            val layout = StaticLayout.Builder.obtain(txt, 0, txt.length, paint, (width - from - (place?.right ?: 0f) - hang - markW - markGap).toInt().coerceAtLeast(20)).setAlignment(align)
+                .setLineSpacing(0f, if (place != null && place.lineKind.toInt() != 0) 1f else (p.line ?: look.line) * 1.0f)
+                .setTextDirection(when (place?.rtl) { true -> android.text.TextDirectionHeuristics.RTL; false -> android.text.TextDirectionHeuristics.LTR; else -> android.text.TextDirectionHeuristics.FIRSTSTRONG_LTR })
                 .setJustificationMode(if (p.align == 3) android.graphics.text.LineBreaker.JUSTIFICATION_MODE_INTER_WORD else android.graphics.text.LineBreaker.JUSTIFICATION_MODE_NONE).build()
-            Laid(look, paint, layout, before, after, label, hang, mark, markW, p.indent + hang + markW + markGap, strikes,
-                List(layout.lineCount) { k -> (layout.getLineBottom(k) - layout.getLineTop(k)).toFloat() })
+            Laid(look, paint, layout, before, after, label, hang, mark, markW, if (place?.rtl == true) place.right else from + hang + markW + markGap, strikes,
+                List(layout.lineCount) { k -> (layout.getLineBottom(k) - layout.getLineTop(k)).toFloat() }, place, labelPaint,
+                if (number == null) p.indent else if (place?.rtl == true) width - number.number - labelPaint.measureText(label) else number.number)
+        }
+        /** Whether paragraphs [a] and [b] stand in one box of lines and colour. */
+        fun sameBox(a: Int, b: Int): Boolean {
+            val p = m.paras.getOrNull(a)?.place(m.kept) ?: return false
+            return m.paras.getOrNull(b)?.let { !it.pageBreak && p.joins(it.place(m.kept)) } == true
+        }
+        /** The colour and the lines around the part of paragraph [i] that stands in this column. */
+        fun drawBox(f: documents.core.DocParaPlace, heights: List<Float>, plan: List<UInt>, i: Int) {
+            val above = sameBox(i - 1, i); val below = sameBox(i, i + 1); val n = plan.firstOrNull()?.toInt() ?: 0
+            val whole = n >= heights.size
+            val y0 = y - if (above && y > top) built(i).before.coerceAtMost(y - top) else 0f
+            val y1 = (if (above) y else y + f.rules[0].room) + heights.take(n).sum() + if (whole) (if (below) built(i).after else f.rules[2].room) else 0f
+            val x0 = left + (if (f.rtl == true) f.right else f.start) - f.rules[1].room; val x1 = left + width - (if (f.rtl == true) f.start else f.right) + f.rules[3].room
+            drawParaBox(page.canvas, f, android.graphics.RectF(x0, y0, x1, y1), topLine = !above, bottomLine = whole && !below)
         }
         /** Where a table's columns are, its cell text paint and its cell padding. */
         class TableGeo(val cols: Int, val xs: FloatArray, val tp: TextPaint, val pad: Float)
@@ -384,9 +419,12 @@ private fun layoutBody(m: DocModel, begin: (Int, Int) -> android.graphics.Canvas
                 else documents.core.docSplitLines(t.heights, bottomY - y, frame, y <= top, keepLines, widow)
             if (onPara != null && !placed && idx < m.paras.size) { val over = y > top && plan.firstOrNull() == 0u; onPara(idx, if (over) pageNo + 1 else pageNo, if (over) top else y) }
             if (plan.firstOrNull() == 0u) { nextFrame(); plan = documents.core.docSplitLines(t.heights, bottomY - y, frame, true, keepLines, widow) }
+            val around = t.place?.takeIf { it.framed }
+            if (around != null && onPara == null) drawBox(around, t.heights, plan, idx)
+            if (around != null && !sameBox(idx - 1, idx)) y += around.rules[0].room
             if (label.isNotEmpty() && layout.lineCount > 0) {   // the list label hangs in the indent, on the first line
                 ensure((layout.getLineBottom(0) - layout.getLineTop(0)).toFloat())
-                page.canvas.drawText(label, left + p.indent, y + layout.getLineBaseline(0), paint)
+                page.canvas.drawText(label, left + t.labelX, y + layout.getLineBaseline(0), t.labelPaint)
             }
             if (mark != null && layout.lineCount > 0) {
                 ensure((layout.getLineBottom(0) - layout.getLineTop(0)).toFloat())
@@ -398,8 +436,9 @@ private fun layoutBody(m: DocModel, begin: (Int, Int) -> android.graphics.Canvas
                 }
             }
             drawLayout(layout, left + t.xOff, t.strikes, plan)
+            if (around != null && !sameBox(idx, idx + 1)) y += around.rules[2].room
             laid.remove(idx)
-            if (look.ruleBelow != 0) { page.canvas.drawLine(left, y + 4f, left + width, y + 4f, Paint().apply { color = look.ruleBelow; strokeWidth = 0.75f }); y += 5f }
+            if (look.ruleBelow != 0 && t.place == null) { page.canvas.drawLine(left, y + 4f, left + width, y + 4f, Paint().apply { color = look.ruleBelow; strokeWidth = 0.75f }); y += 5f }
             y += t.after
         }
         end()
@@ -407,6 +446,57 @@ private fun layoutBody(m: DocModel, begin: (Int, Int) -> android.graphics.Canvas
 
 /** The pagination that applies to [p]: its own setting, else its style's (keep with next, keep lines together, widow control). */
 private fun keepsOf(p: Para, look: Look) = Triple(p.keepNext ?: look.keepNext, p.keepLines ?: look.keepLines, p.widow ?: look.widow)
+
+/** The room that a line at a side of a paragraph needs. */
+private val documents.core.DocRule.room: Float get() = if (width > 0f) width.coerceIn(0f, 100f) + space.coerceIn(0f, 100f) else 0f
+
+/** The colour and the lines around a paragraph, in [r]. */
+private fun drawParaBox(c: android.graphics.Canvas, f: documents.core.DocParaPlace, r: android.graphics.RectF, topLine: Boolean, bottomLine: Boolean) {
+    if (f.shade != 0) c.drawRect(r, Paint().apply { color = f.shade })
+    f.rules.forEachIndexed { side, rule ->
+        if (rule.width <= 0f || side == 0 && !topLine || side == 2 && !bottomLine) return@forEachIndexed
+        val w = rule.width.coerceIn(0.1f, 100f); val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (rule.color != 0) rule.color else 0xFF000000.toInt(); style = Paint.Style.STROKE; strokeWidth = w }
+        fun line(at: Float) = when (side) {
+            0 -> c.drawLine(r.left, r.top + at, r.right, r.top + at, p); 1 -> c.drawLine(r.left + at, r.top, r.left + at, r.bottom, p)
+            2 -> c.drawLine(r.left, r.bottom - at, r.right, r.bottom - at, p); else -> c.drawLine(r.right - at, r.top, r.right - at, r.bottom, p)
+        }
+        when (rule.kind.toInt()) {
+            1 -> { p.strokeWidth = w / 3; line(w / 6); line(w * 5 / 6) }
+            2 -> { p.pathEffect = android.graphics.DashPathEffect(floatArrayOf(w * 4, w * 3), 0f); line(w / 2) }
+            3 -> { p.pathEffect = android.graphics.DashPathEffect(floatArrayOf(w, w), 0f); line(w / 2) }
+            else -> line(w / 2)
+        }
+    }
+}
+
+/** Lines of [height], or of at least that height, with the room over the letters, as in Word. */
+private class LineHeight(private val height: Int, private val least: Boolean) : android.text.style.LineHeightSpan {
+    override fun chooseHeight(text: CharSequence?, start: Int, end: Int, spanstartv: Int, lineHeight: Int, fm: Paint.FontMetricsInt) {
+        val now = fm.descent - fm.ascent
+        if (now <= 0 || least && now >= height) return
+        // A line that is too low for its letters cuts them at the top, and keeps most of the part under the line.
+        fm.descent = minOf(fm.descent, (height * 0.3f).toInt().coerceAtLeast(1)); fm.ascent = fm.descent - height
+        fm.top = fm.ascent; fm.bottom = fm.descent
+    }
+}
+
+/** A tab as wide as its stop needs, filled with [lead]. */
+private class TabSpan(private val wide: Float, private val lead: Char?) : android.text.style.ReplacementSpan() {
+    override fun getSize(paint: Paint, text: CharSequence?, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int {
+        if (fm != null) paint.getFontMetricsInt(fm)
+        return wide.toInt().coerceAtLeast(1)
+    }
+    override fun draw(canvas: android.graphics.Canvas, text: CharSequence?, start: Int, end: Int, x: Float, top: Int, y: Int, bottom: Int, paint: Paint) {
+        val em = paint.textSize; val to = x + wide
+        if (lead == null || wide < em * 0.3f) return
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = paint.color; strokeWidth = (em * 0.06f).coerceAtLeast(0.3f) }
+        if (lead == '_') { canvas.drawLine(x, y + p.strokeWidth, to, y + p.strokeWidth, p); return }
+        // The marks stand on one grid in all lines, so that those of two lines are one under the other.
+        val step = em * if (lead == '-') 0.35f else 0.27f; val at = if (lead == '.') y - p.strokeWidth else y - em * 0.27f
+        var k = kotlin.math.ceil(x / step) * step
+        while (k + step * 0.6f <= to) { if (lead == '-') canvas.drawLine(k, at, k + step * 0.6f, at, p) else canvas.drawCircle(k + step * 0.3f, at, p.strokeWidth, p); k += step }
+    }
+}
 
 /** A double-struck stretch of a laid-out text: [start] until [end], drawn for a font of [size] points in [color]. */
 private class Strike(val start: Int, val end: Int, val size: Float, val color: Int)

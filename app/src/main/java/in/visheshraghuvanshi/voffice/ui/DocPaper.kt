@@ -32,10 +32,15 @@ import `in`.visheshraghuvanshi.voffice.office.DocModel
 import `in`.visheshraghuvanshi.voffice.office.Look
 import `in`.visheshraghuvanshi.voffice.office.Para
 import `in`.visheshraghuvanshi.voffice.office.Run
+import `in`.visheshraghuvanshi.voffice.office.place
+import `in`.visheshraghuvanshi.voffice.office.space
 
 /** The page a document is drawn on: its looks, [scale] (dp and sp per point) and the page margins on screen. */
 /** [mode] is the view-only reading mode: 0 paper (white), 1 sepia, 2 dark. It is never saved in the document. */
-class DocRender(val looks: DocLooks, val scale: Float, val marginL: Dp, val marginR: Dp, val marginT: Dp, val marginB: Dp, val mode: Int = 0) {
+class DocRender(val looks: DocLooks, val scale: Float, val marginL: Dp, val marginR: Dp, val marginT: Dp, val marginB: Dp, val mode: Int = 0,
+                /** The document as its file has it ([DocModel.kept]): it places the paragraphs. */ val kept: documents.core.DocKept? = null) {
+    /** The distance of the tab stops that no paragraph sets, in points. */
+    val tabEvery: Float by lazy { kept?.spacing()?.tab ?: 36f }
     /** The document's own page colour on the paper view; the sepia and dark reading modes keep theirs. */
     val paper: Color get() = when (mode) { 1 -> Color(0xFFF4E8D0); 2 -> Color(0xFF1C1B1A); else -> if (looks.page.color != 0) Color(looks.page.color) else PaperColor }
     val ink: Color get() = when (mode) { 1 -> Color(0xFF3E2F1C); 2 -> Color(0xFFE8E2D8); else -> InkColor }
@@ -44,7 +49,7 @@ class DocRender(val looks: DocLooks, val scale: Float, val marginL: Dp, val marg
     /** Tracked changes: a light red on the dark page (the dark red was 2.6:1 there). */
     val revision: Color get() = if (mode == 2) Color(0xFFF2B8B5) else RevisionColor
     /** For what sits on a colour of the document itself (a shaded cell): the inks as printed, in every reading mode. */
-    fun asPrinted(): DocRender = if (mode == 0) this else DocRender(looks, scale, marginL, marginR, marginT, marginB)
+    fun asPrinted(): DocRender = if (mode == 0) this else DocRender(looks, scale, marginL, marginR, marginT, marginB, kept = kept)
     /** A document colour made readable on this mode's paper (dark ink is lightened on the dark page, and the reverse). */
     fun readable(argb: Int): Color {
         val c = Color(argb); if (mode == 0) return c
@@ -112,22 +117,28 @@ fun fontFamilyOf(name: String?): FontFamily = `in`.visheshraghuvanshi.voffice.of
 
 /** The text style of a paragraph from its look (and its own direct spacing / alignment). */
 fun docTextStyle(look: Look, p: Para?, r: DocRender): TextStyle {
+    val place = p?.place(r.kept)
     val size = (look.sizePt.safePt(MAX_TEXT_PT) * r.scale.safePt(8f)).coerceAtLeast(1f)
     val line = (p?.line ?: look.line).let { if (it.isFinite()) it.coerceIn(0.5f, 4f) else 1.08f }
     return TextStyle(
         fontFamily = fontFamilyOf(look.font), fontSize = size.sp,
         fontWeight = if (look.bold) FontWeight.Bold else if (DocLooks.isLight(look.font)) FontWeight.Light else FontWeight.Normal,
         fontStyle = if (look.italic) FontStyle.Italic else FontStyle.Normal,
-        color = if (look.color != 0) r.readable(look.color) else r.ink,
+        // Text without a colour of its own is white on a dark colour behind its paragraph, as in Word.
+        color = if (look.color != 0) r.readable(look.color) else if (r.mode == 0 && place != null && isDark(place.shade)) Color.White else r.ink,
         // Word's single line is about 1.17 em for most fonts.
-        lineHeight = (size * line * 1.17f).sp,
+        lineHeight = (if (place != null && place.lineKind.toInt() == 1) place.line.coerceIn(1f, MAX_SPACE_PT) * r.scale.safePt(8f)
+            else if (place != null && place.lineKind.toInt() == 2) maxOf(size * 1.17f, place.line.safePt() * r.scale.safePt(8f)) else size * line * 1.17f).sp,
         lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
         textAlign = when (p?.align ?: look.align) { 1 -> TextAlign.Center; 2 -> TextAlign.End; 3 -> TextAlign.Justify; else -> TextAlign.Start },
         textIndent = if (p != null && p.firstLine > 0f) TextIndent(firstLine = (p.firstLine.safePt() * r.scale.safePt(8f)).sp) else null,
         // Each paragraph reads in the direction of its own text (Arabic or Hebrew right to left), whatever the phone's language.
-        textDirection = androidx.compose.ui.text.style.TextDirection.Content,
+        textDirection = when (place?.rtl) { true -> androidx.compose.ui.text.style.TextDirection.Rtl; false -> androidx.compose.ui.text.style.TextDirection.Ltr; else -> androidx.compose.ui.text.style.TextDirection.Content },
     )
 }
+
+/** Whether white text reads better on [argb] than black (0: no colour). */
+internal fun isDark(argb: Int): Boolean = (argb ushr 24) > 127 && (0.299f * ((argb shr 16) and 255) + 0.587f * ((argb shr 8) and 255) + 0.114f * (argb and 255)) < 90f
 
 /** Direct run formatting drawn over the paragraph style (null when the run has none). */
 /** The colour of tracked insertions and deletions on the page. */
@@ -199,11 +210,7 @@ fun spacing(m: DocModel, i: Int, top: Boolean): Dp {
     val r = LocalDocRender.current
     val p = m.paras[i]
     if (p.isBlock) return (6f * r.scale.safePt(8f)).dp.safePad()
-    val look = m.looks.of(p)
-    val neighbour = m.paras.getOrNull(if (top) i - 1 else i + 1)
-    if (look.contextual && neighbour != null && !neighbour.isBlock && (neighbour.styleId ?: neighbour.style.name) == (p.styleId ?: p.style.name)) return 0.dp
-    val pt = if (top) (p.before ?: look.before) else (p.after ?: look.after)
-    return (pt.safePt() * r.scale.safePt(8f)).dp.safePad()
+    return (m.space(i, top).safePt() * r.scale.safePt(8f)).dp.safePad()
 }
 
 /**
@@ -214,7 +221,7 @@ fun spacing(m: DocModel, i: Int, top: Boolean): Dp {
  */
 @Composable
 internal fun PaperRow(newSheet: Boolean, restBefore: () -> Dp, top: Dp, spaceTop: Dp, spaceBottom: Dp, indent: Float, lineNo: Int? = null, onHeight: (Int) -> Unit = {},
-             ink: SheetInk? = null, inkTop: SheetInk? = null, inkRest: SheetInk? = null, onOpen: (Para) -> Unit = {}, content: @Composable () -> Unit) {
+             ink: SheetInk? = null, inkTop: SheetInk? = null, inkRest: SheetInk? = null, onOpen: (Para) -> Unit = {}, indentEnd: Float = 0f, frame: ParaFrame? = null, content: @Composable () -> Unit) {
     val r = LocalDocRender.current
     Column(Modifier.fillMaxWidth()) {
         if (newSheet) {
@@ -224,7 +231,8 @@ internal fun PaperRow(newSheet: Boolean, restBefore: () -> Dp, top: Dp, spaceTop
         } else if (top > 0.dp) BarePaper(top, inkTop, onOpen)
         Box(Modifier.fillMaxWidth().onSizeChanged { onHeight(it.height) }.background(r.paper).sheetInk(ink, r)) {
             SheetArtTaps(ink, behind = true, onOpen)
-            Box(Modifier.fillMaxWidth().padding(start = textStart(r.marginL, indent, r.scale), end = r.marginR.safePad(), top = spaceTop.safePad(), bottom = spaceBottom.safePad())) {
+            Box(Modifier.fillMaxWidth().padding(start = textStart(r.marginL, indent, r.scale), end = textStart(r.marginR, indentEnd, r.scale))
+                .then(if (frame == null) Modifier.padding(top = spaceTop.safePad(), bottom = spaceBottom.safePad()) else Modifier.paraFrame(frame, r, spaceTop.safePad(), spaceBottom.safePad()))) {
                 content()
             }
             SheetArtTaps(ink, behind = false, onOpen)
