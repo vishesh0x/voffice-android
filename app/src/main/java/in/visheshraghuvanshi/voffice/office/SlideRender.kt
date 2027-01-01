@@ -554,6 +554,8 @@ private fun drawShadow(c: Canvas, sh: SShape, s: documents.core.SlideShadow, l: 
         if (!filled && sh.image == null) { style = Paint.Style.STROKE; strokeWidth = ((sh.look?.line?.widthPt ?: 1.2f) * k).coerceAtLeast(1f) }
     }
     c.withTranslation(off[0] * k, off[1] * k) {
+        // A shadow can be larger or smaller than its shape; it grows from one point of it.
+        if (s.scaleX != 1f || s.scaleY != 1f) scale(s.scaleX, s.scaleY, l + s.fromX * bw, t + s.fromY * bh)
         if (sh.image != null) c.drawRect(l, t, l + bw, t + bh, p) else if (p.style == Paint.Style.STROKE) drawOutline(c, sh, l, t, bw, bh, null, p) else drawOutline(c, sh, l, t, bw, bh, p, null)
     }
 }
