@@ -81,7 +81,12 @@ class DocxParityTest {
             if (old.isFailure) continue
             val new = runCatching { Docx.read(ByteArrayInputStream(bytes), reject, keep) }
             assertTrue("$what $mode: the old reader opens it, the new one fails: ${new.exceptionOrNull()}", new.isSuccess)
-            assertEquals(text(old.getOrThrow()), text(new.getOrThrow()), "$what $mode")
+            // Text after a page break that stands in a paragraph starts the next page, as in Word and LibreOffice, so the new reader makes a
+            // paragraph of it. The old reader left it on the page before the break. So for a file with such a break, the line ends do not
+            // count; all the text must still be the same and in the same order.
+            val cut = new.getOrThrow().paras.any { it.pageBreak && !it.isBlock }
+            fun shown(m: DocModel) = text(m).let { if (cut) it.replace("\n", "") else it }
+            assertEquals(shown(old.getOrThrow()), shown(new.getOrThrow()), "$what $mode")
         }
     }
 
