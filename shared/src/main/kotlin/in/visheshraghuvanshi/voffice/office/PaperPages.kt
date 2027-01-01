@@ -2,6 +2,7 @@ package `in`.visheshraghuvanshi.voffice.office
 
 import documents.core.DocHeads
 import documents.core.DocSection
+import documents.core.DocColumn
 import documents.core.DocSheet
 
 // The pages of a document: the size and the columns of each section, and the headers and footers as the file has them.
@@ -9,10 +10,15 @@ import documents.core.DocSheet
 /** The page of a section. Lengths are in points. */
 class PaperPage(val page: PageSetup, val headAt: Float, val footAt: Float, val headGap: Float, val footGap: Float,
             /** The section begins where the one before it ends. Otherwise it begins on a new page (2: an even one, 3: an odd one). */
-            val starts: Int)
+            val starts: Int,
+            /** The width of each column of text and the gap after it, as the file has them (null: all have one width, see [PageSetup.cols]). */
+            val columns: List<DocColumn>? = null,
+            /** A line stands between the columns. */
+            val columnLine: Boolean = false)
 
 private fun DocSheet.paper(own: PageSetup?) = PaperPage((own ?: page.let { PageSetup(it.w, it.h, it.left, it.right, it.top, it.bottom, it.cols, it.colGap, it.lineNumbers, it.color) }).sane(),
-    headAt.coerceIn(0f, 2000f), footAt.coerceIn(0f, 2000f), headGap.coerceIn(0f, 500f), footGap.coerceIn(0f, 500f), starts.toInt())
+    headAt.coerceIn(0f, 2000f), footAt.coerceIn(0f, 2000f), headGap.coerceIn(0f, 500f), footGap.coerceIn(0f, 500f), starts.toInt(),
+    columns.takeIf { own == null || own.cols == page.cols && own.colGap == page.colGap && own.wPt == page.w && own.left == page.left && own.right == page.right }, columnLine && (own == null || own.cols == page.cols))
 
 /** The page of each section, in order. The last one is the page of the document, which the app can change. */
 fun DocModel.paperPages(): List<PaperPage> {
@@ -20,7 +26,7 @@ fun DocModel.paperPages(): List<PaperPage> {
     val breaks = paras.filterIndexed { i, p -> p.sectionBreak && i < paras.lastIndex }
     if (breaks.isEmpty()) return listOf(last)
     // A section that the file does not know has the page of the document, and a page break of its own where it needs one.
-    val own = PaperPage(last.page, last.headAt, last.footAt, last.headGap, last.footGap, 1)
+    val own = PaperPage(last.page, last.headAt, last.footAt, last.headGap, last.footGap, 1, last.columns, last.columnLine)
     val all = breaks.map { p -> if (p.kept > 0) kept?.sectionSheet(p.kept.toUInt())?.paper(null) ?: own else own }
     return all + if (breaks.any { it.kept > 0 }) last else own
 }

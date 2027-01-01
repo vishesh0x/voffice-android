@@ -159,7 +159,7 @@ internal fun DocScene.draw(c: android.graphics.Canvas, k: Float, paper: Int, mak
 private fun layoutBody(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, heads: PageHeads, begin: (Int, Int) -> android.graphics.Canvas, end: () -> Unit, onPara: ((Int, Int, Float) -> Unit)? = null) {
         val known = Known()
         fun DocAround.early() = y.from.toInt() != 2 || y.by < 0f || y.align.toInt() != 0
-        if (sheets.indices.any { sheets[it].page.cols > 1 && it < sheets.lastIndex && sheets[it + 1].starts == 1 } ||
+        if (sheets.indices.any { (sheets[it].columns?.size ?: sheets[it].page.cols) > 1 && it < sheets.lastIndex && sheets[it + 1].starts == 1 } ||
             m.paras.any { p -> p.drawings.any { it.around != null } || p.piece?.look?.around != null || p.table != null && p.tablePlace(m.kept)?.around?.early() == true }) {
             val scratch = createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
             for (k in 1..6) { val even = HashMap(known.even); val early = known.early; layoutRun(m, maker, sheets, heads, known, { _, _ -> android.graphics.Canvas(scratch) }, {}, null); if (even == known.even && early == known.early) break }
@@ -187,10 +187,24 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
         /** This section has a column break: its columns end where the file says. */
         var cut = false
         // Newspaper columns: text fills a column top to bottom, then the next, then the next page.
-        var cols = 1; var gap = 0f; var width = 0f; var col = 0; var left = 0f
+        var cols = 1; var width = 0f; var col = 0; var left = 0f
+        /** The widths of the columns, and the gap after each. */
+        var wide = listOf(0f to 0f); var uneven = false
+        // Paragraphs and tables laid out ahead (keep with next looks at the ones after), until they are drawn.
+        val laid = HashMap<Int, Laid>()
+        val tables = HashMap<Int, TableLay>()
+        /** Goes to column [k]. What is laid out ahead for another width is laid out again. */
+        fun toColumn(k: Int) { col = k; left = pg.left + wide.take(k).sumOf { (it.first + it.second).toDouble() }.toFloat(); if (width != wide[k].first) { width = wide[k].first; laid.clear(); tables.clear() } }
         /** Where the columns of this section start on this page, and how high those are that are full. */
         var band = 0f; val full = ArrayList<Float>()
-        fun take() { cols = pg.cols.coerceIn(1, 20); gap = if (cols > 1) pg.colGap else 0f; width = ((pg.textWidth - gap * (cols - 1)) / cols).coerceAtLeast(20f); col = 0; left = pg.left; cut = false }
+        fun take() {
+            val own = sheet.columns?.filter { it.w.isFinite() && it.gap.isFinite() }?.takeIf { it.isNotEmpty() }
+            cols = (own?.size ?: pg.cols).coerceIn(1, 45)
+            val gap = if (cols > 1) pg.colGap else 0f
+            wide = own?.take(cols)?.map { it.w.coerceIn(20f, 5000f) to it.gap.coerceIn(0f, 5000f) } ?: List(cols) { ((pg.textWidth - gap * (cols - 1)) / cols).coerceAtLeast(20f) to gap }
+            uneven = wide.any { kotlin.math.abs(it.first - wide[0].first) > 0.5f }
+            toColumn(0); cut = false
+        }
         class Pg(val canvas: android.graphics.Canvas)
         fun fresh() { blocks = LinkedHashMap(known.early[pageNo] ?: emptyMap()) }
         take(); room(); band = top; fresh()
@@ -200,12 +214,15 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
         var bottomY = floor
         fun limit() { bottomY = if (col < cols - 1) even[section to pageNo]?.let { minOf(band + it, floor) } ?: floor else floor }
         limit()
-        // Paragraphs and tables laid out ahead (keep with next looks at the ones after), until they are drawn.
-        val laid = HashMap<Int, Laid>()
-        val tables = HashMap<Int, TableLay>()
-        fun newPage() { end(); pageNo++; opens = false; fresh(); room(); page = Pg(begin(pageNo, section)); y = top; band = top; full.clear(); col = 0; left = pg.left; limit() }
+        /** The line between the columns that have text, as long as the longest of them. */
+        fun divide() {
+            if (!sheet.columnLine || col == 0) return
+            val low = band + maxOf(full.maxOrNull() ?: 0f, y - band); var x = pg.left
+            for (k in 0 until col) { x += wide[k].first + wide[k].second; (x - wide[k].second / 2).let { page.canvas.drawLine(it, band, it, low, Paint().apply { strokeWidth = 0.5f; color = 0xFF000000.toInt() }) } }
+        }
+        fun newPage() { divide(); end(); pageNo++; opens = false; fresh(); room(); page = Pg(begin(pageNo, section)); y = top; band = top; full.clear(); toColumn(0); limit() }
         /** Where text goes when the current column is full: the next column, or the next page. */
-        fun nextFrame() { if (col < cols - 1) { full += y - band; col++; left = pg.left + col * (width + gap); y = band; limit() } else newPage() }
+        fun nextFrame() { if (col < cols - 1) { full += y - band; toColumn(col + 1); y = band; limit() } else newPage() }
         fun ensure(h: Float) { if (y + h > bottomY && y > top) nextFrame() }
         /** Columns over a section that goes on are of one height: the next run knows it. */
         fun makeEven() {
@@ -221,11 +238,11 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
             laid.clear(); tables.clear()
             val same = kotlin.math.abs(next.page.wPt - pg.wPt) < 1f && kotlin.math.abs(next.page.hPt - pg.hPt) < 1f
             if (next.starts == 1 && same) {
-                makeEven()
+                makeEven(); divide()
                 y = maxOf(y, band + (full.maxOrNull() ?: 0f)); section++; sheet = next; pg = next.page; take(); band = y; full.clear(); limit()
                 return
             }
-            section++; sheet = next; pg = next.page; take()
+            divide(); section++; sheet = next; pg = next.page; take()
             fun open() { end(); pageNo++; opens = true; fresh(); room(); page = Pg(begin(pageNo, section)); y = top; band = top; full.clear(); limit() }
             open()
             // A section that starts on an odd or an even page can need an empty page before it.
@@ -298,7 +315,7 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
             var pos = 0; var h = t.heights[0]; var misses = 0
             while (pos < text.length) {
                 val all = blocks.values.toList(); val lead = if (pos == 0) first else rest
-                if (pos > 0 && docFree(all, left, left + width, y, 1e6f).whole && known.early[pageNo + 1].isNullOrEmpty()) {
+                if (pos > 0 && !uneven && docFree(all, left, left + width, y, 1e6f).whole && known.early[pageNo + 1].isNullOrEmpty()) {
                     val l = t.part(text, pos, text.length, (t.layout.width - rest).toInt())
                     val hs = t.high(l)
                     val room = (floor - band).coerceAtLeast(20f)
@@ -474,8 +491,7 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
                 continue
             }
             if (p.vanishes) { if (onPara != null && !placed && idx < m.paras.size) onPara(idx, pageNo, y); continue }
-            val t = built(idx)
-            val layout = t.layout; val look = t.look; val paint = t.paint; val label = t.label; val mark = t.mark; val markW = t.markW
+            var t = built(idx); val look = t.look
             // Keep with next: this paragraph, the ones after it that keep with next too, and the lines of the one after them
             // that have to stay with it start on the next column or page when they do not fit here but fit on an empty one.
             if (keepsOf(p, look).first && y > top) {
@@ -497,7 +513,7 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
                     if (!kn) break
                     j++
                 }
-                if (documents.core.docKeepBreakBefore(need, bottomY - y - t.before, frame, false)) nextFrame()
+                if (documents.core.docKeepBreakBefore(need, bottomY - y - t.before, frame, false)) { nextFrame(); t = built(idx) }
             }
             y += if (y > top) t.before else 0f
             // How many lines go in each column or page (keep lines together and widow / orphan control are decided in the core).
@@ -507,10 +523,11 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
             var plan = if (t.heights.isNotEmpty() && t.heights.sum() <= bottomY - y) listOf(t.heights.size.toUInt())
                 else documents.core.docSplitLines(t.heights, bottomY - y, frame, y <= top, keepLines, widow)
             if (onPara != null && !placed && idx < m.paras.size) { val over = y > top && plan.firstOrNull() == 0u; onPara(idx, if (over) pageNo + 1 else pageNo, if (over) top else y) }
-            if (plan.firstOrNull() == 0u) { nextFrame(); plan = documents.core.docSplitLines(t.heights, bottomY - y, frame, true, keepLines, widow) }
+            if (plan.firstOrNull() == 0u) { nextFrame(); t = built(idx); plan = documents.core.docSplitLines(t.heights, bottomY - y, frame, true, keepLines, widow) }
+            val layout = t.layout; val paint = t.paint; val label = t.label; val mark = t.mark; val markW = t.markW
             val around = t.place?.takeIf { it.framed }
-            // Beside an object each line has its own width.
-            val shared = t.mark == null && t.heights.isNotEmpty() && layout.text.isNotEmpty() && (blocks.isNotEmpty() && !docFree(blocks.values.toList(), left, left + width, y, t.heights.sum()).whole ||
+            // Beside an object each line has its own width, and so it has in columns of different widths.
+            val shared = t.mark == null && t.heights.isNotEmpty() && layout.text.isNotEmpty() && (uneven && plan.size > 1 || blocks.isNotEmpty() && !docFree(blocks.values.toList(), left, left + width, y, t.heights.sum()).whole ||
                 y + t.heights.sum() > bottomY && !known.early[pageNo + 1].isNullOrEmpty())
             if (shared) {
                 val text = android.text.SpannableStringBuilder(layout.text).also { s -> s.getSpans(0, s.length, android.text.style.LeadingMarginSpan::class.java).forEach(s::removeSpan) }
@@ -539,7 +556,7 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
             y += t.after
         }
         known.early = early
-        end()
+        divide(); end()
     }
 
 /** The pagination that applies to [p]: its own setting, else its style's (keep with next, keep lines together, widow control). */

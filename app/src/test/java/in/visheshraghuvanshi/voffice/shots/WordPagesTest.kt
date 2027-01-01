@@ -127,4 +127,29 @@ class WordPagesTest {
         doc.paras[1].pageBreak = false
         assertEquals("no break at all", false, doc.paras[1].colBreak)
     }
+
+    private val narrow = "<w:cols w:num=\"2\" w:sep=\"1\" w:space=\"400\" w:equalWidth=\"0\"><w:col w:w=\"2000\" w:space=\"400\"/><w:col w:w=\"7600\"/></w:cols>"
+
+    @Test fun columnsHaveTheirOwnWidths() {
+        val right = "<w:pPr><w:spacing w:before=\"0\" w:after=\"0\"/><w:jc w:val=\"right\"/></w:pPr>"
+        val b = sheets(read(p(m(red), right) + p(col + m(blue), tight) + p(m(green), right), section(more = narrow))).single()
+        assertEquals(150f, of(b, red).right.toFloat(), 4f); assertEquals(170f, of(b, blue).left.toFloat(), 4f); assertEquals(550f, of(b, green).right.toFloat(), 4f)
+        // The line in the middle of the gap is as long as the longest column.
+        fun dark(x: Int, y: Int) = b.getPixel(x, y).let { android.graphics.Color.red(it) < 200 && android.graphics.Color.blue(it) < 200 && android.graphics.Color.green(it) < 200 }
+        fun line(y: Int) = (158..162).any { dark(it, y) }
+        assertTrue(line(of(b, red).top) && line(of(b, green).bottom - 8)); assertTrue(!line(of(b, green).bottom + 40))
+    }
+
+    @Test fun aParagraphTakesTheWidthOfEachColumn() {
+        val b = sheets(read(p(m(red, "word ".repeat(120), 40), tight) + p(m(blue), tight), section(more = narrow)))[0]
+        var first = 0; var second = 0
+        for (y in 0 until b.height) for (x in 0 until b.width) { val c = b.getPixel(x, y); if (android.graphics.Color.red(c) > 200 && android.graphics.Color.green(c) < 80) { if (x < 160) first = maxOf(first, x) else second = maxOf(second, x) } }
+        assertTrue("in the first column: $first", first in 100..151); assertTrue("as wide as the second: $second", second in 480..551)
+        assertTrue("${of(b, blue)}", of(b, blue).left > 165 && of(b, blue).top >= of(b, red).top)
+    }
+
+    @Test fun moreThanFourColumns() {
+        val b = sheets(read((0..4).joinToString("") { p((if (it > 0) col else "") + m(if (it == 4) blue else red, "M"), tight) }, section(more = "<w:cols w:num=\"5\" w:space=\"200\"/>"))).single()
+        assertEquals(50f + 4 * 102, of(b, blue).left.toFloat(), 4f)
+    }
 }
