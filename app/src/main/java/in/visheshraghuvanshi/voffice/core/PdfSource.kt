@@ -35,16 +35,19 @@ class PdfSource private constructor(
     private var closed = false
     private fun checkOpen() { if (closed) throw kotlinx.coroutines.CancellationException("PDF closed") }
 
-    /** Width / height of page [i]: always a finite number above 0 (see [safeRatio]). */
+    /** Page [i], or null when PDFium cannot load it (a damaged page in a file whose other pages are fine). */
+    private fun page(i: Int): PdfRenderer.Page? = try { renderer.openPage(i) } catch (e: IllegalStateException) { null }
+
+    /** Width / height of page [i]: always a finite number above 0 (see [safeRatio]). A page that cannot be loaded has the shape of A4. */
     fun ratio(i: Int): Float = synchronized(lock) {
         checkOpen()
-        renderer.openPage(i).use { safeRatio(it.width, it.height) }
+        page(i)?.use { safeRatio(it.width, it.height) } ?: 0.707f
     }
 
     /** The size of page [i] as shown, in points (1/72 inch); at least 1 x 1, so no caller divides by 0. */
     fun pagePoints(i: Int): Pair<Float, Float> = synchronized(lock) {
         checkOpen()
-        renderer.openPage(i).use { it.width.coerceAtLeast(1).toFloat() to it.height.coerceAtLeast(1).toFloat() }
+        page(i)?.use { it.width.coerceAtLeast(1).toFloat() to it.height.coerceAtLeast(1).toFloat() } ?: (595f to 842f)
     }
 
     /** True when page [i] opens in the renderer (PDFium cannot load the pages of some damaged files). */
@@ -59,7 +62,7 @@ class PdfSource private constructor(
         val bmp = synchronized(lock) {
             checkOpen()
             // A page that PDFium cannot load (a damaged page in a file whose other pages are fine) shows as a blank page.
-            val page = try { renderer.openPage(i) } catch (e: IllegalStateException) {
+            val page = page(i) ?: run {
                 return Bitmap.createBitmap(widthPx.coerceAtLeast(1), (widthPx * 1.414f).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
             }
             page.use { p ->
@@ -84,7 +87,7 @@ class PdfSource private constructor(
      */
     fun renderRegion(i: Int, fullW: Int, l: Float, t: Float, r: Float, b: Float, maxPx: Int = maxPixels): Bitmap? = synchronized(lock) {
         checkOpen()
-        renderer.openPage(i).use { p ->
+        page(i)?.use { p ->
             if (p.width <= 0 || p.height <= 0 || r <= l || b <= t) return@use null
             var scale = fullW.toFloat() / p.width
             var w = (r - l) * p.width * scale; var h = (b - t) * p.height * scale

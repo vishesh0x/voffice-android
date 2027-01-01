@@ -77,7 +77,8 @@ fun FormScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
                 val byPage = list.groupBy { it.page }.toSortedMap()
                 byPage.forEach { (pg, fs) ->
                     item(key = "h$pg") { SectionTitle(if (pg >= 0) stringResource(R.string.page_n, pg + 1) else stringResource(R.string.other_fields)) }
-                    items(fs, key = { it.name }) { f -> FieldRow(f, values[f.name] ?: "", { values[f.name] = it }, Modifier.widthIn(max = 640.dp)) }
+                    // By place: a file can have two fields of one name, and two equal keys stop the app.
+                    items(fs.size, key = { "$pg/$it" }) { k -> val f = fs[k]; FieldRow(f, values[f.name] ?: "", { values[f.name] = it }, Modifier.widthIn(max = 640.dp)) }
                 }
                 item(key = "flatten") {
                     Surface(shape = MaterialTheme.shapes.largeIncreased, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.widthIn(max = 640.dp)) {
