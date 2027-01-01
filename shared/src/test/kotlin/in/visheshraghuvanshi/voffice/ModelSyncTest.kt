@@ -87,8 +87,8 @@ class ModelSyncTest {
                 // Pictures must decode (the model leaves out a picture the platform cannot read), and their size comes from
                 // the picture itself.
                 "bytes" to { PNG_1x1 }, "ext" to { "png" }, "wPx" to { 1 }, "hPx" to { 1 }, "w" to { 1 }, "h" to { 1 },
-                // In range: crops are fractions of at most 0.9, turns are degrees, wrap and text-box shape are small codes.
-                "cropL" to { 0.1f }, "cropT" to { 0.2f }, "cropR" to { 0.3f }, "cropB" to { 0.15f }, "rotation" to { 90 }, "wrap" to { 3 },
+                // In range: picture width fraction and crops are fractions, turns are degrees, wrap and text-box shape are small codes.
+                "frac" to { 0.5f }, "cropL" to { 0.1f }, "cropT" to { 0.2f }, "cropR" to { 0.3f }, "cropB" to { 0.15f }, "rotation" to { 90 }, "wrap" to { 3 },
                 "shape" to { 2 },
                 // Bookmarks and comments name a paragraph by its index: the one paragraph of the filled document.
                 "para" to { 0.toUInt() },
