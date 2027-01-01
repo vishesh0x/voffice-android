@@ -32,8 +32,8 @@ import documents.core.DocTable as NTable
 object RustDoc {
     private val styles = PStyle.values()
 
-    private fun NRun.kotlin() = Run(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps, doubleStrike, caps, hidden)
-    private fun Run.native() = NRun(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps, doubleStrike, caps, hidden)
+    private fun NRun.kotlin() = Run(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps, doubleStrike, caps, hidden, off.toInt())
+    private fun Run.native() = NRun(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps, doubleStrike, caps, hidden, off.toUByte())
     private fun NLook.kotlin() = Look(font, sizePt, color, bold, italic, before, after, line, align, ruleBelow, contextual, keepNext, keepLines, widow)
     private fun Look.native() = NLook(font, sizePt, color, bold, italic, before, after, line, align, ruleBelow, contextual, keepNext, keepLines, widow)
     private fun DocHfArt.kotlin() = HfArt(pic?.block(), slot, rule, font, color, size)

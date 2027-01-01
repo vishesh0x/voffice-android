@@ -152,13 +152,13 @@ fun runSpan(run: Run, r: DocRender): SpanStyle? {
     val deco = listOfNotNull(if (run.u || run.link != null || run.rev == 1) TextDecoration.Underline else null, if (run.strike || run.rev == 2) TextDecoration.LineThrough else null)
     val base = if (run.size > 0f && run.size.isFinite()) (run.size.safePt(MAX_TEXT_PT) * r.scale.safePt(8f)).sp else androidx.compose.ui.unit.TextUnit.Unspecified
     return SpanStyle(
-        fontWeight = if (run.b) FontWeight.Bold else null, fontStyle = if (run.i) FontStyle.Italic else null,
+        fontWeight = if (run.b) FontWeight.Bold else if (run.off and Run.NOT_BOLD != 0) FontWeight.Normal else null, fontStyle = if (run.i) FontStyle.Italic else if (run.off and Run.NOT_ITALIC != 0) FontStyle.Normal else null,
         textDecoration = if (deco.isEmpty()) null else TextDecoration.combine(deco),
         // Superscript and subscript sit above or below the line at about 60% of the size, as Word draws them.
         fontSize = if (run.va != 0) (if (base.isSpecified) base * 0.6f else 0.6.em) else base,
         baselineShift = when (run.va) { 1 -> androidx.compose.ui.text.style.BaselineShift.Superscript; 2 -> androidx.compose.ui.text.style.BaselineShift.Subscript; else -> null },
         color = if (run.rev != 0) r.revision else if (run.color != 0) (if (run.hl != 0) Color(run.color) else r.readable(run.color))   // on a highlight: as printed
-            else if (run.link != null) r.readable(0xFF1155CC.toInt()) else if (run.hl != 0) Color.Black else Color.Unspecified,
+            else if (run.link != null) r.readable(0xFF1155CC.toInt()) else if (run.hl != 0) Color.Black else if (run.off and Run.NOT_COLOR != 0) r.ink else Color.Unspecified,
         background = if (run.hl != 0) Color(run.hl) else Color.Unspecified,
         fontFamily = run.font?.let { fontFamilyOf(it) },
         // Character spacing in points at the page scale; small caps via the font's smcp feature where it has one.

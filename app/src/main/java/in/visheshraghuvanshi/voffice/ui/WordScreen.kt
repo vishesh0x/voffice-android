@@ -351,7 +351,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
     LaunchedEffect(showFormat) { if (showFormat && win.compact) keyboard?.hide() }
     LaunchedEffect(imeOpen) { if (imeOpen && showFormat && win.compact) showFormat = false }
     LaunchedEffect(model) { if (model != null) Handoff.takePending()?.let { quietly { listState.scrollToItem(it.first) } } }
-    fun fmt(attr: Int) { cur?.let { it.toggle(attr); changed() } }
+    fun fmt(attr: Int) { cur?.let { it.toggle(attr, model?.looks?.of(it)); changed() } }
 
     // The screen itself takes keyboard focus, so Ctrl+S / Ctrl+P / zoom keys work before any paragraph is tapped.
     val aboveToolbar = keepClearOf(80.dp)   // the text cursor stays above the floating toolbar, not only above the keyboard
@@ -752,8 +752,8 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                             }
                         },
                         content = {
-                            ToggleIcon(Icons.Rounded.FormatBold, stringResource(R.string.bold), cur?.isOn(0) == true) { fmt(0) }
-                            ToggleIcon(Icons.Rounded.FormatItalic, stringResource(R.string.italic), cur?.isOn(1) == true) { fmt(1) }
+                            ToggleIcon(Icons.Rounded.FormatBold, stringResource(R.string.bold), cur?.isOn(0, model?.looks?.of(cur)) == true) { fmt(0) }
+                            ToggleIcon(Icons.Rounded.FormatItalic, stringResource(R.string.italic), cur?.isOn(1, model?.looks?.of(cur)) == true) { fmt(1) }
                             ToggleIcon(Icons.Rounded.FormatUnderlined, stringResource(R.string.underline), cur?.isOn(2) == true) { fmt(2) }
                             ToggleIcon(Icons.Rounded.TextFormat, stringResource(R.string.text_format), showFormat) { showFormat = !showFormat }
                         })

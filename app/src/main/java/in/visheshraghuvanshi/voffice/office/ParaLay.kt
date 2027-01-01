@@ -26,35 +26,40 @@ internal class ParaMaker(val m: DocModel) {
 
     /** Appends [runs] to [sb] with their own formats (bold, size, colour, font, ...); double-struck runs go into [strikes]
      *  ([size] is the paragraph's font size). */
-    fun appendRuns(sb: android.text.SpannableStringBuilder, runs: List<Run>, bold: Boolean, italic: Boolean, strikes: MutableList<Strike>? = null, size: Float = body.sizePt, ink: Int = 0xFF000000.toInt()) {
+    fun appendRuns(sb: android.text.SpannableStringBuilder, runs: List<Run>, bold: Boolean, italic: Boolean, strikes: MutableList<Strike>? = null, size: Float = body.sizePt, ink: Int = 0xFF000000.toInt(), font: String? = body.font, auto: Int = 0xFF000000.toInt()) {
         for (r in runs) {
             if (r.hidden) continue   // hidden text does not print
             // All caps print in capitals; the document keeps the text as typed.
             val st = sb.length; sb.append(if (r.caps) r.text.uppercase() else r.text); val en = sb.length
-            if (r.b || r.i) sb.setSpan(android.text.style.StyleSpan(if (r.b && r.i) Typeface.BOLD_ITALIC else if (r.b) Typeface.BOLD else Typeface.ITALIC), st, en, 0)
+            val isBold = r.b || bold && r.off and Run.NOT_BOLD == 0; val isItalic = r.i || italic && r.off and Run.NOT_ITALIC == 0
+            // Normal letters in a bold style need a typeface of their own.
+            if (bold && !isBold || italic && !isItalic) { if (r.font == null) sb.setSpan(android.text.style.TypefaceSpan(face(font, isBold, isItalic)), st, en, 0) }
+            else if (r.b || r.i) sb.setSpan(android.text.style.StyleSpan(if (r.b && r.i) Typeface.BOLD_ITALIC else if (r.b) Typeface.BOLD else Typeface.ITALIC), st, en, 0)
             if (r.u) sb.setSpan(android.text.style.UnderlineSpan(), st, en, 0)
             if (r.strike && !r.doubleStrike) sb.setSpan(android.text.style.StrikethroughSpan(), st, en, 0)
             if (r.doubleStrike && en > st) strikes?.add(Strike(st, en, (if (r.size > 0f) r.size else size) * if (r.va != 0) 0.6f else 1f, if (r.color != 0) r.color else ink))
             if (r.size > 0f) sb.setSpan(android.text.style.AbsoluteSizeSpan(Math.round(r.size)), st, en, 0)
             if (r.color != 0) sb.setSpan(android.text.style.ForegroundColorSpan(r.color), st, en, 0)
             else if (r.link != null) sb.setSpan(android.text.style.ForegroundColorSpan(0xFF1155CC.toInt()), st, en, 0)
+            else if (r.off and Run.NOT_COLOR != 0) sb.setSpan(android.text.style.ForegroundColorSpan(auto), st, en, 0)
             if (r.link != null && !r.u) sb.setSpan(android.text.style.UnderlineSpan(), st, en, 0)
             if (r.hl != 0) sb.setSpan(android.text.style.BackgroundColorSpan(r.hl), st, en, 0)
             if (r.va != 0) {
                 sb.setSpan(if (r.va == 1) android.text.style.SuperscriptSpan() else android.text.style.SubscriptSpan(), st, en, 0)
                 sb.setSpan(android.text.style.RelativeSizeSpan(0.6f), st, en, 0)
             }
-            r.font?.let { f -> sb.setSpan(android.text.style.TypefaceSpan(face(f, r.b || bold, r.i || italic)), st, en, 0) }
+            r.font?.let { f -> sb.setSpan(android.text.style.TypefaceSpan(face(f, isBold, isItalic)), st, en, 0) }
         }
     }
 
     /** Lays [p] out in the look [look] for [width] points. */
     fun lay(p: Para, look: Look, label: String, before: Float, after: Float, width: Float): Laid {
         val place = p.place(m.kept)
+        // Text without a colour of its own is white on a dark colour behind its paragraph, as in Word.
+        val auto = if (place != null && `in`.visheshraghuvanshi.voffice.ui.isDark(place.shade)) 0xFFFFFFFF.toInt() else 0xFF000000.toInt()
         val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             textSize = look.sizePt; typeface = face(look.font, look.bold, look.italic)
-            // Text without a colour of its own is white on a dark colour behind its paragraph, as in Word.
-            color = if (look.color != 0) look.color else if (place != null && `in`.visheshraghuvanshi.voffice.ui.isDark(place.shade)) 0xFFFFFFFF.toInt() else 0xFF000000.toInt()
+            color = if (look.color != 0) look.color else auto
         }
         // A list of the file says where its number and its text stand.
         val own = place?.mark?.takeIf { label.isNotEmpty() }
@@ -68,7 +73,7 @@ internal class ParaMaker(val m: DocModel) {
         val strikes = ArrayList<Strike>()
         val txt = android.text.SpannableStringBuilder().also { sb ->
             if (p.runs.all { it.hidden }) sb.append(" ")
-            appendRuns(sb, p.runs, look.bold, look.italic, strikes, look.sizePt, paint.color)
+            appendRuns(sb, p.runs, look.bold, look.italic, strikes, look.sizePt, paint.color, look.font, auto)
         }
         val align = when (p.align) { 1 -> Layout.Alignment.ALIGN_CENTER; 2 -> Layout.Alignment.ALIGN_OPPOSITE; else -> Layout.Alignment.ALIGN_NORMAL }
         // A mark (a small square before a label) sits on the first line, before the text.

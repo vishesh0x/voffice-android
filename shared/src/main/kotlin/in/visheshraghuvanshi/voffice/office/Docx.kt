@@ -11,8 +11,8 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 /** A [Run] as the Rust core's record, and back (the run operations live in core_more.rs). */
-internal fun Run.ffi() = documents.core.DocRun(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps, doubleStrike, caps, hidden)
-internal fun documents.core.DocRun.kotlinRun() = Run(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps, doubleStrike, caps, hidden)
+internal fun Run.ffi() = documents.core.DocRun(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps, doubleStrike, caps, hidden, off.toUByte())
+internal fun documents.core.DocRun.kotlinRun() = Run(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps, doubleStrike, caps, hidden, off.toInt())
 internal fun List<Run>.ffi() = map { it.ffi() }
 internal fun List<documents.core.DocRun>.kotlinRuns() = map { it.kotlinRun() }
 
@@ -49,13 +49,18 @@ data class Run(val text: String, val b: Boolean = false, val i: Boolean = false,
                /** Shown in capitals; the text stays as typed. */
                val caps: Boolean = false,
                /** Hidden text: it stays in the file, does not show and does not print. */
-               val hidden: Boolean = false) {
+               val hidden: Boolean = false,
+               /** What the style of the paragraph gives and this text does not take: [NOT_BOLD], [NOT_ITALIC], [NOT_COLOR]. */
+               val off: Int = 0) {
+    companion object { const val NOT_BOLD = 1; const val NOT_ITALIC = 2; const val NOT_COLOR = 4 }
+    fun bold(look: Look) = b || look.bold && off and NOT_BOLD == 0
+    fun italic(look: Look) = i || look.italic && off and NOT_ITALIC == 0
     fun sameFmt(o: Run) = b == o.b && i == o.i && u == o.u && size == o.size && color == o.color && font == o.font && strike == o.strike &&
         hl == o.hl && va == o.va && link == o.link && rev == o.rev && uStyle == o.uStyle && spacing == o.spacing && smallCaps == o.smallCaps &&
-        doubleStrike == o.doubleStrike && caps == o.caps && hidden == o.hidden
+        doubleStrike == o.doubleStrike && caps == o.caps && hidden == o.hidden && off == o.off
     /** True when the run has any direct formatting (beyond its paragraph style), or is a tracked change. */
     val formatted get() = b || i || u || strike || size > 0f || color != 0 || font != null || hl != 0 || va != 0 || link != null || rev != 0 ||
-        spacing != 0f || smallCaps || doubleStrike || caps || hidden
+        spacing != 0f || smallCaps || doubleStrike || caps || hidden || off != 0
     /** The same text with no direct formatting (a link, a tracked change and hidden text are kept: they are content, not looks). */
     fun plainFmt() = Run(text, link = link, rev = rev, hidden = hidden)
     fun has(attr: Int) = when (attr) { 0 -> b; 1 -> i; else -> u }
@@ -85,15 +90,19 @@ object Runs {
         documents.core.runsEditTracked(runs.ffi(), new, pending?.ffi(), selEnd).let { it.runs.kotlinRuns() to it.cursor }
     /** Runs with their tracked changes accepted (insertions kept, deletions gone) or rejected (the opposite). */
     fun resolve(runs: List<Run>, accept: Boolean): List<Run> = documents.core.runsResolve(runs.ffi(), accept).kotlinRuns()
-    fun allHave(runs: List<Run>, from: Int, to: Int, attr: Int): Boolean = documents.core.runsAllHave(runs.ffi(), from, to, attr)
+    fun allHave(runs: List<Run>, from: Int, to: Int, attr: Int, look: Look? = null): Boolean = documents.core.runsAllHave(runs.ffi(), from, to, attr, look.gives())
     /** Applies [f] to the runs between [from] and [to]. */
     fun apply(runs: List<Run>, from: Int, to: Int, f: (Run) -> Run): List<Run> {
         val len = plain(runs).length
         return norm(slice(runs, 0, from) + slice(runs, from, to).map(f) + slice(runs, to, len))
     }
     /** Toggles bold(0)/italic(1)/underline(2) over a range. */
-    fun toggle(runs: List<Run>, from: Int, to: Int, attr: Int): List<Run> =
-        documents.core.runsToggle(runs.ffi(), from, to, attr).kotlinRuns()
+    fun toggle(runs: List<Run>, from: Int, to: Int, attr: Int, look: Look? = null): List<Run> =
+        documents.core.runsToggle(runs.ffi(), from, to, attr, look.gives()).kotlinRuns()
+    /** The format of the next letters with one of them switched. */
+    fun toggle(run: Run, attr: Int, look: Look? = null): Run = documents.core.runToggle(run.ffi(), attr, look.gives()).kotlinRun()
+    /** Bold and italic that the style of a paragraph gives by itself. */
+    private fun Look?.gives(): UByte = ((if (this?.bold == true) Run.NOT_BOLD else 0) or (if (this?.italic == true) Run.NOT_ITALIC else 0)).toUByte()
 }
 
 /**
@@ -455,14 +464,15 @@ class Para(style: PStyle = PStyle.BODY, runs: List<Run> = emptyList()) {
     /** Format armed for the next typed characters when there is no selection. */
     var pending: Run? get() = edit.pending; set(v) { if (v != edit.pending) edit = edit.copy(pending = v) }
     val text: String get() = Runs.plain(runs)
-    fun isOn(attr: Int): Boolean {
+    /** Whether the selection, or the next letters, have bold (0), italic (1) or an underline (2); [look] is that of the style. */
+    fun isOn(attr: Int, look: Look? = null): Boolean {
         val n = text.length; val a = minOf(sel.start, sel.end).coerceIn(0, n); val b = maxOf(sel.start, sel.end).coerceIn(0, n)
-        return if (a != b) Runs.allHave(runs, a, b, attr) else (pending ?: Runs.formatAt(runs, a)).has(attr)
+        return if (a != b) Runs.allHave(runs, a, b, attr, look) else (pending ?: Runs.formatAt(runs, a)).let { r -> when { attr == 0 && look != null -> r.bold(look); attr == 1 && look != null -> r.italic(look); else -> r.has(attr) } }
     }
-    fun toggle(attr: Int) {
+    fun toggle(attr: Int, look: Look? = null) {
         val n = text.length; val a = minOf(sel.start, sel.end).coerceIn(0, n); val b = maxOf(sel.start, sel.end).coerceIn(0, n)
-        if (a != b) runs = Runs.toggle(runs, a, b, attr)
-        else { val cur = pending ?: Runs.formatAt(runs, a); pending = cur.with(attr, !cur.has(attr)) }
+        if (a != b) runs = Runs.toggle(runs, a, b, attr, look)
+        else { val cur = pending ?: Runs.formatAt(runs, a); pending = Runs.toggle(cur, attr, look) }
     }
     /**
      * Applies a format change to the selection, or arms it for the next typed characters when nothing is selected (the way the
