@@ -227,12 +227,12 @@ class TableEdgeTest : ScreenTestBase() {
             val render = remember { DocRender(DocLooks.Default, 1.4f, 24.dp, 24.dp, 24.dp, 24.dp) }
             CompositionLocalProvider(LocalDocRender provides render) {
                 Column(Modifier.padding(16.dp).background(render.paper)) {
+                    Text("Page text")
                     HeaderFooterStrip("Header text", HfArt(ImageBlock(ByteArray(0), "png", 100, 50, frac = Float.NaN), size = Float.POSITIVE_INFINITY)) {}
                     SheetEnd({ Float.NaN.dp }) {}
                     SheetEnd({ (-40f).dp }) {}
                     SheetEnd({ 1e9f.dp }) {}
                     DocRuler(1e9f, -500f, Float.NaN, 1.4f)
-                    Text("Page text")
                 }
             }
         }
