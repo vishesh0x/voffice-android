@@ -215,3 +215,44 @@ class LastRowTest : ScreenTestBase() {
         assertEquals(1_048_575 to 16_383, st.selR to st.selC)
     }
 }
+
+/** Pictures in the cells of a Word table: none, one pixel, a picture of 100 m, and bytes that are no picture. The file opens, prints and saves. */
+class PictureInACellTest : ScreenTestBase() {
+    private fun docx(cx: Long, cy: Long, pic: ByteArray): ByteArray {
+        val drawing = """<w:r><w:drawing><wp:inline><wp:extent cx="$cx" cy="$cy"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:blipFill><a:blip r:embed="rId1"/></pic:blipFill><pic:spPr><a:xfrm><a:ext cx="$cx" cy="$cy"/></a:xfrm></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>"""
+        val cell = "<w:tc><w:p><w:r><w:t>Before</w:t></w:r>$drawing<w:r><w:t>after</w:t></w:r></w:p></w:tc>"
+        val parts = mapOf(
+            "[Content_Types].xml" to """<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>""".toByteArray(),
+            "_rels/.rels" to """<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>""".toByteArray(),
+            "word/_rels/document.xml.rels" to """<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image1.png"/></Relationships>""".toByteArray(),
+            "word/media/image1.png" to pic,
+            "word/document.xml" to """<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body><w:tbl><w:tr>$cell$cell</w:tr></w:tbl><w:p/></w:body></w:document>""".toByteArray(),
+        )
+        return java.io.ByteArrayOutputStream().also { out ->
+            java.util.zip.ZipOutputStream(out).use { z -> for ((n, b) in parts) { z.putNextEntry(java.util.zip.ZipEntry(n)); z.write(b); z.closeEntry() } }
+        }.toByteArray()
+    }
+
+    private fun opens(name: String, cx: Long, cy: Long, pic: ByteArray = png(4, 4)) {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val f = java.io.File(ctx.cacheDir, "$name.docx").apply { writeBytes(docx(cx, cy, pic)) }
+        val m = Docx.read(f.inputStream())
+        assertEquals("Beforeafter", m.paras.first { it.table != null }.table!!.cells[0][0].filter { it.isLetter() })
+        var n = 0
+        val spare = android.graphics.Canvas(android.graphics.Bitmap.createBitmap(8, 8, android.graphics.Bitmap.Config.ARGB_8888))
+        Docx.layoutPages(m, begin = { check(++n < 20) { "too many pages" }; spare }, end = {})
+        assertEquals(1, n)
+        shot("cell-picture-$name") { WordScreen(Uri.fromFile(f), {}, {}) }
+        rule.onAllNodes(hasText("after", substring = true)).assertCountEquals(2)
+    }
+
+    private fun png(w: Int, h: Int) = java.io.ByteArrayOutputStream().also {
+        android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+    }.toByteArray()
+
+    @Test fun usual() = opens("usual", 914_400, 914_400)
+    @Test fun noSize() = opens("none", 0, 0)
+    @Test fun lessThanNothing() = opens("less", -914_400, -1)
+    @Test fun aHundredMetres() = opens("large", 3_600_000_000_000, 3_600_000_000_000)
+    @Test fun noPicture() = opens("damaged", 914_400, 914_400, ByteArray(40) { 7 })
+}
