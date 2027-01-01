@@ -13,12 +13,15 @@ internal class Laid(val look: Look, val paint: TextPaint, val layout: StaticLayo
            val hang: Float, val mark: ImageBlock?, val markW: Float, val xOff: Float, val strikes: List<Strike>, val heights: List<Float>,
            val place: documents.core.DocParaPlace?, val labelPaint: TextPaint, val labelX: Float,
            /** Lays a part of the same text out for another width. */
-           val part: (CharSequence, Int, Int, Int) -> StaticLayout)
+           val part: (CharSequence, Int, Int, Int) -> StaticLayout,
+           /** The heights of the lines of such a part. */
+           val high: (StaticLayout) -> List<Float>)
 
 /** Lays out the paragraphs of [m], in the text and in the cells of its tables. */
 internal class ParaMaker(val m: DocModel) {
     val body: Look = m.looks.byStyle[PStyle.BODY] ?: m.looks.body
     private val tabEvery = m.tabEvery()
+    private val fits = FontFits(::face)
 
     fun face(font: String?, bold: Boolean, italic: Boolean): Typeface {
         DocFonts.typeface(font, bold, italic)?.let { return it }
@@ -28,7 +31,7 @@ internal class ParaMaker(val m: DocModel) {
 
     /** Appends [runs] to [sb] with their own formats (bold, size, colour, font, ...); double-struck runs go into [strikes]
      *  ([size] is the paragraph's font size). */
-    fun appendRuns(sb: android.text.SpannableStringBuilder, runs: List<Run>, bold: Boolean, italic: Boolean, strikes: MutableList<Strike>? = null, size: Float = body.sizePt, ink: Int = 0xFF000000.toInt(), font: String? = body.font, auto: Int = 0xFF000000.toInt()) {
+    fun appendRuns(sb: android.text.SpannableStringBuilder, runs: List<Run>, bold: Boolean, italic: Boolean, strikes: MutableList<Strike>? = null, size: Float = body.sizePt, ink: Int = 0xFF000000.toInt(), font: String? = body.font, auto: Int = 0xFF000000.toInt(), lines: FontLines? = null) {
         for (r in runs) {
             if (r.hidden) continue   // hidden text does not print
             // All caps print in capitals; the document keeps the text as typed.
@@ -40,7 +43,10 @@ internal class ParaMaker(val m: DocModel) {
             if (r.u) sb.setSpan(android.text.style.UnderlineSpan(), st, en, 0)
             if (r.strike && !r.doubleStrike) sb.setSpan(android.text.style.StrikethroughSpan(), st, en, 0)
             if (r.doubleStrike && en > st) strikes?.add(Strike(st, en, (if (r.size > 0f) r.size else size) * if (r.va != 0) 0.6f else 1f, if (r.color != 0) r.color else ink))
-            if (r.size > 0f) sb.setSpan(android.text.style.AbsoluteSizeSpan(Math.round(r.size)), st, en, 0)
+            if (r.size > 0f) sb.setSpan(SizeSpan(r.size), st, en, 0)
+            val fit = fits.of(r.font ?: font, isBold, isItalic)
+            if (fit.wide != 1f && en > st) sb.setSpan(android.text.style.ScaleXSpan(fit.wide), st, en, 0)
+            lines?.add(st, en, (if (r.size > 0f) r.size else size) * if (r.va != 0) 0.6f else 1f, fit)
             if (r.color != 0) sb.setSpan(android.text.style.ForegroundColorSpan(r.color), st, en, 0)
             else if (r.link != null) sb.setSpan(android.text.style.ForegroundColorSpan(0xFF1155CC.toInt()), st, en, 0)
             else if (r.off and Run.NOT_COLOR != 0) sb.setSpan(android.text.style.ForegroundColorSpan(auto), st, en, 0)
@@ -73,9 +79,11 @@ internal class ParaMaker(val m: DocModel) {
         val number = if (own != null) `in`.visheshraghuvanshi.voffice.ui.NumberAt(place, own, labelPaint.measureText(label), tabEvery, width) else null
         val hang = if (label.isNotEmpty() && number == null) 18f + 18f * p.level.coerceIn(0, DocLists.MAX) else 0f
         val strikes = ArrayList<Strike>()
+        val kind = place?.lineKind?.toInt() ?: 0
+        val lines = FontLines(kind, place?.line?.coerceIn(1f, 1584f) ?: 0f, if (kind != 0) 1f else (p.line ?: look.line).coerceIn(0.1f, 20f))
         val txt = android.text.SpannableStringBuilder().also { sb ->
-            if (p.runs.all { it.hidden }) sb.append(" ")
-            appendRuns(sb, p.runs, look.bold, look.italic, strikes, look.sizePt, paint.color, look.font, auto)
+            if (p.runs.all { it.hidden || it.text.isEmpty() }) { sb.append(" "); lines.add(0, 1, look.sizePt, fits.of(look.font, look.bold, look.italic)) }
+            appendRuns(sb, p.runs, look.bold, look.italic, strikes, look.sizePt, paint.color, look.font, auto, lines)
         }
         val align = when (p.align) { 1 -> Layout.Alignment.ALIGN_CENTER; 2 -> Layout.Alignment.ALIGN_OPPOSITE; else -> Layout.Alignment.ALIGN_NORMAL }
         // A mark (a small square before a label) sits on the first line, before the text.
@@ -86,18 +94,17 @@ internal class ParaMaker(val m: DocModel) {
         if (place != null) {   // the indents of the first line and of the others, from where the text can start
             val first = Math.round((number?.text ?: (place.left + place.first)) - from).coerceAtLeast(0); val rest = Math.round(place.left - from).coerceAtLeast(0)
             if (first != 0 || rest != 0) txt.setSpan(android.text.style.LeadingMarginSpan.Standard(first, rest), 0, txt.length, android.text.Spanned.SPAN_INCLUSIVE_INCLUSIVE)
-            if (place.lineKind.toInt() != 0) txt.setSpan(LineHeight(Math.round(place.line.coerceIn(1f, 1584f)), place.lineKind.toInt() == 2), 0, txt.length, android.text.Spanned.SPAN_INCLUSIVE_INCLUSIVE)
         }
+        txt.setSpan(lines, 0, txt.length, android.text.Spanned.SPAN_INCLUSIVE_INCLUSIVE)
         if (txt.contains('\t')) tabGaps(txt, place ?: plainPlace(), number?.text ?: place?.let { it.left + it.first } ?: 0f, tabEvery, if (place != null) width else width - p.indent - hang - markW - markGap) { a, b -> Layout.getDesiredWidth(txt, a, b, paint) }
             .forEach { g -> txt.setSpan(TabSpan(g.width, g.lead), g.at, g.at + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
         fun part(of: CharSequence, start: Int, end: Int, w: Int) = StaticLayout.Builder.obtain(of, start, end, paint, w.coerceAtLeast(20)).setAlignment(align)
-            .setIncludePad(start == 0)   // only the first line of a paragraph has room over its letters
-            .setLineSpacing(0f, if (place != null && place.lineKind.toInt() != 0) 1f else (p.line ?: look.line) * 1.0f)
+            .setIncludePad(false)
             .setTextDirection(when (place?.rtl) { true -> android.text.TextDirectionHeuristics.RTL; false -> android.text.TextDirectionHeuristics.LTR; else -> android.text.TextDirectionHeuristics.FIRSTSTRONG_LTR })
             .setJustificationMode(if (p.align == 3) android.graphics.text.LineBreaker.JUSTIFICATION_MODE_INTER_WORD else android.graphics.text.LineBreaker.JUSTIFICATION_MODE_NONE).build()
         val layout = part(txt, 0, txt.length, (width - from - (place?.right ?: 0f) - hang - markW - markGap).toInt())
         return Laid(look, paint, layout, before, after, label, hang, mark, markW, if (place?.rtl == true) place.right else from + hang + markW + markGap, strikes,
-            List(layout.lineCount) { k -> (layout.getLineBottom(k) - layout.getLineTop(k)).toFloat() }, place, labelPaint,
-            if (number == null) p.indent else if (place?.rtl == true) width - number.number - labelPaint.measureText(label) else number.number, ::part)
+            lines.heights(layout), place, labelPaint,
+            if (number == null) p.indent else if (place?.rtl == true) width - number.number - labelPaint.measureText(label) else number.number, ::part, lines::heights)
     }
 }

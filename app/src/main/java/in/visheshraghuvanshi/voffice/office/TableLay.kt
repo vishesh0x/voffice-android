@@ -102,7 +102,7 @@ internal class TableLay(private val maker: ParaMaker, val grid: TableGrid) {
         val top = textTop(k)
         k.parts.flatMap { p ->
             when (p) {
-                is Words -> (0 until p.laid.layout.lineCount).map { n -> val a = top + p.y + p.laid.around(0); a + p.laid.layout.getLineTop(n) to a + p.laid.layout.getLineBottom(n) }
+                is Words -> { var at = top + p.y + p.laid.around(0); p.laid.heights.map { h -> val a = at; at += h; a to at } }
                 // A table in a cell goes on over pages line by line too.
                 is Inner -> { var at = top + p.y; (0 until p.lay.rows).flatMap { n -> val y = at; at += p.lay.heights[n]; p.lay.lines(n).map { y + it.first to y + it.second }.ifEmpty { listOf(y to at) } } }
                 else -> listOf(top + p.y to top + p.y + p.h)

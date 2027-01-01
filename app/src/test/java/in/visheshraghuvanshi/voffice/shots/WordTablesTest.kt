@@ -135,7 +135,7 @@ class WordTablesTest : ScreenTestBase() {
     }
 
     @Test fun aRowStaysWholeWhereTheFileAsksForIt() {
-        fun doc(pr: String) = read((1..12).joinToString("") { p(m(green), tight) } + table(listOf(6000), "", row(cell(6000, (1..18).joinToString("") { p(m(blue), tight) }), pr = pr)))
+        fun doc(pr: String) = read((1..12).joinToString("") { p(m(green), tight) } + table(listOf(6000), "", row(cell(6000, (1..24).joinToString("") { p(m(blue), tight) }), pr = pr)))
         assertNotNull("it starts on the first page", box(pages(doc("")).first(), blue))
         assertNull("it goes to the next one", box(pages(doc("<w:cantSplit/>")).first(), blue))
     }

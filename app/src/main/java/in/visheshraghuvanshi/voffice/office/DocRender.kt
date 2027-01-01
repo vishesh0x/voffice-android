@@ -210,7 +210,7 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
             if (next.starts == 2 && pageNo % 2 == 1 || next.starts == 3 && pageNo % 2 == 0) open()
         }
         /** Draws a laid-out paragraph [off] from the left: [plan] says how many lines go in each column or page (`doc_split_lines`). [next] is told of each part after the first. */
-        fun drawLayout(l: StaticLayout, off: Float, strikes: List<Strike>, plan: List<UInt>, next: (Int, Int) -> Unit) {
+        fun drawLayout(l: StaticLayout, heights: List<Float>, off: Float, strikes: List<Strike>, plan: List<UInt>, next: (Int, Int) -> Unit) {
             var line = 0
             for (count in plan) {
                 if (count == 0u) { nextFrame(); continue }
@@ -220,7 +220,7 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
                 if (line > 0) next(line, end - line)
                 val c = page.canvas
                 c.withTranslation(left + off, y - l.getLineTop(line)) { c.clipRect(0f, l.getLineTop(line).toFloat(), l.width.toFloat(), l.getLineBottom(end - 1).toFloat()); l.draw(c); drawStrikes(c, l, strikes) }
-                y += l.getLineBottom(end - 1) - l.getLineTop(line)
+                y += heights.subList(line, end).sum()
                 line = end
             }
         }
@@ -278,13 +278,13 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
                 val all = blocks.values.toList(); val lead = if (pos == 0) first else rest
                 if (pos > 0 && docFree(all, left, left + width, y, 1e6f).whole && known.early[pageNo + 1].isNullOrEmpty()) {
                     val l = t.part(text, pos, text.length, (t.layout.width - rest).toInt())
-                    val hs = List(l.lineCount) { k -> (l.getLineBottom(k) - l.getLineTop(k)).toFloat() }
+                    val hs = t.high(l)
                     val room = (floor - band).coerceAtLeast(20f)
                     var plan = documents.core.docSplitLines(hs, bottomY - y, room, y <= top, false, widow)
                     if (plan.firstOrNull() == 0u) { nextFrame(); plan = documents.core.docSplitLines(hs, bottomY - y, room, true, false, widow) }
                     fun back(n: Int) { if (shade != 0) page.canvas.drawRect(left + t.xOff, y, left + width - far, y + hs.take(n).sum(), Paint().apply { color = shade }) }
                     back(plan.firstOrNull()?.toInt() ?: 0)
-                    drawLayout(l, t.xOff + if (justRtl) 0f else rest, t.strikes, plan) { a, n -> if (shade != 0) page.canvas.drawRect(left + t.xOff, y, left + width - far, y + hs.subList(a, a + n).sum(), Paint().apply { color = shade }) }
+                    drawLayout(l, hs, t.xOff + if (justRtl) 0f else rest, t.strikes, plan) { a, n -> if (shade != 0) page.canvas.drawRect(left + t.xOff, y, left + width - far, y + hs.subList(a, a + n).sum(), Paint().apply { color = shade }) }
                     return
                 }
                 if (y + h > bottomY && y > top) { nextFrame(); continue }
@@ -303,7 +303,7 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
                     if (end >= text.length || end > 0 && text[end - 1] == '\n') break
                 }
                 if (line.isEmpty()) { misses++; if (f.next + h > bottomY && y > top) nextFrame() else y = f.next; continue }
-                val base = line.maxOf { it.second.getLineBaseline(0) }; val high = base + line.maxOf { it.second.getLineBottom(0) - it.second.getLineBaseline(0) }.toFloat()
+                val base = line.maxOf { it.second.getLineBaseline(0) }; val high = line.maxOf { t.high(it.second).first() }
                 if (high > h + 0.5f && misses <= 50) { h = high; continue }   // a higher line can reach an object that the lower one did not
                 if (pos == 0 && onPara != null && i < m.paras.size) onPara(i, pageNo, y)
                 val c = page.canvas
@@ -509,7 +509,7 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
                     page.canvas.drawBitmap(bm, null, android.graphics.RectF(mx, mid - h / 2, mx + markW, mid + h / 2), Paint(Paint.FILTER_BITMAP_FLAG))
                 }
             }
-            drawLayout(layout, t.xOff, t.strikes, plan) { from, n -> if (around != null && onPara == null) drawBox(around, t.heights, from, n, idx) }
+            drawLayout(layout, t.heights, t.xOff, t.strikes, plan) { from, n -> if (around != null && onPara == null) drawBox(around, t.heights, from, n, idx) }
             if (around != null && !sameBox(idx, idx + 1)) y += around.rules[2].room
             laid.remove(idx)
             if (look.ruleBelow != 0 && t.place == null) { page.canvas.drawLine(left, y + 4f, left + width, y + 4f, Paint().apply { color = look.ruleBelow; strokeWidth = 0.75f }); y += 5f }
@@ -541,17 +541,6 @@ internal fun drawParaBox(c: android.graphics.Canvas, f: documents.core.DocParaPl
             3 -> { p.pathEffect = android.graphics.DashPathEffect(floatArrayOf(w, w), 0f); line(w / 2) }
             else -> line(w / 2)
         }
-    }
-}
-
-/** Lines of [height], or of at least that height, with the room over the letters, as in Word. */
-internal class LineHeight(private val height: Int, private val least: Boolean) : android.text.style.LineHeightSpan {
-    override fun chooseHeight(text: CharSequence?, start: Int, end: Int, spanstartv: Int, lineHeight: Int, fm: Paint.FontMetricsInt) {
-        val now = fm.descent - fm.ascent
-        if (now <= 0 || least && now >= height) return
-        // A line that is too low for its letters cuts them at the top, and keeps most of the part under the line.
-        fm.descent = minOf(fm.descent, (height * 0.3f).toInt().coerceAtLeast(1)); fm.ascent = fm.descent - height
-        fm.top = fm.ascent; fm.bottom = fm.descent
     }
 }
 
