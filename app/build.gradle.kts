@@ -285,6 +285,8 @@ run {
         systemProperty("robolectric.graphicsMode", "NATIVE")
         // Real-world files outside git: -Psamples=/path/to/folder (SampleScreensTest opens each one in its screen).
         project.findProperty("samples")?.let { systemProperty("samples.dir", it.toString()) }
+        // Which damaged files DamagedNumbersTest makes: -Pdamaged.first=<seed> -Pdamaged.files=<how many of each file>.
+        for (k in listOf("damaged.first", "damaged.files")) project.findProperty(k)?.let { systemProperty(k, it.toString()) }
         maxHeapSize = "3g"
         // UniFFI's Android cleaner uses android.system.SystemCleaner (API 34+); Robolectric implements it with a JDK-internal class.
         jvmArgs("--add-exports=java.base/jdk.internal.ref=ALL-UNNAMED", "--add-opens=java.base/jdk.internal.ref=ALL-UNNAMED")

@@ -260,7 +260,7 @@ fun AnnotateScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
             is Step.Added -> { pending.remove(st.item); if (placing === st.item) placing = null }
             is Step.Removed -> st.items.asReversed().forEach { (i, p) -> pending.add(i.coerceIn(0, pending.size), p) }
             is Step.Erased -> scope.launch {
-                eraseLock.withLock { withContext(Dispatchers.IO) { work?.let { st.before.copyTo(it, overwrite = true) }; st.before.delete() } }
+                eraseLock.withLock { withContext(Dispatchers.IO) { quietly { work?.let { st.before.copyTo(it, overwrite = true) } }; st.before.delete() } }
                 workRev++
             }
         }

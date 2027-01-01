@@ -84,8 +84,8 @@ class ScanPage(val file: File) {
     private var cache: SoftReference<Bitmap>? = null
     /** Decoded (EXIF-corrected) working copy used for previews. */
     fun base(): Bitmap = cache?.get() ?: ImageProc.decode(file.path, 1400).also { cache = SoftReference(it) }
-    /** Finds the page edges; keeps the full frame when nothing convincing is found. */
-    fun autoCrop(): Boolean = Detector.detect(ImageProc.rotate(base(), rotation))?.let { corners = it; true } ?: false
+    /** Finds the page edges; keeps the full frame when nothing convincing is found, or when the photo is gone from the cache. */
+    fun autoCrop(): Boolean = runCatching { Detector.detect(ImageProc.rotate(base(), rotation)) }.getOrNull()?.let { corners = it; true } ?: false
     /** Finds the page, then picks the filter that suits what is on it (text, colour, or a photo that is not a page). */
     fun prepare() {
         quietly { autoCrop() }

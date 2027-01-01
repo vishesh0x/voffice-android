@@ -152,7 +152,7 @@ fun ScanEditScreen(vm: ScanViewModel, onAddMore: () -> Unit, onBack: () -> Unit,
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (OCR_AVAILABLE) ExOutlinedButton(enabled = !ocrBusy, onClick = { scope.launch {
                     ocrBusy = true
-                    val found = withContext(Dispatchers.Default) { ocr(ImageProc.process(cur.base(), cur.rotation, cur.corners, ScanFilter.ORIGINAL, cur.brightness, cur.contrast, cur.sharpness, cur.removeGlare, cur.removeShadows, cur.deskew), ctx.prefs.settings.first().ocrScript) }
+                    val found = withContext(Dispatchers.Default) { runCatching { ocr(ImageProc.process(cur.base(), cur.rotation, cur.corners, ScanFilter.ORIGINAL, cur.brightness, cur.contrast, cur.sharpness, cur.removeGlare, cur.removeShadows, cur.deskew), ctx.prefs.settings.first().ocrScript) }.getOrDefault("") }
                     // No text: a short message, not a dialog whose Copy put that message on the clipboard.
                     if (found.isBlank()) android.widget.Toast.makeText(ctx, R.string.no_text_page, android.widget.Toast.LENGTH_LONG).show() else ocrText = found
                     ocrBusy = false } }) { Icon(Icons.Rounded.TextFields, null); Spacer(Modifier.width(6.dp)); Text(if (ocrBusy) stringResource(R.string.reading_ellipsis) else stringResource(R.string.copy_text)) }

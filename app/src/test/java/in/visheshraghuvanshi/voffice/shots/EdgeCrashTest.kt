@@ -256,3 +256,8 @@ class PictureInACellTest : ScreenTestBase() {
     @Test fun aHundredMetres() = opens("large", 3_600_000_000_000, 3_600_000_000_000)
     @Test fun noPicture() = opens("damaged", 914_400, 914_400, ByteArray(40) { 7 })
 }
+
+/** A scanned page whose photo is gone (Android empties the cache of an app when the storage is full): its buttons do nothing. */
+class LostScanTest : ScreenTestBase() {
+    @Test fun aPageWithNoPhoto() = assertEquals(false, ScanPage(java.io.File("/gone/scan.jpg")).autoCrop())
+}
