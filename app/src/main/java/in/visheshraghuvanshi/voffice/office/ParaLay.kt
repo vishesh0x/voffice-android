@@ -42,6 +42,9 @@ internal class ParaMaker(val m: DocModel, /** What holds the places of the parag
     private val tabEvery = m.tabEvery()
     private val fits = FontFits(::face)
 
+    /** A size that a letter can have: a damaged file can say any. */
+    private fun size(pt: Float): Float = if (pt.isFinite()) pt.coerceIn(1f, 1638f) else 11f
+
     fun face(font: String?, bold: Boolean, italic: Boolean): Typeface {
         DocFonts.typeface(font, bold, italic)?.let { return it }
         val base = when (DocLooks.family(font)) { 1 -> Typeface.SERIF; 2 -> Typeface.MONOSPACE; else -> if (DocLooks.isLight(font) && !bold) Typeface.create("sans-serif-light", Typeface.NORMAL) else Typeface.SANS_SERIF }
@@ -62,10 +65,10 @@ internal class ParaMaker(val m: DocModel, /** What holds the places of the parag
             if (r.u) sb.setSpan(android.text.style.UnderlineSpan(), st, en, 0)
             if (r.strike && !r.doubleStrike) sb.setSpan(android.text.style.StrikethroughSpan(), st, en, 0)
             if (r.doubleStrike && en > st) strikes?.add(Strike(st, en, (if (r.size > 0f) r.size else size) * if (r.va != 0) 0.6f else 1f, if (r.color != 0) r.color else ink))
-            if (r.size > 0f) sb.setSpan(SizeSpan(r.size), st, en, 0)
+            if (r.size > 0f) sb.setSpan(SizeSpan(size(r.size)), st, en, 0)
             val fit = fits.of(r.font ?: font, isBold, isItalic)
             if (fit.wide != 1f && en > st) sb.setSpan(android.text.style.ScaleXSpan(fit.wide), st, en, 0)
-            lines?.add(st, en, (if (r.size > 0f) r.size else size) * if (r.va != 0) 0.6f else 1f, fit)
+            lines?.add(st, en, size(if (r.size > 0f) r.size else size) * if (r.va != 0) 0.6f else 1f, fit)
             if (r.color != 0) sb.setSpan(android.text.style.ForegroundColorSpan(r.color), st, en, 0)
             else if (r.link != null) sb.setSpan(android.text.style.ForegroundColorSpan(0xFF1155CC.toInt()), st, en, 0)
             else if (r.off and Run.NOT_COLOR != 0) sb.setSpan(android.text.style.ForegroundColorSpan(auto), st, en, 0)
@@ -85,7 +88,7 @@ internal class ParaMaker(val m: DocModel, /** What holds the places of the parag
         // Text without a colour of its own is white on a dark colour behind its paragraph, as in Word.
         val auto = if (place != null && `in`.visheshraghuvanshi.voffice.ui.isDark(place.shade)) 0xFFFFFFFF.toInt() else ink
         val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = look.sizePt; typeface = face(look.font, look.bold, look.italic)
+            textSize = size(look.sizePt); typeface = face(look.font, look.bold, look.italic)
             color = if (look.color != 0) look.color else auto
         }
         // A list of the file says where its number and its text stand.
@@ -101,7 +104,7 @@ internal class ParaMaker(val m: DocModel, /** What holds the places of the parag
         val kind = place?.lineKind?.toInt() ?: 0
         val lines = FontLines(kind, place?.line?.coerceIn(1f, 1584f) ?: 0f, if (kind != 0) 1f else (p.line ?: look.line).coerceIn(0.1f, 20f))
         val txt = android.text.SpannableStringBuilder().also { sb ->
-            if (p.runs.all { it.hidden || it.text.isEmpty() }) { sb.append(" "); lines.add(0, 1, look.sizePt, fits.of(look.font, look.bold, look.italic)) }
+            if (p.runs.all { it.hidden || it.text.isEmpty() }) { sb.append(" "); lines.add(0, 1, size(look.sizePt), fits.of(look.font, look.bold, look.italic)) }
             appendRuns(sb, p.runs, look.bold, look.italic, strikes, look.sizePt, paint.color, look.font, auto, lines)
         }
         val align = when (p.align) { 1 -> Layout.Alignment.ALIGN_CENTER; 2 -> Layout.Alignment.ALIGN_OPPOSITE; else -> Layout.Alignment.ALIGN_NORMAL }
