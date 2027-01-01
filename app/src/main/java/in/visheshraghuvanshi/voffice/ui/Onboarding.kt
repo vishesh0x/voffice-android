@@ -61,7 +61,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
     Surface(Modifier.fillMaxSize(), color = cs.background) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                VMark(30.dp)
+                VMark(size = 30.dp)
                 Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 12.dp).weight(1f))   // the brand title as on Home (serif)
                 if (!last) ExTextButton(onClick = onDone) { Text(stringResource(R.string.skip)) }
             }
@@ -133,7 +133,7 @@ private fun FannedFiles(scale: Float) {
         MiniFile(k.sheet, Icons.Rounded.TableChart, Modifier.offset((-72).dp, 8.dp).rotate(-14f))
         MiniFile(k.slides, Icons.Rounded.Slideshow, Modifier.offset(72.dp, 8.dp).rotate(14f))
         MiniFile(k.doc, Icons.Rounded.Description, Modifier.offset(y = (-10).dp))
-        VMark(96.dp, Modifier.offset(y = 92.dp))
+        VMark(Modifier.offset(y = 92.dp), 96.dp)
     }
 }
 

@@ -105,6 +105,7 @@ import `in`.visheshraghuvanshi.voffice.office.readSheet
 @Composable
 internal fun ColumnScope.SheetMoreMenuItems(st: SheetState, onPrint: () -> Unit, onExportPdf: () -> Unit, onExportCsv: () -> Unit, onSaveCopy: () -> Unit) {
     val ctx = LocalContext.current
+    val res = androidx.compose.ui.platform.LocalResources.current
     val sheet = st.sheet
     var menu by st::menu
     var dirty by st::dirty
@@ -164,7 +165,7 @@ internal fun ColumnScope.SheetMoreMenuItems(st: SheetState, onPrint: () -> Unit,
         val (dr1, dc1, dr2, dc2) = if (ancR >= 0) listOf(r1, c1, r2, c2) else listOf(0, 0, maxOf(0, sh.rows - 1), maxOf(0, sh.cols - 1))
         val n = removeDuplicates(sh, dr1, dc1, dr2, dc2, header)
         // The messages used to say "N files removed" and, on failure, "Unmerge cells" (the name of a menu item).
-        when { n > 0 -> { dirty = true; toast(ctx.resources.getQuantityString(R.plurals.dup_rows_removed, n, n)) }
+        when { n > 0 -> { dirty = true; toast(res.getQuantityString(R.plurals.dup_rows_removed, n, n)) }
             n == 0 -> toast(ctx.getString(R.string.dup_none))
             else -> toast(ctx.getString(R.string.dup_merged)) } })
     DropdownMenuItem(enabled = !sh.sheetProtected, text = { Text(stringResource(R.string.text_to_columns)) }, leadingIcon = { Icon(Icons.Rounded.ViewColumn, null) }, onClick = { menu = false; showTextCols = true })

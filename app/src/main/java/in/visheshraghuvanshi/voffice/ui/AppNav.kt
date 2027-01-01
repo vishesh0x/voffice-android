@@ -63,6 +63,7 @@ private fun enc(u: Uri) = Uri.encode(u.toString())
 fun AppNav(external: Uri?, onExternalConsumed: () -> Unit, note: String? = null, onNoteDismiss: () -> Unit = {}, launchedForFile: Boolean = false,
            shortcut: String? = null, onShortcutConsumed: () -> Unit = {}) {
     val ctx = LocalContext.current
+    val res = androidx.compose.ui.platform.LocalResources.current
     val win = LocalWin.current
     val reduce = rememberReducedMotion()
     val nav = rememberNavController()
@@ -100,7 +101,7 @@ fun AppNav(external: Uri?, onExternalConsumed: () -> Unit, note: String? = null,
             when {
                 failed == uris.size -> android.widget.Toast.makeText(ctx, R.string.cant_read_image, android.widget.Toast.LENGTH_LONG).show()
                 else -> {
-                    if (failed > 0) android.widget.Toast.makeText(ctx, ctx.resources.getQuantityString(R.plurals.images_not_read, failed, failed, uris.size), android.widget.Toast.LENGTH_LONG).show()
+                    if (failed > 0) android.widget.Toast.makeText(ctx, res.getQuantityString(R.plurals.images_not_read, failed, failed, uris.size), android.widget.Toast.LENGTH_LONG).show()
                     nav.navigate("scanedit")
                 }
             }

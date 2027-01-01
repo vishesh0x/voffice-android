@@ -1190,7 +1190,7 @@ fun SlideShow(d: Deck, start: Int, onPage: (Int) -> Unit, onExit: () -> Unit, in
 }
 
 @Composable
-private fun AudienceOnDevice(d: Deck, page: Int, step: Int, st: ShowState, next: () -> Unit, prev: () -> Unit, tapAt: (Offset) -> Boolean, onExit: () -> Unit, onPresenter: () -> Unit, keys: Modifier,
+private fun AudienceOnDevice(d: Deck, page: Int, step: Int, st: ShowState, next: () -> Unit, prev: () -> Unit, tapAt: (Offset) -> Boolean, onExit: () -> Unit, onPresenter: () -> Unit, modifier: Modifier,
                              replayKey: Int, entering: Boolean, onPreview: () -> Unit, onSaveInkPdf: () -> Unit, onSaveInkPng: () -> Unit) {
     // Tap the right two thirds (or swipe left) for the next slide, the left third (or swipe right) for the previous one; with the pen,
     // eraser or laser on, touches draw, erase or point instead. A tap on a shape with a hyperlink opens it instead of moving on.
@@ -1209,7 +1209,7 @@ private fun AudienceOnDevice(d: Deck, page: Int, step: Int, st: ShowState, next:
         val r = fit(w.toFloat(), h.toFloat(), d.shape)
         return Offset((o.x - r[0]) / r[2], (o.y - r[1]) / r[3])
     }
-    Box(Modifier.fillMaxSize().background(Color.Black).then(keys)
+    Box(Modifier.fillMaxSize().background(Color.Black).then(modifier)
         .pointerHoverIcon(if (hoverLink && !drawing) PointerIcon.Hand else PointerIcon.Default)
         .pointerInput(drawing, page, step) {
             if (drawing) return@pointerInput
@@ -1275,12 +1275,12 @@ private fun AudienceOnDevice(d: Deck, page: Int, step: Int, st: ShowState, next:
 }
 
 @Composable
-private fun PresenterView(d: Deck, page: Int, step: Int, st: ShowState, next: () -> Unit, prev: () -> Unit, tapAt: (Offset) -> Unit, onExit: () -> Unit, keys: Modifier, screen: String?, onAudience: (() -> Unit)?,
+private fun PresenterView(d: Deck, page: Int, step: Int, st: ShowState, next: () -> Unit, prev: () -> Unit, tapAt: (Offset) -> Unit, onExit: () -> Unit, modifier: Modifier, screen: String?, onAudience: (() -> Unit)?,
                           replayKey: Int, settled: Boolean, onPreview: () -> Unit, onSaveInkPdf: () -> Unit, onSaveInkPng: () -> Unit) {
     val ctx = LocalContext.current
     var showNotesPage by remember { mutableStateOf(false) }
     MaterialTheme(colorScheme = `in`.visheshraghuvanshi.voffice.ui.theme.DarkScheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
-        Surface(Modifier.fillMaxSize().then(keys), color = Color(0xFF111111), contentColor = Color.White) {
+        Surface(Modifier.fillMaxSize().then(modifier), color = Color(0xFF111111), contentColor = Color.White) {
             BoxWithConstraints(Modifier.fillMaxSize().padding(16.dp)) {
                 val wide = maxWidth > maxHeight
                 val current: @Composable (Modifier) -> Unit = { m ->

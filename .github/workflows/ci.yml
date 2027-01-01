@@ -50,7 +50,7 @@ jobs:
         run: |
           chmod +x voffice-core/rust/build-host.sh
           ./gradlew :shared:test -PhostOnly=true -Pvoffice.strictCoreVersion=true
-      - name: Android lint (new issues fail; old ones are in app/lint-baseline.xml)
+      - name: Android lint (an error fails)
         run: ./gradlew :app:lintDebug -Pabis=arm64-v8a -Pvoffice.strictCoreVersion=true
       - name: Upload the lint report
         if: always()

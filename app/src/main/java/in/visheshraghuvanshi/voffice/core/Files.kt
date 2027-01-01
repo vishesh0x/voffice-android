@@ -413,6 +413,7 @@ fun Context.renameDoc(uri: Uri, name: String): Uri? = runCatching {
 @get:androidx.annotation.ChecksSdkIntAtLeast(api = 30)
 val hasTrash: Boolean get() = android.os.Build.VERSION.SDK_INT >= 30
 
+@androidx.annotation.RequiresApi(30)
 private fun trashArgs(match: Int) = android.os.Bundle().apply { putInt(android.provider.MediaStore.QUERY_ARG_MATCH_TRASHED, match) }
 
 /**

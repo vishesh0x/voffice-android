@@ -31,7 +31,7 @@ fun LockScreen(onUnlock: () -> Unit, onLeave: () -> Unit) {
     BackHandler(onBack = onLeave)
     Surface(Modifier.fillMaxSize().focusRequester(focus).focusable(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            BrandMark(64.dp)
+            BrandMark(size = 64.dp)
             Spacer(Modifier.height(24.dp))
             Text(stringResource(R.string.app_locked_title), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.screenTitle())
             Spacer(Modifier.height(8.dp))

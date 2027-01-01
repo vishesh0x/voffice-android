@@ -103,7 +103,7 @@ fun SettingsScreen() {
                 // Who we are: the mark, the version and the offline promise, quietly on paper.
                 HairCard {
                     Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        BrandMark(48.dp)
+                        BrandMark(size = 48.dp)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(aboutLine(), style = MaterialTheme.typography.headlineSmall)
                             Text(stringResource(R.string.this_app_has_no_internet), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

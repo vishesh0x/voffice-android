@@ -105,7 +105,7 @@ import `in`.visheshraghuvanshi.voffice.office.readSheet
  * else to the selected cell, its column or its row (the scope chip).
  */
 @Composable
-internal fun SheetFormatBar(st: SheetState, s: Sheet, m: Modifier) {
+internal fun SheetFormatBar(st: SheetState, s: Sheet, modifier: Modifier) {
     val selR = st.selR; val selC = st.selC; val ancR = st.ancR
     val r1 = st.r1; val r2 = st.r2; val c1 = st.c1; val c2 = st.c2
     var fmtScope by st::fmtScope
@@ -151,7 +151,7 @@ internal fun SheetFormatBar(st: SheetState, s: Sheet, m: Modifier) {
     }
     val scroll = rememberScrollState()
     // The row fades at an edge with more tools that way (on a tablet "Vertical align" looked cut off).
-    Row(m.scrollFade(scroll).horizontalScroll(scroll).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.scrollFade(scroll).horizontalScroll(scroll).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         // What the format applies to: a menu with the three choices (a tap used to cycle them with no sign that there were three).
         Box {
             var scopeMenu by remember { mutableStateOf(false) }

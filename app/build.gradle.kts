@@ -150,10 +150,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
-    // Android lint is a CI gate: a new error fails the build. The issues that were there when the gate came are listed in
-    // lint-baseline.xml (made by the "Lint baseline" workflow, or ./gradlew :app:updateLintBaseline) and fixed over time.
+    // Android lint is a CI gate: an error fails the build. No list hides old notes: each run shows all of them.
     lint {
-        baseline = file("lint-baseline.xml")
         abortOnError = true
         checkDependencies = false
     }

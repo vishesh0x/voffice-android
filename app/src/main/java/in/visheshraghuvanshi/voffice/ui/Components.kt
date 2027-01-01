@@ -106,7 +106,7 @@ fun onDarkPage(): Boolean = MaterialTheme.colorScheme.background.luminance() < 0
  * the brand's paper mark (the vermilion arm stays vermilion). [size] is the mark's width; it is a little less tall.
  */
 @Composable
-fun VMark(size: Dp = 28.dp, modifier: Modifier = Modifier) {
+fun VMark(modifier: Modifier = Modifier, size: Dp = 28.dp) {
     val front = if (onDarkPage()) BrandPaper else BrandInk
     androidx.compose.foundation.Canvas(modifier.size(size, size * (MarkPaths.HEIGHT / MarkPaths.WIDTH))) {
         val k = this.size.width / MarkPaths.WIDTH
@@ -122,13 +122,13 @@ fun VMark(size: Dp = 28.dp, modifier: Modifier = Modifier) {
  * (docs/brand/voffice-icon-dark.svg), so the icon does not glow as a bright square.
  */
 @Composable
-fun BrandMark(size: Dp = 40.dp, modifier: Modifier = Modifier) {
+fun BrandMark(modifier: Modifier = Modifier, size: Dp = 40.dp) {
     val dark = onDarkPage()
     Box(modifier.size(size).clip(RoundedCornerShape(size * 0.3f))
         .background(if (dark) androidx.compose.ui.graphics.SolidColor(BrandNight) else androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFFBF9F4), Color(0xFFEFEBE3)))),
         contentAlignment = Alignment.Center) {
         // On the launcher the mark is 54.6 of the 72 units that show: the same share of the tile here.
-        VMark(size * (MarkPaths.WIDTH / 72f), Modifier.offset(y = size * ((MarkPaths.TOP + MarkPaths.HEIGHT / 2f - 54f) / 72f)))
+        VMark(Modifier.offset(y = size * ((MarkPaths.TOP + MarkPaths.HEIGHT / 2f - 54f) / 72f)), size * (MarkPaths.WIDTH / 72f))
     }
 }
 
@@ -368,7 +368,7 @@ fun BoxSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier:
     val toggle = if (onCheckedChange != null) Modifier.toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange) else Modifier
     Box(modifier.minimumInteractiveComponentSize().then(toggle), contentAlignment = Alignment.Center) {
         Box(Modifier.size(52.dp, 32.dp).clip(c.switchTrack).background(track).then(if (!checked) Modifier.border(2.dp, if (enabled) cs.outline else cs.onSurface.copy(alpha = 0.12f), c.switchTrack) else Modifier)) {
-            Box(Modifier.offset(x = x - (size - 16.dp) / 2, y = (32.dp - size) / 2).size(size).clip(c.switchThumb).background(thumb))
+            Box(Modifier.offset { androidx.compose.ui.unit.IntOffset((x - (size - 16.dp) / 2).roundToPx(), ((32.dp - size) / 2).roundToPx()) }.size(size).clip(c.switchThumb).background(thumb))
         }
     }
 }
@@ -661,8 +661,8 @@ fun Modifier.pickRing(on: Boolean, shape: Shape, rest: Color = MaterialTheme.col
 
 /** One colour to pick: a [size] swatch inside a 48dp touch area, said by its colour name, with the picked one marked. */
 @Composable
-fun ColourSwatch(argb: Int, name: String, selected: Boolean, onClickLabel: String?, onClick: () -> Unit, size: androidx.compose.ui.unit.Dp = 36.dp,
-                 modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {}) {
+fun ColourSwatch(argb: Int, name: String, selected: Boolean, onClickLabel: String?, onClick: () -> Unit, modifier: Modifier = Modifier,
+                 size: androidx.compose.ui.unit.Dp = 36.dp, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {}) {
     val shape = `in`.visheshraghuvanshi.voffice.ui.theme.LocalControls.current.swatch
     Box(modifier.semantics { contentDescription = name; this.selected = selected }
         .clickable(onClickLabel = onClickLabel, role = Role.RadioButton, onClick = onClick).minimumInteractiveComponentSize(), contentAlignment = Alignment.Center) {
@@ -704,9 +704,8 @@ fun Modifier.unsavedTitle(title: String, dirty: Boolean): Modifier {
 }
 
 /** True where people measure in inches (US, Liberia, Myanmar), from the system's region settings. */
-fun usesInches(): Boolean = if (android.os.Build.VERSION.SDK_INT >= 28)
+fun usesInches(): Boolean =
     android.icu.util.LocaleData.getMeasurementSystem(android.icu.util.ULocale.getDefault()) == android.icu.util.LocaleData.MeasurementSystem.US
-else java.util.Locale.getDefault().country in setOf("US", "LR", "MM")
 
 /** The line round a menu in the dark themes: a shadow cannot be seen there, and the menu has almost the colour of what is under it. */
 @Composable

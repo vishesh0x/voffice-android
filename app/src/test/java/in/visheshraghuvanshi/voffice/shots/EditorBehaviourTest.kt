@@ -105,8 +105,7 @@ class EditorBehaviourTest : ScreenTestBase() {
         shot("sheet-restore") { `in`.visheshraghuvanshi.voffice.ui.SheetScreen(u, onBack = {}) }
         rule.onNodeWithText("Restore").performClick()
         settle(10)
-        rule.onAllNodesWithText("Restored cell").onFirst()
-        org.junit.Assert.assertTrue(rule.onAllNodesWithText("Restored cell").fetchSemanticsNodes().isNotEmpty())
+        rule.onAllNodesWithText("Restored cell").onFirst().assertExists()
         `in`.visheshraghuvanshi.voffice.core.Drafts.clear(ctx, key)
     }
 

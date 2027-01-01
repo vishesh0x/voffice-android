@@ -155,6 +155,7 @@ class ScanViewModel : ViewModel() {
 @Composable
 fun ScanScreen(vm: ScanViewModel, onBack: () -> Unit, onReview: () -> Unit) {
     val ctx = LocalContext.current
+    val res = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     val win = LocalWin.current
     var granted by remember { mutableStateOf(ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
@@ -317,7 +318,7 @@ fun ScanScreen(vm: ScanViewModel, onBack: () -> Unit, onReview: () -> Unit) {
             busy = false
             // A photo that cannot be read is said; it was skipped with no word.
             if (failed == uris.size) toast(ctx.getString(R.string.cant_read_image))
-            else if (failed > 0) toast(ctx.resources.getQuantityString(R.plurals.images_not_read, failed, failed, uris.size))
+            else if (failed > 0) toast(res.getQuantityString(R.plurals.images_not_read, failed, failed, uris.size))
         }
     }
     val pdfPick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u ->

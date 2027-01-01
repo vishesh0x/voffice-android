@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -116,7 +117,7 @@ fun DrawScope.drawSquiggles(layout: TextLayoutResult, ranges: List<Misspelling>,
 @Composable
 fun SpellingDialog(m: DocModel, speller: Speller, onChange: () -> Unit, onDismiss: () -> Unit) {
     var found by remember { mutableStateOf<List<Misspelling>?>(null) }
-    var round by remember { mutableStateOf(0) }
+    var round by remember { mutableIntStateOf(0) }
     LaunchedEffect(round) {
         val all = LinkedHashMap<String, Misspelling>()
         for (p in m.paras) if (!p.isBlock) for (x in speller.check(p.text)) all.putIfAbsent(x.word, x)

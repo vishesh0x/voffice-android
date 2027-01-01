@@ -1,5 +1,6 @@
 package `in`.visheshraghuvanshi.voffice.ui
 
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.platform.testTag
 import `in`.visheshraghuvanshi.voffice.core.quietly
 import `in`.visheshraghuvanshi.voffice.core.queryMeta
@@ -116,7 +117,7 @@ internal fun LayoutGlyph(l: Int) {
  * "select several" tools.
  */
 internal object SlideCanvasBridge {
-    var slide by mutableStateOf(-1)
+    var slide by mutableIntStateOf(-1)
     /** Objects picked by a marquee (or the panel's chips), by [SObject.id]. */
     var multi by mutableStateOf<Set<Int>>(emptySet())
     /** While one of [multi] is dragged on the canvas: how far, and which one the finger holds. */

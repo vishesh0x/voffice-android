@@ -224,9 +224,8 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
         }
     }
     // Undo / redo: the document's state is recorded when edits pause (and right before an undo).
-    val history = remember(model) { model?.let { DocHistory(it) } }
-    // The fonts that the file carries, ready before its text is drawn.
-    remember(model) { model?.let { `in`.visheshraghuvanshi.voffice.office.DocFonts.use(it.fonts) } }
+    // (And the fonts that the file carries are ready before its text is drawn.)
+    val history = remember(model) { model?.let { `in`.visheshraghuvanshi.voffice.office.DocFonts.use(it.fonts); DocHistory(it) } }
     LaunchedEffect(history) {
         val m = model ?: return@LaunchedEffect; val h = history ?: return@LaunchedEffect
         @OptIn(kotlinx.coroutines.FlowPreview::class)

@@ -23,13 +23,16 @@
     <application
         android:name=".VofficeApp"
         android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:largeHeap="true"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Voffice.Starting">
+        android:theme="@style/Theme.Voffice.Starting"
+        tools:targetApi="33">
 
         <activity
             android:name=".MainActivity"

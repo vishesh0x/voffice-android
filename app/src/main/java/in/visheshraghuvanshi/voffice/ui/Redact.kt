@@ -146,7 +146,7 @@ fun RedactScreen(uri: Uri, onBack: () -> Unit, onSaved: (Uri) -> Unit) {
         var q by remember { mutableStateOf("") }
         var result by remember { mutableStateOf<String?>(null) }
         var busy by remember { mutableStateOf(false) }
-        val res = ctx.resources
+        val res = androidx.compose.ui.platform.LocalResources.current
         fun run() {
             if (q.isBlank() || busy) return
             scope.launch {
