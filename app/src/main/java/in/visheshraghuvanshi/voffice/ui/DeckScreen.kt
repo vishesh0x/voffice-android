@@ -549,7 +549,9 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                         Box(if (onSlide) m else m.padding(16.dp), contentAlignment = Alignment.Center) { d.slides.getOrNull(current)?.let { sl ->
                             val dd = doc
                             if (editing && !outlineMode && dd != null && dd.supportsObjects) {
-                                val objs = remember(dd, readVer, current) { dd.objects(current) }
+                                // A table is as high as its rows with their text, which can be more than its frame in the file.
+                                val objs = remember(dd, readVer, current) { dd.objects(current).map { o -> if (o.kind != "table") o else
+                                    sl.shapes.firstOrNull { it.grid != null && it.key == o.key }?.grid?.let { g -> o.tall(SlideTable.heights(g, 4f).sum() / d.hPt) } ?: o } }
                                 // The empty places of the layout, by the object that each one is.
                                 val places = remember(sl, objs) { val by = sl.shapes.filter { it.place != null && it.key != null }.associate { it.key!! to it.place!! }
                                     objs.mapNotNull { o -> o.key?.let { by[it] }?.let { p -> o.id to p } }.toMap() }
@@ -564,20 +566,23 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                                 val words = PlaceKinds.associateWith { placeWords(it) }
                                 val primary = `in`.visheshraghuvanshi.voffice.ui.theme.LocalPaperScheme.current.primary.toArgb()
                                 SlideStage(d.wPt / d.hPt, d.wPt, text, Modifier.fillMaxSize(), show = foundAt.takeIf { found != null }) { w, h ->
+                                    text.k = w / d.wPt
                                     val shown = text.backing?.takeIf { text.isOpen } ?: sl
                                     SlideCanvas(shown, d, Modifier.fillMaxSize())
                                     found?.takeIf { it.slide == current && !text.isOpen }?.let { f -> FoundText(sl, f, w, h, w / d.wPt) { foundAt = it } }
                                     Canvas(Modifier.matchParentSize()) { drawIntoCanvas { c -> Pptx.drawPlaces(c.nativeCanvas, shown, size.width, size.height, d.wPt, (primary and 0xFFFFFF) or 0x80000000.toInt(), if (text.isOpen) text.shape else -1) { words[it] ?: words.getValue("body") } } }
-                                    ObjectOverlay(objs, selectedObj, { selectedObj = it; if (it != text.id) text.close() }, { o, x, y, ow, oh -> edit(false) { it.updateObject(current, o.id, x, y, ow, oh, null) } }, Modifier.matchParentSize(),
+                                    ObjectOverlay(objs, selectedObj, { selectedObj = it; if (it != text.id) text.close() }, { o, x, y, ow, oh -> edit(false) {
+                                            if (o.kind == "table") sl.shapes.indexOfFirst { s -> s.grid != null && s.key == o.key }.takeIf { i -> i >= 0 }?.let { i -> it.fitRows(current, i, SlideTable.heights(sl.shapes[i].grid!!, text.k)) }
+                                            it.updateObject(current, o.id, x, y, ow, oh, null) } }, Modifier.matchParentSize(),
                                         // A long press or a right-click on an object: edit its text, duplicate, order and delete it.
                                         menu = { o, close ->
-                                            if (o.kind !in setOf("picture", "table", "chart", "line")) MenuRow(R.string.edit_the_text, Icons.Rounded.Edit) { close(); open(o, null) }
+                                            if (o.kind !in setOf("picture", "chart", "line")) MenuRow(R.string.edit_the_text, Icons.Rounded.Edit) { close(); open(o, null) }
                                             MenuRow(R.string.duplicate, Icons.Rounded.ContentCopy) { close(); var id: Int? = null; edit(false) { id = it.duplicateObject(current, o.id) }; selectedObj = id }
                                             MenuRow(R.string.bring_forward, Icons.Rounded.FlipToFront) { close(); edit(false) { it.reorderObject(current, o.id, true) } }
                                             MenuRow(R.string.send_backward, Icons.Rounded.FlipToBack) { close(); edit(false) { it.reorderObject(current, o.id, false) } }
                                             MenuRow(R.string.delete, Icons.Rounded.Delete) { close(); edit(false) { it.removeObject(current, o.id) }; selectedObj = null }
                                         }, places = places,
-                                        hasWords = { o, p -> sl.shapes.any { s -> s.key != null && s.key == o.key && s.lines.any { it.ref != null && it.words.isNotBlank() } &&
+                                        hasWords = { o, p -> if (o.kind == "table") text.cellWords(dd, current, o, p) else sl.shapes.any { s -> s.key != null && s.key == o.key && s.lines.any { it.ref != null && it.words.isNotBlank() } &&
                                             p.x in s.x..(s.x + s.w) && p.y in s.y..(s.y + s.h) } },
                                         onOpen = ::open) { ow, oh ->
                                         SlideTextField(text, sl.bg, ow, oh, d.wPt, primary, samples) { redo -> if (redo) redoStep() else undoStep() }

@@ -39,13 +39,18 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import `in`.visheshraghuvanshi.voffice.core.quietly
+import `in`.visheshraghuvanshi.voffice.office.Deck
 import `in`.visheshraghuvanshi.voffice.office.DeckDoc
 import `in`.visheshraghuvanshi.voffice.office.LineFmt
 import `in`.visheshraghuvanshi.voffice.office.Lists
+import `in`.visheshraghuvanshi.voffice.office.SCellAt
+import `in`.visheshraghuvanshi.voffice.office.SGrid
 import `in`.visheshraghuvanshi.voffice.office.SLine
+import `in`.visheshraghuvanshi.voffice.office.SObject
 import `in`.visheshraghuvanshi.voffice.office.SShape
 import `in`.visheshraghuvanshi.voffice.office.STyped
 import `in`.visheshraghuvanshi.voffice.office.SlideM
+import `in`.visheshraghuvanshi.voffice.office.SlideTable
 import `in`.visheshraghuvanshi.voffice.office.SlideText
 import `in`.visheshraghuvanshi.voffice.office.textOnDark
 import kotlin.math.roundToInt
@@ -69,6 +74,18 @@ class SlideTextEdit(private val edit: (Boolean, (DeckDoc) -> Unit) -> Unit) {
     /** Where the caret is on the slide, in pixels of the slide: the stage keeps it in view. */
     var caret by mutableStateOf<Rect?>(null); internal set
 
+    /** The cell of the table that is open; null: the text of a shape. */
+    var cell by mutableStateOf<SCellAt?>(null); private set
+    /** Pixels for a point of the slide on the screen: the measures of a text depend on it a little. */
+    internal var k = 1f
+    /** What each cell of the table needs for its text, and the heights of its rows, in points. */
+    private var needs: List<List<Float>> = emptyList()
+    private var heights: List<Float> = emptyList()
+    /** The open cell was changed: the file gets the new heights of the rows when it closes. */
+    private var changed = false
+    /** How large the text of a box that grows with it is now, in points. */
+    private var size: Pair<Float, Float>? = null
+
     private var doc: DeckDoc? = null
     private var slide = 0
     private var seen = -1
@@ -84,6 +101,8 @@ class SlideTextEdit(private val edit: (Boolean, (DeckDoc) -> Unit) -> Unit) {
     /** Opens the text of object [o]; false when it takes no words. */
     fun open(d: DeckDoc, slide: Int, o: Int, at: Offset? = null, fresh: Boolean = false): Boolean {
         if (id != null && id != o) close()
+        val key = d.objects(slide).firstOrNull { it.id == o }?.key
+        d.deck().slides.getOrNull(slide)?.shapes?.indexOfFirst { it.grid != null && it.key != null && it.key == key }?.takeIf { it >= 0 }?.let { return openCell(d, slide, o, it, at) }
         val k = d.openText(slide, o, at?.x, at?.y) ?: return false
         doc = d; this.slide = slide; shape = k; tap = at; next = null; this.fresh = fresh || (this.fresh && id == o)
         read(d)
@@ -95,21 +114,84 @@ class SlideTextEdit(private val edit: (Boolean, (DeckDoc) -> Unit) -> Unit) {
         return true
     }
 
+    /** Opens the cell of the table [shape] at a point of the slide, the first one without a point, or the cell [to]. */
+    private fun openCell(d: DeckDoc, slide: Int, o: Int, shape: Int, at: Offset?, to: SCellAt? = null): Boolean {
+        close()
+        val deck = d.deck(); val sh = deck.slides[slide].shapes[shape]; val g = sh.grid ?: return false
+        val c = to ?: if (at == null) SCellAt(0, 0) else d.cellAt(slide, shape, SlideTable.heights(g, k), (at.x - sh.x) * deck.wPt, (at.y - sh.y) * deck.hPt) ?: return false
+        if (!d.openCell(slide, shape, c)) return false
+        doc = d; this.slide = slide; this.shape = shape; cell = c; tap = at; next = null; fresh = false; changed = false
+        read(d)
+        if (now == null) { close(); return false }
+        id = o
+        val end = if (at == null) SlideText.words(now!!.lines, true).length else 0
+        from = end; this.to = end; see()
+        opened++
+        return true
+    }
+
+    /** The cell of the table [o] at a point of the slide has words. */
+    fun cellWords(d: DeckDoc, slide: Int, o: SObject, at: Offset): Boolean {
+        val deck = d.deck(); val i = deck.slides[slide].shapes.indexOfFirst { it.grid != null && it.key == o.key }; val sh = deck.slides[slide].shapes.getOrNull(i) ?: return false
+        val c = d.cellAt(slide, i, SlideTable.heights(sh.grid!!, k), (at.x - sh.x) * deck.wPt, (at.y - sh.y) * deck.hPt) ?: return false
+        return sh.grid!!.cells[c.row][c.col].lines.any { it.words.isNotBlank() }
+    }
+
+    /** Goes to the next cell of the table, or to the one before. At the ends it stays. */
+    fun nextCell(forward: Boolean) {
+        val d = doc ?: return; val o = id ?: return; val c = cell ?: return; val at = shape
+        d.nextCell(slide, at, c, forward)?.let { openCell(d, slide, o, at, null, it) }
+    }
+
     fun close() {
         val d = doc; val o = id
+        val at = shape; val rows = heights.takeIf { cell != null && changed && d != null }
+        cell = null; needs = emptyList(); heights = emptyList(); changed = false; size = null
         val drop = fresh && d != null && o != null && now?.lines?.all { it.words.isBlank() } == true
         id = null; shape = -1; now = null; backing = null; look = null; caret = null; next = null; fresh = false; doc = null
         if (drop) edit(true) { it.removeObject(slide, o!!) }
+        // The table and its frame have the heights in the file that they have on the screen.
+        val was = d?.deck()?.slides?.getOrNull(slide)?.shapes?.getOrNull(at)?.grid?.rows
+        if (rows != null && was != null && rows.indices.any { rows[it] > (was.getOrNull(it) ?: 0f) + 0.1f }) edit(true) { it.fitRows(slide, at, rows) }
     }
 
     /** Reads the open shape and the rest of the slide. After a typed letter only the shape is new ([typed]). */
     private fun read(d: DeckDoc) {
         val sh = d.shape(slide, shape)
         seen = d.version
-        if (sh == null || sh.lines.isEmpty()) { now = null; return }
-        now = sh
-        val s = d.deck().slides.getOrNull(slide) ?: return
-        backing = SlideM(s.shapes.mapIndexed { i, x -> if (i == shape) x.without() else x }, s.bg, s.notes, s.transition, s.hidden)
+        val c = cell; val deck = d.deck(); val s = deck.slides.getOrNull(slide)
+        if (c != null) {
+            val g = sh?.grid
+            if (g == null || c.row >= g.cells.size || c.col >= g.cells[c.row].size) { now = null; return }
+            needs = SlideTable.needs(g, k); heights = SlideTable.heights(g, needs)
+            now = SlideTable.cell(sh, c, heights, deck.wPt, deck.hPt)?.takeIf { it.lines.isNotEmpty() }
+        } else {
+            now = sh?.takeIf { it.lines.isNotEmpty() }
+            size = now?.let { sizeOf(it, deck) }
+        }
+        if (now == null || s == null) return
+        back(s, null)
+    }
+
+    /** The slide [s] without the open words; [table]: the open table as it is now. */
+    private fun back(s: SlideM, table: SShape?) {
+        val c = cell
+        backing = SlideM(s.shapes.mapIndexed { i, x -> if (i != shape) x else if (c == null) x.without() else x.without((table ?: x).grid?.let { SlideTable.without(it, c, heights) }) }, s.bg, s.notes, s.transition, s.hidden)
+    }
+
+    /** How large the text of a box that grows with it is, in points, with the space around it; null for another box. */
+    private fun sizeOf(sh: SShape, deck: Deck): Pair<Float, Float>? {
+        if (sh.textFit != 2) return null
+        val laid = SlideText.lay(sh, sh.w * deck.wPt * k, sh.h * deck.hPt * k, k, false, forEdit = true) ?: return null
+        val ins = sh.insets.takeIf { it.size == 4 } ?: listOf(7.2f, 3.6f, 7.2f, 3.6f)
+        return Pair((0 until laid.layout.lineCount).maxOf { laid.layout.getLineMax(it) } / k + ins[0] + ins[2], laid.layout.height / k + ins[1] + ins[3])
+    }
+
+    /** Makes the open box as large as its text, after a change of it. */
+    private fun fit(d: DeckDoc, sh: SShape): Boolean {
+        val was = size ?: return false; val now = sizeOf(sh, d.deck()) ?: return false
+        size = now
+        return was != now && d.fitText(slide, shape, was.first, was.second, now.first, now.second)
     }
 
     /** The version of the deck that the typing made: the screen can draw its small pictures of the slides a little later. */
@@ -118,17 +200,17 @@ class SlideTextEdit(private val edit: (Boolean, (DeckDoc) -> Unit) -> Unit) {
     /** Follows a change from elsewhere: an undo, another size, another tool. Closes when the text is not there any more. */
     fun follow(d: DeckDoc?, slide: Int) {
         val o = id ?: return
-        if (d == null || slide != this.slide) { fresh = false; close(); return }
+        if (d == null || slide != this.slide) { fresh = false; changed = false; close(); return }
         if (d === doc && d.version == seen) return
         val key = now?.key
         doc = d; read(d)
-        if (now == null || now?.key != key || d.objects(slide).none { it.id == o }) { fresh = false; close(); return }
+        if (now == null || now?.key != key || d.objects(slide).none { it.id == o }) { fresh = false; changed = false; close(); return }
         val n = SlideText.words(now!!.lines, true).length
         from = from.coerceAtMost(n); to = to.coerceAtMost(n); see()
     }
 
     private fun see() {
-        val l = doc?.lookAt(slide, shape, from, to)
+        val l = doc?.lookAt(slide, shape, from, to, cell)
         look = l?.let { a -> next?.let { f -> SLine(a.text, f.sizePt ?: a.sizePt, f.bold ?: a.bold, a.bullet, f.color ?: a.color, a.ref, f.italic ?: a.italic, a.align, a.level, a.bulletChar,
             f.underline ?: a.underline, a.prefix, f.font ?: a.font, a.spacing, a.spaceBefore, a.spaceAfter, list = a.list, para = a.para) } ?: a }
     }
@@ -144,16 +226,33 @@ class SlideTextEdit(private val edit: (Boolean, (DeckDoc) -> Unit) -> Unit) {
         val o = id ?: return
         val f = next.takeIf { added > 0 }
         var made: STyped? = null
+        val c = cell; var larger = false
         edit(true) { d ->
-            made = d.typeText(slide, shape, text, caret, was)
-            if (f != null) { d.formatShapeText(slide, shape, caret - added, caret, f); made = d.shape(slide, shape)?.let { STyped(it, d.lookAt(slide, shape, caret, caret)) } }
+            made = d.typeText(slide, shape, text, caret, was, c)
+            if (f != null) { d.formatShapeText(slide, shape, caret - added, caret, f, c); made = d.shape(slide, shape)?.let { STyped(it, d.lookAt(slide, shape, caret, caret, c)) } }
+            larger = made?.let { fit(d, it.shape) } == true
         }
         val d = doc ?: return
+        changed = true
+        if (c != null) { typedCell(d, c, made, caret); return }
+        if (larger) { read(d); from = caret; to = caret; next = null; look = made?.look; return }
         val place = now?.place
         now = made?.shape?.takeIf { it.lines.isNotEmpty() }; seen = d.version
         if (now == null) { id = o; close(); return }
         if (place != now?.place) read(d)   // a place that got its first word is not empty any more
         from = caret; to = caret; next = null; look = made?.look
+    }
+
+    /** A letter in a cell: only that cell is measured again, and the slide is drawn again only when a row has another height. */
+    private fun typedCell(d: DeckDoc, c: SCellAt, made: STyped?, caret: Int) {
+        seen = d.version
+        val deck = d.deck(); val sh = made?.shape; val g = sh?.grid
+        if (g == null || g.cells.size != needs.size) { read(d); if (now == null) close(); return }
+        needs = needs.mapIndexed { r, row -> if (r != c.row) row else row.mapIndexed { i, n -> if (i == c.col) SlideTable.need(g, c, k) else n } }
+        val rows = SlideTable.heights(g, needs); val moved = rows != heights; heights = rows
+        now = SlideTable.cell(sh, c, rows, deck.wPt, deck.hPt)
+        if (moved) backing?.let { back(it, sh) }
+        from = caret; to = caret; next = null; look = made.look
     }
 
     /** Gives the selected letters a look; with none selected, the word at the caret, or the letters that are typed next. */
@@ -169,7 +268,8 @@ class SlideTextEdit(private val edit: (Boolean, (DeckDoc) -> Unit) -> Unit) {
             next = n.copy(bold = f.bold ?: n.bold, italic = f.italic ?: n.italic, underline = f.underline ?: n.underline, sizePt = f.sizePt ?: n.sizePt, color = f.color ?: n.color, font = f.font ?: n.font)
             see(); return
         }
-        edit(false) { it.formatShapeText(slide, shape, from, to, f) }
+        edit(false) { d -> d.formatShapeText(slide, shape, from, to, f, cell); if (size != null) d.shape(slide, shape)?.let { fit(d, it) } }
+        changed = true
         doc?.let { follow(it, slide) }
         see()
     }
@@ -179,9 +279,9 @@ class SlideTextEdit(private val edit: (Boolean, (DeckDoc) -> Unit) -> Unit) {
 }
 
 /** The same shape with no words. */
-private fun SShape.without(): SShape = SShape(x, y, w, h, emptyList(), fill, image, center, geom, anchor, line, table, chart, rotation, tableFill, look).also {
+private fun SShape.without(grid: SGrid? = null): SShape = SShape(x, y, w, h, emptyList(), fill, image, center, geom, anchor, line, table, chart, rotation, tableFill, look).also {
     it.key = key; it.build = build; it.effect = effect; it.flipH = flipH; it.flipV = flipV; it.adj = adj; it.head = head; it.tail = tail; it.lineW = lineW; it.name = name
-    it.crop = crop; it.opacity = opacity; it.textFit = textFit; it.insets = insets; it.wrap = wrap; it.textTurn = textTurn; it.blockCenter = blockCenter; it.place = place; it.prompt = prompt
+    it.crop = crop; it.opacity = opacity; it.textFit = textFit; it.insets = insets; it.wrap = wrap; it.textTurn = textTurn; it.blockCenter = blockCenter; it.place = place; it.prompt = prompt; it.key = key; it.grid = grid
 }
 
 /** The system's text field, with the look of the slide. */
@@ -275,7 +375,7 @@ internal fun SlideTextField(state: SlideTextEdit, bg: Int?, wPx: Float, hPx: Flo
     Box(Modifier.offset { IntOffset((sh.x * wPx).roundToInt(), (sh.y * hPx).roundToInt()) }
         .size(with(density) { bw.toDp() }, with(density) { bh.toDp() }).graphicsLayer { rotationZ = sh.rotation + laid.turn }) {
         Layout(content = {
-            key(state.id, state.shape) {
+            key(state.id, state.shape, state.cell) {
                 AndroidView(factory = { ctx ->
                     SlideEditText(ctx).apply {
                         view[0] = this
@@ -328,6 +428,7 @@ private fun formatKey(e: KeyEvent, state: SlideTextEdit): Boolean {
     val l = state.look
     return when {
         e.keyCode == KeyEvent.KEYCODE_ESCAPE -> { state.close(); true }
+        e.keyCode == KeyEvent.KEYCODE_TAB && state.cell != null -> { state.nextCell(!e.isShiftPressed); true }
         !e.isCtrlPressed || e.isShiftPressed || l == null -> false
         e.keyCode == KeyEvent.KEYCODE_B -> { state.format(LineFmt(bold = !l.bold)); true }
         e.keyCode == KeyEvent.KEYCODE_I -> { state.format(LineFmt(italic = !l.italic)); true }
