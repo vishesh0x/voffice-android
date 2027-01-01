@@ -1,0 +1,6 @@
+Voffice 2.5.4
+• Correção: um documento com recuo ou espaço negativo em uma célula não fecha mais o app
+• Arquivos danificados e incomuns abrem com mais segurança: tamanho de página, de imagem e corte, larguras de tabela
+• Planilhas: intervalos enormes de minigráficos, gráficos e painéis não travam mais o app
+• Slides: tamanho extremo e gráfico de pizza sem dados não falham mais
+• Arquivos com senha: verificações mais fortes em arquivos criptografados danificados

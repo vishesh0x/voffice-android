@@ -1,0 +1,58 @@
+O Voffice é uma suíte de escritório privada e um editor de PDF que funciona offline, no seu dispositivo. Abra, edite e crie documentos, planilhas, apresentações e PDFs, e digitalize papel em PDFs pesquisáveis. Sem conta, sem permissão de internet.
+
+Nada do que você abre é enviado, rastreado ou sincronizado. O Voffice abre arquivos do Word, Excel e PowerPoint (DOCX, XLSX, PPTX), arquivos OpenDocument e PDFs, e salva de volta nos mesmos formatos.
+
+<b>Por que o Voffice</b>
+• Um app para documentos, planilhas, slides, ferramentas de PDF e scanner de documentos
+• Funciona offline: o app não tem permissão de internet
+• Sem login
+• Os arquivos ficam em Documents/Voffice, onde qualquer gerenciador de arquivos os encontra
+• Feito para celulares, tablets, dobráveis e Chromebooks, com teclado e mouse
+• Em inglês, hindi, espanhol, português, francês, alemão e indonésio
+
+<b>Documentos</b>
+• Abra e edite DOCX, DOC, ODT, FODT, RTF, TXT e Markdown
+• Fontes, cores, estilos, títulos, listas de vários níveis, tabelas, imagens e links
+• Cabeçalhos, rodapés, notas de rodapé, sumário, colunas e marcas d'água
+• Comentários e controle de alterações: aceite ou recuse
+• Mala direta a partir de uma lista CSV, Excel ou ODS
+• Correção ortográfica, localizar e substituir, pincel de formatação, leitura em voz alta, exportar para PDF
+
+<b>Planilhas</b>
+• Abra e edite XLSX, XLS, ODS, FODS e CSV
+• Um mecanismo de fórmulas com 553 funções e referências entre planilhas
+• Formatos de número, células mescladas, painéis congelados, classificar e filtrar
+• Formatação condicional, validação de dados e gráficos que salvam em arquivos do Excel e do LibreOffice
+
+<b>Apresentações</b>
+• Abra e edite PPTX, PPT, ODP e FODP
+• Layouts, caixas de texto, imagens, formas e tabelas
+• Transições, efeitos de entrada, notas do apresentador e números de slide
+• Apresente com visão do apresentador, caneta, ponteiro laser e grade de slides
+
+<b>Leitor e editor de PDF</b>
+• Rolagem, página única ou visão de livro, com zoom de pinça e toque duplo
+• Uma barra de páginas que fica pequena ou se oculta ao ler; uma visão de leitura que reorganiza o texto
+• Pesquisa, miniaturas, senhas, marcadores e comentários
+• Selecione texto e depois copie, destaque, sublinhe ou risque
+• Organize, mescle, divida, extraia, insira, gire e corte páginas
+• Desenhe e assine, preencha formulários, oculte trechos, adicione marca d'água ou números de página
+• Comprima, proteja com senha ou desbloqueie
+• PDF para Word, Excel ou imagens, imagens para PDF e compare dois PDFs
+
+<b>Scanner de documentos</b>
+• Detecção de bordas ao vivo e captura automática, corte em perspectiva e filtros de papel limpo
+• Filtro de quadro branco, modo livro (duas páginas de uma foto) e cópias de documento de identidade
+• Cartões de visita para um novo contato
+• O reconhecimento de texto no dispositivo torna as digitalizações pesquisáveis: idiomas em alfabeto latino, hindi e outros idiomas devanagari, chinês, japonês e coreano
+
+<b>Modelos</b>
+Currículo, carta, relatório, notas de reunião, proposta, orçamento, fatura, apresentação comercial e mais, prontos para preencher.
+
+<b>Feito para cada tela</b>
+Design Material 3 Expressive com temas claro e escuro. Toque longo ou clique com o botão direito em um documento para um menu. Atalhos como Ctrl+S, Ctrl+Z e Ctrl+F, e arrastar e soltar. Um widget da tela inicial, um bloco de Configurações rápidas e um bloqueio de app opcional.
+
+<b>Privado por design</b>
+O Voffice usa a câmera só para digitalizar, no seu dispositivo. Não precisa de permissão de armazenamento. Não coleta dados.
+
+Voffice: uma suíte de escritório offline para documentos, planilhas, apresentações e PDFs, com editor de PDF e scanner de documentos em um app.

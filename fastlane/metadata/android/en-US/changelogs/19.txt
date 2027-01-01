@@ -1,0 +1,6 @@
+Voffice 2.5.4
+• Fix: a document with a negative indent or spacing in a table cell no longer crashes the app
+• Damaged and unusual files open more safely: bad page size, picture size and crop, table widths
+• Sheets: huge sparkline, chart and freeze ranges no longer hang the app
+• Slides: extreme slide size and a pie chart with no data no longer crash
+• Password files: stronger checks on damaged encrypted files

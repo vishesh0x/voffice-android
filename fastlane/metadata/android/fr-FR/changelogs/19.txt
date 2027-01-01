@@ -1,0 +1,6 @@
+Voffice 2.5.4
+• Correction : un retrait ou un espace négatif dans une cellule ne plante plus l'app
+• Les fichiers endommagés s'ouvrent plus sûrement : taille de page, d'image et recadrage, largeurs de tableau
+• Tableurs : les plages énormes de sparklines, graphiques et volets ne bloquent plus l'app
+• Diapos : une taille extrême et un graphique en secteurs sans données ne plantent plus
+• Mot de passe : contrôles plus forts des fichiers chiffrés endommagés

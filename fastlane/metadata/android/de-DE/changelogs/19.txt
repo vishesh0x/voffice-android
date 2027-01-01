@@ -1,0 +1,6 @@
+Voffice 2.5.4
+• Behoben: Ein Dokument mit negativem Einzug oder Abstand in einer Tabellenzelle stürzt nicht mehr ab
+• Beschädigte und ungewöhnliche Dateien öffnen sicherer: Seitengröße, Bildgröße und Zuschnitt, Tabellenbreiten
+• Tabellen: Riesige Sparklines, Diagramme und Fixierungen hängen die App nicht mehr auf
+• Folien: Extreme Foliengröße und ein Kreisdiagramm ohne Daten stürzen nicht mehr ab
+• Passwortdateien: Stärkere Prüfung beschädigter verschlüsselter Dateien

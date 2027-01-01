@@ -1,11 +1,11 @@
-Voffice is a private office suite and PDF editor that works offline, on your device. Open, edit and create documents, spreadsheets, presentations and PDFs, and scan paper into searchable PDFs. No ads, no account, no internet permission.
+Voffice is a private office suite and PDF editor that works offline, on your device. Open, edit and create documents, spreadsheets, presentations and PDFs, and scan paper into searchable PDFs. No account, no internet permission.
 
 Nothing you open is uploaded, tracked or synced. Voffice opens Word, Excel and PowerPoint files (DOCX, XLSX, PPTX), OpenDocument files and PDFs, and saves them back in the same formats.
 
 <b>Why Voffice</b>
 • One app for documents, spreadsheets, slides, PDF tools and a document scanner
 • Works offline: the app has no internet permission
-• No ads, no sign-in, no subscription
+• No sign-in needed
 • Files stay in Documents/Voffice, where any file manager can find them
 • Made for phones, tablets, foldables and Chromebooks, with keyboard and mouse
 • In English, Hindi, Spanish, Portuguese, French, German and Indonesian
@@ -55,4 +55,4 @@ Material 3 Expressive design with light and dark themes. Long press or right-cli
 <b>Private by design</b>
 Voffice uses the camera only to scan, on your device. It needs no storage permission. It collects no data.
 
-Voffice: a free, offline office suite for documents, spreadsheets, presentations and PDFs, with a PDF editor and a document scanner in one app.
+Voffice: an offline office suite for documents, spreadsheets, presentations and PDFs, with a PDF editor and a document scanner in one app.

@@ -1,17 +1,38 @@
 """Pillow port of tools/store-media/render.js (same sizes, colours, captions and layout).
 
-Usage: python3 render.py <store-media dir>
-Reads the shot lists and captions from render.js, the shots from src/ and paper_mono.ttf, writes out/.
+Usage: python3 render.py <store-media dir> [locale]   (default en-US)
+Reads the shot lists and captions from render.js. English shots come from src/ and write to out/;
+a locale reads src/<locale>/ and writes out/<locale>/.
+paper_mono.ttf has no Devanagari glyphs, so Hindi captions fall back to a system Noto Sans
+Devanagari when one is installed (see FALLBACK_FONTS); without it they draw as boxes.
 """
-import re, sys, os
+import json, re, sys, os
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 D = sys.argv[1]
-OUT = os.path.join(D, 'out')
+LOCALE = sys.argv[2] if len(sys.argv) > 2 else 'en-US'
+CLASSES = {
+    'de-DE': ('StorePhoneDe', 'StoreTabletDe'),
+    'es-ES': ('StorePhoneEs', 'StoreTabletEs'),
+    'fr-FR': ('StorePhoneFr', 'StoreTabletFr'),
+    'hi-IN': ('StorePhoneHi', 'StoreTabletHi'),
+    'id-ID': ('StorePhoneIn', 'StoreTabletIn'),
+    'pt-BR': ('StorePhonePtBr', 'StoreTabletPtBr'),
+}
+if LOCALE != 'en-US' and LOCALE not in CLASSES:
+    sys.exit('unknown locale ' + LOCALE)
+OUT = os.path.join(D, 'out') if LOCALE == 'en-US' else os.path.join(D, 'out', LOCALE)
+SRC = os.path.join(D, 'src') if LOCALE == 'en-US' else os.path.join(D, 'src', LOCALE)
 for d in ['phoneScreenshots', 'sevenInchScreenshots', 'tenInchScreenshots']:
     os.makedirs(os.path.join(OUT, d), exist_ok=True)
 JS = open(os.path.join(D, 'render.js'), encoding='utf-8').read()
 FONT = os.path.join(D, 'paper_mono.ttf')
+FALLBACK_FONTS = [
+    '/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf',
+    '/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf',
+    '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+]
+FALLBACK = next((f for f in FALLBACK_FONTS if os.path.exists(f)), None)
 PAPER, INK, VERM, SUB = (247, 245, 240), (26, 25, 23), (196, 66, 26), (92, 88, 80)
 
 
@@ -22,10 +43,24 @@ def block(name):
 
 
 PHONE, TABLET = block('phone'), block('tablet')
+if LOCALE != 'en-US':
+    # The locale captions are plain JSON in render.js, in the same order as the English lists.
+    locales = json.loads(JS[JS.index('const LOCALES = ') + len('const LOCALES = '):JS.index('\nconst PHONE_SHOTS')].rstrip().rstrip(';'))
+    phone_shots = ['home', 'report_docx', 'tools', 'sales_xlsx', 'launch_pptx', 'flow-doc-format-panel', 'flow-doc-mailmerge', 'scans']
+    tablet_shots = ['home', 'report_docx', 'tools', 'comments_docx', 'sales_xlsx', 'launch_pptx', 'home-dark']
+    PHONE = [['%s-%s.png' % (CLASSES[LOCALE][0], n), cap, sub]
+             for n, (cap, sub) in zip(phone_shots, locales[LOCALE]['phone'])]
+    TABLET = [['%s-%s.png' % (CLASSES[LOCALE][1], n), cap]
+              for n, cap in zip(tablet_shots, locales[LOCALE]['tablet'])]
+    FEATURE_LINES = locales[LOCALE]['feature']
+    FEATURE_SHOTS = ['%s-report_docx.png' % CLASSES[LOCALE][0], '%s-sales_xlsx.png' % CLASSES[LOCALE][0]]
+else:
+    FEATURE_LINES = None
+    FEATURE_SHOTS = ['ScreenShots-report_docx.png', 'ScreenShots-sales_xlsx.png']
 PATHS = re.findall(r'fill="(#[0-9A-F]{6})" d="([^"]+)"', JS)
 
 
-def font(px):
+def font(px, text=''):
     return ImageFont.truetype(FONT, px)
 
 
@@ -41,12 +76,38 @@ def runs(html):
     return lines
 
 
+def script_chunks(text):
+    """Split text into Devanagari and other chunks: each needs its own font, and Devanagari
+    must be drawn whole so the shaper can join it (per-character drawing breaks it)."""
+    chunks = []
+    for ch in text:
+        deva = '\u0900' <= ch <= '\u097f'
+        if chunks and chunks[-1][1] == deva:
+            chunks[-1] = (chunks[-1][0] + ch, deva)
+        else:
+            chunks.append((ch, deva))
+    return chunks
+
+
+def chunk_font(px, deva):
+    if deva and FALLBACK:
+        return ImageFont.truetype(FALLBACK, px)
+    return ImageFont.truetype(FONT, px)
+
+
 def text_width(line, f, px, spacing):
-    return sum(f.getlength(ch) + spacing * px for t, _ in line for ch in t)
+    total = 0
+    for t, _ in line:
+        for chunk, deva in script_chunks(t):
+            if deva:
+                total += chunk_font(px, True).getlength(chunk)
+            else:
+                total += sum(f.getlength(ch) + spacing * px for ch in chunk)
+    return total
 
 
 def draw_runs(dr, x, y, html, px, line_h=1.12, spacing=-0.02, width=None, colour=None):
-    f = font(px)
+    f = font(px, html)
     lines = runs(html)
     if width:  # wrap long lines (subtitles)
         wrapped = []
@@ -63,9 +124,15 @@ def draw_runs(dr, x, y, html, px, line_h=1.12, spacing=-0.02, width=None, colour
         cx = x
         base = y + i * px * line_h + (px * line_h - px) / 2 + px * 0.8
         for t, c in line:
-            for ch in t:
-                dr.text((cx, base), ch, font=f, fill=colour or c, anchor='ls')
-                cx += f.getlength(ch) + spacing * px
+            for chunk, deva in script_chunks(t):
+                if deva:
+                    cf = chunk_font(px, True)
+                    dr.text((cx, base), chunk, font=cf, fill=colour or c, anchor='ls')
+                    cx += cf.getlength(chunk)
+                else:
+                    for ch in chunk:
+                        dr.text((cx, base), ch, font=f, fill=colour or c, anchor='ls')
+                        cx += f.getlength(ch) + spacing * px
     return len(lines) * px * line_h
 
 
@@ -77,7 +144,7 @@ def rounded(img, r):
 
 
 def frame(shot_name, width, b, r):
-    shot = Image.open(os.path.join(D, 'src', shot_name)).convert('RGB')
+    shot = Image.open(os.path.join(SRC, shot_name)).convert('RGB')
     h = round(shot.height * width / shot.width)
     shot = rounded(shot.resize((width, h), Image.LANCZOS), r - b)
     f = rounded(Image.new('RGB', (width + 2 * b, h + 2 * b), INK), r)
@@ -156,10 +223,14 @@ def feature():
         dr.text((cx, 70 + 44), ch, font=f72, fill=INK, anchor='lm'); cx += f72.getlength(ch) - 0.03 * 72
     y = 70 + 88 + 40
     dr.rectangle([64, y, 64 + 71, y + 3], fill=VERM); y += 4 + 22
-    m = re.search(r'width:430px">(.*?)</div>', JS); n = re.search(r'color:#C4421A">(.*?)</div>', JS)
-    y += draw_runs(dr, 64, y, m.group(1), 27, line_h=1.4, spacing=0)
-    draw_runs(dr, 64, y, n.group(1), 27, line_h=1.4, spacing=0, colour=VERM)
-    for name, left, top, rot in [('ScreenShots-report_docx.png', 530, 70, -4), ('ScreenShots-sales_xlsx.png', 750, 44, 3)]:
+    if FEATURE_LINES:
+        line1, line2 = FEATURE_LINES
+    else:
+        line1 = 'Docs, sheets, slides,<br>PDFs and a scanner.'
+        line2 = 'Private. Offline. No ads.'
+    y += draw_runs(dr, 64, y, line1, 27, line_h=1.4, spacing=0)
+    draw_runs(dr, 64, y, line2, 27, line_h=1.4, spacing=0, colour=VERM)
+    for name, left, top, rot in [(FEATURE_SHOTS[0], 530, 70, -4), (FEATURE_SHOTS[1], 750, 44, 3)]:
         fr = frame(name, 220, 8, 22)
         rf = fr.rotate(-rot, resample=Image.BICUBIC, expand=True)
         cx, cy = left + fr.width / 2, top + fr.height / 2
@@ -177,5 +248,6 @@ for i, (img, cap) in enumerate(TABLET):
     save(tablet_page(img, cap, 1920, 1200), 'sevenInchScreenshots/%d.png' % (i + 1))
     save(tablet_page(img, cap, 2560, 1600), 'tenInchScreenshots/%d.png' % (i + 1))
 save(feature(), 'featureGraphic.png')
-save(icon(), 'icon.png')
-print('done', len(PHONE), len(TABLET))
+if LOCALE == 'en-US':
+    save(icon(), 'icon.png')
+print('done', LOCALE, len(PHONE), len(TABLET))

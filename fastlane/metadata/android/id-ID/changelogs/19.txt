@@ -1,0 +1,6 @@
+Voffice 2.5.4
+• Perbaikan: dokumen dengan indentasi atau jarak negatif di sel tabel tidak lagi membuat aplikasi crash
+• Berkas rusak dan tidak biasa terbuka lebih aman: ukuran halaman, ukuran dan potongan gambar, lebar tabel
+• Spreadsheet: rentang sparkline, grafik, dan panel beku yang sangat besar tidak lagi membuat aplikasi hang
+• Slide: ukuran slide ekstrem dan grafik pai tanpa data tidak lagi crash
+• Berkas kata sandi: pemeriksaan lebih kuat untuk berkas terenkripsi yang rusak

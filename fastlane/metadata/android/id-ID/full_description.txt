@@ -1,0 +1,58 @@
+Voffice adalah suite office pribadi dan editor PDF yang bekerja offline, di perangkat Anda. Buka, edit, dan buat dokumen, spreadsheet, presentasi, dan PDF, serta pindai kertas menjadi PDF yang dapat dicari. Tanpa akun, tanpa izin internet.
+
+Tidak ada yang Anda buka diunggah, dilacak, atau disinkronkan. Voffice membuka berkas Word, Excel, dan PowerPoint (DOCX, XLSX, PPTX), berkas OpenDocument, dan PDF, lalu menyimpannya kembali dalam format yang sama.
+
+<b>Mengapa Voffice</b>
+• Satu aplikasi untuk dokumen, spreadsheet, slide, alat PDF, dan pemindai dokumen
+• Bekerja offline: aplikasi tidak punya izin internet
+• Tanpa perlu masuk
+• Berkas tetap di Documents/Voffice, tempat pengelola berkas mana pun dapat menemukannya
+• Dibuat untuk ponsel, tablet, ponsel lipat, dan Chromebook, dengan keyboard dan mouse
+• Dalam bahasa Inggris, Hindi, Spanyol, Portugis, Prancis, Jerman, dan Indonesia
+
+<b>Dokumen</b>
+• Buka dan edit DOCX, DOC, ODT, FODT, RTF, TXT, dan Markdown
+• Font, warna, gaya, judul, daftar bertingkat, tabel, gambar, dan tautan
+• Header, footer, catatan kaki, daftar isi, kolom, dan tanda air
+• Komentar dan perubahan terlacak: terima atau tolak
+• Gabung surat dari daftar CSV, Excel, atau ODS
+• Periksa ejaan, cari dan ganti, penyalin format, baca keras, ekspor ke PDF
+
+<b>Spreadsheet</b>
+• Buka dan edit XLSX, XLS, ODS, FODS, dan CSV
+• Mesin rumus dengan 553 fungsi dan referensi antarlembar
+• Format angka, sel gabungan, panel beku, urutkan, dan saring
+• Pemformatan bersyarat, validasi data, dan grafik yang tersimpan ke berkas Excel dan LibreOffice
+
+<b>Presentasi</b>
+• Buka dan edit PPTX, PPT, ODP, dan FODP
+• Tata letak, kotak teks, gambar, bentuk, dan tabel
+• Transisi, efek masuk, catatan pembicara, dan nomor slide
+• Presentasikan dengan tampilan presenter, pena, penunjuk laser, dan kisi slide
+
+<b>Pembaca dan editor PDF</b>
+• Gulir, satu halaman, atau tampilan buku, dengan zoom cubit dan ketuk dua kali
+• Bilah halaman yang mengecil atau sembunyi saat membaca; tampilan baca yang menyusun ulang teks
+• Pencarian, thumbnail, kata sandi, penanda, dan komentar
+• Pilih teks, lalu salin, sorot, garis bawahi, atau coret
+• Atur, gabung, pisah, ekstrak, sisipkan, putar, dan potong halaman
+• Gambar dan tanda tangan, isi formulir, redaksi, tambah tanda air atau nomor halaman
+• Kompres, lindungi dengan kata sandi, atau buka kunci
+• PDF ke Word, Excel, atau gambar, gambar ke PDF, dan bandingkan dua PDF
+
+<b>Pemindai dokumen</b>
+• Deteksi tepi langsung dan tangkap otomatis, potong perspektif, dan filter kertas bersih
+• Filter papan tulis, mode buku (dua halaman dari satu foto), dan salinan kartu identitas
+• Kartu nama menjadi kontak baru
+• Pengenalan teks di perangkat membuat pindaian dapat dicari: bahasa beraksara Latin, Hindi dan bahasa Devanagari lain, Tionghoa, Jepang, dan Korea
+
+<b>Templat</b>
+CV, surat, laporan, catatan rapat, proposal, anggaran, faktur, pitch deck, dan lainnya, siap diisi.
+
+<b>Dibuat untuk setiap layar</b>
+Desain Material 3 Expressive dengan tema terang dan gelap. Tekan lama atau klik kanan di dokumen untuk menu. Pintasan seperti Ctrl+S, Ctrl+Z, dan Ctrl+F, serta seret dan letakkan. Widget layar utama, ubin Pengaturan Cepat, dan kunci aplikasi opsional.
+
+<b>Pribadi sejak desain</b>
+Voffice memakai kamera hanya untuk memindai, di perangkat Anda. Tidak perlu izin penyimpanan. Tidak mengumpulkan data.
+
+Voffice: suite office offline untuk dokumen, spreadsheet, presentasi, dan PDF, dengan editor PDF dan pemindai dokumen dalam satu aplikasi.

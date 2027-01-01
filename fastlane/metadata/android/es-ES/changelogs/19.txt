@@ -1,0 +1,6 @@
+Voffice 2.5.4
+• Corrección: un documento con sangría o espacio negativo en una celda ya no cierra la app
+• Los archivos dañados e inusuales se abren con más seguridad: tamaño de página, de imagen y recorte, anchos de tabla
+• Hojas: rangos enormes de minigráficos, gráficos y paneles ya no cuelgan la app
+• Diapositivas: un tamaño extremo y un gráfico circular sin datos ya no fallan
+• Archivos con contraseña: controles más fuertes en archivos cifrados dañados
