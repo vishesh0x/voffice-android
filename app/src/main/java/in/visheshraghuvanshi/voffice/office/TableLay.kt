@@ -61,11 +61,11 @@ internal class TableLay(private val maker: ParaMaker, val grid: TableGrid, /** T
             val drawings = wholes.drawings(p)
             for (d in drawings) {
                 d.place?.let { loose += Loose(d, it.x, if (it.ofSheet) it.y else y + it.y, it.ofSheet, it.behind) }
-                if (d.place != null) continue
+                if (d.place != null || d.standsInLine && !wholes.hides(p)) continue
                 val k = minOf(1f, wide / d.w)
                 parts += Art(y, d.h * k, d, if (d.x != null && k == 1f) d.x!! else when (d.align) { 1 -> (wide - d.w * k) / 2; 2 -> wide - d.w * k; else -> 0f }, k); y += d.h * k
             }
-            if (wholes.hides(p) || p.drawnAlone && p.text.isEmpty()) continue
+            if (wholes.hides(p) || p.drawnAlone && p.text.isEmpty() && p.drawings.none { it.standsInLine }) continue
             val inner = p.table; val im = p.image
             if (inner != null) {
                 val lay = TableLay(maker, TableGrid(p, maker.kept, wide)); val h = lay.heights.sum(); val over = lay.grid.place?.over?.coerceIn(0f, 500f) ?: 0f

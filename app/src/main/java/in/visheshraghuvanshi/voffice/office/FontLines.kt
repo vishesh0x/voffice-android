@@ -29,6 +29,15 @@ internal class FontFits(private val face: (String?, Boolean, Boolean) -> Typefac
     private companion object { val SAMPLE = docFontSample() }
 }
 
+/** An object in a line of text: a picture, a chart or a shape that stands on the line as a letter does. */
+internal class SceneSpan(private val d: DocScene, private val k: Float, private val maker: ParaMaker) : android.text.style.ReplacementSpan() {
+    override fun getSize(p: Paint, text: CharSequence?, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int = Math.round(d.w * k)
+    override fun draw(c: android.graphics.Canvas, text: CharSequence?, start: Int, end: Int, x: Float, top: Int, y: Int, bottom: Int, p: Paint) {
+        val paper = maker.m.looks.page.color
+        c.save(); c.translate(x, y - d.h * k); d.draw(c, k, if (paper != 0) paper else 0xFFFFFFFF.toInt(), maker); c.restore()
+    }
+}
+
 /** The size of a part of the text, which need not be a whole number. */
 internal class SizeSpan(private val size: Float) : android.text.style.MetricAffectingSpan() {
     override fun updateMeasureState(p: TextPaint) { p.textSize = size }
@@ -44,13 +53,15 @@ internal class FontLines(private val kind: Int, private val line: Float, private
     private val pieces = ArrayList<Piece>()
     private var sum = 0f
 
+    /** An object in the line, which stands on it. */
+    fun add(at: Int, high: Float) { pieces += Piece(at, at + 1, high, 0f) }
     fun add(start: Int, end: Int, size: Float, fit: FontFit) { pieces += Piece(start, end, fit.ascent * size, fit.descent * size) }
 
     /** How far the line from [start] to [end] goes up and down. [fm]: what Android found, which counts for letters of other fonts. */
     private fun room(text: CharSequence, start: Int, end: Int, fm: Paint.FontMetricsInt?): Pair<Float, Float> {
         var up = 0f; var down = 0f
         for (p in pieces) if (p.start < end && p.end > start) { up = maxOf(up, p.up); down = maxOf(down, p.down) }
-        if (up == 0f || (start until end).any { text[it].code.let { c -> c >= 0x0590 && c !in 0x1E00..0x27BF && c != 0xFEFF } }) if (fm != null) { up = maxOf(up, -fm.ascent.toFloat()); down = maxOf(down, fm.descent.toFloat()) }
+        if (up == 0f || (start until end).any { text[it].code.let { c -> c >= 0x0590 && c !in 0x1E00..0x27BF && c != 0xFEFF && c != 0xFFFC } }) if (fm != null) { up = maxOf(up, -fm.ascent.toFloat()); down = maxOf(down, fm.descent.toFloat()) }
         val h = (up + down) * times
         return when {
             kind == 0 || kind == 2 && h >= line -> up to h - up

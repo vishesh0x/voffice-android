@@ -82,6 +82,9 @@ internal class ParaMaker(val m: DocModel, /** What holds the places of the parag
         }
     }
 
+    /** The objects that stand in the lines of this paragraph as letters do, in order. */
+    private fun Para.inLine(): List<DocScene> = if (isBlock) emptyList() else drawings.filter { it.standsInLine }.sortedBy { it.at }
+
     /** Lays [p] out in the look [look] for [width] points. */
     fun lay(p: Para, look: Look, label: String, before: Float, after: Float, width: Float): Laid {
         val place = p.place(kept)
@@ -100,12 +103,30 @@ internal class ParaMaker(val m: DocModel, /** What holds the places of the parag
         }
         val number = if (own != null) `in`.visheshraghuvanshi.voffice.ui.NumberAt(place, own, labelPaint.measureText(label), tabEvery, width) else null
         val hang = if (label.isNotEmpty() && number == null) 18f + 18f * p.level.coerceIn(0, DocLists.MAX) else 0f
-        val strikes = ArrayList<Strike>()
+        val strikes = ArrayList<Strike>(); val inLine = p.inLine()
         val kind = place?.lineKind?.toInt() ?: 0
         val lines = FontLines(kind, place?.line?.coerceIn(1f, 1584f) ?: 0f, if (kind != 0) 1f else (p.line ?: look.line).coerceIn(0.1f, 20f))
         val txt = android.text.SpannableStringBuilder().also { sb ->
-            if (p.runs.all { it.hidden || it.text.isEmpty() }) { sb.append(" "); lines.add(0, 1, size(look.sizePt), fits.of(look.font, look.bold, look.italic)) }
-            appendRuns(sb, p.runs, look.bold, look.italic, strikes, look.sizePt, paint.color, look.font, auto, lines)
+            // A paragraph with nothing else has the height of its objects.
+            if (inLine.isEmpty() && p.runs.all { it.hidden || it.text.isEmpty() }) { sb.append(" "); lines.add(0, 1, size(look.sizePt), fits.of(look.font, look.bold, look.italic)) }
+            var from = 0; var next = 0
+            fun objects(until: Int) { while (next < inLine.size && inLine[next].at!! <= until) {
+                val d = inLine[next++]; val k = minOf(1f, (width - (place?.right ?: 0f) - (place?.left ?: 0f)).coerceAtLeast(20f) / d.w); val st = sb.length
+                sb.append('\uFFFC'); sb.setSpan(SceneSpan(d, k, this), st, st + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); lines.add(st, d.h * k)
+            } }
+            fun put(r: Run) = appendRuns(sb, listOf(r), look.bold, look.italic, strikes, look.sizePt, paint.color, look.font, auto, lines)
+            for (r in p.runs) {
+                // A part of the text ends at each object in it.
+                var a = 0
+                while (next < inLine.size && inLine[next].at!! < from + r.text.length) {
+                    val cut = (inLine[next].at!! - from).coerceIn(a, r.text.length)
+                    if (cut > a) put(r.copy(text = r.text.substring(a, cut)))
+                    a = cut; objects(from + cut)
+                }
+                if (a == 0) put(r) else if (a < r.text.length) put(r.copy(text = r.text.substring(a)))
+                from += r.text.length
+            }
+            objects(Int.MAX_VALUE)
         }
         val align = when (p.align) { 1 -> Layout.Alignment.ALIGN_CENTER; 2 -> Layout.Alignment.ALIGN_OPPOSITE; else -> Layout.Alignment.ALIGN_NORMAL }
         // A mark (a small square before a label) sits on the first line, before the text.

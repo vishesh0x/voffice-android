@@ -54,4 +54,23 @@ class WordBoxTest {
         val one = box(all[1], pink)!!.width(); val two = box(all[10], pink)!!.width()
         assertTrue("one digit and two: $one $two", one in 6..13 && two in 14..26)
     }
+
+    @Test fun aShapeStandsBetweenTheWordsOfItsLine() {
+        val b = print(p(m(red, "MM", 60) + block(60, 40, blue) + m(green, "MM", 60), tight) + p(m(pink, "MM", 60), tight))[0]
+        val one = box(b, red)!!; val two = box(b, green)!!; val at = box(b, blue)!!; val under = box(b, pink)!!
+        assertTrue("$one $at $two", at.left in one.right..one.right + 5 && two.left in at.right..at.right + 5 && at.width() in 59..61 && at.height() in 39..41)
+        assertEquals("all stand on the line", one.bottom.toFloat(), at.bottom.toFloat(), 2f); assertEquals(one.bottom, two.bottom)
+        assertEquals("at the top of the page", 50f, at.top.toFloat(), 1f); assertTrue("the next line is under it", under.top in at.bottom + 1..at.bottom + 20)
+    }
+
+    @Test fun twoShapesStandInOneLineInTheMiddle() {
+        val b = print(p(block(60, 40, blue) + block(100, 80, green), tight.replace("</w:pPr>", "<w:jc w:val=\"center\"/></w:pPr>")))[0]
+        near("the low one", Rect(220, 90, 280, 130), box(b, blue)); near("the high one", Rect(280, 50, 380, 130), box(b, green))
+    }
+
+    @Test fun aShapeStandsInALineOfACell() {
+        val t = "<w:tbl><w:tblPr><w:tblW w:w=\"6000\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"6000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"6000\" w:type=\"dxa\"/></w:tcPr>${p(m(red) + block(60, 40, blue) + m(green), tight)}</w:tc></w:tr></w:tbl>"
+        val b = print(t + p(""))[0]
+        assertTrue(box(b, blue)!!.left >= box(b, red)!!.right && box(b, green)!!.left >= box(b, blue)!!.right)
+    }
 }

@@ -131,6 +131,9 @@ fun Docx.layoutPages(doc: DocModel, begin: (Int) -> android.graphics.Canvas, end
         } }, end = { canvas?.let { drawn(it, sheetNo, behind = false) }; end() })
     }
 
+/** Whether the object stands in a line of text: on a line, and not too high for a page. */
+internal val DocScene.standsInLine: Boolean get() = at != null && inText && place == null && h <= 500f && w > 0f
+
 /** Draws the scene at the origin, [k] pixels for a point; [paper] is the colour under it, for text without a colour. */
 fun DocScene.draw(c: android.graphics.Canvas, k: Float, paper: Int) = draw(c, k, paper, null)
 
@@ -339,10 +342,11 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
             val im = p.image; val tb = p.table
             // The charts, shapes and groups that take room come first, each under the other.
             val hidden = wholes.hides(p)   // the object of the file shows in place of this paragraph
-            val (beside, inFlow) = wholes.drawings(p).filter { it.place == null }.partition { it.around != null && it.h <= floor - top && it.w <= pg.wPt }
+            val inLine = !hidden && p.drawings.any { it.standsInLine }
+            val (beside, inFlow) = wholes.drawings(p).filter { it.place == null && !it.standsInLine }.partition { it.around != null && it.h <= floor - top && it.w <= pg.wPt }
             if (beside.isNotEmpty()) {
                 // They stay with the first line of their paragraph.
-                val words = if (!hidden && !(p.drawnAlone && p.text.isEmpty()) && im == null && tb == null && p.textBox == null) built(idx) else null
+                val words = if (!hidden && (inLine || !(p.drawnAlone && p.text.isEmpty())) && im == null && tb == null && p.textBox == null) built(idx) else null
                 if (y > top) {
                     val (_, lines, widow) = if (words != null) keepsOf(p, words.look) else Triple(false, false, false)
                     if (documents.core.docSplitLines(words?.heights ?: listOf(14f), bottomY - y - (words?.before ?: 0f), frame, false, lines, widow).firstOrNull() == 0u) nextFrame()
@@ -356,7 +360,7 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
             // One on the page has its own size and side, also where that is in the margins.
             fun free(d: DocScene) = d.x != null && cols == 1
             fun fit(d: DocScene) = minOf(1f, (if (free(d)) pg.wPt else width) / d.w, frame / d.h)
-            if (inFlow.isNotEmpty() || p.drawnAlone || hidden) {
+            if (inFlow.isNotEmpty() || p.drawnAlone && !inLine || hidden) {
                 if (onPara != null && idx < m.paras.size) {
                     val first = inFlow.firstOrNull()?.let { it.h * fit(it) } ?: 0f
                     val over = y > top && y + first > bottomY
@@ -369,7 +373,7 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
                     if (onPara == null) { page.canvas.save(); page.canvas.translate(x, y); d.draw(page.canvas, k, if (pg.color != 0) pg.color else 0xFFFFFFFF.toInt(), maker); page.canvas.restore() }
                     y += d.h * k + 6f
                 }
-                if (hidden || p.drawnAlone && p.text.isEmpty()) continue
+                if (hidden || p.drawnAlone && p.text.isEmpty() && !inLine) continue
             }
             val placed = inFlow.isNotEmpty() || beside.isNotEmpty() && im != null   // its place is known already
             if (onPara != null && idx < m.paras.size && im != null) { val over = y > top && y + 14f > bottomY; onPara(idx, if (over) pageNo + 1 else pageNo, if (over) top else y) }

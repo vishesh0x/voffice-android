@@ -355,6 +355,8 @@ data class HfArt(val pic: ImageBlock? = null, val slot: Int = 0, val rule: Strin
  */
 class DocScene(val slide: SlideM, val w: Float, val h: Float, val align: Int = 0, val alt: String = "", val inText: Boolean = false, val place: documents.core.DocPlace? = null, val x: Float? = null,
     val around: documents.core.DocAround? = null,
+    /** For one in the text: how many letters of its paragraph stand before it. */
+    val at: Int? = null,
     /** The text in the shapes [texts] as the file has it, body i of it in shape texts[i]: see [headBody]. */
     val words: documents.core.DocKept? = null, val texts: List<Int> = emptyList())
 
