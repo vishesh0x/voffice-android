@@ -1,6 +1,7 @@
 package `in`.visheshraghuvanshi.voffice
 
 import documents.core.DocData
+import documents.core.DocDrawing
 import documents.core.SlideDeck
 import `in`.visheshraghuvanshi.voffice.office.RustDeck
 import `in`.visheshraghuvanshi.voffice.office.RustDoc
@@ -97,6 +98,8 @@ class ModelSyncTest {
                 "parent" to { null },
                 // A stand-in paragraph is left out on purpose when its pictures are kept: the filled one is a real paragraph.
                 "standIn" to { false },
+                // Drawings go one way, from the core to the screen: a save takes them from the kept original (the core tests this).
+                "drawings" to { emptyList<DocDrawing>() },
             ),
         ).value(typeOf<DocData>()) as DocData
         val back = RustDoc.data(RustDoc.model(orig))
