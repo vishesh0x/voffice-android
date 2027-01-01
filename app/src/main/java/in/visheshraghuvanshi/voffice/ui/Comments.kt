@@ -69,7 +69,7 @@ fun CommentsSheet(m: DocModel, focused: Int, onGo: (Int) -> Unit, onChange: () -
                 }
             }
             if (ordered.isEmpty()) item { Text(stringResource(R.string.no_comments), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            items(ordered, key = { System.identityHashCode(it.first) }) { (c, depth) ->
+            items(ordered, key = { it.first.id }) { (c, depth) ->
                 val at = m.paras.indexOfFirst { it === c.para }
                 // A thread is resolved by its first comment: the whole thread then shows faint.
                 val top = if (depth == 0) c else c.parent ?: c

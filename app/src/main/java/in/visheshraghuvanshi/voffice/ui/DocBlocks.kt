@@ -43,6 +43,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import `in`.visheshraghuvanshi.voffice.R
 
@@ -249,7 +250,7 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
             // TalkBack says the table's size and each cell's row and column (it heard many "Edit box" items with no place).
             .semantics { collectionInfo = androidx.compose.ui.semantics.CollectionInfo(t.cells.size, t.colCount) }) {
             t.cells.forEachIndexed { r, row ->
-                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                Row(Modifier.fillMaxWidth().cellHeight()) {
                     for (c in 0 until t.colCount) {
                         if (t.isCovered(r, c)) continue // covered by a merge: the spanning cell takes its width
                         val (rowSpan, colSpan) = t.spanAt(r, c).let { (rs, cs) -> rs.coerceIn(1, maxOf(1, t.rowCount - r)) to cs.coerceIn(1, maxOf(1, t.colCount - c)) }
@@ -371,6 +372,17 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                 colors = AssistChipDefaults.assistChipColors(labelColor = MaterialTheme.colorScheme.error, leadingIconContentColor = MaterialTheme.colorScheme.error))
         } }
     }
+}
+
+/**
+ * A table row is as high as its highest cell, so that the fills and lines of the others go down to its end. A row of more pixels than
+ * one box on the screen can have takes the heights of its cells as they are (a cell with thousands of lines stopped the app).
+ */
+private fun Modifier.cellHeight(): Modifier = layout { m, c ->
+    val most = if (c.maxWidth < 8_000) 260_000 else 32_000
+    val h = m.minIntrinsicHeight(c.maxWidth)
+    val p = m.measure(if (h <= most) c.copy(minHeight = h, maxHeight = h) else c.copy(minHeight = 0))
+    layout(p.width, p.height) { p.placeRelative(0, 0) }
 }
 
 /**

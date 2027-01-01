@@ -204,6 +204,8 @@ class TableData(rows: List<List<String>>, borders: Boolean = true, widths: List<
     fun isCovered(r: Int, c: Int) = coveredBy(r, c) != null
     /** Merges the rectangle starting at (r, c); covered cells' text is appended to the top-left cell. */
     fun mergeCells(r: Int, c: Int, rowSpan: Int, colSpan: Int) {
+        // The selected cell can be gone (its row or column was deleted).
+        if (r !in cells.indices || c !in 0 until colCount) return
         // The clamped spans and the merged text are decided in the Rust core; the state changes stay here.
         val plan = documents.core.tableMergePlan(cells.map { it.toList() }, r, c, rowSpan, colSpan)
         val rs = plan.rowSpan; val cs = plan.colSpan
@@ -213,6 +215,7 @@ class TableData(rows: List<List<String>>, borders: Boolean = true, widths: List<
             cells.getOrNull(rr)?.let { if (cc in it.indices) it[cc] = "" }
             rich.remove(richKey(rr, cc))
         }
+        while (cells[r].size <= c) cells[r].add("")   // a row can have fewer cells than the one under it
         plan.text?.let { cells[r][c] = it; rich.remove(richKey(r, c)) }
         spans[richKey(r, c)] = rs to cs
     }
@@ -349,6 +352,8 @@ private data class ParaEdit(val sel: androidx.compose.ui.text.TextRange = androi
 /** One paragraph. Formatting lives in [runs] and survives editing. A paragraph can instead carry an [image] or a [table] block. */
 class Para(style: PStyle = PStyle.BODY, runs: List<Run> = emptyList()) {
     constructor(style: PStyle, text: String) : this(style, if (text.isEmpty()) emptyList() else listOf(Run(text)))
+    /** Its own number while the app runs: the key of its row on the screen (two objects can have one identity hash). */
+    val id: Int = ids.incrementAndGet()
     private var styleState by mutableStateOf(style)
     /** Changing the style here drops the file's own style id, so the new style's look applies. */
     var style: PStyle
@@ -496,8 +501,13 @@ object Notes {
  * A comment on a paragraph: who wrote it and when (ISO 8601 text, may be ""), what it says, and the words it is about ([quote]).
  * A reply names the comment it answers ([parent]) and sits on its paragraph; [done] marks a resolved comment.
  */
+/** Counts the paragraphs and comments that the app makes. */
+private val ids = java.util.concurrent.atomic.AtomicInteger()
+
 class Comment(val author: String, val date: String, text: String, var para: Para?, val quote: String = "", parent: Comment? = null, done: Boolean = false) {
     var text by mutableStateOf(text)
+    /** Its own number while the app runs: the key of its row on the screen. */
+    val id: Int = ids.incrementAndGet()
     var parent by mutableStateOf(parent)
     var done by mutableStateOf(done)
 }
