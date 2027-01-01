@@ -333,8 +333,9 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
                 val line = ArrayList<Pair<Float, StaticLayout>>(); var end = pos
                 for (k in parts.indices step 2) {
                     val near = if (k == 0) t.xOff + if (justRtl) 0f else lead else 0f
-                    val l0 = parts[k] + near; val w = parts[k + 1] - l0 - if (k + 2 == parts.size) far + if (justRtl) lead else 0f else 0f
-                    if (w < 20f) continue
+                    val l0 = parts[k] + near; var w = parts[k + 1] - l0 - if (k + 2 == parts.size) far + if (justRtl) lead else 0f else 0f
+                    // A column that is no wider than the indents has some room all the same.
+                    if (w < 20f) { if (!f.whole && misses <= 50) continue; w = 20f }
                     val l = t.part(text, end, minOf(text.length, end + 1500), w.toInt()); val e = l.getLineEnd(0)
                     // A part that is too narrow for one word stays empty.
                     if (e < text.length && e > end && text[e - 1].isLetterOrDigit() && text[e].isLetterOrDigit() && !Character.isIdeographic(text[e].code) && !f.whole && misses <= 50) continue

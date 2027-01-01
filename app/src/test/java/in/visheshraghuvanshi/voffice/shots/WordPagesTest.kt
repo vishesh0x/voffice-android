@@ -152,4 +152,10 @@ class WordPagesTest {
         val b = sheets(read((0..4).joinToString("") { p((if (it > 0) col else "") + m(if (it == 4) blue else red, "M"), tight) }, section(more = "<w:cols w:num=\"5\" w:space=\"200\"/>"))).single()
         assertEquals(50f + 4 * 102, of(b, blue).left.toFloat(), 4f)
     }
+
+    @Test(timeout = 60_000) fun aColumnWithNoRoomForTheIndentsHasText() {
+        val thin = narrow.replace("7600", "500").replace("2000", "7000")
+        val all = sheets(read(p(m(red, "word ".repeat(300)), "<w:pPr><w:ind w:left=\"600\" w:right=\"400\"/></w:pPr>") + p(m(blue), tight), section(more = thin)))
+        assertTrue("${all.size}", all.size in 2..20); assertNotNull(box(all.last(), blue))
+    }
 }
