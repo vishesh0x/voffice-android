@@ -1750,7 +1750,8 @@
     <string name="paste_transposed">पंक्तियाँ और कॉलम बदलकर चिपकाएँ</string>
     <string name="fill_down">नीचे भरें</string>
     <string name="fill_right">दाएँ भरें</string>
-    <string name="chart_added">चार्ट जोड़ा गया। यह नीचे सूची में है और फ़ाइल में सहेजा गया है। ग्रिड चार्ट नहीं दिखाता। उन्हें देखने के लिए चार्ट फिर से खोलें।</string>
+    <string name="chart_added">चार्ट जोड़ा गया। यह शीट पर सेलों के दाईं ओर है और नीचे सूची में भी है।</string>
+    <string name="chart_kept">यह चार्ट फ़ाइल में जैसा है वैसा ही रहता है। Voffice अभी इस प्रकार का चार्ट नहीं बना सकता।</string>
     <string name="move_to_position">स्थान पर ले जाएँ…</string>
     <string name="move_pages_to">चुने गए पेज इस स्थान पर ले जाएँ</string>
     <string name="move">ले जाएँ</string>

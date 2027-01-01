@@ -109,6 +109,12 @@ internal object SheetCalc {
         n.engine.condLooks(i.toUInt(), r1.toUInt(), 0u, r2.toUInt(), UInt.MAX_VALUE).associateBy { cellKey(it.row.toInt(), it.col.toInt()) }
     }
 
+    /** What is over the cells of [s] (see [Sheet.overCells]). */
+    fun overCells(s: Sheet): List<SheetOver> = synchronized(lock) {
+        val (n, i) = sync(s)
+        n.engine.overCells(i.toUInt(), s.charts.map { RustCore.chartInfo(it) }, s.pictures.size.toUInt()).map { RustCore.over(it) }
+    }
+
     /**
      * Runs a structural [op] (insert or delete a row or column, sort) on [s] in the engine and copies the result back: cells, formats,
      * merges, charts, filters, rules and widths all move there by the same rules.

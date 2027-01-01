@@ -1767,7 +1767,8 @@
     <string name="paste_transposed">Colar trocando linhas e colunas</string>
     <string name="fill_down">Preencher para baixo</string>
     <string name="fill_right">Preencher para a direita</string>
-    <string name="chart_added">Gráfico adicionado. Ele aparece abaixo e é salvo no arquivo. A grade não mostra gráficos. Abra Gráficos de novo para vê-los.</string>
+    <string name="chart_added">Gráfico adicionado. Ele está na planilha, à direita das células, e na lista abaixo.</string>
+    <string name="chart_kept">Este gráfico permanece no arquivo como está. O Voffice ainda não desenha este tipo.</string>
     <string name="move_to_position">Mover para a posição…</string>
     <string name="move_pages_to">Mover as páginas selecionadas para a posição</string>
     <string name="move">Mover</string>

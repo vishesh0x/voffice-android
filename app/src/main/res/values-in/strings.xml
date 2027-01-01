@@ -1713,7 +1713,8 @@
     <string name="paste_transposed">Tempel dengan baris dan kolom ditukar</string>
     <string name="fill_down">Isi ke bawah</string>
     <string name="fill_right">Isi ke kanan</string>
-    <string name="chart_added">Bagan ditambahkan. Bagan ada di bawah dan disimpan dalam file. Kisi tidak menampilkan bagan. Buka Bagan lagi untuk melihatnya.</string>
+    <string name="chart_added">Bagan ditambahkan. Bagan ada di lembar, di kanan sel, dan di daftar di bawah.</string>
+    <string name="chart_kept">Bagan ini tetap di dalam file seperti aslinya. Voffice belum dapat menggambar jenis ini.</string>
     <string name="move_to_position">Pindahkan ke posisi…</string>
     <string name="move_pages_to">Pindahkan halaman terpilih ke posisi</string>
     <string name="move">Pindahkan</string>

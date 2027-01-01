@@ -3,16 +3,18 @@ package `in`.visheshraghuvanshi.voffice.office
 import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import androidx.core.graphics.withClip
+import `in`.visheshraghuvanshi.voffice.core.ImageProc
 import java.io.OutputStream
 
 /**
  * A sheet as PDF pages (A4 landscape): the used range as a grid with the shown values (number formats applied, including
  * currency / time / fraction / scientific / custom), bold / italic, alignment and vertical alignment, wrap and
  * shrink-to-fit, rotated text, fills, per-side borders, conditional data bars / colour scales / icons / top-bottom
- * highlights, sparklines and comment markers. Row heights come from the sheet (points); hidden and filtered-out rows
+ * highlights, sparklines and comment markers, and over them the pictures, charts and shapes of the sheet. Row heights come from the sheet (points); hidden and filtered-out rows
  * and hidden columns are left out, and gridlines follow the sheet's toggle. Columns are as wide as their content
  * (within limits, or their stored width); rows and columns that do not fit go on further pages, rows first. A page with nothing
  * on it is left out: one value in the last row and column of a sheet would else make 20 million pages.
@@ -20,6 +22,24 @@ import java.io.OutputStream
 object SheetRender {
     private const val PW = 842f; private const val PH = 595f; private const val M = 28f
     private const val ROW = 16f; private const val HEAD_W = 30f; private const val FONT = 8.5f
+
+    private const val MAX_ROWS = 1_048_576; private const val MAX_COLS = 16_384
+    /** EMU to a point, and the largest distance that a picture can have. */
+    private const val EMU = 12700.0; private const val FAR = 100_000_000L
+
+    /** Something over the cells, and its box when all pages are one. */
+    private class Placed(val what: SheetOver, val left: Double, val top: Double, val right: Double, val bottom: Double)
+
+    /** The width that the file gives a column, in points; null: as wide as its text. */
+    private fun fileWidth(s: Sheet, c: Int) = (s.colWidths[c] ?: s.usualCol)?.let { (it * 7f + 10f).coerceIn(36f, 220f) }
+    private fun heightOf(s: Sheet, r: Int) = (s.rowHeights[r] ?: s.usualRow?.coerceAtLeast(ROW) ?: ROW).coerceIn(8f, 240f)
+
+    /** The last row or column under something that starts [d] in number [from] and is [long] (EMU). */
+    private fun lastOf(from: Int, d: Long, long: Long, count: Int, size: (Int) -> Float): Int {
+        var k = from; var rest = (d.coerceIn(0, FAR) + long.coerceIn(0, FAR)) / EMU - size(from)
+        while (rest > 0.0 && k < count - 1 && k - from < 5000) { k++; rest -= size(k) }
+        return k
+    }
 
     fun exportPdf(s: Sheet, out: OutputStream) {
         val pdf = PdfDocument(); var page: PdfDocument.Page? = null
@@ -32,7 +52,11 @@ object SheetRender {
 
     /** Lays the sheet out on pages: [begin] gives the canvas of page n (in points), [end] finishes it. Returns the page count. */
     fun layoutPages(s: Sheet, begin: (Int) -> android.graphics.Canvas, end: () -> Unit): Int {
-        val allRows = maxOf(1, s.rows); val allCols = maxOf(1, s.cols)
+        val over = s.overCells().filter { !it.screenOnly && (it.kind != SheetOver.PICTURE || s.pictures.getOrNull(it.index)?.let { p -> p.row in 0 until MAX_ROWS && p.col in 0 until MAX_COLS } == true) }
+        // The cells in use, and those under the pictures, charts and shapes. A picture has a size and no last cell.
+        val pics = over.filter { it.kind == SheetOver.PICTURE }.map { s.pictures[it.index] }; val others = over.filter { it.kind != SheetOver.PICTURE }
+        val allRows = maxOf(1, s.rows, others.maxOfOrNull { it.row2 + if (it.y2 > 0f) 1 else 0 } ?: 0, pics.maxOfOrNull { p -> lastOf(p.row, p.dy, p.cy, MAX_ROWS) { r -> if (s.rowVisible(r)) heightOf(s, r) else 0f } + 1 } ?: 0).coerceAtMost(MAX_ROWS)
+        val allCols = maxOf(1, s.cols, others.maxOfOrNull { it.col2 + if (it.x2 > 0f) 1 else 0 } ?: 0, pics.maxOfOrNull { p -> lastOf(p.col, p.dx, p.cx, MAX_COLS) { c -> if (s.colVisible(c)) fileWidth(s, c) ?: 36f else 0f } + 1 } ?: 0).coerceAtMost(MAX_COLS)
         val rows = (0 until allRows).filter { s.rowVisible(it) }.ifEmpty { listOf(0) }
         val cols = (0 until allCols).filter { s.colVisible(it) }.ifEmpty { listOf(0) }
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = FONT }
@@ -41,10 +65,10 @@ object SheetRender {
         val filled = s.cells.keys.groupBy({ (it and 0xFFFFF).toInt() }, { (it shr 20).toInt() })
         val shownRows = if (rows.size == allRows) null else rows.toHashSet()
         val widths = cols.associateWith { c ->
-            (s.colWidths[c] ?: s.usualCol)?.let { (it * 7f + 10f).coerceIn(36f, 220f) }
+            fileWidth(s, c)
                 ?: ((filled[c].orEmpty().filter { shownRows == null || it in shownRows }.maxOfOrNull { r -> paint.measureText(shownText(r, c)) } ?: 0f) + 10f).coerceIn(36f, 220f)
         }
-        fun rowH(r: Int) = (s.rowHeights[r] ?: s.usualRow?.coerceAtLeast(ROW) ?: ROW).coerceIn(8f, 240f)
+        fun rowH(r: Int) = heightOf(s, r)
         // Column chunks that fit the page width, row chunks that fit its height.
         val colChunks = ArrayList<List<Int>>(); var chunk = ArrayList<Int>(); var w = HEAD_W
         for (c in cols) { if (w + widths[c]!! > PW - 2 * M && chunk.isNotEmpty()) { colChunks += chunk; chunk = ArrayList(); w = HEAD_W }; chunk += c; w += widths[c]!! }
@@ -53,6 +77,8 @@ object SheetRender {
         for (r in rows) { if (h + rowH(r) > PH - 2 * M && rChunk.isNotEmpty()) { rowChunks += rChunk; rChunk = ArrayList(); h = ROW }; rChunk += r; h += rowH(r) }
         rowChunks += rChunk
         var n = 1
+        var pageX = emptyList<Double>(); var pageY = emptyList<Double>(); var endX = emptyList<Double>(); var endY = emptyList<Double>()
+        val pictures = HashMap<Int, android.graphics.Bitmap?>(); val smooth = Paint(Paint.FILTER_BITMAP_FLAG)
         val grid = Paint().apply { color = 0xFFBDBDBD.toInt(); strokeWidth = 0.5f }
         val headFill = Paint().apply { color = 0xFFF0F0F0.toInt() }
         val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = FONT; color = 0xFF202020.toInt() }
@@ -60,7 +86,20 @@ object SheetRender {
         // What shows: values, cells with a look of their own inside the sheet in use, and sparklines.
         val marks = s.cells.keys + s.fmts.filter { (k, f) -> f.fill != 0 && (k shr 20) < allRows && (k and 0xFFFFF) < allCols }.keys + s.sparklines.map { cellKey(it.r, it.c) }
         val seen = marks.filter { k -> (shownRows == null || (k shr 20).toInt() in shownRows) && s.colVisible((k and 0xFFFFF).toInt()) }
-        for ((rp, cp) in documents.core.sheetPagesInUse(rowChunks.map { it.first() }, colChunks.map { it.first() }, seen)) {
+        // Where each row and column starts when all pages are one, and the box of each thing over the cells there.
+        val placed = if (over.isEmpty()) emptyList() else {
+            val ys = DoubleArray(allRows + 1); for (r in 0 until allRows) ys[r + 1] = ys[r] + if (s.rowVisible(r)) rowH(r).toDouble() else 0.0
+            val xs = DoubleArray(allCols + 1); for (c in 0 until allCols) xs[c + 1] = xs[c] + (widths[c] ?: 0f).toDouble()
+            fun at(a: DoubleArray, i: Int, share: Float): Double = a[i.coerceIn(0, a.size - 1)].let { it + (a[(i + 1).coerceIn(0, a.size - 1)] - it) * share }
+            over.map { o ->
+                val p = if (o.kind == SheetOver.PICTURE) s.pictures[o.index] else null
+                val l = if (p != null) xs[p.col] + p.dx.coerceIn(0, FAR) / EMU else at(xs, o.col, o.x); val t = if (p != null) ys[p.row] + p.dy.coerceIn(0, FAR) / EMU else at(ys, o.row, o.y)
+                Placed(o, l, t, if (p != null) l + p.cx.coerceIn(0, FAR) / EMU else at(xs, o.col2, o.x2), if (p != null) t + p.cy.coerceIn(0, FAR) / EMU else at(ys, o.row2, o.y2))
+            }.also { pageX = colChunks.map { xs[it.first()] }; pageY = rowChunks.map { ys[it.first()] }; endX = colChunks.map { xs[it.last() + 1] }; endY = rowChunks.map { ys[it.last() + 1] } }
+        }
+        fun on(o: Placed, rp: Int, cp: Int) = o.left < endX[cp] && o.right > pageX[cp] && o.top < endY[rp] && o.bottom > pageY[rp]
+        val under = placed.flatMap { o -> rowChunks.indices.filter { o.top < endY[it] && o.bottom > pageY[it] }.flatMap { rp -> colChunks.indices.filter { cp -> on(o, rp, cp) }.map { cp -> cellKey(rowChunks[rp].first(), colChunks[cp].first()) } } }
+        for ((rp, cp) in documents.core.sheetPagesInUse(rowChunks.map { it.first() }, colChunks.map { it.first() }, seen + under)) {
             val rs = rowChunks[rp]; val cc = colChunks[cp]
             val cv = begin(n++)
             val pageW = HEAD_W + cc.sumOf { widths[it]!!.toDouble() }.toFloat()
@@ -186,6 +225,13 @@ object SheetRender {
                 for (r in rs) { gy += rowH(r); cv.drawLine(M, gy, right, gy, grid) }
                 x = M; cv.drawLine(x, M, x, bottom, grid); x += HEAD_W; cv.drawLine(x, M, x, bottom, grid)
                 for (c in cc) { x += widths[c]!!; cv.drawLine(x, M, x, bottom, grid) }
+            }
+            // A thing over the end of a page goes on on the next one.
+            for (o in placed) if (on(o, rp, cp)) cv.withClip(M + HEAD_W, M + ROW, M + pageW, y) {
+                val dx = M + HEAD_W - pageX[cp]; val dy = M + ROW - pageY[rp]
+                val box = RectF((o.left + dx).toFloat(), (o.top + dy).toFloat(), (o.right + dx).toFloat(), (o.bottom + dy).toFloat())
+                if (o.what.kind != SheetOver.PICTURE) SheetOverDraw.draw(cv, o.what, box, 1f)
+                else pictures.getOrPut(o.what.index) { ImageProc.decodeBytes(s.pictures[o.what.index].bytes, 2400) }?.let { cv.drawBitmap(it, null, box, smooth) }
             }
             end()
         }

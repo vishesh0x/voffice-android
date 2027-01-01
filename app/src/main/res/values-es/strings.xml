@@ -1767,7 +1767,8 @@
     <string name="paste_transposed">Pegar intercambiando filas y columnas</string>
     <string name="fill_down">Rellenar hacia abajo</string>
     <string name="fill_right">Rellenar hacia la derecha</string>
-    <string name="chart_added">Gráfico añadido. Aparece abajo y se guarda en el archivo. La cuadrícula no muestra gráficos. Abra Gráficos de nuevo para verlos.</string>
+    <string name="chart_added">Gráfico añadido. Está en la hoja, a la derecha de las celdas, y en la lista de abajo.</string>
+    <string name="chart_kept">Este gráfico se queda en el archivo tal como está. Voffice aún no puede dibujar este tipo.</string>
     <string name="move_to_position">Mover a la posición…</string>
     <string name="move_pages_to">Mover las páginas seleccionadas a la posición</string>
     <string name="move">Mover</string>

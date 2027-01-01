@@ -359,7 +359,17 @@ class Sheet(var name: String) {
     internal val calc = SheetCalc.Changes()
     /** The workbook this sheet belongs to, for references to other sheets ("Sales!B2"); set by [Workbook]. */
     var book: Workbook? = null
-    private fun forget() { generation++; memo = null; formulas = -1; if (cond.isNotEmpty()) epoch++ }
+    private fun forget() { generation++; memo = null; formulas = -1; if (cond.isNotEmpty()) epoch++; if (charts.isNotEmpty() || keptOver) overStamp++ }
+    /** Counts the changes that can give the charts over the cells another look (see [overCells]). */
+    var overStamp by androidx.compose.runtime.mutableIntStateOf(0)
+        private set
+    /** Whether the file has charts or shapes over the cells that only the core knows. */
+    val keptOver: Boolean get() = base?.hasKeptOver() == true
+    /** What is over the cells, from the bottom to the top: pictures, charts with the values of now, and the shapes of the file. */
+    fun overCells(): List<SheetOver> = when {
+        charts.isNotEmpty() || keptOver -> SheetCalc.overCells(this)
+        else -> pictures.indices.map { SheetOver(SheetOver.PICTURE, it) }
+    }
     // Formulas on other sheets may read this one: a change clears the whole workbook's cache.
     private fun changed() { book?.sheets?.forEach { it.forget() } ?: forget() }
     /** Drops cached values (after a sheet is added, renamed or removed, references by name may resolve differently). */

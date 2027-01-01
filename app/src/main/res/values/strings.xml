@@ -1750,7 +1750,8 @@
     <string name="paste_transposed">Paste with rows and columns swapped</string>
     <string name="fill_down">Fill down</string>
     <string name="fill_right">Fill right</string>
-    <string name="chart_added">Chart added. It is listed below and saved in the file. The grid does not show charts. Open Charts again to see them.</string>
+    <string name="chart_added">Chart added. It is over the sheet, on the right of the cells, and in the list below.</string>
+    <string name="chart_kept">This chart stays in the file as it is. Voffice cannot draw this type yet.</string>
     <string name="move_to_position">Move to position…</string>
     <string name="move_pages_to">Move the selected pages to position</string>
     <string name="move">Move</string>

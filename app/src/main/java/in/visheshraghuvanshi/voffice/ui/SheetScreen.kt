@@ -402,7 +402,9 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                     val rowH = 40.dp * zf; val headH = 36.dp * zf; val hdrW = 48.dp * zf
                     val defW = if (win.compact) 104.dp else 124.dp
                     fun colW(c: Int): Dp = if (!s.colVisible(c)) 0.dp else ((s.colWidths[c] ?: s.usualCol)?.takeIf { it.isFinite() }?.let { (it * CHAR_DP).dp.coerceIn(24.dp, 640.dp) } ?: defW) * zf
-                    val rows = maxOf(100, s.rows + 30); val cols = maxOf(14, s.cols + 4)
+                    val over = rememberSheetOver(s)
+                    val reach by remember(over) { derivedStateOf { reachOf(over.value) } }
+                    val rows = maxOf(100, s.rows + 30, reach.first); val cols = maxOf(14, s.cols + 4, reach.second)
                     // Cap composed frozen cells: 1000 by 1000 from a file is a million composables. The model keeps its value for save.
                     val fRows = s.freezeRows.coerceIn(0, minOf(rows, 100)); val fCols = s.freezeCols.coerceIn(0, minOf(cols, 50))
                     // Horizontal position of the scrolling columns, in pixels. Kept here rather than in a horizontalScroll: a wide sheet is far
@@ -829,44 +831,10 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                         val bodyRows = (fRows until rows).filter { s.rowVisible(it) }   // rows a filter hides are left out
                         items(bodyRows, key = { it }) { r -> gridRow(r) }
                     }
-                    // Pictures (a logo and the like) float over the cells at their anchor cell. They move with the grid and stay
-                    // below the column headers and right of the row numbers.
-                    if (s.pictures.isNotEmpty()) {
-                        val topH = headH + (if (colGroups.isNotEmpty()) 22.dp * zf else 0.dp) +
-                            (0 until fRows).filter { s.rowVisible(it) }.fold(0.dp) { a, r -> a + rowHFor(r) } + (if (fRows > 0) 2.dp else 0.dp)
-                        val frozenW = (0 until fCols).fold(0.dp) { a, c -> a + colW(c) } + (if (fCols > 0) 2.dp else 0.dp)
-                        val leftW = hdrW + gutterW
-                        fun rowPx(r: Int) = if (s.rowVisible(r)) with(density) { rowHFor(r).toPx() } else 0f
-                        val colPx = (0 until fCols).map { c -> with(density) { colW(c).toPx() } }
-                        Box(Modifier.matchParentSize().padding(start = leftW, top = topH).clipToBounds()) {
-                            for (p in s.pictures) {
-                                // A picture anchored far outside the sheet (row 2 billion) is skipped, not walked to.
-                                if (p.row < 0 || p.col < 0 || p.row > s.rows + 1000 || p.col > s.cols + 100) continue
-                                val bmp = remember(p) { runCatching { `in`.visheshraghuvanshi.voffice.core.ImageProc.decodeBytes(p.bytes, 2400)?.asImageBitmap() }.getOrNull() } ?: continue
-                                val emuDp = 160f / 72f / 12700f * zf
-                                androidx.compose.foundation.Image(bmp, null, Modifier.size((p.cx.coerceIn(0L, 20_000_000L) * emuDp).dp.safePad(4096.dp), (p.cy.coerceIn(0L, 20_000_000L) * emuDp).dp.safePad(4096.dp)).offset {
-                                    val x = if (p.col < fCols) (0 until p.col).sumOf { colPx[it].toDouble() }.toFloat()
-                                        else with(density) { frozenW.toPx() } + (xs.getOrElse(p.col - fCols) { xs.last() } - hPos.floatValue)
-                                    // Rows scroll in the list: measure from the first body row in view.
-                                    // A picture in the frozen rows sits partly under the header strip (a known limit).
-                                    val y = if (p.row < fRows) (0 until p.row).sumOf { rowPx(it).toDouble() }.toFloat() - (0 until fRows).sumOf { rowPx(it).toDouble() }.toFloat()
-                                    else {
-                                        val first = gridList.layoutInfo.visibleItemsInfo.firstOrNull { it.key is Int }
-                                        if (first == null) -1e6f else {
-                                            val k = first.key as Int
-                                            var yy = first.offset.toFloat() - with(density) { topH.toPx() }
-                                            // Far from the view: off screen, without walking every row between.
-                                            if (kotlin.math.abs(p.row - k) > 2000) -1e6f else {
-                                                if (p.row >= k) for (i in k until p.row) yy += rowPx(i) else for (i in p.row until k) yy -= rowPx(i)
-                                                yy
-                                            }
-                                        }
-                                    }
-                                    IntOffset((x + p.dx.coerceIn(-20_000_000L, 20_000_000L) * emuDp * density.density).coerceIn(-1e6f, 1e6f).roundToInt(), (y + p.dy.coerceIn(-20_000_000L, 20_000_000L) * emuDp * density.density).coerceIn(-1e6f, 1e6f).roundToInt())
-                                })
-                            }
-                        }
-                    }
+                    // Pictures, charts and shapes float over the cells. They move with the grid and stay below the column letters and
+                    // right of the row numbers.
+                    SheetOverLayer(s, over, gridList, Modifier.matchParentSize(), headW = hdrW + gutterW, headH = headH + (if (colGroups.isNotEmpty()) 22.dp * zf else 0.dp), zoom = zf,
+                        frozenRows = fRows, frozenCols = fCols, cols = xs, scroll = { hPos.floatValue }, rowHeight = ::rowHFor, colWidth = ::colW)
                     ZoomBar(zoom, Modifier.align(Alignment.BottomEnd).padding(12.dp))
                     }
                     }
