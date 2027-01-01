@@ -94,15 +94,18 @@ fun DrawScope.drawAnnots(items: List<DrawItemRec>, pictures: Map<Int, ImageBitma
 private fun DrawScope.drawAnnot(a: DrawItemRec, pic: ImageBitmap?) {
     val w = size.width; val h = size.height
     val col = rgbColor(a.rgb)
-    val sw = (a.strokeWidth * w).coerceAtLeast(if (a.strokeWidth > 0f) 0.8f else 0f)
-    val alpha = a.opacity.coerceIn(0f, 1f)
+    // Geometry from a PDF can be huge or infinite: bound it to a small range round the page.
+    fun frac(v: Float) = if (v.isFinite()) v.coerceIn(-2f, 3f) else 0f
+    val swRaw = if (a.strokeWidth.isFinite()) a.strokeWidth.coerceIn(0f, 0.25f) else 0f
+    val sw = (swRaw * w).coerceAtLeast(if (swRaw > 0f) 0.8f else 0f)
+    val alpha = if (a.opacity.isFinite()) a.opacity.coerceIn(0f, 1f) else 1f
     if (alpha <= 0.001f) return
     // Transparent marks are drawn opaque into a layer that is then laid on at the mark's opacity, so crossing strokes do not darken.
     val layer = alpha < 0.999f
     if (layer) drawContext.canvas.saveLayer(Rect(0f, 0f, w, h), Paint().apply { this.alpha = alpha })
-    fun pt(k: Int) = Offset(a.points[k * 2] * w, a.points[k * 2 + 1] * h)
+    fun pt(k: Int) = Offset(frac(a.points[k * 2]) * w, frac(a.points[k * 2 + 1]) * h)
     val n = a.points.size / 2
-    val box = if (a.rect.size >= 4) Rect(a.rect[0] * w, a.rect[1] * h, a.rect[2] * w, a.rect[3] * h) else Rect.Zero
+    val box = if (a.rect.size >= 4) Rect(frac(a.rect[0]) * w, frac(a.rect[1]) * h, frac(a.rect[2]) * w, frac(a.rect[3]) * h) else Rect.Zero
     val fill = if (a.fill >= 0) rgbColor(a.fill.toUInt()) else null
     when (a.kind) {
         "ink" -> {
@@ -111,12 +114,12 @@ private fun DrawScope.drawAnnot(a: DrawItemRec, pic: ImageBitmap?) {
             for (len in lens) {
                 val end = (start + len).coerceAtMost(n)
                 if (end - start == 1) {
-                    val r = (a.widths.getOrNull(start)?.times(w) ?: sw).coerceAtLeast(0.8f) / 2f
+                    val r = ((a.widths.getOrNull(start)?.let { if (it.isFinite()) it.coerceIn(0f, 0.25f) else 0f }?.times(w)) ?: sw).coerceAtLeast(0.8f) / 2f
                     drawCircle(col, r, pt(start))
                 } else if (a.widths.size >= end) {
                     // Pen pressure: each piece of the line has the mean width of its two ends.
                     for (k in start + 1 until end) {
-                        val ww = ((a.widths[k - 1] + a.widths[k]) / 2f * w).coerceAtLeast(0.8f)
+                        val ww = (((if (a.widths[k - 1].isFinite()) a.widths[k - 1].coerceIn(0f, 0.25f) else 0f) + (if (a.widths[k].isFinite()) a.widths[k].coerceIn(0f, 0.25f) else 0f)) / 2f * w).coerceAtLeast(0.8f)
                         drawLine(col, pt(k - 1), pt(k), ww, StrokeCap.Round)
                     }
                 } else if (end - start > 1) {
@@ -155,7 +158,7 @@ private fun DrawScope.drawAnnot(a: DrawItemRec, pic: ImageBitmap?) {
             if (box.width > 0f && box.height > 0f) {
                 fill?.let { drawRect(it, box.topLeft, box.size) }
                 if (sw > 0f) drawRect(col, box.topLeft + Offset(sw / 2f, sw / 2f), Size(box.width - sw, box.height - sw), style = Stroke(sw))
-                val fs = (if (a.fontSize > 0f) a.fontSize else 12f / 595f) * w
+                val fs = (if (a.fontSize > 0f && a.fontSize.isFinite()) a.fontSize.coerceAtMost(0.25f) else 12f / 595f) * w
                 drawTextIn(a.text, box, fs, sw + fs * 0.17f, col, bold = false, centre = false)
             }
         }

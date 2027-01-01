@@ -324,9 +324,12 @@ class Sheet(var name: String) {
         return if (f.num == 16 && f.numFmt.isNotEmpty()) documents.core.fmtCustom(v, f.numFmt) else fmtNum(v, f.num)
     }
     fun chartData(spec: ChartSpec): ChartData {
-        val shownGrid = (spec.r1..spec.r2).map { r -> (spec.c1..spec.c2).map { c -> shown(r, c) } }
-        val values = (spec.r1..spec.r2).map { r -> (spec.c1..spec.c2).map { c -> (value(r, c) as? Double) ?: 0.0 } }
-        val isNumber = (spec.r1..spec.r2).map { r -> (spec.c1..spec.c2).map { c -> value(r, c) is Double } }
+        // A chart range from a file can name billions of cells: cap the rectangle before building it.
+        val r2 = minOf(spec.r2, spec.r1 + 999)
+        val c2 = minOf(spec.c2, spec.c1 + 99)
+        val shownGrid = (spec.r1..r2).map { r -> (spec.c1..c2).map { c -> shown(r, c) } }
+        val values = (spec.r1..r2).map { r -> (spec.c1..c2).map { c -> (value(r, c) as? Double) ?: 0.0 } }
+        val isNumber = (spec.r1..r2).map { r -> (spec.c1..c2).map { c -> value(r, c) is Double } }
         val d = documents.core.chartDataPlan(spec.r1, spec.c1, spec.r2, spec.c2, spec.header, shownGrid, values, isNumber)
         return ChartData(d.categories, d.seriesNames.zip(d.seriesValues))
     }

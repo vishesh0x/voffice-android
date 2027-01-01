@@ -69,7 +69,7 @@ object SheetRender {
                     val wC = widths[c]!!
                     val rule = s.condLook(r, c); val f = s.lookOf(r, c)
                     val v = s.value(r, c); val numV = v as? Double
-                    val fill = f.fill; val icon = rule?.icon ?: -1
+                    val fill = f.fill; val icon = rule?.icon?.takeIf { it in 0..2 } ?: -1
                     if (fill != 0) cv.drawRect(x, y, x + wC, y + rh, Paint().apply { color = fill })
                     if (rule != null && rule.barColor != 0u && rule.barTo > rule.barFrom)
                         cv.drawRect(x + wC * rule.barFrom, y + rh * 0.16f, x + wC * rule.barTo, y + rh * 0.84f,
@@ -77,7 +77,10 @@ object SheetRender {
                     // Sparkline in the cell, behind any text.
                     s.sparklines.firstOrNull { it.r == r && it.c == c }?.let { sp ->
                         val vals = ArrayList<Double>()
-                        for (rr in sp.r1..sp.r2) for (cc2 in sp.c1..sp.c2) if (vals.size < 500) vals += (s.value(rr, cc2) as? Double) ?: Double.NaN
+                        sparkLoop@ for (rr in sp.r1..sp.r2) for (cc2 in sp.c1..sp.c2) {
+                            if (vals.size >= 500) break@sparkLoop
+                            vals += (s.value(rr, cc2) as? Double) ?: Double.NaN
+                        }
                         val finite = vals.filter { it.isFinite() }
                         if (finite.isNotEmpty()) {
                             val lo = finite.min(); val hi = finite.max()

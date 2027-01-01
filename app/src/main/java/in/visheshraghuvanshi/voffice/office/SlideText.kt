@@ -39,6 +39,9 @@ class LaidText(
 )
 
 object SlideText {
+    /** A measure from a file as whole pixels: NaN and huge values read as 0 or the cap, never throw. */
+    private fun Float.finiteInt(): Int = if (isFinite()) coerceIn(-100000f, 100000f).roundToInt() else 0
+
     /** Text as high as this share of a line; the rest is over it. */
     private const val EVEN_LINE = 1.2f
     /** A file with no measures: single spacing is a little tighter than the font says. */
@@ -66,7 +69,7 @@ object SlideText {
             p.typeface = face; p.letterSpacing = letter
             // A raised or lowered part is smaller, as in PowerPoint.
             p.textSize = if (rise != 0f) size * 2f / 3f else size
-            if (rise != 0f) p.baselineShift -= (size * rise).roundToInt()
+            if (rise != 0f) p.baselineShift -= (size * rise).let { if (it.isFinite()) it.coerceIn(-10000f, 10000f).roundToInt() else 0 }
         }
         override fun updateMeasureState(p: TextPaint) = put(p)
         override fun updateDrawState(p: TextPaint) {
@@ -88,7 +91,7 @@ object SlideText {
             if (size == 0f) size = sizes.lastOrNull()?.second ?: 0f
             val want = when { fixed > 0f -> fixed; even -> size * EVEN_LINE * times; else -> own * SINGLE * times }
             val up = if (fixed > 0f || even) want * rise else want * -fm.ascent / own
-            fm.ascent = -up.roundToInt(); fm.descent = want.roundToInt() + fm.ascent
+            fm.ascent = -(if (up.isFinite()) up.coerceIn(0f, 100000f).roundToInt() else 0); fm.descent = (if (want.isFinite()) want.coerceIn(0f, 100000f).roundToInt() else 0) + fm.ascent
             if (start <= from) fm.ascent -= before
             if (end >= to) fm.descent += after
             fm.top = fm.ascent; fm.bottom = fm.descent
@@ -188,9 +191,9 @@ object SlideText {
                 val begins = a == at; val ends = nl >= end
                 if (a < b || (a == b && a == t.length)) {
                     val flags = if (a == b) Spanned.SPAN_INCLUSIVE_INCLUSIVE else Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                    t.setSpan(Height(a, b, 0, if (ends) after.roundToInt() else 0, (para?.linePt ?: 0f) * k, para?.even == true, ln.spacing, sizes, rise), a, b, flags)
+                    t.setSpan(Height(a, b, 0, if (ends && after.isFinite()) after.coerceIn(-10000f, 10000f).roundToInt() else 0, (para?.linePt ?: 0f) * k, para?.even == true, ln.spacing, sizes, rise), a, b, flags)
                     val f = if (begins) first else rest
-                    if (f > 0f || rest > 0f || sign != null) t.setSpan(Margin(f.roundToInt(), rest.roundToInt(), mark.roundToInt(), sign.takeIf { begins }, markPaint), a, b, flags)
+                    if (f > 0f || rest > 0f || sign != null) t.setSpan(Margin(f.finiteInt(), rest.finiteInt(), mark.finiteInt(), sign.takeIf { begins }, markPaint), a, b, flags)
                     // Left and right are those of the paper; Android counts from the side where the words of a paragraph start.
                     val rtl = TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(t, a, minOf(nl, end) - a)
                     val side = when (if (ln.align >= 0) ln.align else if (sh.center) 1 else if (para?.rtl == true || rtl) 2 else 0) {

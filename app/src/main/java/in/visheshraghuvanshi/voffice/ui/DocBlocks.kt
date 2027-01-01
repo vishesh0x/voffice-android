@@ -67,9 +67,9 @@ fun ImageBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
     androidx.compose.runtime.LaunchedEffect(im) { kotlinx.coroutines.delay(1500); tried = true }
     // An inline picture takes its paragraph's alignment, as on the printed page (a small mark before a label stays at the start).
     val align = when (im.wrap) { 1 -> Alignment.Start; 2 -> Alignment.End; 0 -> inlineAlign(p.align); else -> Alignment.CenterHorizontally }
-    val shownFrac = (im.frac * if (im.wrap == 1 || im.wrap == 2) 0.55f else 1f).coerceIn(0.01f, 1f)
+    val shownFrac = ((if (im.frac.isFinite()) im.frac else 0.6f) * if (im.wrap == 1 || im.wrap == 2) 0.55f else 1f).coerceIn(0.01f, 1f)
     Column(Modifier.fillMaxWidth(), horizontalAlignment = align, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.fillMaxWidth(shownFrac).aspectRatio(im.aspect.coerceIn(0.1f, 10f)).clip(RectangleShape)
+        Box(Modifier.fillMaxWidth(shownFrac).aspectRatio(im.aspect.let { if (it.isFinite()) it.coerceIn(0.1f, 10f) else 1f }).clip(RectangleShape)
             .border(if (selected) 2.dp else 0.dp, if (selected) render.accent else Color.Transparent)
             .clickable(onClickLabel = stringResource(R.string.select_picture)) { onSelect() }) {
             if (bmp != null) {
@@ -78,8 +78,8 @@ fun ImageBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                     val quarter = im.rotation % 180 == 90
                     val innerW = if (quarter) maxHeight else maxWidth
                     val innerH = if (quarter) maxWidth else maxHeight
-                    val keepW = (1f - im.cropL - im.cropR).coerceAtLeast(0.1f)
-                    val keepH = (1f - im.cropT - im.cropB).coerceAtLeast(0.1f)
+                    val keepW = (1f - im.cropL - im.cropR).let { if (it.isFinite()) it.coerceAtLeast(0.1f) else 1f }
+                    val keepH = (1f - im.cropT - im.cropB).let { if (it.isFinite()) it.coerceAtLeast(0.1f) else 1f }
                     Image(bmp, stringResource(R.string.picture),
                         Modifier.size(innerW, innerH).align(Alignment.Center).graphicsLayer {
                             rotationZ = im.rotation.toFloat()
@@ -99,7 +99,7 @@ fun ImageBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
         if (selected) OnPage {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Rounded.PhotoSizeSelectLarge, null, Modifier.padding(end = 8.dp))
-                ExSlider(im.frac, { im.frac = it; onChanged() }, Modifier.weight(1f), valueRange = 0.15f..1f)
+                ExSlider(im.frac, { im.frac = it; onChanged() }, Modifier.weight(1f), valueRange = 0.01f..1f)
                 ExIconButton(onClick = { im.rotation = (im.rotation + 90) % 360; onChanged() }) {
                     Icon(Icons.AutoMirrored.Rounded.RotateRight, stringResource(R.string.rotate_picture)) }
                 ExIconButton(onClick = onDelete) { Icon(Icons.Rounded.Delete, stringResource(R.string.remove_picture)) }
@@ -119,7 +119,7 @@ fun ImageBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                    Triple(R.string.crop_bottom, im.cropB) { v: Float -> im.cropB = v.coerceAtMost(0.9f - im.cropT) }
             ).forEach { (id, value, set) ->
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.crop_percent, stringResource(id), (value * 100).toInt()),
+                    Text(stringResource(R.string.crop_percent, stringResource(id), ((if (value.isFinite()) value else 0f) * 100).toInt()),
                         style = MaterialTheme.typography.labelMedium, modifier = Modifier.widthIn(min = 120.dp))
                     ExSlider(value, { set(it); onChanged() }, Modifier.weight(1f), valueRange = 0f..0.9f)
                 }
@@ -153,12 +153,12 @@ fun TextBoxBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged
                 .clickable(onClickLabel = stringResource(R.string.edit_text_box)) { onSelect() }
                 .padding(horizontal = 20.dp, vertical = 14.dp), contentAlignment = Alignment.Center) {
                 if (selected) ModelTextField(tb.text, { tb.text = it; onChanged() }, Modifier.fillMaxWidth(),
-                    textStyle = androidx.compose.ui.text.TextStyle(color = ink, fontSize = (11f * render.scale).coerceAtLeast(13f).sp,
+                    textStyle = androidx.compose.ui.text.TextStyle(color = ink, fontSize = (11f * render.scale.safePt(8f)).coerceIn(13f, 96f).sp,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center),
                     cursorBrush = SolidColor(render.accent),
                     placeholder = { Text(stringResource(R.string.text_box_text), color = render.muted) })
                 else Text(tb.text, color = ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    fontSize = (11f * render.scale).coerceAtLeast(13f).sp)
+                    fontSize = (11f * render.scale.safePt(8f)).coerceIn(13f, 96f).sp)
             }
         }
         if (selected) OnPage {
@@ -200,7 +200,7 @@ private fun Modifier.cellBorder(style: Int, color: Color, width: androidx.compos
 
 /** The file's own lines of one cell ([TableData.cellEdges]: top, left, bottom, right), each in its width and colour (0 = the ink of the page). */
 private fun Modifier.edgeLines(e: List<TableEdge>, r: DocRender): Modifier = drawBehind {
-    fun w(k: Int) = (e[k].width * r.scale).dp.toPx().coerceAtLeast(1f)
+    fun w(k: Int) = (e[k].width.safePt(24f) * r.scale.safePt(8f)).dp.toPx().coerceAtLeast(1f)
     fun col(k: Int) = if (e[k].color == 0) r.ink else r.readable(e[k].color)
     if (e[0].width > 0f) drawRect(col(0), size = androidx.compose.ui.geometry.Size(size.width, w(0)))
     if (e[1].width > 0f) drawRect(col(1), size = androidx.compose.ui.geometry.Size(w(1), size.height))
@@ -220,8 +220,8 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
     val render = LocalDocRender.current
     val body = render.looks.byStyle[PStyle.BODY] ?: render.looks.body
     val cellStyle = docTextStyle(body.copy(line = 1f, after = 0f, before = 0f), null, render)
-    val hair = (0.5f * render.scale).dp.coerceAtLeast(1.dp) / 2
-    val pad = (t.cellPad * render.scale).dp.coerceIn(0.dp, 32.dp)
+    val hair = (0.5f * render.scale.safePt(8f)).dp.safePad().coerceAtLeast(1.dp) / 2
+    val pad = (t.cellPad.safePt(36f) * render.scale.safePt(8f)).dp.safePad(32.dp)
     // A table without lines in the file (a layout table) shows faint guides only while it is being edited, as Word's gridlines do.
     val cellLine = when { t.borders -> render.ink; selected -> MaterialTheme.colorScheme.outlineVariant; else -> Color.Transparent }
     val fr = t.fractions()
@@ -252,13 +252,13 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                     for (c in 0 until t.colCount) {
                         if (t.isCovered(r, c)) continue // covered by a merge: the spanning cell takes its width
-                        val (rowSpan, colSpan) = t.spanAt(r, c)
+                        val (rowSpan, colSpan) = t.spanAt(r, c).let { (rs, cs) -> rs.coerceIn(1, maxOf(1, t.rowCount - r)) to cs.coerceIn(1, maxOf(1, t.colCount - c)) }
                         val cw = (c until minOf(c + colSpan, t.colCount)).sumOf { colW.getOrElse(it) { 0f }.toDouble() }.toFloat()
                             .coerceAtLeast(1f)
                         val shade = t.shading[TableData.richKey(r, c)]
                         val inCell = if (shade != null) render.asPrinted() else render   // light ink on a light shading could not be read
-                        val dir = t.textDir[TableData.richKey(r, c)] ?: 0
-                        val va = t.vAlign[TableData.richKey(r, c)] ?: 0
+                        val dir = (t.textDir[TableData.richKey(r, c)] ?: 0).coerceIn(0, 2)
+                        val va = (t.vAlign[TableData.richKey(r, c)] ?: 0).coerceIn(0, 2)
                         val isCell = selected && cell == r to c
                         var box = Modifier.width(cw.dp).fillMaxHeight()
                             .semantics { collectionItemInfo = androidx.compose.ui.semantics.CollectionItemInfo(r, rowSpan, c, colSpan) }
@@ -324,7 +324,7 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                     leadingIcon = { Icon(Icons.AutoMirrored.Rounded.CallSplit, null, Modifier.size(18.dp)) })
                 FilterChip(selected = t.repeatHeader, onClick = { t.repeatHeader = !t.repeatHeader; bump() },
                     label = { Text(stringResource(R.string.repeat_header_row)) })
-                val dir = t.textDir[TableData.richKey(cell.first, cell.second)] ?: 0
+                val dir = (t.textDir[TableData.richKey(cell.first, cell.second)] ?: 0).coerceIn(0, 2)
                 AssistChip(onClick = {
                     val k = TableData.richKey(cell.first, cell.second)
                     if (dir == 2) t.textDir.remove(k) else t.textDir[k] = dir + 1; bump()
@@ -332,7 +332,7 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
                     listOf(R.string.text_horizontal, R.string.text_bottom_to_top, R.string.text_top_to_bottom)[dir]))) },
                     leadingIcon = { Icon(Icons.Rounded.TextRotateVertical, null, Modifier.size(18.dp)) })
                 // Where the text sits in the cell, top to bottom: top, centre, bottom in turn.
-                val va = t.vAlign[TableData.richKey(cell.first, cell.second)] ?: 0
+                val va = (t.vAlign[TableData.richKey(cell.first, cell.second)] ?: 0).coerceIn(0, 2)
                 AssistChip(onClick = {
                     val k = TableData.richKey(cell.first, cell.second)
                     if (va == 2) t.vAlign.remove(k) else t.vAlign[k] = va + 1; bump()
@@ -378,11 +378,19 @@ fun TableBlockView(p: Para, selected: Boolean, onSelect: () -> Unit, onChanged: 
  * [minW] (capped at 60% of the width, so one long link does not take the table). A column that grows takes the room
  * from the columns that have room to give; when there is not enough, the table is wider than [avail] and scrolls.
  */
-internal fun fitColumns(fr: List<Float>, minW: List<Float>, avail: Float): List<Float> {
-    val n = fr.size
+internal fun fitColumns(frIn: List<Float>, minWIn: List<Float>, availIn: Float): List<Float> {
+    val n = frIn.size
     if (n == 0) return emptyList()
-    val sum = fr.sum().takeIf { it > 0f } ?: n.toFloat()
-    val want = List(n) { (fr[it].coerceAtLeast(0f).takeIf { sum > 0f } ?: 1f) / sum * avail }
+    // Shares and word widths come from the file: a negative, infinite or not-a-number value
+    // must not turn into a negative or non-finite column width for Compose.
+    // Normalise by the largest share first: huge finite shares (1e38) sum to infinity.
+    val raw = frIn.map { if (it.isFinite()) it.coerceAtLeast(0f) else 0f }
+    val maxShare = raw.maxOrNull() ?: 0f
+    val fr = if (maxShare > 0f) raw.map { it / maxShare } else raw
+    val minW = minWIn.map { if (it.isFinite()) it.coerceAtLeast(0f) else 0f }
+    val avail = if (availIn.isFinite()) availIn.coerceIn(0f, 100_000f) else 0f
+    val sum = fr.sum().takeIf { it > 0f && it.isFinite() } ?: n.toFloat()
+    val want = List(n) { (fr[it].takeIf { sum > 0f } ?: 1f) / sum * avail }
     val floor = List(n) { minOf(minW.getOrElse(it) { 0f }, avail * 0.6f) }
     val w = MutableList(n) { maxOf(want[it], floor[it]) }
     var over = w.sum() - avail
@@ -395,7 +403,7 @@ internal fun fitColumns(fr: List<Float>, minW: List<Float>, avail: Float): List<
             for (i in 0 until n) w[i] -= room[i] / total * take
         }
     }
-    return w
+    return w.map { if (it.isFinite()) it.coerceIn(0f, 100_000f) else 0f }
 }
 
 /** A table cell's own paragraphs, drawn with their styles and run formatting like body text. */
@@ -411,11 +419,11 @@ private fun RichCell(ps: List<Para>, render: DocRender, modifier: Modifier, vAli
                 append(lead)
                 for (run in p.runs) { if (run.hidden) continue; val t = shownCase(showTabs(run.text), run); val sp = runSpan(run, render); if (sp != null) withStyle(sp) { append(t) } else append(t) }
             }
-            val before = ((p.before ?: look.before) * render.scale).dp; val after = ((p.after ?: look.after) * render.scale).dp
+            val before = ((p.before ?: look.before).safePt() * render.scale.safePt(8f)).dp.safePad(24.dp); val after = ((p.after ?: look.after).safePt() * render.scale.safePt(8f)).dp.safePad(24.dp)
             var layout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
             // Double strikethrough is drawn from the layout (the bullet in front shifts the runs by its length).
             val struck = if (p.runs.any { it.doubleStrike }) listOf(Run(lead)) + p.runs.filterNot { it.hidden } else emptyList()
-            Text(text, Modifier.fillMaxWidth().padding(start = (p.indent * render.scale).dp, top = before.coerceAtMost(24.dp), bottom = after.coerceAtMost(24.dp))
+            Text(text, Modifier.fillMaxWidth().padding(start = (p.indent.safePt() * render.scale.safePt(8f)).dp.safePad(), top = before, bottom = after)
                 .drawWithContent { drawContent(); val l = layout; if (l != null && struck.isNotEmpty()) drawDoubleStrikes(l, struck, render) { run ->
                     if (run.size > 0f) (run.size * render.scale).sp.toPx() else if (style.fontSize.isSpecified) style.fontSize.toPx() else 14.sp.toPx() } },
                 style = style, onTextLayout = { layout = it })

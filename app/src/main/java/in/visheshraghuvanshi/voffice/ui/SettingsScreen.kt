@@ -153,7 +153,17 @@ private fun openWeb(ctx: android.content.Context, url: String) {
 @Composable
 private fun aboutLine(): String {
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    val version = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "" }
+    val version = remember {
+        runCatching {
+            @Suppress("DEPRECATION") // the pre-33 call, kept for minSdk 29
+            val info = if (android.os.Build.VERSION.SDK_INT >= 33) {
+                ctx.packageManager.getPackageInfo(ctx.packageName, android.content.pm.PackageManager.PackageInfoFlags.of(0))
+            } else {
+                ctx.packageManager.getPackageInfo(ctx.packageName, 0)
+            }
+            info.versionName
+        }.getOrNull() ?: ""
+    }
     return stringResource(R.string.app_name) + " " + version
 }
 

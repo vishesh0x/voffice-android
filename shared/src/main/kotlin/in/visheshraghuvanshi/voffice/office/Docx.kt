@@ -127,17 +127,26 @@ enum class TextCase { SENTENCE, LOWER, UPPER, TITLE, TOGGLE;
 class ImageBlock(val bytes: ByteArray, val ext: String, val wPx: Int, val hPx: Int, frac: Float = 0.6f,
                  cropL: Float = 0f, cropT: Float = 0f, cropR: Float = 0f, cropB: Float = 0f, rotation: Int = 0, wrap: Int = 0,
                  /** Made smaller, or into another type, to show it: a save writes the picture of the file. */ val smaller: Boolean = false) {
-    var frac by mutableStateOf(frac)
+    // File values can be NaN or infinite (a crop of "NaN%"): coerceIn alone keeps NaN.
+    var frac by mutableStateOf(if (frac.isFinite()) frac.coerceIn(0.01f, 1f) else 0.6f)
     /** Cropped-away fraction of each side (0 = none, at most 0.9 in all per axis). */
-    var cropL by mutableStateOf(cropL.coerceIn(0f, 0.9f)); var cropT by mutableStateOf(cropT.coerceIn(0f, 0.9f))
-    var cropR by mutableStateOf(cropR.coerceIn(0f, 0.9f)); var cropB by mutableStateOf(cropB.coerceIn(0f, 0.9f))
+    var cropL by mutableStateOf(if (cropL.isFinite()) cropL.coerceIn(0f, 0.9f) else 0f)
+    var cropT by mutableStateOf(if (cropT.isFinite()) cropT.coerceIn(0f, 0.9f) else 0f)
+    var cropR by mutableStateOf(if (cropR.isFinite()) cropR.coerceIn(0f, 0.9f) else 0f)
+    var cropB by mutableStateOf(if (cropB.isFinite()) cropB.coerceIn(0f, 0.9f) else 0f)
     /** Rotation in degrees clockwise (0, 90, 180, 270 in the UI; files may hold any angle). */
     var rotation by mutableStateOf(((rotation % 360) + 360) % 360)
     /** Text wrap: 0 inline with text, 1 float left (text right), 2 float right, 3 behind text, 4 in front of text. */
     var wrap by mutableStateOf(wrap.coerceIn(0, 4))
     val cropped get() = cropL > 0f || cropT > 0f || cropR > 0f || cropB > 0f
     /** Displayed aspect (width/height) after cropping; a quarter turn swaps it. */
-    val aspect: Float get() { val a = (wPx * (1f - cropL - cropR)) / (hPx * (1f - cropT - cropB)).coerceAtLeast(1f); return if (rotation % 180 == 90) 1f / a else a }
+    val aspect: Float get() {
+        val keepW = (1f - cropL - cropR).let { if (it.isFinite()) it.coerceAtLeast(0.1f) else 1f }
+        val keepH = (1f - cropT - cropB).let { if (it.isFinite()) it.coerceAtLeast(0.1f) else 1f }
+        val a = (wPx.coerceAtLeast(1) * keepW) / (hPx.coerceAtLeast(1) * keepH)
+        val safe = if (a.isFinite() && a > 0f) a else 1f
+        return if (rotation % 180 == 90) 1f / safe else safe
+    }
     companion object {
         /**
          * Keeps PNG / JPEG of at most [maxSide] pixels as they are; anything else (other formats, larger pictures) is re-encoded by the

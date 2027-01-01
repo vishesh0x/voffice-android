@@ -47,7 +47,7 @@ fun BookmarksEditor(outline: List<OutlineItem>, current: Int, onGo: (Int) -> Uni
         if (outline.isEmpty()) Text(stringResource(R.string.this_document_has_no_bookmarks), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         LazyColumn(Modifier.fillMaxSize()) {
             itemsIndexed(outline) { i, o ->
-                Row(Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.go_to_page_2)) { onGo(o.page) }.padding(start = (16 + 14 * o.level).dp, end = 4.dp),
+                Row(Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.go_to_page_2)) { onGo(o.page) }.padding(start = (16 + 14 * o.level.coerceIn(0, 31)).dp, end = 4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
                         Text(o.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)

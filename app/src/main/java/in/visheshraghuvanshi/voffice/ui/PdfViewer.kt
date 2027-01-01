@@ -111,7 +111,7 @@ internal fun fitWidthScale(cellW: Float, cellH: Float, ratio: Float): Float {
 }
 
 /** The page width of the scrolling layout that shows one whole page of width/height [ratio] in a [w] x [h] viewer (both less the margins). */
-internal fun fitPageWidth(w: Float, h: Float, ratio: Float): Float = if (ratio <= 0f) w else minOf(w, h * ratio)
+internal fun fitPageWidth(w: Float, h: Float, ratio: Float): Float = if (!ratio.isFinite() || ratio <= 0f || !w.isFinite() || !h.isFinite()) w.coerceAtLeast(0f) else minOf(w, h * ratio).coerceAtLeast(0f)
 
 enum class ReadMode(@StringRes val label: Int) { Continuous(R.string.read_mode_scroll), Single(R.string.read_mode_single), TwoUp(R.string.read_mode_two_up) }
 
@@ -131,6 +131,7 @@ class ZoomState {
     fun reset() { scale = 1f; offsetX = 0f; offsetY = 0f }
     /** Zooms to [to] (1× to 5×) keeping the point [focus] (pixels in the box, null: the centre) where it is on screen. */
     fun zoomTo(to: Float, focus: androidx.compose.ui.geometry.Offset? = null) {
+        if (!to.isFinite()) return
         val next = to.coerceIn(1f, 5f)
         if (next <= 1.02f) { reset(); return }
         val f = next / scale
@@ -141,7 +142,7 @@ class ZoomState {
         } else { offsetX *= f; offsetY *= f }
         scale = next; clamp()
     }
-    fun panBy(dx: Float, dy: Float) { offsetX += dx; if (panY) offsetY += dy; clamp() }
+    fun panBy(dx: Float, dy: Float) { if (dx.isFinite()) offsetX += dx; if (panY && dy.isFinite()) offsetY += dy; clamp() }
 
     /**
      * A vertical drag of [dy] screen pixels on a zoomed list. The list scrolls ([scroll] gets the list delta and returns what it used,

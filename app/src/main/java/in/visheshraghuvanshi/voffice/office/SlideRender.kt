@@ -343,6 +343,7 @@ class PieceText private constructor(private val sh: SShape, private val laid: La
 }
 
 private fun drawTable(c: Canvas, rows: List<List<String>>, l: Float, t: Float, bw: Float, bh: Float, k: Float, line: Int, dark: Boolean, fills: List<List<Int?>>? = null) {
+        if (rows.isEmpty()) return
         val nCols = rows.maxOf { it.size }.coerceAtLeast(1)
         val cw = bw / nCols; val rh = bh / rows.size
         val grid = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = k.coerceAtLeast(1f); color = line }
@@ -374,7 +375,7 @@ private fun drawChart(c: Canvas, ch: SChart, l: Float, t: Float, bw: Float, bh: 
         val n = ch.categories.size.coerceAtLeast(ch.series.maxOfOrNull { it.second.size } ?: 0)
         if (n == 0) return
         if (ch.kind == 3) {   // pie of the first series
-            val vals = ch.series.first().second; val sum = vals.sumOf { maxOf(it, 0.0) }.takeIf { it > 0 } ?: return
+            val vals = ch.series.firstOrNull()?.second ?: return; val sum = vals.sumOf { maxOf(it, 0.0) }.takeIf { it > 0 } ?: return
             val d = minOf(bw, bh - (top - t)) * 0.8f; val cx = l + bw / 2; val cy = top + (bh - (top - t)) / 2
             var a = -90f
             vals.forEachIndexed { i, v -> val sw = (maxOf(v, 0.0) / sum * 360).toFloat(); p.color = chartColors[i % chartColors.size]; c.drawArc(RectF(cx - d / 2, cy - d / 2, cx + d / 2, cy + d / 2), a, sw, true, p); a += sw }

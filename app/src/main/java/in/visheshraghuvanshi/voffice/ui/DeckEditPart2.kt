@@ -634,9 +634,10 @@ internal fun PictureDetails(d: DeckDoc, current: Int, sel: SObject, edit: (Boole
     @Composable fun side(label: String, v: Float, changed: (Float) -> SCrop) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, Modifier.width(72.dp), style = MaterialTheme.typography.labelMedium)
-            ExSlider(v.coerceIn(0f, 0.9f), { nv -> edit(true) { dd -> dd.setCrop(current, sel.id, changed(nv)) } },
+            val safe = if (v.isFinite()) v.coerceIn(0f, 0.9f) else 0f
+            ExSlider(safe, { nv -> edit(true) { dd -> dd.setCrop(current, sel.id, changed(nv)) } },
                 Modifier.weight(1f), 0f..0.9f)
-            Text("${(v * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium)
+            Text("${(safe * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium)
         }
     }
     side(stringResource(R.string.side_left), crop.left) { crop.copy(left = it) }; side(stringResource(R.string.side_top), crop.top) { crop.copy(top = it) }

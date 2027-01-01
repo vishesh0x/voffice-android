@@ -497,10 +497,11 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                         // never wider than A4, with small margins.
                         // One long page (no page gaps to work out while typing in a 100,000-line text file). Web layout uses it for any document.
                         val screenPage = pageless || webLayout
-                        val page = if (!screenPage) m.looks.page else m.looks.page.copy(wPt = ((maxWidth - gutter * 2).value / 1.25f).coerceIn(200f, 595.3f),
+                        // The file's page setup can be hostile (RTF writes it raw): sane() bounds size and margins.
+                        val page = if (!screenPage) m.looks.page.sane() else m.looks.page.copy(wPt = ((maxWidth - gutter * 2).value / 1.25f).coerceIn(200f, 595.3f),
                             hPt = 50_000f, left = 16f, right = 16f, top = 24f, bottom = 24f, cols = 1)
-                        val looks = if (!screenPage) m.looks else `in`.visheshraghuvanshi.voffice.office.DocLooks(m.looks.byStyle, m.looks.byId, page, m.looks.bullets)
-                        val fit = ((maxWidth - gutter * 2) / page.wPt.dp).coerceAtMost(1.6f)   // dp per point for the real page width
+                        val looks = `in`.visheshraghuvanshi.voffice.office.DocLooks(m.looks.byStyle, m.looks.byId, page, m.looks.bullets)
+                        val fit = ((maxWidth - gutter * 2) / page.wPt.dp).let { if (it.isFinite()) it.coerceIn(0.05f, 1.6f) else 1f }   // dp per point for the real page width
                         val scale = fit * zoom.value
                         val paperW = (page.wPt * scale).dp
                         val render = DocRender(looks, scale, (page.left * scale).dp.coerceAtLeast(0.dp), (page.right * scale).dp.coerceAtLeast(0.dp),

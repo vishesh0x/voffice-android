@@ -386,8 +386,10 @@ fun Modifier.bouncy(source: androidx.compose.foundation.interaction.MutableInter
  */
 @androidx.compose.runtime.Composable
 fun ExSlider(value: Float, onValueChange: (Float) -> Unit, modifier: Modifier = Modifier, valueRange: ClosedFloatingPointRange<Float> = 0f..1f, steps: Int = 0) {
-    val state = androidx.compose.runtime.remember(steps, valueRange) { androidx.compose.material3.SliderState(value, steps, valueRange) }
-    state.value = value
+    // A value from a file can sit outside the range, or be NaN: SliderState rejects both.
+    val safe = if (value.isFinite()) value.coerceIn(valueRange.start, valueRange.endInclusive) else valueRange.start
+    val state = androidx.compose.runtime.remember(steps, valueRange) { androidx.compose.material3.SliderState(safe, steps, valueRange) }
+    state.value = safe
     androidx.compose.material3.Slider(state = state, onValueChange = onValueChange, modifier = modifier)
 }
 

@@ -1,6 +1,7 @@
 package `in`.visheshraghuvanshi.voffice.ui
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The Virek kit's timeline table has a narrow first column; on a phone its words broke ("Wee k 0"). A column is now never
@@ -23,4 +24,24 @@ class FitColumnsTest {
     }
 
     @Test fun emptyTable() = assertEquals(emptyList<Float>(), fitColumns(emptyList(), emptyList(), 300f))
+}
+
+class FitColumnsHostileTest {
+    @Test fun hugeFiniteSharesDoNotOverflow() {
+        val w = fitColumns(listOf(1e38f, 1e38f), listOf(10f, 10f), 300f)
+        assertEquals(2, w.size)
+        assertTrue(w.all { it.isFinite() && it >= 0f })
+        assertEquals(300f, w.sum(), 1f)
+        assertEquals(w[0], w[1], 1f)
+    }
+
+    @Test fun hostileSharesAndWidthsStayFinite() {
+        val cases = listOf(
+            fitColumns(listOf(Float.POSITIVE_INFINITY, 1f), listOf(Float.NaN, -5f), 300f),
+            fitColumns(listOf(Float.NaN, -1f), listOf(1e38f, 10f), 300f),
+            fitColumns(listOf(1f, 1f), listOf(10f, 10f), 0f),
+            fitColumns(listOf(1f, 1f), listOf(10f, 10f), Float.NaN),
+        )
+        cases.forEach { w -> assertTrue(w.all { it.isFinite() && it >= 0f }) }
+    }
 }

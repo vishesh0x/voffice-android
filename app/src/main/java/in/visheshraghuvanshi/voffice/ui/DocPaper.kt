@@ -59,6 +59,16 @@ class DocRender(val looks: DocLooks, val scale: Float, val marginL: Dp, val marg
 
 val LocalDocRender = staticCompositionLocalOf { DocRender(DocLooks.Default, 1.4f, 24.dp, 24.dp, 24.dp, 24.dp) }
 
+/**
+ * A padding value from a document file, made safe for Compose: padding must be finite and
+ * non-negative, and a hostile file must not push text off the page with a huge value.
+ * Negative indents and spacing are legal in Word files; on screen they read as no space.
+ */
+internal fun Dp.safePad(max: Dp = 512.dp): Dp = if (value.isFinite()) coerceIn(0.dp, max) else 0.dp
+
+/** The same guard for a point value from the file, before it becomes dp. */
+internal fun Float.safePt(max: Float = 512f): Float = if (isFinite()) coerceIn(0f, max) else 0f
+
 /** Pages are paper: white, with the document's own (black by default) ink, whatever the app theme. */
 val PaperColor = Color.White
 val InkColor = Color(0xFF000000)
@@ -91,8 +101,8 @@ fun fontFamilyOf(name: String?): FontFamily = `in`.visheshraghuvanshi.voffice.of
 
 /** The text style of a paragraph from its look (and its own direct spacing / alignment). */
 fun docTextStyle(look: Look, p: Para?, r: DocRender): TextStyle {
-    val size = look.sizePt * r.scale
-    val line = p?.line ?: look.line
+    val size = (look.sizePt.safePt(200f) * r.scale.safePt(8f)).coerceAtLeast(1f)
+    val line = (p?.line ?: look.line).let { if (it.isFinite()) it.coerceIn(0.5f, 4f) else 1.08f }
     return TextStyle(
         fontFamily = fontFamilyOf(look.font), fontSize = size.sp,
         fontWeight = if (look.bold) FontWeight.Bold else if (DocLooks.isLight(look.font)) FontWeight.Light else FontWeight.Normal,
@@ -102,7 +112,7 @@ fun docTextStyle(look: Look, p: Para?, r: DocRender): TextStyle {
         lineHeight = (size * line * 1.17f).sp,
         lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
         textAlign = when (p?.align ?: look.align) { 1 -> TextAlign.Center; 2 -> TextAlign.End; 3 -> TextAlign.Justify; else -> TextAlign.Start },
-        textIndent = if (p != null && p.firstLine > 0f) TextIndent(firstLine = (p.firstLine * r.scale).sp) else null,
+        textIndent = if (p != null && p.firstLine > 0f) TextIndent(firstLine = (p.firstLine.safePt() * r.scale.safePt(8f)).sp) else null,
         // Each paragraph reads in the direction of its own text (Arabic or Hebrew right to left), whatever the phone's language.
         textDirection = androidx.compose.ui.text.style.TextDirection.Content,
     )
@@ -118,7 +128,7 @@ fun runSpan(run: Run, r: DocRender): SpanStyle? {
     if (run.hidden) return SpanStyle(fontSize = 0.01.sp, letterSpacing = 0.sp, color = Color.Transparent)
     // Tracked changes look as in Word: insertions underlined, deletions struck through, both in the reviewer colour.
     val deco = listOfNotNull(if (run.u || run.link != null || run.rev == 1) TextDecoration.Underline else null, if (run.strike || run.rev == 2) TextDecoration.LineThrough else null)
-    val base = if (run.size > 0f) (run.size * r.scale).sp else androidx.compose.ui.unit.TextUnit.Unspecified
+    val base = if (run.size > 0f && run.size.isFinite()) (run.size.safePt(200f) * r.scale.safePt(8f)).sp else androidx.compose.ui.unit.TextUnit.Unspecified
     return SpanStyle(
         fontWeight = if (run.b) FontWeight.Bold else null, fontStyle = if (run.i) FontStyle.Italic else null,
         textDecoration = if (deco.isEmpty()) null else TextDecoration.combine(deco),
@@ -130,7 +140,7 @@ fun runSpan(run: Run, r: DocRender): SpanStyle? {
         background = if (run.hl != 0) Color(run.hl) else Color.Unspecified,
         fontFamily = run.font?.let { fontFamilyOf(it) },
         // Character spacing in points at the page scale; small caps via the font's smcp feature where it has one.
-        letterSpacing = if (run.spacing != 0f) (run.spacing * r.scale).sp else androidx.compose.ui.unit.TextUnit.Unspecified,
+        letterSpacing = if (run.spacing != 0f && run.spacing.isFinite()) (run.spacing.coerceIn(-10f, 50f) * r.scale.safePt(8f)).sp else androidx.compose.ui.unit.TextUnit.Unspecified,
         fontFeatureSettings = if (run.smallCaps) "smcp" else null,
     )
 }
@@ -156,7 +166,7 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.drawDoubleStrikes(layout: a
         val s = o; val e = minOf(o + run.text.length, n); o += run.text.length
         if (!run.doubleStrike || run.hidden || s >= e) continue
         val color = if (run.rev != 0) r.revision else if (run.color != 0) r.readable(run.color) else r.ink
-        val em = emPx(run) * if (run.va != 0) 0.6f else 1f
+        val em = (emPx(run) * if (run.va != 0) 0.6f else 1f).let { if (it.isFinite()) it.coerceIn(0f, 512f) else 0f }
         val w = (em * 0.05f).coerceAtLeast(1f)
         for (l in layout.getLineForOffset(s)..layout.getLineForOffset(e - 1)) {
             val a = maxOf(s, layout.getLineStart(l)); val b = minOf(e, layout.getLineEnd(l, visibleEnd = true))
@@ -177,12 +187,12 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.drawDoubleStrikes(layout: a
 fun spacing(m: DocModel, i: Int, top: Boolean): Dp {
     val r = LocalDocRender.current
     val p = m.paras[i]
-    if (p.isBlock) return (6f * r.scale).dp
+    if (p.isBlock) return (6f * r.scale.safePt(8f)).dp.safePad()
     val look = m.looks.of(p)
     val neighbour = m.paras.getOrNull(if (top) i - 1 else i + 1)
     if (look.contextual && neighbour != null && !neighbour.isBlock && (neighbour.styleId ?: neighbour.style.name) == (p.styleId ?: p.style.name)) return 0.dp
     val pt = if (top) (p.before ?: look.before) else (p.after ?: look.after)
-    return (pt * r.scale).dp
+    return (pt.safePt() * r.scale.safePt(8f)).dp.safePad()
 }
 
 /**
@@ -195,18 +205,18 @@ fun PaperRow(newSheet: Boolean, restBefore: () -> Dp, top: Dp, spaceTop: Dp, spa
     val r = LocalDocRender.current
     Column(Modifier.fillMaxWidth()) {
         if (newSheet) {
-            Spacer(Modifier.fillMaxWidth().height(restBefore()).background(r.paper))
+            Spacer(Modifier.fillMaxWidth().height(restBefore().safePad(4096.dp)).background(r.paper))
             Spacer(Modifier.fillMaxWidth().height(16.dp))
-            Spacer(Modifier.fillMaxWidth().height(r.marginT).background(r.paper))
-        } else if (top > 0.dp) Spacer(Modifier.fillMaxWidth().height(top).background(r.paper))
+            Spacer(Modifier.fillMaxWidth().height(r.marginT.safePad()).background(r.paper))
+        } else if (top > 0.dp) Spacer(Modifier.fillMaxWidth().height(top.safePad()).background(r.paper))
         Box(Modifier.fillMaxWidth().onSizeChanged { onHeight(it.height) }.background(r.paper)) {
-            Box(Modifier.fillMaxWidth().padding(start = r.marginL + (indent * r.scale).dp, end = r.marginR, top = spaceTop, bottom = spaceBottom)) {
+            Box(Modifier.fillMaxWidth().padding(start = (r.marginL + (indent.safePt() * r.scale.safePt(8f)).dp).safePad(), end = r.marginR.safePad(), top = spaceTop.safePad(), bottom = spaceBottom.safePad())) {
                 content()
             }
             // Line numbers (view only) sit in the left margin, level with their paragraph.
             if (lineNo != null) androidx.compose.material3.Text(lineNo.toString(), color = r.muted,
-                fontSize = (8f * r.scale).coerceIn(9f, 13f).sp,
-                modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart).padding(start = (r.marginL - 30.dp).coerceAtLeast(2.dp), top = spaceTop))
+                fontSize = (8f * r.scale.safePt(8f)).coerceIn(9f, 13f).sp,
+                modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart).padding(start = (r.marginL - 30.dp).safePad().coerceAtLeast(2.dp), top = spaceTop.safePad()))
         }
     }
 }
@@ -216,7 +226,7 @@ fun PaperRow(newSheet: Boolean, restBefore: () -> Dp, top: Dp, spaceTop: Dp, spa
 fun SheetEnd(height: () -> Dp, onTap: () -> Unit) {
     val r = LocalDocRender.current
     val tap = androidx.compose.runtime.rememberUpdatedState(onTap)
-    Spacer(Modifier.fillMaxWidth().height(height()).background(r.paper).pointerInput(Unit) { detectTapGestures { tap.value() } })
+    Spacer(Modifier.fillMaxWidth().height(height().safePad(4096.dp)).background(r.paper).pointerInput(Unit) { detectTapGestures { tap.value() } })
 }
 
 /** A header or footer on the paper, as on every printed page ({PAGE} shown as 1); tap to edit. [art] adds the file's logo and
@@ -230,12 +240,12 @@ fun HeaderFooterStrip(text: String, art: `in`.visheshraghuvanshi.voffice.office.
     val bmp = androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, pic) {
         value = pic?.let { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { `in`.visheshraghuvanshi.voffice.core.ImageProc.decodeBytes(it.bytes, 800)?.asImageBitmap() } }
     }.value
-    val picW = pic?.let { (it.frac * r.looks.page.sane().textWidth * r.scale).coerceAtLeast(8f).dp }
+    val picW = pic?.let { ((if (it.frac.isFinite()) it.frac.coerceIn(0.01f, 1f) else 0.6f) * r.looks.page.sane().textWidth * r.scale.safePt(8f)).coerceAtLeast(8f).dp.safePad() }
     val rule = art.ruleColor?.let { r.readable(it) }
     androidx.compose.foundation.layout.Column(
         Modifier.fillMaxWidth().background(r.paper)
             .clickable(onClickLabel = androidx.compose.ui.res.stringResource(`in`.visheshraghuvanshi.voffice.R.string.header_footer), role = androidx.compose.ui.semantics.Role.Button, onClick = onEdit)   // TalkBack said only "double tap to activate"
-            .padding(start = r.marginL, end = r.marginR, top = 10.dp, bottom = 10.dp)) {
+            .padding(start = r.marginL.safePad(), end = r.marginR.safePad(), top = 10.dp, bottom = 10.dp)) {
         if (!header && rule != null) Spacer(Modifier.fillMaxWidth().height(1.dp).background(rule))
         if (!header && rule != null) Spacer(Modifier.height(6.dp))
         // Each line puts its text at the tab stops: left, centre and right, as in Word; the logo starts its tab place.
@@ -255,13 +265,13 @@ fun HeaderFooterStrip(text: String, art: `in`.visheshraghuvanshi.voffice.office.
                     androidx.compose.foundation.layout.Box(Modifier.weight(1f), contentAlignment = aligns[k]) {
                     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         if (withPic) {
-                            val h = picW / pic.aspect.coerceIn(0.1f, 20f)
+                            val h = (picW / pic.aspect.let { if (it.isFinite()) it.coerceIn(0.1f, 20f) else 1f }).safePad()
                             if (bmp != null) androidx.compose.foundation.Image(bmp, null, Modifier.width(picW).height(h), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
                             else Spacer(Modifier.width(picW).height(h))
                             if (t.isNotEmpty()) Spacer(Modifier.width(6.dp))
                         }
                         if (t.isNotEmpty()) androidx.compose.material3.Text(t, color = art.textColor?.let { r.readable(it) } ?: r.muted,
-                            fontSize = ((if (art.size > 0f) art.size else 9f) * r.scale).coerceAtLeast(9f).sp, maxLines = 1,
+                            fontSize = ((if (art.size > 0f && art.size.isFinite()) art.size.safePt(72f) else 9f) * r.scale.safePt(8f)).coerceIn(9f, 96f).sp, maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             fontFamily = art.font.takeIf { it.isNotEmpty() }?.let { fontFamilyOf(it) })
                     }
@@ -279,14 +289,14 @@ fun HeaderFooterStrip(text: String, art: `in`.visheshraghuvanshi.voffice.office.
 fun FootnotesBlock(m: `in`.visheshraghuvanshi.voffice.office.DocModel, onChange: () -> Unit) {
     val r = LocalDocRender.current
     val ink = r.ink
-    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().background(r.paper).padding(start = r.marginL, end = r.marginR, top = 8.dp, bottom = 4.dp),
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().background(r.paper).padding(start = r.marginL.safePad(), end = r.marginR.safePad(), top = 8.dp, bottom = 4.dp),
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
         Spacer(Modifier.width(80.dp).height(1.dp).background(r.muted))
         m.footnotes.forEachIndexed { k, t ->
             androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Top) {
                 androidx.compose.material3.Text(`in`.visheshraghuvanshi.voffice.office.Notes.sup(k + 1), color = ink, fontSize = 13.sp)
                 ModelTextField(t, { v -> if (k < m.footnotes.size) { m.footnotes[k] = v; onChange() } }, Modifier.weight(1f).padding(start = 4.dp),
-                    textStyle = androidx.compose.ui.text.TextStyle(color = ink, fontSize = (9f * r.scale).coerceAtLeast(13f).sp),
+                    textStyle = androidx.compose.ui.text.TextStyle(color = ink, fontSize = (9f * r.scale.safePt(8f)).coerceIn(13f, 96f).sp),
                     placeholder = { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(`in`.visheshraghuvanshi.voffice.R.string.footnote_hint), color = r.muted, fontSize = 13.sp) })
                 ExIconButton(onClick = { m.removeFootnote(k + 1); onChange() }) {   // the app's button, at full touch size (32dp was small)
                     androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Close, androidx.compose.ui.res.stringResource(`in`.visheshraghuvanshi.voffice.R.string.remove_footnote, k + 1), Modifier.size(16.dp), tint = ink)
@@ -301,7 +311,7 @@ fun FootnotesBlock(m: `in`.visheshraghuvanshi.voffice.office.DocModel, onChange:
 fun EndnotesBlock(m: `in`.visheshraghuvanshi.voffice.office.DocModel, onChange: () -> Unit) {
     val r = LocalDocRender.current
     val ink = r.ink
-    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().background(r.paper).padding(start = r.marginL, end = r.marginR, top = 8.dp, bottom = 4.dp),
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().background(r.paper).padding(start = r.marginL.safePad(), end = r.marginR.safePad(), top = 8.dp, bottom = 4.dp),
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
         androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(`in`.visheshraghuvanshi.voffice.R.string.endnotes), color = ink, fontSize = 13.sp,
             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
@@ -310,7 +320,7 @@ fun EndnotesBlock(m: `in`.visheshraghuvanshi.voffice.office.DocModel, onChange: 
             androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Top) {
                 androidx.compose.material3.Text(`in`.visheshraghuvanshi.voffice.office.Notes.endSup(k + 1), color = ink, fontSize = 13.sp)
                 ModelTextField(t, { v -> if (k < m.endnotes.size) { m.endnotes[k] = v; onChange() } }, Modifier.weight(1f).padding(start = 4.dp),
-                    textStyle = androidx.compose.ui.text.TextStyle(color = ink, fontSize = (9f * r.scale).coerceAtLeast(13f).sp),
+                    textStyle = androidx.compose.ui.text.TextStyle(color = ink, fontSize = (9f * r.scale.safePt(8f)).coerceIn(13f, 96f).sp),
                     placeholder = { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(`in`.visheshraghuvanshi.voffice.R.string.endnote_hint), color = r.muted, fontSize = 13.sp) })
                 androidx.compose.material3.IconButton(onClick = { m.removeEndnote(k + 1); onChange() }, modifier = Modifier.size(32.dp)) {
                     androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Close, androidx.compose.ui.res.stringResource(`in`.visheshraghuvanshi.voffice.R.string.remove_endnote, k + 1), Modifier.size(16.dp), tint = ink)
@@ -327,14 +337,18 @@ fun DocRuler(pageWPt: Float, marginLPt: Float, marginRPt: Float, scale: Float, m
     val shade = MaterialTheme.colorScheme.surfaceVariant
     val inch = androidx.compose.runtime.remember { usesInches() }
     androidx.compose.foundation.Canvas(modifier.height(22.dp).background(MaterialTheme.colorScheme.surfaceContainerLow)) {
-        val pxPerPt = scale * density
-        drawRect(shade, size = androidx.compose.ui.geometry.Size(marginLPt * pxPerPt, size.height))
-        drawRect(shade, topLeft = androidx.compose.ui.geometry.Offset((pageWPt - marginRPt) * pxPerPt, 0f),
-            size = androidx.compose.ui.geometry.Size(marginRPt * pxPerPt, size.height))
+        // Page values from a file: bound them, and cap the mark loop.
+        val pageW = pageWPt.safePt(4320f)
+        val marginL = marginLPt.safePt(4320f)
+        val marginR = marginRPt.safePt(4320f)
+        val pxPerPt = scale.safePt(8f) * density
+        drawRect(shade, size = androidx.compose.ui.geometry.Size(marginL * pxPerPt, size.height))
+        drawRect(shade, topLeft = androidx.compose.ui.geometry.Offset((pageW - marginR) * pxPerPt, 0f),
+            size = androidx.compose.ui.geometry.Size(marginR * pxPerPt, size.height))
         // Half-inch marks where people measure in inches, half-centimetre marks elsewhere (as the page setup's unit).
         val stepPt = if (inch) 36f else 14.1732f
         var half = 0
-        while (half * stepPt <= pageWPt) {
+        while (half * stepPt <= pageW && half < 400) {
             val x = half * stepPt * pxPerPt
             val tall = half % 2 == 0
             drawLine(ink, androidx.compose.ui.geometry.Offset(x, size.height), androidx.compose.ui.geometry.Offset(x, size.height - if (tall) 12f else 7f), strokeWidth = 1f)
@@ -348,7 +362,7 @@ fun DocRuler(pageWPt: Float, marginLPt: Float, marginRPt: Float, scale: Float, m
 fun DocGridlines(scale: Float, modifier: Modifier = Modifier) {
     val line = (if (LocalDocRender.current.mode == 2) MaterialTheme.colorScheme else `in`.visheshraghuvanshi.voffice.ui.theme.LocalPaperScheme.current).outlineVariant.copy(alpha = 0.55f)
     androidx.compose.foundation.Canvas(modifier) {
-        val step = 36f * scale * density
+        val step = 36f * scale.safePt(8f) * density
         if (step < 8f) return@Canvas
         var x = step
         while (x < size.width) { drawLine(line, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(x, size.height), 1f); x += step }

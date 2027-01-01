@@ -59,8 +59,13 @@ object CrashLog {
 
     private fun dir(context: Context) = File(context.filesDir, DIR)
 
+    @Suppress("DEPRECATION") // the pre-33 call, kept for minSdk 29
     private fun appVersion(context: Context): String = runCatching {
-        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        val info = if (android.os.Build.VERSION.SDK_INT >= 33) {
+            context.packageManager.getPackageInfo(context.packageName, android.content.pm.PackageManager.PackageInfoFlags.of(0))
+        } else {
+            context.packageManager.getPackageInfo(context.packageName, 0)
+        }
         "${info.versionName} (${info.longVersionCode})"
     }.getOrDefault("?")
 

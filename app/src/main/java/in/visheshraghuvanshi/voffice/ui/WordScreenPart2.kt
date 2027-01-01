@@ -148,20 +148,20 @@ internal fun ParaField(
     val rule = look.ruleBelow
     Row(Modifier.fillMaxWidth().then(if (rule != 0) Modifier.drawBehind {
         // A paragraph border under the text (Word's Title style), 4 pt below it.
-        val y = size.height + 4f * render.scale * density
-        drawLine(Color(rule), androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), strokeWidth = (0.75f * render.scale * density).coerceAtLeast(1f))
-    }.padding(bottom = (5f * render.scale).dp) else Modifier)) {
+        val y = size.height + 4f * render.scale.safePt(8f) * density
+        drawLine(Color(rule), androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), strokeWidth = (0.75f * render.scale.safePt(8f) * density).coerceAtLeast(1f))
+    }.padding(bottom = (5f * render.scale.safePt(8f)).dp.safePad()) else Modifier)) {
         // List labels hang in the indent, as in Word (0.25" for the label).
-        val label = (18f * render.scale).dp
+        val label = (18f * render.scale.safePt(8f)).dp.safePad()
         if (DocLists.isList(p)) {
             // Each level indents a further 0.25"; numbers wider than the label (iii., 10.) widen it rather than wrap.
-            if (p.level > 0) Spacer(Modifier.width((18f * render.scale * p.level).dp))
+            if (p.level > 0) Spacer(Modifier.width((18f * render.scale.safePt(8f) * p.level.coerceIn(0, DocLists.MAX)).dp.safePad()))
             Text(DocLists.label(p, number, render.looks), style = style.copy(textAlign = TextAlign.Start, textIndent = null), maxLines = 1, softWrap = false, modifier = Modifier.widthIn(min = label).padding(end = 2.dp))
         }
         // A mark (a small square before a label) sits on the first line, before the text.
         p.mark?.let { mk ->
-            val markW = (mk.frac * render.looks.page.sane().textWidth * render.scale).coerceAtLeast(3f).dp
-            val markH = markW / mk.aspect.coerceIn(0.1f, 20f)
+            val markW = ((if (mk.frac.isFinite()) mk.frac.coerceIn(0.01f, 1f) else 0.6f) * render.looks.page.sane().textWidth * render.scale.safePt(8f)).coerceAtLeast(3f).dp.safePad()
+            val markH = (markW / mk.aspect.let { if (it.isFinite()) it.coerceIn(0.1f, 20f) else 1f }).safePad()
             val bmp = produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, mk) {
                 value = withContext(Dispatchers.Default) { ImageProc.decodeBytes(mk.bytes, 200)?.asImageBitmap() }
             }.value
@@ -199,7 +199,7 @@ internal fun ParaField(
             modifier = Modifier.fillMaxWidth().onRightClick { menuAt = it }.drawWithContent { drawContent(); val l = layout; if (l != null && misspelt.isNotEmpty() && l.layoutInput.text.length == tfv.text.length) drawSquiggles(l, misspelt, tfv.text.length, render.revision)
                     // Double strikethrough: two lines that Compose cannot draw as a text decoration.
                     if (l != null && l.layoutInput.text.length == tfv.text.length && p.runs.any { it.doubleStrike })
-                        drawDoubleStrikes(l, p.runs, render) { run -> if (run.size > 0f) (run.size * render.scale).sp.toPx() else if (style.fontSize.isSpecified) style.fontSize.toPx() else 14.sp.toPx() } }.focusRequester(fr).onFocusChanged { f -> if (f.isFocused != wasFocused) { wasFocused = f.isFocused; onTyping(f.isFocused) }; if (f.isFocused) onFocused() }
+                        drawDoubleStrikes(l, p.runs, render) { run -> if (run.size > 0f && run.size.isFinite()) (run.size.safePt(200f) * render.scale.safePt(8f)).sp.toPx() else if (style.fontSize.isSpecified) style.fontSize.toPx() else 14.sp.toPx() } }.focusRequester(fr).onFocusChanged { f -> if (f.isFocused != wasFocused) { wasFocused = f.isFocused; onTyping(f.isFocused) }; if (f.isFocused) onFocused() }
                 .onPreviewKeyEvent { e ->
                     when {
                         e.type == KeyEventType.KeyDown && e.key == Key.Backspace && tfv.selection.collapsed && tfv.selection.start == 0 -> { onBackspaceAtStart(); true }

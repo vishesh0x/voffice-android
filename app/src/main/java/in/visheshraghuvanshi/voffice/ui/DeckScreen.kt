@@ -112,9 +112,14 @@ object SlideBitmaps {
     fun cached(slide: SlideM, w: Int): android.graphics.Bitmap? = cache.get(Key(slide, w))
     fun render(slide: SlideM, deck: Deck, w: Int): android.graphics.Bitmap {
         cached(slide, w)?.let { return it }
-        val h = (w * deck.hPt / deck.wPt).toInt().coerceAtLeast(1)
-        val b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
-        Pptx.draw(android.graphics.Canvas(b), slide, w.toFloat(), h.toFloat(), deck.wPt)
+        // An extreme slide ratio (2000 to 1 from a file) must not make a gigapixel bitmap:
+        // cap height, and shrink width with it so the picture keeps its shape.
+        val ratio = (deck.hPt / deck.wPt).let { if (it.isFinite() && it > 0f) it else 0.5625f }
+        var bw = w.coerceIn(1, 4096)
+        var h = (bw * ratio).toInt().coerceAtLeast(1)
+        if (h > 4096) { h = 4096; bw = (h / ratio).toInt().coerceAtLeast(1) }
+        val b = android.graphics.Bitmap.createBitmap(bw, h, android.graphics.Bitmap.Config.ARGB_8888)
+        Pptx.draw(android.graphics.Canvas(b), slide, bw.toFloat(), h.toFloat(), deck.wPt)
         cache.put(Key(slide, w), b)
         return b
     }

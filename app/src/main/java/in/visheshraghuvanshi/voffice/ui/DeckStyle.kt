@@ -146,13 +146,13 @@ internal fun ShapeLookEditor(style: SlideShapeStyle?, theme: List<Int>, fills: B
                 LookColours(stringResource(R.string.look_gradient_start), stops.firstOrNull()?.color, theme) { c -> set(s.copy(fill = fill.stop(0, c)), false) }
                 LookColours(stringResource(R.string.look_gradient_end), stops.lastOrNull()?.color, theme) { c -> set(s.copy(fill = fill.stop(stops.lastIndex.coerceAtLeast(1), c)), false) }
                 if (kind == SlideLook.LINEAR) Row(verticalAlignment = Alignment.CenterVertically) {
-                    val a = ((fill.angleDeg.roundToInt() % 360) + 360) % 360
+                    val a = (((if (fill.angleDeg.isFinite()) fill.angleDeg else 0f).roundToInt() % 360) + 360) % 360
                     Text(stringResource(R.string.look_angle, a), Modifier.width(88.dp), style = MaterialTheme.typography.labelMedium)
                     ExSlider(a.toFloat(), { v -> set(s.copy(fill = fill.copy(angleDeg = ((v / 15f).roundToInt() * 15f) % 360f)), true) }, Modifier.weight(1f), 0f..345f, steps = 22)
                 }
             }
             if (fill != null && kind in SlideLook.SOLID..SlideLook.RADIAL) Row(verticalAlignment = Alignment.CenterVertically) {
-                val t = ((1f - alphaOf(fill)) * 100f).roundToInt()
+                val t = ((1f - alphaOf(fill)) * 100f).let { if (it.isFinite()) it.roundToInt().coerceIn(0, 100) else 0 }
                 Text(stringResource(R.string.look_transparency, t), Modifier.width(88.dp), style = MaterialTheme.typography.labelMedium)
                 ExSlider(t.toFloat(), { v -> set(s.copy(fill = fill.alpha(1f - (v / 5f).roundToInt() * 5f / 100f)), true) }, Modifier.weight(1f), 0f..100f, steps = 19)
             }
@@ -160,7 +160,7 @@ internal fun ShapeLookEditor(style: SlideShapeStyle?, theme: List<Int>, fills: B
         val line = s.line
         if (lines && line?.color != null) {
             val widths = remember { runCatching { documents.core.slideLineWidths() }.getOrDefault(listOf(0.75f, 1.5f, 3f)) }
-            fun fmt(w: Float) = if (w == w.roundToInt().toFloat()) "${w.roundToInt()}" else "%s".format(java.util.Locale.getDefault(), w.toString())
+            fun fmt(wIn: Float): String { val w = if (wIn.isFinite()) wIn.coerceIn(0f, 100f) else 0f; return if (w == w.roundToInt().toFloat()) "${w.roundToInt()}" else "%s".format(java.util.Locale.getDefault(), w.toString()) }
             LookMenu(stringResource(R.string.look_weight), stringResource(R.string.look_weight_pt, fmt(line.widthPt)), widths, { stringResource(R.string.look_weight_pt, fmt(it)) }) { w ->
                 set(s.copy(line = line.copy(widthPt = w)), false) }
             LookMenu(stringResource(R.string.look_dash), dashName(line.dash.toInt()), (0..6).toList(), { dashName(it) }, { DashGlyph(it) }) { d ->

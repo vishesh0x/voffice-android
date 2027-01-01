@@ -401,9 +401,10 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                     val zf = zoom.value
                     val rowH = 40.dp * zf; val headH = 36.dp * zf; val hdrW = 48.dp * zf
                     val defW = if (win.compact) 104.dp else 124.dp
-                    fun colW(c: Int): Dp = if (!s.colVisible(c)) 0.dp else ((s.colWidths[c] ?: s.usualCol)?.let { (it * CHAR_DP).dp.coerceIn(24.dp, 640.dp) } ?: defW) * zf
+                    fun colW(c: Int): Dp = if (!s.colVisible(c)) 0.dp else ((s.colWidths[c] ?: s.usualCol)?.takeIf { it.isFinite() }?.let { (it * CHAR_DP).dp.coerceIn(24.dp, 640.dp) } ?: defW) * zf
                     val rows = maxOf(100, s.rows + 30); val cols = maxOf(14, s.cols + 4)
-                    val fRows = s.freezeRows.coerceIn(0, rows); val fCols = s.freezeCols.coerceIn(0, cols)
+                    // Cap composed frozen cells: 1000 by 1000 from a file is a million composables. The model keeps its value for save.
+                    val fRows = s.freezeRows.coerceIn(0, minOf(rows, 100)); val fCols = s.freezeCols.coerceIn(0, minOf(cols, 50))
                     // Horizontal position of the scrolling columns, in pixels. Kept here rather than in a horizontalScroll: a wide sheet is far
                     // wider than a layout may be (about 262,000 px, so roughly 960 columns), and only the columns in view are composed anyway.
                     val hPos = remember { mutableFloatStateOf(0f) }
@@ -425,7 +426,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                                 constraints = Constraints(maxWidth = wPx)).size.height
                         }.toFloat()
                     }
-                    fun rowHFor(r: Int): Dp = s.rowHeights[r]?.let { ((it * 160f / 72f).dp * zf).coerceIn(10.dp, 420.dp) } ?: run {
+                    fun rowHFor(r: Int): Dp = s.rowHeights[r]?.takeIf { it.isFinite() }?.let { ((it * 160f / 72f).dp * zf).coerceIn(10.dp, 420.dp) } ?: run {
                         val px = wrapRowHeight(s, r, cols, { c -> s.value(r, c).let { v -> if (v is Double) s.shown(r, c) else fmt(v) } }) { c, t -> s.lookOf(r, c).let { f -> wrapPx(c, t, f.bold, f.sizeScale) } }
                         // A larger font (a 20 pt title) needs a taller row too.
                         val big = (0 until cols).maxOfOrNull { c -> s.fmtOf(r, c).let { f -> if (f.size > 0 && s.raw(r, c).isNotEmpty()) f.sizeScale else 1f } } ?: 1f
@@ -449,7 +450,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                         val inRange = ancR >= 0 && (r in r1..r2 || wholeCols) && (c in c1..c2 || wholeRows)
                         val w = if (to > c) (c..to).fold(0.dp) { a, k -> a + colW(k) } else colW(c)
                         val numV = v as? Double
-                        val icon = rule?.icon?.takeIf { it >= 0 }
+                        val icon = rule?.icon?.takeIf { it in 0..2 }
                         val spark = if (m == null) s.sparklines.firstOrNull { it.r == r && it.c == c } else null
                         val shownText = if (rule?.alone == true) "" else if (numV != null) s.shown(ar, ac) else fmt(v)
                         // The cell's own fill stays visible under the selection tint, and its text is drawn in a colour that reads on
@@ -547,8 +548,11 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                             }, contentAlignment = contentAlign) {
                             if (spark != null) {
                                 val vals = ArrayList<Double>()
-                                for (rr in spark.r1..spark.r2) for (cc in spark.c1..spark.c2)
-                                    if (vals.size < 500) vals += (s.value(rr, cc) as? Double) ?: Double.NaN
+                                // Stop at 500 values: the range can name billions of cells.
+                                sparkLoop@ for (rr in spark.r1..spark.r2) for (cc in spark.c1..spark.c2) {
+                                    if (vals.size >= 500) break@sparkLoop
+                                    vals += (s.value(rr, cc) as? Double) ?: Double.NaN
+                                }
                                 SparklineCanvas(spark.kind, vals, spark.color, spark.markers, Modifier.fillMaxSize().padding(2.dp))
                             }
                             if (icon != null) {
@@ -836,9 +840,11 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                         val colPx = (0 until fCols).map { c -> with(density) { colW(c).toPx() } }
                         Box(Modifier.matchParentSize().padding(start = leftW, top = topH).clipToBounds()) {
                             for (p in s.pictures) {
+                                // A picture anchored far outside the sheet (row 2 billion) is skipped, not walked to.
+                                if (p.row < 0 || p.col < 0 || p.row > s.rows + 1000 || p.col > s.cols + 100) continue
                                 val bmp = remember(p) { runCatching { android.graphics.BitmapFactory.decodeByteArray(p.bytes, 0, p.bytes.size)?.asImageBitmap() }.getOrNull() } ?: continue
                                 val emuDp = 160f / 72f / 12700f * zf
-                                androidx.compose.foundation.Image(bmp, null, Modifier.size((p.cx * emuDp).dp, (p.cy * emuDp).dp).offset {
+                                androidx.compose.foundation.Image(bmp, null, Modifier.size((p.cx.coerceIn(0L, 20_000_000L) * emuDp).dp.safePad(4096.dp), (p.cy.coerceIn(0L, 20_000_000L) * emuDp).dp.safePad(4096.dp)).offset {
                                     val x = if (p.col < fCols) (0 until p.col).sumOf { colPx[it].toDouble() }.toFloat()
                                         else with(density) { frozenW.toPx() } + (xs.getOrElse(p.col - fCols) { xs.last() } - hPos.floatValue)
                                     // Rows scroll in the list: measure from the first body row in view.
@@ -849,11 +855,14 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                                         if (first == null) -1e6f else {
                                             val k = first.key as Int
                                             var yy = first.offset.toFloat() - with(density) { topH.toPx() }
-                                            if (p.row >= k) for (i in k until p.row) yy += rowPx(i) else for (i in p.row until k) yy -= rowPx(i)
-                                            yy
+                                            // Far from the view: off screen, without walking every row between.
+                                            if (kotlin.math.abs(p.row - k) > 2000) -1e6f else {
+                                                if (p.row >= k) for (i in k until p.row) yy += rowPx(i) else for (i in p.row until k) yy -= rowPx(i)
+                                                yy
+                                            }
                                         }
                                     }
-                                    IntOffset((x + p.dx * emuDp * density.density).roundToInt(), (y + p.dy * emuDp * density.density).roundToInt())
+                                    IntOffset((x + p.dx.coerceIn(-20_000_000L, 20_000_000L) * emuDp * density.density).coerceIn(-1e6f, 1e6f).roundToInt(), (y + p.dy.coerceIn(-20_000_000L, 20_000_000L) * emuDp * density.density).coerceIn(-1e6f, 1e6f).roundToInt())
                                 })
                             }
                         }
