@@ -67,7 +67,7 @@ internal class DocSheets(private val m: DocModel) {
             if (first < 0) { first = i; sheet = i }
             else {
                 val a = at[paras[prev]]; val b = at[p]
-                if (p.pageBreak || (a != null && b != null && b.page > a.page)) { starts[i] = sheet; sheet = i }
+                if (p.newPage || (a != null && b != null && b.page > a.page)) { starts[i] = sheet; sheet = i }
             }
             prev = i
         }

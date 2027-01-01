@@ -386,7 +386,7 @@ private data class ParaFmt(val align: Int = 0, val image: ImageBlock? = null, va
                            val pageBreak: Boolean = false, val level: Int = 0, val dropCap: Boolean = false,
                            val sectionBreak: Boolean = false, val textBox: TextBoxBlock? = null, val mark: ImageBlock? = null,
                            val keepNext: Boolean? = null, val keepLines: Boolean? = null, val widow: Boolean? = null,
-                           val hidden: Boolean = false) {
+                           val hidden: Boolean = false, val colBreak: Boolean = false) {
     companion object { val Plain = ParaFmt() }
 }
 
@@ -425,7 +425,7 @@ class Para(style: PStyle = PStyle.BODY, runs: List<Run> = emptyList()) {
     /** The document's own style id (e.g. "Subtitle"), so the paragraph keeps that style's look; cleared when the style is changed here. */
     var styleId: String? = null
     /** A piece of a very long line of a text file, cut so that the editor stays fast; saved to text it joins the line before it again.
-     *  With [pageBreak]: the text after a page break in a paragraph of a Word file; a save makes one paragraph of the parts again. */
+     *  With [pageBreak]: the text after a page or column break in a paragraph of a Word file; a save makes one paragraph of the parts again. */
     var joined: Boolean = false
     /** The number a numbered list starts at, on its first item (0: count on); from Markdown "3." items. */
     var start: Int = 0
@@ -450,8 +450,12 @@ class Para(style: PStyle = PStyle.BODY, runs: List<Run> = emptyList()) {
     var line: Float? get() = fmt.line; set(v) { if (v != fmt.line) fmt = fmt.copy(line = v) }
     var indent: Float get() = fmt.indent; set(v) { if (v != fmt.indent) fmt = fmt.copy(indent = v) }
     var firstLine: Float get() = fmt.firstLine; set(v) { if (v != fmt.firstLine) fmt = fmt.copy(firstLine = v) }
-    /** Starts on a new page. */
-    var pageBreak: Boolean get() = fmt.pageBreak; set(v) { if (v != fmt.pageBreak) fmt = fmt.copy(pageBreak = v) }
+    /** Starts on a new page, or with [colBreak] in a new column. */
+    var pageBreak: Boolean get() = fmt.pageBreak; set(v) { if (v != fmt.pageBreak) fmt = fmt.copy(pageBreak = v, colBreak = false) }
+    /** With [pageBreak]: starts at the top of the next column (a new page only where no column is left). Set it after [pageBreak]. */
+    var colBreak: Boolean get() = fmt.colBreak; set(v) { if (v != fmt.colBreak) fmt = fmt.copy(colBreak = v && fmt.pageBreak) }
+    /** Starts on a new page, whatever the columns are. */
+    val newPage: Boolean get() = pageBreak && !colBreak
     /** Pagination set on the paragraph (null: as its style, see [Look]): on the same page as the next paragraph, all lines
      *  on one page, widow / orphan control. */
     var keepNext: Boolean? get() = fmt.keepNext; set(v) { if (v != fmt.keepNext) fmt = fmt.copy(keepNext = v) }
@@ -502,11 +506,11 @@ data class ParaSnap(val style: PStyle, val styleId: String?, val runs: List<Run>
                     val firstLine: Float, val pageBreak: Boolean, val level: Int = 0, val joined: Boolean = false,
                     val dropCap: Boolean = false, val sectionBreak: Boolean = false, val textBox: TextBoxBlock? = null, val mark: ImageBlock? = null,
                     val start: Int = 0, val keepNext: Boolean? = null, val keepLines: Boolean? = null, val widow: Boolean? = null,
-                    val hidden: Boolean = false, val kept: Int = 0, val standIn: Boolean = false, val drawings: List<DocScene> = emptyList(), val drawnAlone: Boolean = false, val piece: FilePiece? = null) {
+                    val hidden: Boolean = false, val kept: Int = 0, val standIn: Boolean = false, val drawings: List<DocScene> = emptyList(), val drawnAlone: Boolean = false, val piece: FilePiece? = null, val colBreak: Boolean = false) {
     fun toPara(): Para = Para(style, runs).also { p ->
         p.mark = mark
         p.styleId = styleId; p.align = align; p.image = image?.also { it.frac = frac }; p.table = table?.toTable()
-        p.before = before; p.after = after; p.line = line; p.indent = indent; p.firstLine = firstLine; p.pageBreak = pageBreak; p.level = level; p.joined = joined; p.start = start
+        p.before = before; p.after = after; p.line = line; p.indent = indent; p.firstLine = firstLine; p.pageBreak = pageBreak; p.colBreak = colBreak; p.level = level; p.joined = joined; p.start = start
         p.dropCap = dropCap; p.sectionBreak = sectionBreak; p.textBox = textBox?.copy()
         p.keepNext = keepNext; p.keepLines = keepLines; p.widow = widow; p.hidden = hidden; p.kept = kept; p.standIn = standIn
         p.drawings = drawings; p.drawnAlone = drawnAlone; p.piece = piece
@@ -514,7 +518,7 @@ data class ParaSnap(val style: PStyle, val styleId: String?, val runs: List<Run>
 }
 
 fun Para.snap() = ParaSnap(style, styleId, runs, align, image, image?.frac ?: 0f, table?.snap(), before, after, line, indent, firstLine, pageBreak, level, joined,
-    dropCap, sectionBreak, textBox?.copy(), mark, start, keepNext, keepLines, widow, hidden, kept, standIn, drawings, drawnAlone, piece)
+    dropCap, sectionBreak, textBox?.copy(), mark, start, keepNext, keepLines, widow, hidden, kept, standIn, drawings, drawnAlone, piece, colBreak)
 
 /** Multi-level lists: each level's label, and the numbers of numbered paragraphs (each level counts on its own, as in Word).
  *  Implemented in the Rust core (`rust/core/src/doc/mod.rs` lists, reached through core_more). */

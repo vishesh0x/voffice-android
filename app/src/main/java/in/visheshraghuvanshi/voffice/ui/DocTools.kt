@@ -471,7 +471,7 @@ fun TextBoxDialog(onInsert: (shape: Int, text: String, fill: Int) -> Unit, onDis
 @Composable
 fun PageThumbs(m: DocModel, paper: androidx.compose.ui.graphics.Color, ink: androidx.compose.ui.graphics.Color, onGo: (Int) -> Unit) {
     // The pages of the print. Until they are laid out, the pages at the page breaks (it was a guess of 42 lines to a page).
-    val pages by androidx.compose.runtime.produceState(remember(m) { m.paras.indices.filter { it == 0 || m.paras[it].pageBreak }.ifEmpty { listOf(0) } }, m, m.paras.size) {
+    val pages by androidx.compose.runtime.produceState(remember(m) { m.paras.indices.filter { it == 0 || m.paras[it].newPage }.ifEmpty { listOf(0) } }, m, m.paras.size) {
         value = withContext(Dispatchers.Default) { runCatching { Docx.pagesOf(m).let { at -> at.indices.filter { it == 0 || at[it] != at[it - 1] } } }.getOrNull()?.ifEmpty { null } } ?: value
     }
     val shape = remember(m.looks) { m.looks.page.sane().let { it.wPt / it.hPt } }

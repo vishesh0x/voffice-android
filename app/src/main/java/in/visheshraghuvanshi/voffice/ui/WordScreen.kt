@@ -556,7 +556,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                             val labels = DocLists.labels(m.paras, m.looks, m.kept)
                             val openPiece = { q: Para -> focused = m.paras.indexOfFirst { it === q }.coerceAtLeast(0); touched = true }
                             val plan = sheets.plan
-                            val lineNos = if (page.lineNumbers) { var n = 0; m.paras.map { p -> if (p.pageBreak) n = 0; ++n } } else null
+                            val lineNos = if (page.lineNumbers) { var n = 0; m.paras.map { p -> if (p.newPage) n = 0; ++n } } else null
                             itemsIndexed(m.paras, key = { _, p -> p.id }) { i, p ->
                               // Hidden text stays in the document, and takes no place on the page.
                               if (!p.vanishes) Box {
@@ -564,7 +564,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                               val hidden = sheets.hides(p); val drawn = sheets.drawings(p)
                               val bare = hidden && (screenPage && drawn.isEmpty() || !screenPage && drawn.none { it.place == null })
                               val place = p.place(m.kept)
-                              PaperRow(newSheet = if (screenPage) p.pageBreak && i > 0 else plan.starts.getOrElse(i) { -1 } >= 0,
+                              PaperRow(newSheet = if (screenPage) p.newPage && i > 0 else plan.starts.getOrElse(i) { -1 } >= 0,
                                 restBefore = { ((if (screenPage) page.bottom else restOf(plan.starts[i], i - 1, last = false)) * scale).dp },
                                 top = if (i == plan.first) (marginOver() * scale).dp else 0.dp, onHeight = { sheets.measured(p, pt(it)) },
                                 spaceTop = if (bare) 0.dp else spacing(m, i, top = true), spaceBottom = if (bare) 0.dp else spacing(m, i, top = false), indent = place?.let { if (it.rtl == true) it.right else it.start } ?: p.indent,

@@ -184,11 +184,13 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
         var pageNo = 1; var opens = true
         var top = pg.top; var floor = pg.hPt - pg.bottom
         fun room() { heads.room(pageNo, section, opens).let { top = it.first; floor = it.second } }
+        /** This section has a column break: its columns end where the file says. */
+        var cut = false
         // Newspaper columns: text fills a column top to bottom, then the next, then the next page.
         var cols = 1; var gap = 0f; var width = 0f; var col = 0; var left = 0f
         /** Where the columns of this section start on this page, and how high those are that are full. */
         var band = 0f; val full = ArrayList<Float>()
-        fun take() { cols = pg.cols.coerceIn(1, 20); gap = if (cols > 1) pg.colGap else 0f; width = ((pg.textWidth - gap * (cols - 1)) / cols).coerceAtLeast(20f); col = 0; left = pg.left }
+        fun take() { cols = pg.cols.coerceIn(1, 20); gap = if (cols > 1) pg.colGap else 0f; width = ((pg.textWidth - gap * (cols - 1)) / cols).coerceAtLeast(20f); col = 0; left = pg.left; cut = false }
         class Pg(val canvas: android.graphics.Canvas)
         fun fresh() { blocks = LinkedHashMap(known.early[pageNo] ?: emptyMap()) }
         take(); room(); band = top; fresh()
@@ -207,7 +209,7 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
         fun ensure(h: Float) { if (y + h > bottomY && y > top) nextFrame() }
         /** Columns over a section that goes on are of one height: the next run knows it. */
         fun makeEven() {
-            if (cols < 2) return
+            if (cols < 2 || cut) return
             val last = y - band; val key = section to pageNo; val now = even[key]
             if (now == null) even[key] = (full.sum() + last) / cols + 1f
             // The last column has more than the others: all get a part of it.
@@ -336,7 +338,7 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
         fun tableLay(i: Int): TableLay = tables.getOrPut(i) { TableLay(maker, TableGrid(all[i], m.kept, width)) }
         for ((idx, p) in all.withIndex()) {
             if (idx in 1..m.paras.lastIndex && all[idx - 1].sectionBreak) nextSection()
-            if (p.pageBreak && idx > 0 && (y > top || col > 0)) newPage()
+            if (p.colBreak) { nextFrame(); cut = true } else if (p.pageBreak && idx > 0 && (y > top || col > 0)) newPage()
             // The room of the next column or page.
             val frame = when { col + 1 == cols - 1 -> floor - band; col + 1 < cols -> (even[section to pageNo] ?: (floor - band)).coerceAtMost(floor - band); else -> floor - top }.coerceAtLeast(20f)
             val im = p.image; val tb = p.table

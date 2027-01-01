@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import `in`.visheshraghuvanshi.voffice.office.Docx
 import `in`.visheshraghuvanshi.voffice.office.Formats
 import `in`.visheshraghuvanshi.voffice.office.placesOf
+import `in`.visheshraghuvanshi.voffice.office.snap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -86,5 +87,44 @@ class WordPagesTest {
         val all = sheets(read(p(t("word ".repeat(1500)), "<w:pPr><w:shd w:val=\"clear\" w:fill=\"$green\"/></w:pPr>"), section()))
         assertTrue(all.size > 1)
         for (b in all) assertEquals(500f, of(b, green).width().toFloat(), 8f)
+    }
+
+    private val col = "<w:r><w:br w:type=\"column\"/></w:r>"
+    private fun cols(n: Int, kind: String = "") = section(more = "<w:cols w:num=\"$n\" w:space=\"400\"/>", kind = kind)
+
+    @Test fun textAfterAColumnBreakStartsTheNextColumn() {
+        for ((what, body) in listOf("in a paragraph" to p(m(red) + col + m(blue), tight), "at a start" to p(m(red), tight) + p(col + m(blue), tight))) {
+            val b = sheets(read(body + p(m(green), tight), cols(2))).single(); val r = of(b, red); val u = of(b, blue); val g = of(b, green)
+            assertEquals(what, 310f, u.left.toFloat(), 4f); assertEquals(what, r.top.toFloat(), u.top.toFloat(), 2f)
+            assertTrue(what, g.left > 300 && g.top >= u.bottom)
+        }
+        // Word and LibreOffice: the end of the paragraph is an empty line at the top of the column.
+        val b = sheets(read(p(m(red) + col, tight) + p(m(blue), tight), cols(2))).single()
+        assertTrue("${of(b, blue)}", of(b, blue).let { it.left > 300 && it.top > of(b, red).top + 8 })
+    }
+
+    @Test fun aColumnBreakInTheLastColumnStartsAPage() {
+        for (n in 1..2) {
+            val all = sheets(read(p(m(red), tight) + (1..n).joinToString("") { p(col + m(blue), tight) }, cols(n)))
+            assertEquals("$n columns", 2, all.size); assertEquals(50f, of(all[1], blue).left.toFloat(), 4f)
+        }
+    }
+
+    @Test fun columnsWithABreakStayAsTheyAre() {
+        val body = (1..3).joinToString("") { p(m(red), tight) } + p(col + m(blue), "<w:pPr><w:spacing w:before=\"0\" w:after=\"0\"/>${cols(2, "<w:type w:val=\"continuous\"/>")}</w:pPr>") + p(m(green), tight)
+        val b = sheets(read(body, cols(1, "<w:type w:val=\"continuous\"/>"))).single()
+        assertTrue("all three lines are in the first column", of(b, red).let { it.right < 300 && it.height() > 40 })
+        assertEquals(310f, of(b, blue).left.toFloat(), 4f); assertTrue(of(b, green).top >= of(b, red).bottom)
+    }
+
+    @Test fun aSaveKeepsColumnBreaks() {
+        val doc = read(p(t("One") + col + t("Two")) + p(t("End")), cols(2))
+        assertEquals(listOf(false, true, false), doc.paras.map { it.colBreak })
+        doc.paras[1] = doc.paras[1].snap().toPara()
+        val out = java.io.ByteArrayOutputStream(); Docx.write(doc, out)
+        val xml = java.util.zip.ZipInputStream(out.toByteArray().inputStream()).use { z -> generateSequence { z.nextEntry }.first { it.name == "word/document.xml" }; z.readBytes().decodeToString() }
+        assertTrue(xml, "w:type=\"column\"" in xml && "pageBreakBefore" !in xml)
+        doc.paras[1].pageBreak = false
+        assertEquals("no break at all", false, doc.paras[1].colBreak)
     }
 }
