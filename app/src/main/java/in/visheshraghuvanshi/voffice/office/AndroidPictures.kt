@@ -10,7 +10,9 @@ object AndroidPictures : PictureCodec {
     override fun shrink(raw: ByteArray, maxSide: Int): Encoded? {
         val b = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(raw, 0, raw.size, b)
-        if (b.outWidth <= 0 || b.outHeight <= 0) return null
+        if (b.outWidth <= 0 || b.outHeight <= 0) return MetaDraw.bitmap(raw, maxSide)?.let { m ->
+            val os = ByteArrayOutputStream(); m.compress(Bitmap.CompressFormat.PNG, 100, os); Encoded(os.toByteArray(), "png", m.width, m.height)
+        }
         var sample = 1; while (maxOf(b.outWidth, b.outHeight) / sample > maxSide) sample *= 2
         val bmp = BitmapFactory.decodeByteArray(raw, 0, raw.size, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
         val asPng = Picture.typeOf(raw) == "png" || bmp.hasAlpha(); val os = ByteArrayOutputStream()
@@ -30,8 +32,11 @@ object AndroidPictures : PictureCodec {
     fun bitmap(p: Picture, drawPx: Int): Bitmap? {
         val target = drawPx.coerceIn(64, 1600)
         var sample = 1; while (maxOf(p.width, p.height) / (sample * 2) >= target) sample *= 2
-        val key = Key(p, sample)
+        // A drawing is made for its size on the screen: in steps, so that a zoom does not fill the cache.
+        var wide = 256; while (wide < target) wide *= 2
+        val key = Key(p, if (p.isDrawing) -wide else sample)
         cache.get(key)?.let { return it }
-        return BitmapFactory.decodeByteArray(p.bytes, 0, p.bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })?.also { cache.put(key, it) }
+        val made = if (p.isDrawing) MetaDraw.bitmap(p.bytes, wide) else BitmapFactory.decodeByteArray(p.bytes, 0, p.bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+        return made?.also { cache.put(key, it) }
     }
 }

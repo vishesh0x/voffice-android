@@ -842,7 +842,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                             for (p in s.pictures) {
                                 // A picture anchored far outside the sheet (row 2 billion) is skipped, not walked to.
                                 if (p.row < 0 || p.col < 0 || p.row > s.rows + 1000 || p.col > s.cols + 100) continue
-                                val bmp = remember(p) { runCatching { android.graphics.BitmapFactory.decodeByteArray(p.bytes, 0, p.bytes.size)?.asImageBitmap() }.getOrNull() } ?: continue
+                                val bmp = remember(p) { runCatching { `in`.visheshraghuvanshi.voffice.core.ImageProc.decodeBytes(p.bytes, 2400)?.asImageBitmap() }.getOrNull() } ?: continue
                                 val emuDp = 160f / 72f / 12700f * zf
                                 androidx.compose.foundation.Image(bmp, null, Modifier.size((p.cx.coerceIn(0L, 20_000_000L) * emuDp).dp.safePad(4096.dp), (p.cy.coerceIn(0L, 20_000_000L) * emuDp).dp.safePad(4096.dp)).offset {
                                     val x = if (p.col < fCols) (0 until p.col).sumOf { colPx[it].toDouble() }.toFloat()

@@ -38,7 +38,7 @@ object ImageProc {
     fun decodeBytes(bytes: ByteArray, maxDim: Int): Bitmap? {
         val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)
-        if (o.outWidth <= 0 || o.outHeight <= 0) return null
+        if (o.outWidth <= 0 || o.outHeight <= 0) return `in`.visheshraghuvanshi.voffice.office.MetaDraw.bitmap(bytes, maxDim)
         val bm = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sampleFor(o.outWidth, o.outHeight, maxDim) }) ?: return null
         return scaleDown(bm, maxDim).also { if (it !== bm) bm.recycle() }
     }

@@ -6,8 +6,11 @@ package `in`.visheshraghuvanshi.voffice.office
  * a few hundred KB per picture instead of a decoded bitmap.
  */
 class Picture(val bytes: ByteArray, val width: Int, val height: Int) {
+    /** An EMF or WMF picture: lines and text, which stay sharp at each size. */
+    val isDrawing: Boolean by lazy { typeOf(bytes).let { it == "emf" || it == "wmf" } }
+
     companion object {
-        /** Null for pictures without a readable header (EMF, WMF, SVG, TIFF...), which are not drawn. */
+        /** Null for pictures without a readable header, which are not drawn (EMF, WMF and SVG need a platform that draws them). */
         fun of(bytes: ByteArray): Picture? = sizeOf(bytes)?.let { (w, h) -> Picture(bytes, w, h) }
 
         fun typeOf(b: ByteArray): String? = documents.core.pictureType(b)
