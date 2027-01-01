@@ -37,7 +37,8 @@ fun Pptx.drawShape(c: Canvas, geom: String, l: Float, t: Float, w: Float, h: Flo
 internal object Outlines {
     class Part(val path: Path, val fill: Boolean, val stroke: Boolean, val shade: Int)
     /** [ends]: the start tip and the point it comes from, then the end tip and its point (for arrow heads); null when not a line. */
-    class Shape(val parts: List<Part>, val open: Boolean, val ends: FloatArray?)
+    /** [text]: the place of the text in the outline; null when it is the whole box. */
+    class Shape(val parts: List<Part>, val open: Boolean, val ends: FloatArray?, val text: RectF?)
     @Volatile private var broken = false
     private val cache = object : LinkedHashMap<String, Shape>(256, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Shape>?) = size > 600
@@ -48,7 +49,8 @@ internal object Outlines {
         val key = buildString { append(name).append('|').append((w * 10).toInt()).append('|').append((h * 10).toInt()); adj.forEach { append('|').append(it) } }
         synchronized(cache) { cache[key]?.let { return it } }
         val o = try { documents.core.slideShapeOutline(name, w, h, adj) } catch (e: Throwable) { broken = true; return null }
-        val shape = Shape(o.paths.map { Part(pathOf(it.cmds), it.fill, it.stroke, it.shade.toInt()) }, o.open, if (o.open) ends(o.paths) else null)
+        val shape = Shape(o.paths.map { Part(pathOf(it.cmds), it.fill, it.stroke, it.shade.toInt()) }, o.open, if (o.open) ends(o.paths) else null,
+            RectF(o.textL, o.textT, o.textR, o.textB).takeIf { !o.open && it.width() > 0f && it.height() > 0f })
         synchronized(cache) { cache[key] = shape }
         return shape
     }
@@ -187,12 +189,12 @@ fun Pptx.draw(c: Canvas, s: SlideM, w: Float, h: Float, wPt: Float, frames: Map<
             if (img == null) { if (hasFill || hasLine) drawOutline(c, sh, l, t, bw, bh, if (hasFill) fillP else null, if (hasLine) lineP else null) }
             else {   // a picture sits between its shape's fill and its outline
                 if (hasFill) drawOutline(c, sh, l, t, bw, bh, fillP, null)
-                if (sh.opacity > 0f) drawPicture(c, sh, img, l, t, bw, bh, frames)
+                if (sh.opacity > 0f) drawPicture(c, sh, img, l, t, bw, bh, k, frames)
                 if (hasLine) drawOutline(c, sh, l, t, bw, bh, null, lineP)
             }
-            sh.grid?.let { SlideTable.draw(c, it, l, t, k, bg) { cv, p, x, y, pw, ph -> drawPicture(cv, SShape(0f, 0f, 1f, 1f), p, x, y, pw, ph, frames) } }
+            sh.grid?.let { SlideTable.draw(c, it, l, t, k, bg) { cv, p, x, y, pw, ph -> drawPicture(cv, SShape(0f, 0f, 1f, 1f), p, x, y, pw, ph, k, frames) } }
                 ?: sh.table?.let { drawTable(c, it, l, t, bw, bh, k, sh.line ?: 0xFF333333.toInt(), dark, sh.tableFill) }
-            sh.chart?.let { drawChart(c, it, l, t, bw, bh, k, dark) }
+            sh.chart?.let { ChartDraw.draw(c, it, l, t, bw, bh, k, if (dark) Color.WHITE else 0xFF333333.toInt()) }
             SlideText.lay(sh, bw, bh, k, onDark, hide = part::hides)?.let { SlideText.draw(c, it, l, t, bw, bh) }
             }
         }
@@ -202,13 +204,14 @@ fun Pptx.draw(c: Canvas, s: SlideM, w: Float, h: Float, wPt: Float, frames: Map<
  * A picture in its box: cropped as the file says (a negative crop leaves a gap), cut to the shape's outline (a circle, a rounded
  * box, the shape's own outline), mirrored, and as opaque as the file says.
  */
-private fun drawPicture(c: Canvas, sh: SShape, img: Picture, l: Float, t: Float, bw: Float, bh: Float, frames: Map<Picture, Bitmap>?) {
+private fun drawPicture(c: Canvas, sh: SShape, img: Picture, l: Float, t: Float, bw: Float, bh: Float, k: Float, frames: Map<Picture, Bitmap>?) {
     val cr = sh.crop
     // The part of the picture that fills the box, in fractions of the picture.
     val fx0 = cr?.left ?: 0f; val fx1 = 1f - (cr?.right ?: 0f); val fy0 = cr?.top ?: 0f; val fy1 = 1f - (cr?.bottom ?: 0f)
     if (fx1 - fx0 <= 0.001f || fy1 - fy0 <= 0.001f || bw <= 0f || bh <= 0f) return
-    val px = maxOf(bw / (fx1 - fx0), bh / (fy1 - fy0)).toInt()
-    val bmp = frames?.get(img) ?: AndroidPictures.bitmap(img, px) ?: return
+    val tile = sh.tile
+    val px = if (tile != null) maxOf(tile.w, tile.h, 1f).times(k).toInt() else maxOf(bw / (fx1 - fx0), bh / (fy1 - fy0)).toInt()
+    val bmp = frames?.get(img) ?: AndroidPictures.bitmap(img, px, sh.recolor) ?: return
     val u0 = fx0.coerceAtLeast(0f); val u1 = fx1.coerceAtMost(1f); val v0 = fy0.coerceAtLeast(0f); val v1 = fy1.coerceAtMost(1f)
     if (u1 <= u0 || v1 <= v0) return
     val src = Rect((u0 * bmp.width).toInt(), (v0 * bmp.height).toInt(), (u1 * bmp.width).toInt().coerceAtLeast((u0 * bmp.width).toInt() + 1),
@@ -222,7 +225,16 @@ private fun drawPicture(c: Canvas, sh: SShape, img: Picture, l: Float, t: Float,
         if (!clip.isEmpty && !o.open) { clip.offset(l, t); c.clipPath(clip) }
     }
     val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply { alpha = (sh.opacity.coerceIn(0f, 1f) * 255).toInt() }
-    c.drawBitmap(bmp, src, dst, paint)
+    if (tile == null) c.drawBitmap(bmp, src, dst, paint)
+    else {
+        val tw = maxOf(tile.w, 0.5f) * k; val th = maxOf(tile.h, 0.5f) * k
+        fun at(align: UByte, size: Float, one: Float) = when (align.toInt()) { 1 -> (size - one) / 2; 2 -> size - one; else -> 0f }
+        paint.shader = BitmapShader(bmp, if (tile.flipX) Shader.TileMode.MIRROR else Shader.TileMode.REPEAT, if (tile.flipY) Shader.TileMode.MIRROR else Shader.TileMode.REPEAT).apply {
+            setLocalMatrix(Matrix().apply { setScale(tw / bmp.width, th / bmp.height); postTranslate(l + at(tile.alignX, bw, tw) + tile.dx * k, t + at(tile.alignY, bh, th) + tile.dy * k) })
+        }
+        if (bmp.width <= 8) paint.isFilterBitmap = false   // the dots of a pattern have hard edges
+        c.drawRect(l, t, l + bw, t + bh, paint)
+    }
     }
 }
 
@@ -364,51 +376,6 @@ private fun drawTable(c: Canvas, rows: List<List<String>>, l: Float, t: Float, b
         for (r in 0..rows.size) c.drawLine(l, t + r * rh, l + bw, t + r * rh, grid)
         for (ci in 0..nCols) c.drawLine(l + ci * cw, t, l + ci * cw, t + bh, grid)
     }
-
-    private val chartColors = intArrayOf(0xFF4472C4.toInt(), 0xFFED7D31.toInt(), 0xFFA5A5A5.toInt(), 0xFFFFC000.toInt(), 0xFF5B9BD5.toInt(), 0xFF70AD47.toInt())
-
-private fun drawChart(c: Canvas, ch: SChart, l: Float, t: Float, bw: Float, bh: Float, k: Float, dark: Boolean) {
-        val ink = if (dark) Color.WHITE else 0xFF333333.toInt()
-        val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = (bh * 0.05f).coerceIn(6f * k, 14f * k); color = ink }
-        val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        var top = t + bh * 0.06f
-        if (ch.title.isNotBlank()) { tp.textAlign = Paint.Align.CENTER; c.drawText(ch.title, l + bw / 2, top + tp.textSize, tp); tp.textAlign = Paint.Align.LEFT; top += tp.textSize * 1.6f }
-        val n = ch.categories.size.coerceAtLeast(ch.series.maxOfOrNull { it.second.size } ?: 0)
-        if (n == 0) return
-        if (ch.kind == 3) {   // pie of the first series
-            val vals = ch.series.firstOrNull()?.second ?: return; val sum = vals.sumOf { maxOf(it, 0.0) }.takeIf { it > 0 } ?: return
-            val d = minOf(bw, bh - (top - t)) * 0.8f; val cx = l + bw / 2; val cy = top + (bh - (top - t)) / 2
-            var a = -90f
-            vals.forEachIndexed { i, v -> val sw = (maxOf(v, 0.0) / sum * 360).toFloat(); p.color = chartColors[i % chartColors.size]; c.drawArc(RectF(cx - d / 2, cy - d / 2, cx + d / 2, cy + d / 2), a, sw, true, p); a += sw }
-            return
-        }
-        val axisL = l + bw * 0.1f; val axisB = t + bh * 0.86f; val axisR = l + bw * 0.97f
-        val all = ch.series.flatMap { it.second }; val max = (all.maxOrNull() ?: 1.0).coerceAtLeast(0.0); val min = (all.minOrNull() ?: 0.0).coerceAtMost(0.0)
-        val range = (max - min).takeIf { it > 0 } ?: 1.0
-        fun yOf(v: Double) = axisB - ((v - min) / range * (axisB - top)).toFloat()
-        p.color = ink; p.strokeWidth = k.coerceAtLeast(1f)
-        c.drawLine(axisL, axisB, axisR, axisB, p); c.drawLine(axisL, top, axisL, axisB, p)
-        tp.textAlign = Paint.Align.RIGHT; c.drawText(fmtAxis(max), axisL - 3 * k, top + tp.textSize / 2, tp); c.drawText(fmtAxis(min), axisL - 3 * k, axisB, tp)
-        val slot = (axisR - axisL) / n
-        tp.textAlign = Paint.Align.CENTER
-        ch.categories.forEachIndexed { i, cat -> c.drawText(android.text.TextUtils.ellipsize(cat, tp, slot * 0.95f, android.text.TextUtils.TruncateAt.END).toString(), axisL + slot * (i + 0.5f), axisB + tp.textSize * 1.3f, tp) }
-        tp.textAlign = Paint.Align.LEFT
-        if (ch.kind == 2) {
-            ch.series.forEachIndexed { si, (_, vals) ->
-                p.color = chartColors[si % chartColors.size]; p.strokeWidth = 2.5f * k; p.style = Paint.Style.STROKE
-                val path = Path(); vals.forEachIndexed { i, v -> val x = axisL + slot * (i + 0.5f); if (i == 0) path.moveTo(x, yOf(v)) else path.lineTo(x, yOf(v)) }
-                c.drawPath(path, p); p.style = Paint.Style.FILL
-            }
-        } else {
-            val bars = ch.series.size; val bwid = slot * 0.7f / bars
-            ch.series.forEachIndexed { si, (_, vals) ->
-                p.color = chartColors[si % chartColors.size]
-                vals.forEachIndexed { i, v -> val x = axisL + slot * i + slot * 0.15f + si * bwid; c.drawRect(x, minOf(yOf(v), yOf(0.0)), x + bwid * 0.92f, maxOf(yOf(v), yOf(0.0)), p) }
-            }
-        }
-    }
-
-private fun fmtAxis(v: Double) = if (v == Math.floor(v) && Math.abs(v) < 1e9) v.toLong().toString() else "%.1f".format(v)
 
 /**
  * How a deck is exported as a PDF. [pages]: slide indexes to include (null: every slide, hidden ones too).

@@ -56,7 +56,7 @@ internal object RustDeck {
 
     fun SLine.refId(): Long? = ref?.attr("data-ref")?.toLongOrNull()
 
-    fun DeckChart.kotlin() = SChart(kind, categories, series.map { it.name to it.values }, title)
+    fun DeckChart.kotlin() = SChart(kind, categories, series.map { it.name to it.values }, title, art)
     private fun SChart.native() = DeckChart(kind, categories, series.map { DeckSeries(it.first, it.second) }, title)
     fun DeckMedia.kotlin() = SMedia(kind, mime, bytes, poster?.kotlin(), name)
     private fun SMedia.native() = DeckMedia(kind, mime, bytes, poster?.native(), name)
@@ -76,6 +76,7 @@ internal object RustDeck {
         s.altText = altText; s.crop = crop?.kotlin(); s.connector = connector?.kotlin()
         s.opacity = opacity; s.textFit = textFit; s.insets = insets; s.wrap = wrap
         s.textTurn = textTurn; s.blockCenter = blockCenter; s.place = place; s.prompt = prompt
+        s.tile = tile; s.recolor = recolor; s.textBox = textBox
         s.grid = table?.grid?.kotlin()
         return s
     }
@@ -90,7 +91,7 @@ internal object RustDeck {
         table?.let { DeckTable(it, tableFill ?: emptyList(), grid?.native()) }, chart?.native(), rotation, look,
         key, build, effect, flipH, flipV, adj, head, tail, lineW, name, link, media?.native(),
         altText, crop?.native(), connector?.native(), opacity, textFit, insets, wrap,
-        textTurn, blockCenter, place, prompt,
+        textTurn, blockCenter, place, prompt, tile, recolor, textBox,
     )
 
     fun DeckObject.kotlin() = SObject(

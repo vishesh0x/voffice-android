@@ -113,7 +113,8 @@ object MetaDraw : documents.core.MetafilePainter {
         }
     }
 
-    private fun pixels(w: Int, h: Int, rgba: ByteArray): Bitmap? {
+    /** A bitmap of red, green, blue and alpha bytes. */
+    fun pixels(w: Int, h: Int, rgba: ByteArray): Bitmap? {
         if (w <= 0 || h <= 0 || rgba.size < w.toLong() * h * 4) return null
         val px = IntArray(w * h) { i ->
             val k = i * 4; fun b(n: Int) = rgba[k + n].toInt() and 0xFF
@@ -129,13 +130,15 @@ object MetaDraw : documents.core.MetafilePainter {
         c.drawBitmap(b, m, Paint(Paint.FILTER_BITMAP_FLAG))
     }
 
+    /** The font of a file, or the one of Android that is most like it. */
+    fun face(name: String, bold: Boolean, italic: Boolean): Typeface = DocFonts.typeface(name, bold, italic)
+        ?: Typeface.create(when (DocLooks.family(name)) { 1 -> Typeface.SERIF; 2 -> Typeface.MONOSPACE; else -> Typeface.SANS_SERIF }, (if (bold) Typeface.BOLD else 0) or (if (italic) Typeface.ITALIC else 0))
+
     private fun words(c: Canvas, t: MetaWords) {
         if (t.text.isEmpty() || !(t.size > 0f)) return
-        val style = when { t.bold && t.italic -> Typeface.BOLD_ITALIC; t.bold -> Typeface.BOLD; t.italic -> Typeface.ITALIC; else -> Typeface.NORMAL }
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
             color = t.color; textSize = t.size; isUnderlineText = t.underline; isStrikeThruText = t.strike
-            typeface = DocFonts.typeface(t.font, t.bold, t.italic)
-                ?: Typeface.create(when (DocLooks.family(t.font)) { 1 -> Typeface.SERIF; 2 -> Typeface.MONOSPACE; else -> Typeface.SANS_SERIF }, style)
+            typeface = face(t.font, t.bold, t.italic)
         }
         val own = paint.measureText(t.text)
         // The file says how long the text is; our font can be a little wider or narrower.

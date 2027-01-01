@@ -223,9 +223,7 @@ object SlideText {
         val turn = ((sh.textTurn % 360f) + 360f) % 360f
         val side = abs(turn - 90f) < 45f || abs(turn - 270f) < 45f
         val w = if (side) bh else bw; val h = if (side) bw else bh
-        // The file's insets (PowerPoint's defaults when it gives none).
-        val ins = sh.insets.takeIf { it.size == 4 }
-        val insL = (ins?.get(0) ?: 7.2f) * k; val insT = (ins?.get(1) ?: 3.6f) * k; val insR = (ins?.get(2) ?: 7.2f) * k; val insB = (ins?.get(3) ?: 3.6f) * k
+        val (insL, insT, insR, insB) = space(sh, w, h, k)
         val inner = (w - insL - insR).toInt().coerceAtLeast(8)
         val shrink = sh.textFit == -1 || sh.textFit == 1
         val text = SpannableStringBuilder(words(lines, forEdit))
@@ -254,13 +252,31 @@ object SlideText {
         return LaidText(layout, paint, left, topOf(anchor, total, h, insT, insB), width, w, h, turn, k * scale, justify)
     }
 
+    /**
+     * The space around the text in its box of [w] x [h] pixels (already turned with the text): left, top, right, bottom. Some
+     * shapes hold their text in a smaller place, as the inside of a circle, and the file's insets go around it (PowerPoint's
+     * defaults when it gives none).
+     */
+    private fun space(sh: SShape, w: Float, h: Float, k: Float): FloatArray {
+        val turn = ((sh.textTurn % 360f) + 360f) % 360f
+        val down = abs(turn - 90f) < 45f; val up = abs(turn - 270f) < 45f
+        val sw = if (down || up) h else w; val shh = if (down || up) w else h
+        val ins = sh.insets.takeIf { it.size == 4 } ?: listOf(7.2f, 3.6f, 7.2f, 3.6f)
+        val own = sh.textBox.takeIf { it.size == 4 }?.let { RectF(it[0] * sw, it[1] * shh, (it[0] + it[2]) * sw, (it[1] + it[3]) * shh) }
+            ?: if (sh.geom == "rect") null else Outlines.get(sh.geom, sw, shh, sh.adj)?.text
+        val r = own ?: RectF(0f, 0f, sw, shh)
+        val l = r.left + ins[0] * k; val t = r.top + ins[1] * k; val e = sw - r.right + ins[2] * k; val b = shh - r.bottom + ins[3] * k
+        // The insets belong to the sides of the shape: the top of text that runs down is at the right.
+        return if (down) floatArrayOf(t, e, b, l) else if (up) floatArrayOf(b, l, t, e) else floatArrayOf(l, t, e, b)
+    }
+
     /** Where a text of this height starts in its box. */
     private fun topOf(anchor: Int, total: Float, h: Float, insT: Float, insB: Float) = when (anchor) { 1 -> insT + (h - insT - insB - total) / 2f; 2 -> h - insB - total; else -> insT }
 
     /** [topOf] for the editor, which knows how high its text is now. */
-    fun top(sh: SShape, total: Float, h: Float, k: Float): Float {
-        val ins = sh.insets.takeIf { it.size == 4 }
-        return topOf(if (sh.anchor >= 0) sh.anchor else if (sh.center) 1 else 0, total, h, (ins?.get(1) ?: 3.6f) * k, (ins?.get(3) ?: 3.6f) * k)
+    fun top(sh: SShape, total: Float, w: Float, h: Float, k: Float): Float {
+        val ins = space(sh, w, h, k)
+        return topOf(if (sh.anchor >= 0) sh.anchor else if (sh.center) 1 else 0, total, h, ins[1], ins[3])
     }
 
     /** The letters of the paragraph [at] in the text of [lines]: from the first one to the place after the last one. */

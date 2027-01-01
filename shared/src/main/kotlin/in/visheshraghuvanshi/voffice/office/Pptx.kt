@@ -43,7 +43,13 @@ class SRun(val end: Int, val sizePt: Float, val bold: Boolean = false, val itali
 class SPara(val margin: Float = 0f, val indent: Float = 0f, val endMargin: Float = 0f, val rtl: Boolean = false, val linePt: Float = 0f, val even: Boolean = false,
             val justify: Boolean = false, val markColor: Int? = null, val markSize: Float = 0f)
 /** A chart drawn from the values cached in the file. [kind]: 0 column, 1 bar (horizontal), 2 line, 3 pie. */
-class SChart(val kind: Int, val categories: List<String>, val series: List<Pair<String, List<Double>>>, val title: String = "")
+class SChart(val kind: Int, val categories: List<String>, val series: List<Pair<String, List<Double>>>, val title: String = "", art: documents.core.ChartArt? = null) {
+    /** How it looks: as the file says, else the usual look. */
+    val art: documents.core.ChartArt by lazy { art ?: documents.core.ChartArt.simple(kind, title, categories, series.map { documents.core.DeckSeries(it.first, it.second) }) }
+
+    /** The last drawing of it, with the size and the colour of its text, because a slide is drawn again and again. */
+    @Volatile var drawn: Triple<Pair<Float, Float>, Int, documents.core.MetaPicture>? = null
+}
 /** Kinds of embedded media on a slide ([SMedia.kind]). */
 object MediaKinds { const val AUDIO = 0; const val VIDEO = 1 }
 /**
@@ -117,6 +123,11 @@ class SShape(val x: Float, val y: Float, val w: Float, val h: Float, val lines: 
     var textTurn: Float = 0f
     /** The text as a block stands in the middle of the width (its lines keep their side). */
     var blockCenter: Boolean = false
+    /** The picture repeats over the shape, and its colours change as these say. */
+    var tile: documents.core.DeckTile? = null
+    var recolor: List<documents.core.DeckRecolor> = emptyList()
+    /** The place of the text as shares of the shape (left, top, width, height); empty: that of its outline. */
+    var textBox: List<Float> = emptyList()
     /** An empty place of the layout, with what it waits for ("title", "body", "pic", "tbl", ...): only an editor shows it. */
     var place: String? = null
     /** The words of the layout for the empty place; null: the usual ones of the app. */

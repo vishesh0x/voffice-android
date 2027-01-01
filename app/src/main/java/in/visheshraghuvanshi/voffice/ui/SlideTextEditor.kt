@@ -281,7 +281,8 @@ class SlideTextEdit(private val edit: (Boolean, (DeckDoc) -> Unit) -> Unit) {
 /** The same shape with no words. */
 private fun SShape.without(grid: SGrid? = null): SShape = SShape(x, y, w, h, emptyList(), fill, image, center, geom, anchor, line, table, chart, rotation, tableFill, look).also {
     it.key = key; it.build = build; it.effect = effect; it.flipH = flipH; it.flipV = flipV; it.adj = adj; it.head = head; it.tail = tail; it.lineW = lineW; it.name = name
-    it.crop = crop; it.opacity = opacity; it.textFit = textFit; it.insets = insets; it.wrap = wrap; it.textTurn = textTurn; it.blockCenter = blockCenter; it.place = place; it.prompt = prompt; it.key = key; it.grid = grid
+    it.crop = crop; it.opacity = opacity; it.textFit = textFit; it.insets = insets; it.wrap = wrap; it.textTurn = textTurn; it.blockCenter = blockCenter; it.place = place; it.prompt = prompt; it.grid = grid
+    it.tile = tile; it.recolor = recolor; it.textBox = textBox
 }
 
 /** The system's text field, with the look of the slide. */
@@ -406,7 +407,7 @@ internal fun SlideTextField(state: SlideTextEdit, bg: Int?, wPx: Float, hPx: Flo
             val p = parts[0].measure(Constraints(minWidth = wide, maxWidth = wide))
             layout(bw.roundToInt(), bh.roundToInt()) {
                 val x = (bw - laid.boxW) / 2f + laid.left
-                val y = (bh - laid.boxH) / 2f + SlideText.top(sh, p.height.toFloat(), laid.boxH, wPx / wPt)
+                val y = (bh - laid.boxH) / 2f + SlideText.top(sh, p.height.toFloat(), laid.boxW, laid.boxH, wPx / wPt)
                 at[0] = Offset(x, y)
                 p.place(x.roundToInt(), y.roundToInt())
             }
