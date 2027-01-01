@@ -2,6 +2,9 @@ package `in`.visheshraghuvanshi.voffice.shots
 
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
+import android.view.View
+import android.view.ViewGroup
+import android.view.inspector.WindowInspector
 import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +14,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -19,6 +27,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import androidx.core.view.children
 import androidx.test.core.app.ApplicationProvider
 import `in`.visheshraghuvanshi.voffice.R
 import `in`.visheshraghuvanshi.voffice.core.PdfSource
@@ -58,22 +67,29 @@ class FullStorage : android.content.ContentProvider() {
 abstract class FirstSave : ScreenTestBase() {
     private fun str(id: Int) = ApplicationProvider.getApplicationContext<android.content.Context>().getString(id)
 
-    /** Time passes without waiting for idle: a dialog with a text field never goes idle here (its cursor blinks). */
+    /** Time passes without waiting for idle: a dialog with a text field does not always go idle here (its cursor blinks). */
     private fun wait(rounds: Int) = repeat(rounds) { rule.mainClock.advanceTimeBy(100); Thread.sleep(30); org.robolectric.shadows.ShadowLooper.idleMainLooper() }
+
+    /** What all windows show at this moment, read from the trees themselves: the finders of the rule wait for idle first. */
+    private fun shown(): List<SemanticsNode> {
+        fun under(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap { under(it) }
+        fun roots(v: View): List<ViewRootForTest> = listOfNotNull(v as? ViewRootForTest) + ((v as? ViewGroup)?.children?.flatMap { roots(it) }?.toList() ?: emptyList())
+        return WindowInspector.getGlobalWindowViews().flatMap { roots(it) }.flatMap { under(it.semanticsOwner.rootSemanticsNode) }
+    }
+    private fun withText(id: Int) = shown().filter { n -> n.config.getOrNull(SemanticsProperties.Text)?.any { it.text == str(id) } == true }
 
     /** The storage of this test refuses each new file, as a full phone does. The work stays on the screen, with a message. */
     protected fun firstSaveFails(name: String, title: Int, screen: @androidx.compose.runtime.Composable () -> Unit) {
         org.robolectric.Robolectric.buildContentProvider(FullStorage::class.java).create(android.provider.MediaStore.AUTHORITY)
         shot(name) { screen() }
         rule.mainClock.autoAdvance = false
-        val save = hasText(str(R.string.save)) and hasClickAction()
-        rule.onAllNodes(save).onFirst().performClick(); wait(6)
-        rule.onAllNodesWithText(str(title)).assertCountEquals(1)
-        rule.onAllNodes(save).onLast().performClick(); wait(12)
-        rule.onAllNodesWithText(str(R.string.save_failed_try_again)).assertCountEquals(1)
+        fun save() = withText(R.string.save).filter { SemanticsActions.OnClick in it.config }.also { assertTrue("a button to save", it.isNotEmpty()) }
+        assertTrue(save().first().config[SemanticsActions.OnClick].action!!()); wait(6)
+        assertEquals("the name is asked", 1, withText(title).size)
+        assertTrue(save().last().config[SemanticsActions.OnClick].action!!()); wait(12)
+        assertEquals("the message", 1, withText(R.string.save_failed_try_again).size)
     }
 }
-// One class each: a dialog with a text field that an earlier test left open keeps the next one of the same class busy.
 class FirstSaveOfASheetTest : FirstSave() { @Test fun fails() = firstSaveFails("save-sheet", R.string.save_spreadsheet) { SheetScreen(null, {}) } }
 class FirstSaveOfADeckTest : FirstSave() { @Test fun fails() = firstSaveFails("save-deck", R.string.save_presentation) { DeckScreen(null, {}, template = "pitch") } }
 class FirstSaveOfADocumentTest : FirstSave() { @Test fun fails() = firstSaveFails("save-doc", R.string.save_document) { WordScreen(null, {}, {}) } }
