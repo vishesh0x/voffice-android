@@ -182,7 +182,7 @@ fun Pptx.draw(c: Canvas, s: SlideM, w: Float, h: Float, wPt: Float, frames: Map<
             if (sh.rotation != 0f) c.rotate(sh.rotation, l + bw / 2, t + bh / 2)
             val onDark = textOnDark(sh, bg)
             if (part.only != null) { SlideText.lay(sh, bw, bh, k, onDark, hide = part::hides)?.let { SlideText.draw(c, it, l, t, bw, bh) }; continue }
-            sh.look?.shadow?.let { drawShadow(c, sh, it, l, t, bw, bh, k) }
+            sh.look?.shadow?.let { drawShadow(c, sh, it, l, t, bw, bh, k, frames) }
             val hasFill = fillPaint(fillP, sh, l, t, bw, bh)
             val hasLine = sh.table == null && linePaint(lineP, sh, k)
             val img = sh.image
@@ -543,19 +543,32 @@ private fun pathOf(cmds: List<documents.core.SlidePathCmd>): Path = Path().apply
         when (cmd.op.toInt()) { 0 -> moveTo(q[0], q[1]); 1 -> lineTo(q[0], q[1]); 2 -> cubicTo(q[0], q[1], q[2], q[3], q[4], q[5]); 3 -> quadTo(q[0], q[1], q[2], q[3]); 4 -> close() } }
 }
 
-/** The outer shadow: the shape's outline filled (or stroked, for a shape without fill) in the shadow colour, moved and blurred. */
-private fun drawShadow(c: Canvas, sh: SShape, s: documents.core.SlideShadow, l: Float, t: Float, bw: Float, bh: Float, k: Float) {
-    val filled = sh.look?.fill?.let { it.kind.toInt() != SlideLook.NONE } ?: (sh.fill != null)
-    if (!filled && sh.image == null && sh.look?.line?.color == null && sh.line == null) return
+/**
+ * The outer shadow: the shape's outline filled (or stroked, for a shape without fill) in the shadow colour, moved and blurred. A
+ * picture with clear parts and nothing behind it has the shadow of what shows of it.
+ */
+private fun drawShadow(c: Canvas, sh: SShape, s: documents.core.SlideShadow, l: Float, t: Float, bw: Float, bh: Float, k: Float, frames: Map<Picture, Bitmap>?) {
+    val filled = sh.look?.fill?.let { it.kind.toInt() != SlideLook.NONE && it.kind.toInt() != SlideLook.PICTURE } ?: (sh.fill != null)
+    val img = sh.image
+    if (!filled && img == null && sh.look?.line?.color == null && sh.line == null) return
     val off = documents.core.slideShadowOffset(s)
     val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = s.color
         if (s.blurPt > 0f) maskFilter = BlurMaskFilter((s.blurPt * k).coerceAtLeast(0.5f), BlurMaskFilter.Blur.NORMAL)
-        if (!filled && sh.image == null) { style = Paint.Style.STROKE; strokeWidth = ((sh.look?.line?.widthPt ?: 1.2f) * k).coerceAtLeast(1f) }
+        if (!filled && img == null) { style = Paint.Style.STROKE; strokeWidth = ((sh.look?.line?.widthPt ?: 1.2f) * k).coerceAtLeast(1f) }
     }
     c.withTranslation(off[0] * k, off[1] * k) {
         // A shadow can be larger or smaller than its shape; it grows from one point of it.
         if (s.scaleX != 1f || s.scaleY != 1f) scale(s.scaleX, s.scaleY, l + s.fromX * bw, t + s.fromY * bh)
-        if (sh.image != null) c.drawRect(l, t, l + bw, t + bh, p) else if (p.style == Paint.Style.STROKE) drawOutline(c, sh, l, t, bw, bh, null, p) else drawOutline(c, sh, l, t, bw, bh, p, null)
+        if (img != null && !filled && (frames?.get(img) ?: AndroidPictures.bitmap(img, 64))?.hasAlpha() == true && bw >= 1f && bh >= 1f) {
+            val q = minOf(1f, 500f / maxOf(bw, bh))
+            val shown = createBitmap((bw * q).toInt().coerceAtLeast(1), (bh * q).toInt().coerceAtLeast(1))
+            Canvas(shown).apply { scale(q, q); drawPicture(this, sh, img, 0f, 0f, bw, bh, k, frames) }
+            val at = IntArray(2)
+            val soft = Paint().apply { if (s.blurPt > 0f) maskFilter = BlurMaskFilter((s.blurPt * k * q).coerceAtLeast(0.5f), BlurMaskFilter.Blur.NORMAL) }
+            val mask = shown.extractAlpha(soft, at)
+            val x = l + at[0] / q; val y = t + at[1] / q
+            drawBitmap(mask, null, RectF(x, y, x + mask.width / q, y + mask.height / q), Paint(Paint.FILTER_BITMAP_FLAG).apply { color = s.color })
+        } else if (p.style == Paint.Style.STROKE) drawOutline(c, sh, l, t, bw, bh, null, p) else drawOutline(c, sh, l, t, bw, bh, p, null)
     }
 }

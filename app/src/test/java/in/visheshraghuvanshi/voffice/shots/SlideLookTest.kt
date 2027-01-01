@@ -6,6 +6,8 @@ import android.graphics.Color
 import android.graphics.Rect
 import documents.core.DeckRecolor
 import documents.core.DeckTile
+import documents.core.SlideShadow
+import documents.core.SlideShapeStyle
 import `in`.visheshraghuvanshi.voffice.office.Picture
 import `in`.visheshraghuvanshi.voffice.office.Pptx
 import `in`.visheshraghuvanshi.voffice.office.SLine
@@ -72,5 +74,28 @@ class SlideLookTest : ScreenTestBase() {
         // The editor puts its text at the same height.
         val sh = SShape(0.1f, 0.2f, 0.4f, 0.4f, line, anchor = 0, geom = "ellipse"); val laid = SlideText.lay(sh, 400f, 200f, 1f, false)!!
         assertEquals(laid.top, SlideText.top(sh, laid.layout.height.toFloat(), 400f, 200f, 1f), 0.01f)
+    }
+
+    private fun shade(scale: Float = 1f, fromX: Float = 0.5f, fromY: Float = 0.5f) =
+        SlideShapeStyle(null, null, SlideShadow(Color.GREEN, 0f, 20f, 0f, scale, scale, fromX, fromY), false, false)
+
+    @Test fun aShadowCanBeLargerThanItsShape() {
+        // A box of 200 x 100 at 100, 100, with a shadow 20 to the right.
+        fun at(l: SlideShapeStyle, x: Int, y: Int) = slide(SShape(0.1f, 0.2f, 0.2f, 0.2f, fill = Color.RED, look = l)).getPixel(x, y)
+        assertEquals(Color.GREEN, at(shade(), 310, 150)); assertEquals(Color.WHITE, at(shade(), 330, 150)); assertEquals(Color.WHITE, at(shade(), 200, 205))
+        // Twice as large from the middle: 20 to 420 and 50 to 250. From the top left corner: 120 to 520 and 100 to 300.
+        assertEquals(Color.GREEN, at(shade(2f), 30, 60)); assertEquals(Color.GREEN, at(shade(2f), 410, 240)); assertEquals(Color.WHITE, at(shade(2f), 430, 150))
+        assertEquals(Color.WHITE, at(shade(2f, 0f, 0f), 200, 90)); assertEquals(Color.GREEN, at(shade(2f, 0f, 0f), 510, 290))
+    }
+
+    @Test fun aPictureWithClearPartsHasTheShadowOfWhatShows() {
+        fun half(clear: Int) = Picture.of(ByteArrayOutputStream().also { os ->
+            Bitmap.createBitmap(IntArray(400) { if (it % 20 < 10) Color.RED else clear }, 20, 20, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, os)
+        }.toByteArray())!!
+        fun at(clear: Int, x: Int, fill: Int? = null) = slide(SShape(0.1f, 0.2f, 0.2f, 0.2f, image = half(clear), fill = fill, look = shade())).getPixel(x, 150)
+        // The left half shows: its shadow goes from 120 to 220.
+        assertEquals(Color.GREEN, at(Color.TRANSPARENT, 210)); assertEquals(Color.WHITE, at(Color.TRANSPARENT, 250)); assertEquals(Color.WHITE, at(Color.TRANSPARENT, 310))
+        assertEquals("a full picture", Color.GREEN, at(Color.BLUE, 310))
+        assertEquals("a fill behind it", Color.GREEN, at(Color.TRANSPARENT, 310, Color.YELLOW))
     }
 }
