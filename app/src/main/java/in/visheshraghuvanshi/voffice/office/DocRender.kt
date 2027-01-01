@@ -110,12 +110,15 @@ fun Docx.layoutPages(doc: DocModel, begin: (Int) -> android.graphics.Canvas, end
         fun drawn(c: android.graphics.Canvas, n: Int, behind: Boolean) {
             for ((d, x, y) in arts[n].orEmpty()) if (d.place?.behind == behind) { c.save(); c.translate(x, y); d.draw(c, 1f, paperColor, maker); c.restore() }
         }
-        var canvas: android.graphics.Canvas? = null; var sheetNo = 0; var before = -1
+        var canvas: android.graphics.Canvas? = null; var sheetNo = 0; var before = -1; var over: (() -> Unit)? = null
         layoutBody(m, maker, sheets, heads, begin = { n, sec -> val pg = sheets[sec.coerceIn(0, sheets.lastIndex)].page; (sheet?.invoke(n, pg) ?: begin(n)).also { c ->
             // The page colour under everything on the page.
             if (pg.color != 0) c.drawColor(pg.color)
             watermark(c, pg)
             val opens = sec != before; before = sec
+            val lines = sheets[sec.coerceIn(0, sheets.lastIndex)].borders
+            if (lines?.behind == true) drawPageLines(c, lines, opens)
+            over = if (lines?.behind == false) ({ drawPageLines(c, lines, opens) }) else null
             val number = numbers?.getOrNull(n - 1) ?: n.toString()
             val shown = listOf(false, true).map { heads.on(n, sec, opens, it, number, total.toString()) }
             for (f in 0..1) shown[f]?.let { heads.draw(c, it, sec, f == 1) }
@@ -128,7 +131,7 @@ fun Docx.layoutPages(doc: DocModel, begin: (Int) -> android.graphics.Canvas, end
             if (shown[0]?.lay == null) hf(c, header, pg.top / 2 + 3f, n, if (own) m.headerArt else HfArt(), artBitmaps[0], header = true, pg = pg)
             if (shown[1]?.lay == null) hf(c, footer, pg.hPt - pg.bottom / 2 - (footer.split("\n").size - 1) * 11f + 3f, n, if (own) m.footerArt else HfArt(), artBitmaps[1], header = false, pg = pg)
             canvas = c; sheetNo = n
-        } }, end = { canvas?.let { drawn(it, sheetNo, behind = false) }; end() })
+        } }, end = { canvas?.let { drawn(it, sheetNo, behind = false) }; over?.invoke(); end() })
     }
 
 /** Whether the object stands in a line of text: on a line, and not too high for a page. */
@@ -581,7 +584,18 @@ internal val documents.core.DocRule.room: Float get() = if (width > 0f) width.co
 /** The colour and the lines around a paragraph, in [r]. */
 internal fun drawParaBox(c: android.graphics.Canvas, f: documents.core.DocParaPlace, r: android.graphics.RectF, topLine: Boolean, bottomLine: Boolean) {
     if (f.shade != 0) c.drawRect(r, Paint().apply { color = f.shade })
-    f.rules.forEachIndexed { side, rule ->
+    drawRules(c, f.rules, r, topLine, bottomLine)
+}
+
+/** The lines around a page: [first] says whether it is the first one of its section. */
+private fun drawPageLines(c: android.graphics.Canvas, b: documents.core.DocPageBorders, first: Boolean) {
+    if (b.pages.toInt() == 1 && !first || b.pages.toInt() == 2 && first || b.corners.size < 4) return
+    drawRules(c, b.rules, android.graphics.RectF(b.corners[0], b.corners[1], b.corners[2], b.corners[3]))
+}
+
+/** Lines at the sides of [r], inside it: top, left, bottom, right. */
+private fun drawRules(c: android.graphics.Canvas, rules: List<documents.core.DocRule>, r: android.graphics.RectF, topLine: Boolean = true, bottomLine: Boolean = true) {
+    rules.forEachIndexed { side, rule ->
         if (rule.width <= 0f || side == 0 && !topLine || side == 2 && !bottomLine) return@forEachIndexed
         val w = rule.width.coerceIn(0.1f, 100f); val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (rule.color != 0) rule.color else 0xFF000000.toInt(); style = Paint.Style.STROKE; strokeWidth = w }
         fun line(at: Float) = when (side) {

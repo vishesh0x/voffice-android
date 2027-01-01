@@ -158,4 +158,21 @@ class WordPagesTest {
         val all = sheets(read(p(m(red, "word ".repeat(300)), "<w:pPr><w:ind w:left=\"600\" w:right=\"400\"/></w:pPr>") + p(m(blue), tight), section(more = thin)))
         assertTrue("${all.size}", all.size in 2..20); assertNotNull(box(all.last(), blue))
     }
+
+    private fun frame(rgb: String, attrs: String, val_: String = "single") = "<w:pgBorders $attrs>" + listOf("top", "left", "bottom", "right").joinToString("") { "<w:$it w:val=\"$val_\" w:sz=\"16\" w:space=\"24\" w:color=\"$rgb\"/>" } + "</w:pgBorders>"
+
+    @Test fun linesStandAroundThePages() {
+        val body = p(t("a")) + p(brk + t("b")) + p(brk + t("c"))
+        for ((show, want) in listOf("" to listOf(true, true, true), "w:display=\"firstPage\"" to listOf(true, false, false), "w:display=\"notFirstPage\"" to listOf(false, true, true))) {
+            val all = sheets(read(body, section(more = frame(red, "w:offsetFrom=\"page\" $show"))))
+            assertEquals(show, want, all.map { box(it, red) != null })
+            near(show, android.graphics.Rect(24, 24, 576, 776), of(all[want.indexOf(true)], red))
+        }
+        // From the text: 50 - 24 - 2.
+        near("at the text", android.graphics.Rect(24, 24, 576, 776), of(sheets(read(p(t("a")), section(more = frame(blue, ""))))[0], blue))
+        // Two lines with a gap between them.
+        val b = sheets(read(p(t("a")), section(more = frame(red, "w:offsetFrom=\"page\"", "double"))))[0]
+        fun red(x: Int) = b.getPixel(x, 400).let { android.graphics.Color.red(it) > 200 && android.graphics.Color.green(it) < 90 }
+        assertEquals(listOf(true, false, true), listOf(24, 27, 29).map { red(it) })
+    }
 }
