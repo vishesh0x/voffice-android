@@ -21,6 +21,15 @@ internal object OnScreen {
     fun nodes() = ins.uiAutomation.windows.mapNotNull { it.root }.ifEmpty { listOfNotNull(ins.uiAutomation.rootInActiveWindow) }.flatMap { it.all() }
     fun words() = nodes().mapNotNull { n -> n.text?.toString() ?: n.contentDescription?.toString() }
 
+    /** What was open after each step of the test: a failed test on GitHub gives only its text, so the text must show the cause. */
+    val steps = mutableListOf<String>()
+    private fun note(step: String) {
+        steps += "$step -> " + ins.uiAutomation.windows.joinToString("; ") { w ->
+            val r = android.graphics.Rect().also(w::getBoundsInScreen)
+            "${w.layer}${if (w.isFocused) " focus" else ""} ${r.toShortString()} ${w.root?.all()?.mapNotNull { it.text ?: it.contentDescription }?.take(2)?.toList()}"
+        }
+    }
+
     /** The first node with [what] as its text or description, or null when there is none after [wait] ms. */
     fun look(what: String, part: Boolean = false, scroll: Boolean = false, wait: Long = 20_000): AccessibilityNodeInfo? {
         val end = SystemClock.uptimeMillis() + wait; fresh()
@@ -30,6 +39,7 @@ internal object OnScreen {
             // What is below the edge of the screen has no node yet: a slow swipe up.
             if (scroll) {
                 val m = ctx.resources.displayMetrics; val x = m.widthPixels / 2
+                if (steps.size < 12) note("before a swipe from $x,${m.heightPixels * 6 / 10} for \"$what\"")
                 shell("input swipe $x ${m.heightPixels * 6 / 10} $x ${m.heightPixels * 4 / 10} 400"); SystemClock.sleep(1000)
             }
             SystemClock.sleep(400); fresh()
@@ -39,7 +49,9 @@ internal object OnScreen {
     fun press(node: AccessibilityNodeInfo): Boolean {
         var n: AccessibilityNodeInfo? = node
         while (n != null && !n.isClickable) n = n.parent
-        return n != null && n.performAction(AccessibilityNodeInfo.ACTION_CLICK).also { SystemClock.sleep(700) }
+        val name = node.text ?: node.contentDescription
+        fresh(); note("before \"$name\"")
+        return (n != null && n.performAction(AccessibilityNodeInfo.ACTION_CLICK)).also { SystemClock.sleep(700); fresh(); note("after \"$name\"") }
     }
 
     fun press(what: Int, node: AccessibilityNodeInfo) = assertTrue("\"${ctx.getString(what)}\" can be pressed", press(node))
