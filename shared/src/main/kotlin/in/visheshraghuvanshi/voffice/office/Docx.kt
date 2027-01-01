@@ -351,9 +351,10 @@ data class HfArt(val pic: ImageBlock? = null, val slot: Int = 0, val rule: Strin
  * A chart, a shape or a group of a document, [w] by [h] points, as a small slide: the editor and the print draw it, and nothing edits it.
  * The file keeps it ([DocModel.kept]). [align]: 0 left, 1 centre, 2 right. [inText]: it stands in the text as a letter does.
  * [place]: where it lies on the sheet, for one that the text does not see; the others take room in the text, and [x] is how far the left
- * edge of one on the page is from that of the sheet.
+ * edge of one on the page is from that of the sheet, and [around] how the text goes around it.
  */
-class DocScene(val slide: SlideM, val w: Float, val h: Float, val align: Int = 0, val alt: String = "", val inText: Boolean = false, val place: documents.core.DocPlace? = null, val x: Float? = null)
+class DocScene(val slide: SlideM, val w: Float, val h: Float, val align: Int = 0, val alt: String = "", val inText: Boolean = false, val place: documents.core.DocPlace? = null, val x: Float? = null,
+    val around: documents.core.DocAround? = null)
 
 /**
  * The object of the file that the picture or the text box of a paragraph is a piece of: number [of] of the document, which shows in

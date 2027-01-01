@@ -1,5 +1,9 @@
 package `in`.visheshraghuvanshi.voffice.office
 
+import documents.core.DocAround
+import documents.core.DocBlock
+import documents.core.docFree
+import documents.core.docSpotAt
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
@@ -133,16 +137,28 @@ fun DocScene.draw(c: android.graphics.Canvas, k: Float, paper: Int) =
 
     /** The body of [layoutPages]: paragraphs, tables and pictures page by page, then the footnotes and the endnotes. */
 private fun layoutBody(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, heads: PageHeads, begin: (Int, Int) -> android.graphics.Canvas, end: () -> Unit, onPara: ((Int, Int, Float) -> Unit)? = null) {
-        // Columns over a section that goes on on the same page have the same height, which is known after they are laid out once.
-        val even = HashMap<Pair<Int, Int>, Float>()
-        if (sheets.indices.any { sheets[it].page.cols > 1 && it < sheets.lastIndex && sheets[it + 1].starts == 1 }) {
+        val known = Known()
+        fun DocAround.early() = y.from.toInt() != 2 || y.by < 0f || y.align.toInt() != 0
+        if (sheets.indices.any { sheets[it].page.cols > 1 && it < sheets.lastIndex && sheets[it + 1].starts == 1 } ||
+            m.paras.any { p -> p.drawings.any { it.around != null } || p.piece?.look?.around != null || p.table != null && p.tablePlace(m.kept)?.around?.early() == true }) {
             val scratch = createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
-            for (k in 1..6) { val was = HashMap(even); layoutRun(m, maker, sheets, heads, even, { _, _ -> android.graphics.Canvas(scratch) }, {}, null); if (was == even) break }
+            for (k in 1..6) { val even = HashMap(known.even); val early = known.early; layoutRun(m, maker, sheets, heads, known, { _, _ -> android.graphics.Canvas(scratch) }, {}, null); if (even == known.even && early == known.early) break }
         }
-        layoutRun(m, maker, sheets, heads, even, begin, end, onPara)
+        layoutRun(m, maker, sheets, heads, known, begin, end, onPara)
 }
 
-private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, heads: PageHeads, even: HashMap<Pair<Int, Int>, Float>, begin: (Int, Int) -> android.graphics.Canvas, end: () -> Unit, onPara: ((Int, Int, Float) -> Unit)? = null) {
+/** What one run of the layout learns for the next one. */
+private class Known {
+    /** Columns over a section that goes on on the same page have the same height: for each section and page. */
+    val even = HashMap<Pair<Int, Int>, Float>()
+    /** For each page, the objects that reach over the paragraph that they belong to: the text before it goes around them too. */
+    var early: Map<Int, Map<Long, DocBlock>> = emptyMap()
+}
+
+private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, heads: PageHeads, known: Known, begin: (Int, Int) -> android.graphics.Canvas, end: () -> Unit, onPara: ((Int, Int, Float) -> Unit)? = null) {
+        val even = known.even; val early = HashMap<Int, LinkedHashMap<Long, DocBlock>>()
+        /** The objects on this page that the text goes around. */
+        var blocks = LinkedHashMap<Long, DocBlock>()
         var section = 0   // of the paragraph now laid out
         var sheet = sheets[0]; var pg = sheet.page
         var pageNo = 1; var opens = true
@@ -154,7 +170,8 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
         var band = 0f; val full = ArrayList<Float>()
         fun take() { cols = pg.cols.coerceIn(1, 20); gap = if (cols > 1) pg.colGap else 0f; width = ((pg.textWidth - gap * (cols - 1)) / cols).coerceAtLeast(20f); col = 0; left = pg.left }
         class Pg(val canvas: android.graphics.Canvas)
-        take(); room(); band = top
+        fun fresh() { blocks = LinkedHashMap(known.early[pageNo] ?: emptyMap()) }
+        take(); room(); band = top; fresh()
         var page = Pg(begin(pageNo, section))
         var y = top
         /** The lower end of this column. */
@@ -164,7 +181,7 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
         // Paragraphs and tables laid out ahead (keep with next looks at the ones after), until they are drawn.
         val laid = HashMap<Int, Laid>()
         val tables = HashMap<Int, TableLay>()
-        fun newPage() { end(); pageNo++; opens = false; room(); page = Pg(begin(pageNo, section)); y = top; band = top; full.clear(); col = 0; left = pg.left; limit() }
+        fun newPage() { end(); pageNo++; opens = false; fresh(); room(); page = Pg(begin(pageNo, section)); y = top; band = top; full.clear(); col = 0; left = pg.left; limit() }
         /** Where text goes when the current column is full: the next column, or the next page. */
         fun nextFrame() { if (col < cols - 1) { full += y - band; col++; left = pg.left + col * (width + gap); y = band; limit() } else newPage() }
         fun ensure(h: Float) { if (y + h > bottomY && y > top) nextFrame() }
@@ -187,7 +204,7 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
                 return
             }
             section++; sheet = next; pg = next.page; take()
-            fun open() { end(); pageNo++; opens = true; room(); page = Pg(begin(pageNo, section)); y = top; band = top; full.clear(); limit() }
+            fun open() { end(); pageNo++; opens = true; fresh(); room(); page = Pg(begin(pageNo, section)); y = top; band = top; full.clear(); limit() }
             open()
             // A section that starts on an odd or an even page can need an empty page before it.
             if (next.starts == 2 && pageNo % 2 == 1 || next.starts == 3 && pageNo % 2 == 0) open()
@@ -234,6 +251,68 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
             val x0 = left + (if (f.rtl == true) f.right else f.start) - f.rules[1].room; val x1 = left + width - (if (f.rtl == true) f.start else f.right) + f.rules[3].room
             drawParaBox(page.canvas, f, android.graphics.RectF(x0, y0, x1, y1), topLine = !above, bottomLine = whole && !below)
         }
+        /** Gives an object of [w] by [h] that the text goes around its place, when the top of its paragraph is at [own]: its corner. */
+        fun place(key: Long, a: DocAround, w: Float, h: Float, own: Float): Pair<Float, Float> {
+            val x = docSpotAt(a.x, w, pg.wPt, pg.left, pg.wPt - pg.right, left, left + width)
+            var at = docSpotAt(a.y, h, pg.hPt, pg.top, pg.hPt - pg.bottom, own, own)
+            if (a.y.from.toInt() == 2) at = at.coerceAtMost(floor - h).coerceAtLeast(0f)   // it stays on the page of its paragraph
+            val b = DocBlock(x - a.room[0], at - a.room[1], x + w + a.room[2], at + h + a.room[3], a.side)
+            blocks[key] = b
+            if (b.top < y - 0.5f) early.getOrPut(pageNo) { LinkedHashMap() }[key] = b
+            return x to at
+        }
+        /** What is [w] wide and [h] high and cannot go around an object goes on under it. */
+        fun pass(x: Float, w: Float, h: Float) {
+            if (blocks.isEmpty()) return
+            val all = blocks.values.toList()
+            while (y < bottomY) { val f = docFree(all, x, x + w, y, h); if (f.whole) break; y = f.next }
+        }
+        /** Draws the lines of paragraph [i] beside the objects of the page, and the others under them. */
+        fun drawAround(i: Int, t: Laid, text: CharSequence, justRtl: Boolean, widow: Boolean) {
+            val margin = (t.layout.text as? android.text.Spanned)?.getSpans(0, 1, android.text.style.LeadingMarginSpan::class.java)?.firstOrNull()
+            val first = (margin?.getLeadingMargin(true) ?: 0).toFloat(); val rest = (margin?.getLeadingMargin(false) ?: 0).toFloat()
+            val far = (width - t.xOff - t.layout.width).coerceAtLeast(0f)   // the indent at the other side
+            val shade = t.place?.shade ?: 0
+            var pos = 0; var h = t.heights[0]; var misses = 0
+            while (pos < text.length) {
+                val all = blocks.values.toList(); val lead = if (pos == 0) first else rest
+                if (pos > 0 && docFree(all, left, left + width, y, 1e6f).whole && known.early[pageNo + 1].isNullOrEmpty()) {
+                    val l = t.part(text, pos, text.length, (t.layout.width - rest).toInt())
+                    val hs = List(l.lineCount) { k -> (l.getLineBottom(k) - l.getLineTop(k)).toFloat() }
+                    val room = (floor - band).coerceAtLeast(20f)
+                    var plan = documents.core.docSplitLines(hs, bottomY - y, room, y <= top, false, widow)
+                    if (plan.firstOrNull() == 0u) { nextFrame(); plan = documents.core.docSplitLines(hs, bottomY - y, room, true, false, widow) }
+                    fun back(n: Int) { if (shade != 0) page.canvas.drawRect(left + t.xOff, y, left + width - far, y + hs.take(n).sum(), Paint().apply { color = shade }) }
+                    back(plan.firstOrNull()?.toInt() ?: 0)
+                    drawLayout(l, t.xOff + if (justRtl) 0f else rest, t.strikes, plan) { a, n -> if (shade != 0) page.canvas.drawRect(left + t.xOff, y, left + width - far, y + hs.subList(a, a + n).sum(), Paint().apply { color = shade }) }
+                    return
+                }
+                if (y + h > bottomY && y > top) { nextFrame(); continue }
+                val f = docFree(all, left, left + width, y, h)
+                // Where nothing is free on page after page, the text stands over the objects.
+                val parts = if (misses > 50) listOf(left, left + width) else f.parts
+                val line = ArrayList<Pair<Float, StaticLayout>>(); var end = pos
+                for (k in parts.indices step 2) {
+                    val near = if (k == 0) t.xOff + if (justRtl) 0f else lead else 0f
+                    val l0 = parts[k] + near; val w = parts[k + 1] - l0 - if (k + 2 == parts.size) far + if (justRtl) lead else 0f else 0f
+                    if (w < 20f) continue
+                    val l = t.part(text, end, minOf(text.length, end + 1500), w.toInt()); val e = l.getLineEnd(0)
+                    // A part that is too narrow for one word stays empty.
+                    if (e < text.length && e > end && text[e - 1].isLetterOrDigit() && text[e].isLetterOrDigit() && !Character.isIdeographic(text[e].code) && !f.whole && misses <= 50) continue
+                    line += l0 to l; end = e
+                    if (end >= text.length || end > 0 && text[end - 1] == '\n') break
+                }
+                if (line.isEmpty()) { misses++; if (f.next + h > bottomY && y > top) nextFrame() else y = f.next; continue }
+                val base = line.maxOf { it.second.getLineBaseline(0) }; val high = base + line.maxOf { it.second.getLineBottom(0) - it.second.getLineBaseline(0) }.toFloat()
+                if (high > h + 0.5f && misses <= 50) { h = high; continue }   // a higher line can reach an object that the lower one did not
+                if (pos == 0 && onPara != null && i < m.paras.size) onPara(i, pageNo, y)
+                val c = page.canvas
+                if (shade != 0) for (k in parts.indices step 2) c.drawRect(parts[k] + if (k == 0) t.xOff else 0f, y, parts[k + 1] - if (k + 2 == parts.size) far else 0f, y + high, Paint().apply { color = shade })
+                if (pos == 0 && t.label.isNotEmpty()) c.drawText(t.label, parts[0] + t.labelX, y + base, t.labelPaint)
+                for ((x, l) in line) c.withTranslation(x, y + base - l.getLineBaseline(0)) { c.clipRect(0f, 0f, l.width.toFloat(), l.getLineBottom(0).toFloat()); l.draw(c); drawStrikes(c, l, t.strikes) }
+                y += high; h = high; pos = end
+            }
+        }
         fun tableLay(i: Int): TableLay = tables.getOrPut(i) { TableLay(maker, TableGrid(all[i], m.kept, width)) }
         for ((idx, p) in all.withIndex()) {
             if (idx in 1..m.paras.lastIndex && all[idx - 1].sectionBreak) nextSection()
@@ -243,7 +322,20 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
             val im = p.image; val tb = p.table
             // The charts, shapes and groups that take room come first, each under the other.
             val hidden = wholes.hides(p)   // the object of the file shows in place of this paragraph
-            val inFlow = wholes.drawings(p).filter { it.place == null }
+            val (beside, inFlow) = wholes.drawings(p).filter { it.place == null }.partition { it.around != null && it.h <= floor - top && it.w <= pg.wPt }
+            if (beside.isNotEmpty()) {
+                // They stay with the first line of their paragraph.
+                val words = if (!hidden && !(p.drawnAlone && p.text.isEmpty()) && im == null && tb == null && p.textBox == null) built(idx) else null
+                if (y > top) {
+                    val (_, lines, widow) = if (words != null) keepsOf(p, words.look) else Triple(false, false, false)
+                    if (documents.core.docSplitLines(words?.heights ?: listOf(14f), bottomY - y - (words?.before ?: 0f), frame, false, lines, widow).firstOrNull() == 0u) nextFrame()
+                }
+                if (onPara != null && idx < m.paras.size && words == null) onPara(idx, pageNo, y)
+                beside.forEachIndexed { k, d ->
+                    val (x, at) = place((idx.toLong() shl 20) + k, d.around!!, d.w, d.h, y + if (y > top) words?.before ?: 0f else 0f)
+                    if (onPara == null) page.canvas.withTranslation(x, at) { d.draw(page.canvas, 1f, if (pg.color != 0) pg.color else 0xFFFFFFFF.toInt()) }
+                }
+            }
             // One on the page has its own size and side, also where that is in the margins.
             fun free(d: DocScene) = d.x != null && cols == 1
             fun fit(d: DocScene) = minOf(1f, (if (free(d)) pg.wPt else width) / d.w, frame / d.h)
@@ -255,25 +347,25 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
                 }
                 for (d in inFlow) {
                     val k = fit(d)
-                    ensure(d.h * k)
+                    pass(left, minOf(width, d.w * k), d.h * k); ensure(d.h * k)
                     val x = if (free(d) && k == 1f) d.x ?: left else left + when (d.align) { 1 -> (width - d.w * k) / 2; 2 -> width - d.w * k; else -> 0f }
                     if (onPara == null) { page.canvas.save(); page.canvas.translate(x, y); d.draw(page.canvas, k, if (pg.color != 0) pg.color else 0xFFFFFFFF.toInt()); page.canvas.restore() }
                     y += d.h * k + 6f
                 }
                 if (hidden || p.drawnAlone && p.text.isEmpty()) continue
             }
-            val placed = inFlow.isNotEmpty()   // its place is known already
+            val placed = inFlow.isNotEmpty() || beside.isNotEmpty() && im != null   // its place is known already
             if (onPara != null && idx < m.paras.size && im != null) { val over = y > top && y + 14f > bottomY; onPara(idx, if (over) pageNo + 1 else pageNo, if (over) top else y) }
             if (im != null && onPara != null) {   // only the places count: the picture need not be read
                 val dh = width * im.frac * im.hPx.coerceAtLeast(1) / im.wPx.coerceAtLeast(1)
-                ensure(dh); y += dh + 6f
+                pass(left, width * im.frac, dh); ensure(dh); y += dh + 6f
                 continue
             }
             if (im != null) {
                 val bm = `in`.visheshraghuvanshi.voffice.core.ImageProc.decodeBytes(im.bytes, 2000)   // the page is 595 pt wide: 2000 px is sharp in print
                 if (bm != null) {
                     val dw = width * im.frac; val dh = dw * bm.height / bm.width
-                    ensure(dh)
+                    pass(left, dw, dh); ensure(dh)
                     val x = left + when (p.align) { 1 -> (width - dw) / 2; 2 -> width - dw; else -> 0f }
                     page.canvas.drawBitmap(bm, null, android.graphics.RectF(x, y, x + dw, y + dh), Paint(Paint.FILTER_BITMAP_FLAG)); y += dh + 6f; bm.recycle()
                 }
@@ -281,6 +373,16 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
             }
             if (tb != null) {
                 val lay = tableLay(idx); tables.remove(idx); val grid = lay.grid
+                val around = grid.place?.around; val high = lay.heights.sum()
+                if (around != null && high <= floor - top && grid.width <= pg.wPt) {
+                    if (y > top && y + 14f > bottomY) nextFrame()
+                    if (onPara != null && idx < m.paras.size) onPara(idx, pageNo, y)
+                    val (x, at) = place(idx.toLong() shl 20, around, grid.width, high, y)
+                    var down = at
+                    for (r in 0 until lay.rows) { lay.draw(page.canvas, x, down, r, 0f, lay.heights[r], false); down += lay.heights[r] }
+                    continue
+                }
+                pass(left + grid.x, grid.width, lay.heights.firstOrNull() ?: 0f)
                 if (y > top) y += grid.place?.over?.coerceIn(0f, 500f) ?: 0f
                 fun put(r: Int, from: Float, to: Float, more: Boolean) { lay.draw(page.canvas, left + grid.x, y, r, from, to, more); y += lay.pieceHeight(r, from, to) }
                 val head = if (tb.repeatHeader && lay.rows > 1 && lay.heights[0] < frame / 2) lay.heights[0] else 0f
@@ -384,6 +486,14 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
             if (onPara != null && !placed && idx < m.paras.size) { val over = y > top && plan.firstOrNull() == 0u; onPara(idx, if (over) pageNo + 1 else pageNo, if (over) top else y) }
             if (plan.firstOrNull() == 0u) { nextFrame(); plan = documents.core.docSplitLines(t.heights, bottomY - y, frame, true, keepLines, widow) }
             val around = t.place?.takeIf { it.framed }
+            // Beside an object each line has its own width.
+            val shared = t.mark == null && t.heights.isNotEmpty() && layout.text.isNotEmpty() && (blocks.isNotEmpty() && !docFree(blocks.values.toList(), left, left + width, y, t.heights.sum()).whole ||
+                y + t.heights.sum() > bottomY && !known.early[pageNo + 1].isNullOrEmpty())
+            if (shared) {
+                val text = android.text.SpannableStringBuilder(layout.text).also { s -> s.getSpans(0, s.length, android.text.style.LeadingMarginSpan::class.java).forEach(s::removeSpan) }
+                drawAround(idx, t, text, t.place?.rtl == true, widow); laid.remove(idx); y += t.after
+                continue
+            }
             if (around != null && onPara == null) drawBox(around, t.heights, 0, plan.firstOrNull()?.toInt() ?: 0, idx)
             if (around != null && !sameBox(idx - 1, idx)) y += around.rules[0].room
             if (label.isNotEmpty() && layout.lineCount > 0) {   // the list label hangs in the indent, on the first line
@@ -405,6 +515,7 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
             if (look.ruleBelow != 0 && t.place == null) { page.canvas.drawLine(left, y + 4f, left + width, y + 4f, Paint().apply { color = look.ruleBelow; strokeWidth = 0.75f }); y += 5f }
             y += t.after
         }
+        known.early = early
         end()
     }
 

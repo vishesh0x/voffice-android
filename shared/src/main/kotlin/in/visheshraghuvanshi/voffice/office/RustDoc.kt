@@ -65,7 +65,7 @@ object RustDoc {
     }
 
     private fun documents.core.DocDrawing.scene(): DocScene? = if (w > 0f && h > 0f && w.isFinite() && h.isFinite())
-        DocScene(SlideM(with(RustDeck) { shapes.map { it.kotlin() } }, layer = true), w, h, align, alt, inText, place, x) else null
+        DocScene(SlideM(with(RustDeck) { shapes.map { it.kotlin() } }, layer = true), w, h, align, alt, inText, place, x, around) else null
 
     internal fun table(table: NTable): TableData = TableData(table.rows, table.borders, table.widths.ifEmpty { null }).also { t ->
         for (sp in table.spans) t.spans[TableData.richKey(sp.row.toInt(), sp.col.toInt())] = sp.rowSpan.toInt() to sp.colSpan.toInt()

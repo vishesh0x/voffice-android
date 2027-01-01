@@ -11,7 +11,9 @@ import android.text.TextPaint
 /** A text paragraph laid out for a width, with its spacing, list label and line heights. */
 internal class Laid(val look: Look, val paint: TextPaint, val layout: StaticLayout, val before: Float, val after: Float, val label: String,
            val hang: Float, val mark: ImageBlock?, val markW: Float, val xOff: Float, val strikes: List<Strike>, val heights: List<Float>,
-           val place: documents.core.DocParaPlace?, val labelPaint: TextPaint, val labelX: Float)
+           val place: documents.core.DocParaPlace?, val labelPaint: TextPaint, val labelX: Float,
+           /** Lays a part of the same text out for another width. */
+           val part: (CharSequence, Int, Int, Int) -> StaticLayout)
 
 /** Lays out the paragraphs of [m], in the text and in the cells of its tables. */
 internal class ParaMaker(val m: DocModel) {
@@ -88,12 +90,14 @@ internal class ParaMaker(val m: DocModel) {
         }
         if (txt.contains('\t')) tabGaps(txt, place ?: plainPlace(), number?.text ?: place?.let { it.left + it.first } ?: 0f, tabEvery, if (place != null) width else width - p.indent - hang - markW - markGap) { a, b -> Layout.getDesiredWidth(txt, a, b, paint) }
             .forEach { g -> txt.setSpan(TabSpan(g.width, g.lead), g.at, g.at + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
-        val layout = StaticLayout.Builder.obtain(txt, 0, txt.length, paint, (width - from - (place?.right ?: 0f) - hang - markW - markGap).toInt().coerceAtLeast(20)).setAlignment(align)
+        fun part(of: CharSequence, start: Int, end: Int, w: Int) = StaticLayout.Builder.obtain(of, start, end, paint, w.coerceAtLeast(20)).setAlignment(align)
+            .setIncludePad(start == 0)   // only the first line of a paragraph has room over its letters
             .setLineSpacing(0f, if (place != null && place.lineKind.toInt() != 0) 1f else (p.line ?: look.line) * 1.0f)
             .setTextDirection(when (place?.rtl) { true -> android.text.TextDirectionHeuristics.RTL; false -> android.text.TextDirectionHeuristics.LTR; else -> android.text.TextDirectionHeuristics.FIRSTSTRONG_LTR })
             .setJustificationMode(if (p.align == 3) android.graphics.text.LineBreaker.JUSTIFICATION_MODE_INTER_WORD else android.graphics.text.LineBreaker.JUSTIFICATION_MODE_NONE).build()
+        val layout = part(txt, 0, txt.length, (width - from - (place?.right ?: 0f) - hang - markW - markGap).toInt())
         return Laid(look, paint, layout, before, after, label, hang, mark, markW, if (place?.rtl == true) place.right else from + hang + markW + markGap, strikes,
             List(layout.lineCount) { k -> (layout.getLineBottom(k) - layout.getLineTop(k)).toFloat() }, place, labelPaint,
-            if (number == null) p.indent else if (place?.rtl == true) width - number.number - labelPaint.measureText(label) else number.number)
+            if (number == null) p.indent else if (place?.rtl == true) width - number.number - labelPaint.measureText(label) else number.number, ::part)
     }
 }
