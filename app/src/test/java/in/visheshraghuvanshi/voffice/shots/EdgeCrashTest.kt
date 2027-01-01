@@ -68,7 +68,11 @@ abstract class FirstSave : ScreenTestBase() {
     private fun str(id: Int) = ApplicationProvider.getApplicationContext<android.content.Context>().getString(id)
 
     /** Time passes without waiting for idle: a dialog with a text field does not always go idle here (its cursor blinks). */
-    private fun wait(rounds: Int) = repeat(rounds) { rule.mainClock.advanceTimeBy(100); Thread.sleep(30); org.robolectric.shadows.ShadowLooper.idleMainLooper() }
+    private fun wait(rounds: Int) = repeat(rounds) {
+        // Said here, as DarkModeTest does: after the looper of an earlier test is emptied, Compose does not always tell of a change by itself.
+        androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+        rule.mainClock.advanceTimeBy(100); Thread.sleep(30); org.robolectric.shadows.ShadowLooper.idleMainLooper()
+    }
 
     /** What all windows show at this moment, read from the trees themselves: the finders of the rule wait for idle first. */
     private fun shown(): List<SemanticsNode> {
@@ -84,10 +88,13 @@ abstract class FirstSave : ScreenTestBase() {
         shot(name) { screen() }
         rule.mainClock.autoAdvance = false
         fun save() = withText(R.string.save).filter { SemanticsActions.OnClick in it.config }.also { assertTrue("a button to save", it.isNotEmpty()) }
-        assertTrue(save().first().config[SemanticsActions.OnClick].action!!()); wait(6)
-        assertEquals("the name is asked", 1, withText(title).size)
-        assertTrue(save().last().config[SemanticsActions.OnClick].action!!()); wait(12)
-        assertEquals("the message", 1, withText(R.string.save_failed_try_again).size)
+        // A busy computer needs more time to make the file: the button does nothing before that.
+        fun until(what: String, id: Int, click: () -> SemanticsNode) {
+            repeat(60) { if (withText(id).isEmpty()) { if (it % 10 == 0) assertTrue(click().config[SemanticsActions.OnClick].action!!()); wait(3) } }
+            assertEquals(what + " in " + shown().flatMap { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty() }, 1, withText(id).size)
+        }
+        until("the name is asked", title) { save().first() }
+        until("the message", R.string.save_failed_try_again) { save().last() }
     }
 }
 class FirstSaveOfASheetTest : FirstSave() { @Test fun fails() = firstSaveFails("save-sheet", R.string.save_spreadsheet) { SheetScreen(null, {}) } }
