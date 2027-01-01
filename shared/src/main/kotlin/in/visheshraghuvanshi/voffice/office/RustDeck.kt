@@ -17,6 +17,9 @@ import documents.core.DeckRun
 import documents.core.DeckSeries
 import documents.core.DeckShape
 import documents.core.DeckSlide
+import documents.core.DeckCell
+import documents.core.DeckCellAt
+import documents.core.DeckGrid
 import documents.core.DeckTable
 import documents.core.SlideDeck
 import androidx.compose.runtime.getValue
@@ -73,12 +76,18 @@ internal object RustDeck {
         s.altText = altText; s.crop = crop?.kotlin(); s.connector = connector?.kotlin()
         s.opacity = opacity; s.textFit = textFit; s.insets = insets; s.wrap = wrap
         s.textTurn = textTurn; s.blockCenter = blockCenter; s.place = place; s.prompt = prompt
+        s.grid = table?.grid?.kotlin()
         return s
     }
 
+    private fun DeckGrid.kotlin() = SGrid(cols, rows, cells.map { r -> r.map { SCell(it.lines.map { l -> l.kotlin() }, it.fill, it.image?.kotlin(), it.edges, it.insets, it.anchor, it.textTurn, it.cols, it.rows) } }, rtl, back)
+    private fun SGrid.native() = DeckGrid(cols, rows, cells.map { r -> r.map { DeckCell(it.lines.map { l -> l.native() }, it.fill, it.image?.native(), it.edges, it.insets, it.anchor, it.textTurn, it.cols, it.rows) } }, rtl, back)
+    fun SCellAt.native() = DeckCellAt(row, col)
+    fun DeckCellAt.kotlin() = SCellAt(row, col)
+
     private fun SShape.native() = DeckShape(
         x, y, w, h, lines.map { it.native() }, fill, image?.native(), center, geom, anchor, line,
-        table?.let { DeckTable(it, tableFill ?: emptyList()) }, chart?.native(), rotation, look,
+        table?.let { DeckTable(it, tableFill ?: emptyList(), grid?.native()) }, chart?.native(), rotation, look,
         key, build, effect, flipH, flipV, adj, head, tail, lineW, name, link, media?.native(),
         altText, crop?.native(), connector?.native(), opacity, textFit, insets, wrap,
         textTurn, blockCenter, place, prompt,
@@ -254,10 +263,15 @@ abstract class RustDeckDoc(private val handle: DeckHandle) : DeckDoc {
     override fun shape(slide: Int, shape: Int): SShape? = with(RustDeck) { handle.shape(slide, shape)?.kotlin() }
     override fun shapeText(slide: Int, shape: Int): SText = handle.shapeText(slide, shape).let { SText(it.text, it.starts) }
     override fun setShapeText(slide: Int, shape: Int, text: String, caret: Int, was: Int?): Boolean = mut(slide) { handle.setShapeText(slide, shape, text, caret, was) }
-    override fun typeText(slide: Int, shape: Int, text: String, caret: Int, was: Int?): STyped? =
-        mut(slide) { with(RustDeck) { handle.typeText(slide, shape, text, caret, was)?.let { STyped(it.shape.kotlin(), it.look?.kotlin()) } } }
-    override fun formatShapeText(slide: Int, shape: Int, from: Int, to: Int, f: LineFmt) = mut(slide) { handle.formatShapeText(slide, shape, from, to, with(RustDeck) { f.native() }) }
-    override fun lookAt(slide: Int, shape: Int, from: Int, to: Int): SLine? = with(RustDeck) { handle.lookAt(slide, shape, from, to)?.kotlin() }
+    override fun typeText(slide: Int, shape: Int, text: String, caret: Int, was: Int?, cell: SCellAt?): STyped? =
+        mut(slide) { with(RustDeck) { handle.typeText(slide, shape, text, caret, was, cell?.native())?.let { STyped(it.shape.kotlin(), it.look?.kotlin()) } } }
+    override fun formatShapeText(slide: Int, shape: Int, from: Int, to: Int, f: LineFmt, cell: SCellAt?) = mut(slide) { handle.formatShapeText(slide, shape, from, to, with(RustDeck) { f.native() }, with(RustDeck) { cell?.native() }) }
+    override fun lookAt(slide: Int, shape: Int, from: Int, to: Int, cell: SCellAt?): SLine? = with(RustDeck) { handle.lookAt(slide, shape, from, to, cell?.native())?.kotlin() }
+    override fun openCell(slide: Int, shape: Int, cell: SCellAt): Boolean = mut(slide) { with(RustDeck) { handle.openCell(slide, shape, cell.native()) } }
+    override fun cellAt(slide: Int, shape: Int, heights: List<Float>, x: Float, y: Float): SCellAt? = with(RustDeck) { handle.cellAt(slide, shape, heights, x, y)?.kotlin() }
+    override fun nextCell(slide: Int, shape: Int, cell: SCellAt, forward: Boolean): SCellAt? = with(RustDeck) { handle.nextCell(slide, shape, cell.native(), forward)?.kotlin() }
+    override fun fitText(slide: Int, shape: Int, wasW: Float, wasH: Float, w: Float, h: Float): Boolean = mut(slide) { handle.fitText(slide, shape, wasW, wasH, w, h) }
+    override fun fitRows(slide: Int, shape: Int, heights: List<Float>): Boolean = mut(slide) { handle.fitRows(slide, shape, heights) }
     override fun layouts(): List<SLayout> = handle.ownLayouts().map { l -> SLayout(l.part, l.name, l.boxes.map { SLayoutBox(it.kind, it.x, it.y, it.w, it.h) }) }
     override fun addSlide(after: Int, layout: SLayout): Boolean = mut { handle.addSlideOf(after, layout.part) }
     override fun changeLayout(slide: Int, layout: SLayout): Boolean = mut(slide) { handle.setLayoutOf(slide, layout.part) }

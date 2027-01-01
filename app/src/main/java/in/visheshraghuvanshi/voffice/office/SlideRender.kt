@@ -189,7 +189,8 @@ fun Pptx.draw(c: Canvas, s: SlideM, w: Float, h: Float, wPt: Float, frames: Map<
                 if (sh.opacity > 0f) drawPicture(c, sh, img, l, t, bw, bh, frames)
                 if (hasLine) drawOutline(c, sh, l, t, bw, bh, null, lineP)
             }
-            sh.table?.let { drawTable(c, it, l, t, bw, bh, k, sh.line ?: 0xFF333333.toInt(), dark, sh.tableFill) }
+            sh.grid?.let { SlideTable.draw(c, it, l, t, k, bg) { cv, p, x, y, pw, ph -> drawPicture(cv, SShape(0f, 0f, 1f, 1f), p, x, y, pw, ph, frames) } }
+                ?: sh.table?.let { drawTable(c, it, l, t, bw, bh, k, sh.line ?: 0xFF333333.toInt(), dark, sh.tableFill) }
             sh.chart?.let { drawChart(c, it, l, t, bw, bh, k, dark) }
             SlideText.lay(sh, bw, bh, k, onDark, hide = part::hides)?.let { SlideText.draw(c, it, l, t, bw, bh) }
             c.restore()
@@ -533,9 +534,12 @@ private fun Pptx.notesPage(pdf: PdfDocument, deck: Deck, i: Int, pageNo: Int, gr
 // ---------------------------------------------------------------- shape look: fills, outlines, line ends and shadows ([SShape.look])
 
 /** Sets [p] up for the shape's fill (a colour with its transparency, or a linear or radial gradient); false when it has none. */
-private fun fillPaint(p: Paint, sh: SShape, l: Float, t: Float, bw: Float, bh: Float): Boolean {
+private fun fillPaint(p: Paint, sh: SShape, l: Float, t: Float, bw: Float, bh: Float): Boolean = fillPaint(p, sh.look?.fill, sh.fill, l, t, bw, bh)
+
+/** Sets [p] up for a fill, or for the colour [plain] when there is none; false when nothing is filled. */
+internal fun fillPaint(p: Paint, fill: documents.core.SlideFill?, plain: Int?, l: Float, t: Float, bw: Float, bh: Float): Boolean {
     p.shader = null; p.maskFilter = null
-    val f = sh.look?.fill ?: return sh.fill?.also { p.color = it } != null
+    val f = fill ?: return plain?.also { p.color = it } != null
     val stops = f.stops.sortedBy { it.pos }
     when (f.kind.toInt()) {
         SlideLook.SOLID -> p.color = f.color

@@ -233,11 +233,21 @@ interface DeckDoc {
      */
     fun setShapeText(slide: Int, shape: Int, text: String, caret: Int, was: Int? = null): Boolean = false
     /** [setShapeText], and what the screen shows after a letter: the shape without its picture, and the look at the caret. */
-    fun typeText(slide: Int, shape: Int, text: String, caret: Int, was: Int?): STyped? = null
+    fun typeText(slide: Int, shape: Int, text: String, caret: Int, was: Int?, cell: SCellAt? = null): STyped? = null
     /** Gives a part of the text a look; alignment, lists, levels and line spacing are for whole paragraphs. */
-    fun formatShapeText(slide: Int, shape: Int, from: Int, to: Int, f: LineFmt) {}
+    fun formatShapeText(slide: Int, shape: Int, from: Int, to: Int, f: LineFmt, cell: SCellAt? = null) {}
     /** The look at a place of the text, for the buttons. */
-    fun lookAt(slide: Int, shape: Int, from: Int, to: Int): SLine? = null
+    fun lookAt(slide: Int, shape: Int, from: Int, to: Int, cell: SCellAt? = null): SLine? = null
+    /** Makes a cell of the table [shape] ready for [typeText]; false for one that another cell covers. */
+    fun openCell(slide: Int, shape: Int, cell: SCellAt): Boolean = false
+    /** The cell of a table at a point, in points from its corner; [heights] are those of its rows as they are drawn. */
+    fun cellAt(slide: Int, shape: Int, heights: List<Float>, x: Float, y: Float): SCellAt? = null
+    /** The next cell that has a text of its own, or the one before; null at the ends. */
+    fun nextCell(slide: Int, shape: Int, cell: SCellAt, forward: Boolean): SCellAt? = null
+    /** The text of a shape went from one size to another (points, with the space around it): a box that grows with its text does so. */
+    fun fitText(slide: Int, shape: Int, wasW: Float, wasH: Float, w: Float, h: Float): Boolean = false
+    /** Gives a table and its frame the heights that its rows have with their text, in points. */
+    fun fitRows(slide: Int, shape: Int, heights: List<Float>): Boolean = false
 
     // The layouts of the file and their empty places ([SShape.place])
     /** The layouts that the file has itself. */

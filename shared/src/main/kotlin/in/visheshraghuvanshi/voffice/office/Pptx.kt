@@ -121,11 +121,32 @@ class SShape(val x: Float, val y: Float, val w: Float, val h: Float, val lines: 
     var place: String? = null
     /** The words of the layout for the empty place; null: the usual ones of the app. */
     var prompt: String? = null
+    /** The [table] with its sizes, cells and lines, as the file says it; null: an app made the table and no file has it yet. */
+    var grid: SGrid? = null
     /** The place takes a picture, a table or a chart, and no words. */
     val waitsForObject: Boolean get() = place in ObjectPlaces
 }
 /** Places of a layout that take no words. */
 private val ObjectPlaces = setOf("pic", "tbl", "chart", "dgm", "media", "clipArt")
+/** A table of a slide: the widths of the columns and the least heights of the rows in points, and the cells of each row, one for each column. */
+class SGrid(val cols: List<Float>, val rows: List<Float>, val cells: List<List<SCell>>,
+            /** The columns run from right to left, and the fill behind all cells. */
+            val rtl: Boolean = false, val back: documents.core.SlideFill? = null) {
+    /** The heights of the rows when they are known already: a table that is drawn without the words of its open cell keeps its size. */
+    var held: List<Float>? = null
+}
+/** A cell of an [SGrid]. */
+class SCell(val lines: List<SLine>, val fill: documents.core.SlideFill?, val image: Picture?,
+            /** The lines at the left, right, top and bottom (null: no line). */
+            val edges: List<documents.core.SlideLine?>,
+            /** Space between the lines and the text in points: left, top, right, bottom. */
+            val insets: List<Float>,
+            /** 0 top, 1 middle, 2 bottom. */
+            val anchor: Int, val textTurn: Float,
+            /** Columns and rows that the cell covers; a cell that another one covers has 0. */
+            val cols: Int, val rows: Int)
+/** The row and the column of a cell. */
+data class SCellAt(val row: Int, val col: Int)
 /** A slide layout that the file has itself: [part] names it for the editor, [name] is for the user, [boxes] are for a small picture. */
 class SLayout(val part: String, val name: String, val boxes: List<SLayoutBox>)
 /** A place of a layout, in fractions of the slide. */
@@ -154,7 +175,10 @@ class SObject(val id: Int, val kind: String, val x: Float, val y: Float, val w: 
               /** Embedded audio/video ([DeckDoc.mediaOf]), alternative text, picture crop and connector attachment, when the object has them. */
               val media: SMedia? = null, val altText: String? = null, val crop: SCrop? = null, val connector: SConnector? = null,
               /** The [SShape.key] of the shapes that this object is drawn as. */
-              val key: Int? = null)
+              val key: Int? = null) {
+    /** The same object, at least [h] high (a fraction of the slide). */
+    fun tall(h: Float): SObject = if (h <= this.h) this else SObject(id, kind, x, y, w, h, color, aspect, outline, rotation, fromFile, label, flipH, flipV, head, tail, link, media, altText, crop, connector, key)
+}
 /** A slide as drawn, with its speaker notes (plain text, one paragraph per line) and the [transition] into it ([Transitions]). */
 class SlideM(val shapes: List<SShape>, val bg: Int? = null, val notes: String = "", val transition: Int = 0,
              /** Left out of the slide show (still edited and exported). */
