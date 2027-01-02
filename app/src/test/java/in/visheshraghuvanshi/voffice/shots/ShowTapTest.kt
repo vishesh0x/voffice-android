@@ -1,11 +1,17 @@
 package `in`.visheshraghuvanshi.voffice.shots
 
 import android.content.Context
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import `in`.visheshraghuvanshi.voffice.office.Deck
@@ -14,6 +20,8 @@ import `in`.visheshraghuvanshi.voffice.shots.ShowOnScreen.GREEN
 import `in`.visheshraghuvanshi.voffice.shots.ShowOnScreen.RED
 import `in`.visheshraghuvanshi.voffice.shots.ShowOnScreen.box
 import `in`.visheshraghuvanshi.voffice.shots.ShowOnScreen.slide
+import `in`.visheshraghuvanshi.voffice.R
+import `in`.visheshraghuvanshi.voffice.ui.LinkEditor
 import `in`.visheshraghuvanshi.voffice.ui.SlideShow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -78,5 +86,55 @@ class ShowTapTest {
         d.slides[1].shapes.first { it.key == 6 }.link = "https://example.com/"
         tap(60, 85); solid("The green box with the link", GREEN)
         tap(85, 65); assertEquals("https://example.com/", Shadows.shadowOf(ApplicationProvider.getApplicationContext<android.app.Application>()).nextStartedActivity?.dataString)
+    }
+
+    /** A tap on a linked shape or on linked words goes to the slide that the link says, also past slides that the show leaves out. */
+    @Test fun linksGoFromSlideToSlide() {
+        val d = ShowOnScreen.deck(slide(box(4, RED, 5, 40, 20, 20) + ShowOnScreen.text(5, listOf(GREEN, BLUE), 50, 20, 40, 60)), slide(box(4, GREEN, 5, 40, 20, 20)), slide(box(4, BLUE, 5, 40, 20, 20)), slide(box(4, RED, 5, 40, 20, 20)))
+        fun link(i: Int, to: String) { d.slides[i].shapes.first { it.key == 4 }.link = to }
+        link(0, "#4"); link(1, "#back"); link(2, "#first"); link(3, "#previous")
+        // Slide 3 of the file is hidden: the show has slides 1, 2 and 4.
+        val show = Deck(listOf(d.slides[0], d.slides[1], d.slides[3]), d.wPt, d.hPt)
+        rule.mainClock.autoAdvance = false
+        var ended = false
+        rule.setContent { SlideShow(show, 0, { page = it }, { ended = true }, places = listOf(0, 1, 3)) }
+        go(1000)
+        tap(15, 50); assertEquals("to slide 4 of the file", 2, page)
+        tap(15, 50); assertEquals("to the one before it in the show", 1, page)
+        tap(15, 50); assertEquals("back to the one that showed before", 2, page)
+        link(3, "#1"); tap(15, 50); assertEquals(0, page)
+        link(0, "#end"); tap(15, 50); assertTrue("the show ended", ended)
+    }
+
+    @Test fun linkedWordsOfALineAreAPlaceToTap() {
+        // The second line is the link: the first a:rPr of its paragraph has a click to the last slide.
+        val words = ShowOnScreen.text(5, listOf(GREEN, BLUE), 10, 30, 80, 60)
+        val second = words.indexOf("<a:rPr", words.indexOf("<a:p>", words.indexOf("<a:p>") + 1)); val end = words.indexOf("</a:rPr>", second)
+        val d = ShowOnScreen.deck(slide(words.substring(0, end) + "<a:hlinkClick r:id=\"\" action=\"ppaction://hlinkshowjump?jump=lastslide\"/>" + words.substring(end)), slide(""), slide(""))
+        assertEquals("#last", d.slides[0].shapes.first { it.key == 5 }.lines[1].runs.single().link)
+        open(d)
+        val at = see(BLUE).at!!; val w = 800f; val h = 450f
+        tap((at.centerX() / w * 100).toInt(), (at.centerY() / h * 100).toInt())
+        assertEquals("the linked line", 2, page)
+        tap(5, 90); assertEquals(1, page); tap(5, 90); assertEquals(0, page)
+        val other = see(GREEN).at!!
+        tap((other.centerX() / w * 100).toInt().coerceAtLeast(40), (other.centerY() / h * 100).toInt())
+        assertEquals("a line without a link goes on", 1, page)
+    }
+
+    /** The editor offers the slides of the file as the place that a link goes to. */
+    @Test fun thePersonPicksASlideForALink() {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        var link by mutableStateOf<String?>(null)
+        rule.setContent { Column { LinkEditor(link, 3) { link = it } } }
+        rule.onNodeWithText(ctx.getString(R.string.link_to_slide)).performClick()
+        rule.onNodeWithText("Slide 3").performClick()
+        rule.runOnIdle { assertEquals("#3", link) }
+        rule.onNodeWithText("Link to a slide: Slide 3").performClick()
+        rule.onNodeWithText("Next slide").performClick()
+        rule.runOnIdle { assertEquals("#next", link) }
+        rule.onNodeWithText("Link to a slide: Next slide").assertExists()
+        rule.onNodeWithText(ctx.getString(R.string.remove_link)).performClick()
+        rule.runOnIdle { assertEquals(null, link) }
     }
 }

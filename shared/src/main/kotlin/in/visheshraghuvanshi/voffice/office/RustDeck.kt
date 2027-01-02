@@ -44,7 +44,7 @@ internal object RustDeck {
     fun DeckLine.kotlin() = SLine(
         text, sizePt, bold, bullet, color, refId?.let { Node("a:p", mapOf("data-ref" to it.toString())) },
         italic, align, level, bulletChar, underline, prefix, font, spacing, spaceBefore, spaceAfter,
-        runs.map { SRun(it.end, it.sizePt, it.bold, it.italic, it.underline, it.color, it.font, it.caps, it.rise, it.strike, it.letterPt, it.back) }, list, at,
+        runs.map { SRun(it.end, it.sizePt, it.bold, it.italic, it.underline, it.color, it.font, it.caps, it.rise, it.strike, it.letterPt, it.back, it.link) }, list, at,
         para?.let { SPara(it.margin, it.indent, it.endMargin, it.rtl, it.linePt, it.even, it.justify, it.markColor, it.markSize) },
     )
 

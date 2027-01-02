@@ -34,7 +34,9 @@ class SLine(val text: String, val sizePt: Float, val bold: Boolean = false, val 
  * [caps]: 0 as written, 1 small capitals, 2 capitals. [rise]: raised (above 0) or lowered, in percent of its size.
  */
 class SRun(val end: Int, val sizePt: Float, val bold: Boolean = false, val italic: Boolean = false, val underline: Boolean = false, val color: Int? = null,
-           val font: String? = null, val caps: Int = 0, val rise: Int = 0, val strike: Boolean = false, val letterPt: Float = 0f, val back: Int? = null)
+           val font: String? = null, val caps: Int = 0, val rise: Int = 0, val strike: Boolean = false, val letterPt: Float = 0f, val back: Int? = null,
+           /** Where a tap on the words goes in a show: an address, or a place in the file such as "#3" or "#next". */
+           val link: String? = null)
 /**
  * The measures of a paragraph, in points: [margin] is the space at the start side, [indent] how much further in (or out, below
  * 0) the first line starts, where a bullet or number stands. [linePt] is the height of each line (0: from the font).

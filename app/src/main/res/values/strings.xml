@@ -632,6 +632,10 @@
     <string name="add_space_after">Add space after paragraph</string>
     <string name="page_break_before">New page</string>
     <string name="link_text">Text to show</string>
+    <string name="link_to_slide">Link to a slide</string>
+    <string name="first_slide">First slide</string>
+    <string name="last_slide">Last slide</string>
+    <string name="last_shown_slide">The slide shown before</string>
     <string name="link_address">Web address</string>
     <string name="remove_link">Remove link</string>
     <string name="page_setup">Page setup</string>

@@ -609,6 +609,10 @@
     <string name="add_space_after">Tambah spasi setelah paragraf</string>
     <string name="page_break_before">Halaman baru</string>
     <string name="link_text">Teks yang ditampilkan</string>
+    <string name="link_to_slide">Tautan ke slide</string>
+    <string name="first_slide">Slide pertama</string>
+    <string name="last_slide">Slide terakhir</string>
+    <string name="last_shown_slide">Slide yang tampil sebelumnya</string>
     <string name="link_address">Alamat web</string>
     <string name="remove_link">Hapus tautan</string>
     <string name="page_setup">Pengaturan halaman</string>

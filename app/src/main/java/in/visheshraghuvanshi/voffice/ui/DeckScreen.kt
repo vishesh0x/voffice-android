@@ -664,7 +664,7 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
         val shown = remember(all) { all.slides.indices.filter { !all.slides[it].hidden }.ifEmpty { all.slides.indices.toList() } }
         val showDeck = remember(all, shown) { Deck(shown.map { all.slides[it] }, all.wPt, all.hPt) }
         val start = remember { shown.indexOfFirst { it >= current }.let { if (it < 0) shown.lastIndex else it } }
-        SlideShow(showDeck, start, { current = shown.getOrElse(it) { current } }, { presenting = false }, inkKey = draftKey, deckTitle = title)
+        SlideShow(showDeck, start, { current = shown.getOrElse(it) { current } }, { presenting = false }, inkKey = draftKey, deckTitle = title, places = shown)
     }
     if (showSorter) deck?.let { d ->
         // Slide sorter: every slide in a grid; tap to go there, long-press/right-click for the slide menu,

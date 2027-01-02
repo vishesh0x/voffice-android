@@ -621,6 +621,10 @@
     <string name="add_space_after">Abstand nach Absatz hinzufügen</string>
     <string name="page_break_before">Neue Seite</string>
     <string name="link_text">Anzuzeigender Text</string>
+    <string name="link_to_slide">Link zu einer Folie</string>
+    <string name="first_slide">Erste Folie</string>
+    <string name="last_slide">Letzte Folie</string>
+    <string name="last_shown_slide">Die zuvor gezeigte Folie</string>
     <string name="link_address">Webadresse</string>
     <string name="remove_link">Link entfernen</string>
     <string name="page_setup">Seite einrichten</string>

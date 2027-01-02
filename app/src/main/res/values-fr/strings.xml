@@ -633,6 +633,10 @@
     <string name="add_space_after">Ajouter un espace après le paragraphe</string>
     <string name="page_break_before">Nouvelle page</string>
     <string name="link_text">Texte à afficher</string>
+    <string name="link_to_slide">Lien vers une diapositive</string>
+    <string name="first_slide">Première diapositive</string>
+    <string name="last_slide">Dernière diapositive</string>
+    <string name="last_shown_slide">La diapositive affichée avant</string>
     <string name="link_address">Adresse web</string>
     <string name="remove_link">Supprimer le lien</string>
     <string name="page_setup">Mise en page</string>

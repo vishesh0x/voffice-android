@@ -198,7 +198,7 @@ internal fun SlideEditPanel(d: DeckDoc, deck: Deck, current: Int, modifier: Modi
                         val style = remember(d, d.version, current, sel.id) { d.shapeStyle(current, sel.id) }
                         ShapeLookEditor(style, swatches, fills, lines) { st, typing -> edit(typing) { it.setShapeStyle(current, sel.id, st) } }
                     }) else null)
-                if (d.supportsLinks) LinkEditor(sel.link) { url -> edit(false) { it.setLink(current, sel.id, url) } }
+                if (d.supportsLinks) LinkEditor(sel.link, count) { url -> edit(false) { it.setLink(current, sel.id, url) } }
                 PictureDetails(d, current, sel, edit)
                 AltTextEditor(d, current, sel, edit)
                 ConnectorEditor(d, current, sel, objs, edit, onSelect)
@@ -448,13 +448,29 @@ private fun BuildList(slide: SlideM, set: (List<documents.core.SlideAnim>) -> Un
 
 /** The selected object's hyperlink: a web address a click on it opens, applied or removed. */
 @Composable
-private fun LinkEditor(link: String?, set: (String?) -> Unit) {
-    var text by remember(link) { mutableStateOf(link ?: "") }
+internal fun LinkEditor(link: String?, slides: Int, set: (String?) -> Unit) {
+    // A link inside the file is "#3" or one of these; it shows on the button, and not as an address.
+    val inside = link?.startsWith("#") == true
+    val jumps = listOf("#next" to R.string.next_slide, "#previous" to R.string.previous_slide, "#first" to R.string.first_slide, "#last" to R.string.last_slide, "#back" to R.string.last_shown_slide, "#end" to R.string.end_show)
+    var text by remember(link) { mutableStateOf(link?.takeUnless { inside } ?: "") }
+    var open by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(text, { text = it }, Modifier.weight(1f), singleLine = true,
             label = { Text(stringResource(R.string.link_address)) },
             leadingIcon = { Icon(Icons.Rounded.Link, stringResource(R.string.link)) })
-        ExTonalButton(enabled = text.trim() != (link ?: ""), onClick = { set(text.trim().ifBlank { null }) }) { Text(stringResource(R.string.apply)) }
+        ExTonalButton(enabled = text.isNotBlank() && text.trim() != (link ?: "") || text.isBlank() && link != null && !inside, onClick = { set(text.trim().ifBlank { null }) }) { Text(stringResource(R.string.apply)) }
+    }
+    Box {
+        ExTextButton(onClick = { open = true }) {
+            Icon(Icons.Rounded.Slideshow, null); Spacer(Modifier.width(6.dp))
+            val to = link?.takeIf { inside }?.let { l -> jumps.firstOrNull { it.first == l }?.let { stringResource(it.second) } ?: l.drop(1).toIntOrNull()?.let { stringResource(R.string.slide_n, it) } }
+            Text(stringResource(R.string.link_to_slide) + if (to != null) ": $to" else "")
+        }
+        DropdownMenu(open, { open = false }) {
+            for ((l, name) in jumps) DropdownMenuItem(text = { Text(stringResource(name)) }, onClick = { open = false; set(l) })
+            HorizontalDivider()
+            for (n in 1..slides.coerceAtMost(500)) DropdownMenuItem(text = { Text(stringResource(R.string.slide_n, n)) }, onClick = { open = false; set("#$n") })
+        }
     }
     if (link != null) ExTextButton(onClick = { text = ""; set(null) }) {
         Icon(Icons.Rounded.LinkOff, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.remove_link))

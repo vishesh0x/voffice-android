@@ -106,7 +106,7 @@ interface DeckDoc {
     // Hyperlinks and charts
     /** Formats where a click on an object can open a hyperlink ([setLink]). */
     val supportsLinks: Boolean get() = false
-    /** The hyperlink a click on object [id] opens, or null when it has none (internal slide jumps are not reported). */
+    /** The hyperlink a click on object [id] opens, or null when it has none. "#3" is slide 3; also "#next", "#previous", "#first", "#last", "#back" and "#end". */
     fun linkOf(slide: Int, id: Int): String? = null
     /** Makes a click on object [id] open [url] (a web address, mailto:, ...); null or blank removes the link. */
     fun setLink(slide: Int, id: Int, url: String?) {}

@@ -253,11 +253,13 @@ private fun strokeTouched(points: List<Offset>, at: Offset, aspect: Float, radiu
     return false
 }
 
-/** The hyperlink of the topmost visible shape at [at] (fractions of the slide), or null. Shapes not yet built in are skipped. */
-private fun linkAt(slide: SlideM, at: Offset, step: Int): String? {
+/** The link of the topmost visible shape at [at] (fractions of the slide), or of its words there; null for none. Shapes not yet built in are skipped. */
+private fun linkAt(d: Deck, slide: SlideM, at: Offset, step: Int): String? {
     for (sh in slide.shapes.asReversed()) {
-        val link = sh.link?.trim()?.takeIf { it.isNotEmpty() } ?: continue
         if (sh.build > step) continue
+        // The place of the words in points, where letters are as on the slide.
+        `in`.visheshraghuvanshi.voffice.office.SlideText.linkAt(sh, at.x * d.wPt, at.y * d.hPt, d.wPt, d.hPt, 1f)?.let { return it }
+        val link = sh.link?.trim()?.takeIf { it.isNotEmpty() } ?: continue
         var p = at
         if (sh.rotation != 0f) {   // turn the point back around the shape's centre
             val rad = Math.toRadians(-sh.rotation.toDouble())
@@ -274,7 +276,6 @@ private fun linkAt(slide: SlideM, at: Offset, step: Int): String? {
 /** Opens a shape's hyperlink in the browser / mail app; a bare host gets https://. False when nothing can open it. */
 private fun openLink(ctx: Context, raw: String): Boolean {
     val url = when {
-        raw.startsWith("#") -> return false                    // a jump inside the deck, not a web link
         Regex("^[a-zA-Z][a-zA-Z0-9+.-]*:").containsMatchIn(raw) -> raw
         else -> "https://$raw"
     }
@@ -1061,7 +1062,9 @@ private fun clock(s: Long) = if (s >= 3600) "%d:%02d:%02d".format(s / 3600, (s %
  * (or the N key) away, for rehearsing. Arrows / Page keys / Space / Enter move, Home / End jump, Esc ends.
  */
 @Composable
-fun SlideShow(d: Deck, start: Int, onPage: (Int) -> Unit, onExit: () -> Unit, inkKey: String? = null, deckTitle: String = "presentation") {
+fun SlideShow(d: Deck, start: Int, onPage: (Int) -> Unit, onExit: () -> Unit, inkKey: String? = null, deckTitle: String = "presentation",
+              /** The place of each slide of [d] in the file, when the show leaves slides out: links name those. */
+              places: List<Int> = d.slides.indices.toList()) {
     // A deck with no slides has nothing to show.
     if (d.slides.isEmpty()) { LaunchedEffect(Unit) { onExit() }; return }
     var page by remember { mutableIntStateOf(start.coerceIn(0, d.slides.lastIndex)) }
@@ -1092,12 +1095,26 @@ fun SlideShow(d: Deck, start: Int, onPage: (Int) -> Unit, onExit: () -> Unit, in
     val currentReplay by rememberUpdatedState(replayKey)
     LaunchedEffect(page) { onPage(page); st.mediaPlaying.clear() }
     var previewJob by remember { mutableStateOf<Job?>(null) }
+    // The slide that showed before this one, for a link that goes back.
+    var before by remember { mutableStateOf<Int?>(null) }
+    val last = remember { intArrayOf(-1) }
+    LaunchedEffect(page) { if (last[0] >= 0 && last[0] != page) before = last[0]; last[0] = page }
     fun go(to: Int) { previewJob?.cancel(); wentBack = to < page; page = to.coerceIn(0, d.slides.lastIndex); step = 0; st.taps = emptyList() }
     fun clicksOf(i: Int) = SlidePlay.of(d.slides[i]).clicks
     fun next() { previewJob?.cancel(); if (step < clicksOf(page)) step++ else if (page < d.slides.lastIndex) { page++; step = 0; st.taps = emptyList(); wentBack = false } }
     fun prev() { previewJob?.cancel(); if (step > 0) { step--; st.taps = st.taps.filter { it.after.toInt() <= step } } else if (page > 0) { page--; step = clicksOf(page); st.taps = emptyList(); wentBack = true } }
     /** A tap at [at] (fractions of the slide): true when it starts effects of a shape. */
     fun tapAt(at: Offset): Boolean { st.taps = SlidePlay.of(d.slides[page]).tapped(at, d.wPt / d.hPt, step, st.taps) ?: return false; previewJob?.cancel(); return true }
+    /** Opens the link of a shape or of words: a slide of this show, its end, or an address in another app. */
+    fun open(link: String) {
+        val all = (places.lastOrNull() ?: 0) + 1
+        when (val to = documents.core.deckGo(link, places.getOrElse(page) { page }, before?.let { places.getOrNull(it) }, List(all) { it !in places })) {
+            is documents.core.DeckGo.Slide -> go(places.indexOfFirst { it >= to.index }.let { if (it < 0) d.slides.lastIndex else it })
+            documents.core.DeckGo.End -> onExit()
+            documents.core.DeckGo.Nowhere -> {}
+            documents.core.DeckGo.Outside -> if (!openLink(ctx, link)) android.widget.Toast.makeText(ctx, R.string.link_no_app, android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
     // Replay this slide's transition and then each build click, for checking them mid-show.
     fun preview() {
         previewJob?.cancel()
@@ -1178,9 +1195,9 @@ fun SlideShow(d: Deck, start: Int, onPage: (Int) -> Unit, onExit: () -> Unit, in
         val shown = remember { androidx.compose.animation.core.Animatable(if (reduced) 1f else 0f) }
         LaunchedEffect(Unit) { shown.animateTo(1f, tween(220, easing = Motion.decelerate)) }
         Box(Modifier.fillMaxSize().background(Color.Black)) { Box(Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }) {
-            if (external != null || presenter) PresenterView(d, page, step, st, ::next, ::prev, ::tapAt, onExit, keys, external?.name, onAudience = if (external == null) ({ presenter = false }) else null,
+            if (external != null || presenter) PresenterView(d, page, step, st, ::next, ::prev, ::tapAt, ::open, onExit, keys, external?.name, onAudience = if (external == null) ({ presenter = false }) else null,
                 replayKey = replayKey, settled = wentBack, onPreview = ::preview, onSaveInkPdf = ::onSaveInkPdf, onSaveInkPng = ::onSaveInkPng)
-            else AudienceOnDevice(d, page, step, st, ::next, ::prev, ::tapAt, onExit, { presenter = true }, keys,
+            else AudienceOnDevice(d, page, step, st, ::next, ::prev, ::tapAt, ::open, onExit, { presenter = true }, keys,
                 replayKey = replayKey, entering = fresh, onPreview = ::preview, onSaveInkPdf = ::onSaveInkPdf, onSaveInkPng = ::onSaveInkPng)
             if (st.typed.isNotEmpty()) Text(stringResource(R.string.go_to_slide_n, st.typed.toInt()), Modifier.align(Alignment.BottomStart).padding(16.dp)
                 .background(Color.Black.copy(alpha = 0.7f), androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 6.dp), color = Color.White)
@@ -1190,7 +1207,7 @@ fun SlideShow(d: Deck, start: Int, onPage: (Int) -> Unit, onExit: () -> Unit, in
 }
 
 @Composable
-private fun AudienceOnDevice(d: Deck, page: Int, step: Int, st: ShowState, next: () -> Unit, prev: () -> Unit, tapAt: (Offset) -> Boolean, onExit: () -> Unit, onPresenter: () -> Unit, modifier: Modifier,
+private fun AudienceOnDevice(d: Deck, page: Int, step: Int, st: ShowState, next: () -> Unit, prev: () -> Unit, tapAt: (Offset) -> Boolean, open: (String) -> Unit, onExit: () -> Unit, onPresenter: () -> Unit, modifier: Modifier,
                              replayKey: Int, entering: Boolean, onPreview: () -> Unit, onSaveInkPdf: () -> Unit, onSaveInkPng: () -> Unit) {
     // Tap the right two thirds (or swipe left) for the next slide, the left third (or swipe right) for the previous one; with the pen,
     // eraser or laser on, touches draw, erase or point instead. A tap on a shape with a hyperlink opens it instead of moving on.
@@ -1220,7 +1237,7 @@ private fun AudienceOnDevice(d: Deck, page: Int, step: Int, st: ShowState, next:
                     if (e.type == PointerEventType.Move && change.type == androidx.compose.ui.input.pointer.PointerType.Mouse) poke++
                     hoverLink = when (e.type) {
                         PointerEventType.Move, PointerEventType.Enter ->
-                            linkAt(d.slides[page], frac(change.position, size.width, size.height), step) != null
+                            linkAt(d, d.slides[page], frac(change.position, size.width, size.height), step) != null
                         PointerEventType.Exit -> false
                         else -> hoverLink
                     }
@@ -1228,12 +1245,11 @@ private fun AudienceOnDevice(d: Deck, page: Int, step: Int, st: ShowState, next:
             }
         }
         .pointerInput(drawing, page, step) { if (!drawing) detectTapGestures { o ->
-            val link = if (st.blank == null) linkAt(d.slides[page], frac(o, size.width, size.height), step) else null
+            val link = if (st.blank == null) linkAt(d, d.slides[page], frac(o, size.width, size.height), step) else null
             when {
                 st.blank != null -> st.blank = null
                 !toolsShown && o.y < topBand -> poke++
-                link != null -> if (!openLink(ctx, link))
-                    android.widget.Toast.makeText(ctx, R.string.link_no_app, android.widget.Toast.LENGTH_SHORT).show()
+                link != null -> open(link)
                 tapAt(frac(o, size.width, size.height)) -> {}
                 o.x < size.width / 3f -> prev()
                 else -> next()
@@ -1275,7 +1291,7 @@ private fun AudienceOnDevice(d: Deck, page: Int, step: Int, st: ShowState, next:
 }
 
 @Composable
-private fun PresenterView(d: Deck, page: Int, step: Int, st: ShowState, next: () -> Unit, prev: () -> Unit, tapAt: (Offset) -> Unit, onExit: () -> Unit, modifier: Modifier, screen: String?, onAudience: (() -> Unit)?,
+private fun PresenterView(d: Deck, page: Int, step: Int, st: ShowState, next: () -> Unit, prev: () -> Unit, tapAt: (Offset) -> Unit, open: (String) -> Unit, onExit: () -> Unit, modifier: Modifier, screen: String?, onAudience: (() -> Unit)?,
                           replayKey: Int, settled: Boolean, onPreview: () -> Unit, onSaveInkPdf: () -> Unit, onSaveInkPng: () -> Unit) {
     val ctx = LocalContext.current
     var showNotesPage by remember { mutableStateOf(false) }
@@ -1293,10 +1309,8 @@ private fun PresenterView(d: Deck, page: Int, step: Int, st: ShowState, next: ()
                             .pointerInput(drawing, page, step) {
                                 if (drawing) return@pointerInput
                                 detectTapGestures { o ->
-                                    val link = linkAt(d.slides[page], Offset(o.x / size.width, o.y / size.height), step)
-                                    if (link == null) tapAt(Offset(o.x / size.width, o.y / size.height))
-                                    else if (!openLink(ctx, link))
-                                        android.widget.Toast.makeText(ctx, R.string.link_no_app, android.widget.Toast.LENGTH_SHORT).show()
+                                    val link = linkAt(d, d.slides[page], Offset(o.x / size.width, o.y / size.height), step)
+                                    if (link == null) tapAt(Offset(o.x / size.width, o.y / size.height)) else open(link)
                                 }
                             }
                             .pointerInput(drawing, page, step) {
@@ -1307,7 +1321,7 @@ private fun PresenterView(d: Deck, page: Int, step: Int, st: ShowState, next: ()
                                         val change = e.changes.firstOrNull() ?: continue
                                         hoverLink = when (e.type) {
                                             PointerEventType.Move, PointerEventType.Enter ->
-                                                linkAt(d.slides[page], Offset(change.position.x / size.width, change.position.y / size.height), step) != null
+                                                linkAt(d, d.slides[page], Offset(change.position.x / size.width, change.position.y / size.height), step) != null
                                             PointerEventType.Exit -> false
                                             else -> hoverLink
                                         }

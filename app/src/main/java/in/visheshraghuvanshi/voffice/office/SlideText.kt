@@ -337,6 +337,23 @@ object SlideText {
         return p
     }
 
+    /** The link of the words of [sh] at ([x], [y]) on a slide of [w] x [h] pixels, [k] pixels for a point; null: there is none. */
+    fun linkAt(sh: SShape, x: Float, y: Float, w: Float, h: Float, k: Float): String? {
+        if (sh.lines.none { l -> l.runs.any { it.link != null } }) return null
+        val lines = sh.lines; var from = 0
+        val spot = Path().apply { addRect(x - 1f, y - 1f, x + 1f, y + 1f, Path.Direction.CW) }
+        for (ln in lines) {
+            var at = from
+            for (r in ln.runs) {
+                val end = from + r.end.coerceIn(0, ln.words.length)
+                if (r.link != null && at < end) placeOf(sh, at, end, w, h, k)?.let { p -> if (Path().apply { op(p, spot, Path.Op.INTERSECT) }.isEmpty.not()) return r.link }
+                at = maxOf(at, end)
+            }
+            from += ln.words.length + 1
+        }
+        return null
+    }
+
     /** Moves the paper to where the layout of a text in the box at [l], [t] starts. */
     internal fun place(c: Canvas, laid: LaidText, l: Float, t: Float, bw: Float, bh: Float) {
         c.translate(l + bw / 2, t + bh / 2)

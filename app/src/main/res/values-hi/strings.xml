@@ -631,6 +631,10 @@
     <string name="add_space_after">अनुच्छेद के बाद जगह जोड़ें</string>
     <string name="page_break_before">नया पेज</string>
     <string name="link_text">दिखाने वाला टेक्स्ट</string>
+    <string name="link_to_slide">किसी स्लाइड का लिंक</string>
+    <string name="first_slide">पहली स्लाइड</string>
+    <string name="last_slide">आखिरी स्लाइड</string>
+    <string name="last_shown_slide">इससे पहले दिखाई गई स्लाइड</string>
     <string name="link_address">वेब पता</string>
     <string name="remove_link">लिंक हटाएँ</string>
     <string name="page_setup">पेज सेटअप</string>
