@@ -75,7 +75,7 @@ object RustDoc {
         t.cellPad = table.cellPad; t.borderStyle = table.borderStyle; t.repeatHeader = table.repeatHeader
         t.lines = table.lines.map { TableEdge(it.width, it.color) }
         for (c in table.rich) t.rich[TableData.richKey(c.row.toInt(), c.col.toInt())] = c.paras.mapNotNull { cp ->
-            para(cp.style, cp.styleId, cp.runs, cp.align, cp.image, null, cp.before, cp.after, cp.line, cp.indent, cp.firstLine, cp.pageBreak, cp.level, false, inCell = true)?.also { it.standIn = cp.standIn }
+            para(cp.style, cp.styleId, cp.runs, cp.align, cp.image, null, cp.before, cp.after, cp.line, cp.indent, cp.firstLine, cp.pageBreak, cp.level, false, cp.dropCap, inCell = true)?.also { it.standIn = cp.standIn }
         }
     }
 
@@ -139,7 +139,7 @@ object RustDoc {
         return m
     }
 
-    private fun Para.cell() = DocCellPara(style.ordinal.toUByte(), styleId, runs.map { it.native() }, align, image?.native(), before, after, line, indent, firstLine, pageBreak, level, standIn)
+    private fun Para.cell() = DocCellPara(style.ordinal.toUByte(), styleId, runs.map { it.native() }, align, image?.native(), before, after, line, indent, firstLine, pageBreak, level, standIn, dropCap)
 
     fun data(m: DocModel): DocData {
         // The place of a picture that comes back at a save, as long as nobody typed there.

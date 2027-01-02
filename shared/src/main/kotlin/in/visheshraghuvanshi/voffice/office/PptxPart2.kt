@@ -60,6 +60,16 @@ interface DeckDoc {
     fun setBackground(slide: Int, color: Int?) {}
     /** Replaces the slide's speaker notes. */
     fun setNotes(slide: Int, text: String) {}
+    /** The comments on a slide, each with its answers after it. */
+    fun comments(slide: Int): List<documents.core.DeckComment> = emptyList()
+    /** Adds a comment (no id) or changes one. Gives its id; null: nothing is changed. */
+    fun putComment(slide: Int, c: documents.core.DeckComment): String? = null
+    /** Removes a comment with its answers. */
+    fun removeComment(slide: Int, id: String) {}
+    /** Whether the file can say that a comment on this slide is done. */
+    fun commentStates(slide: Int): Boolean = false
+    /** [pptx], a copy of this deck as .pptx, with the comments of this one. */
+    fun withComments(pptx: ByteArray): ByteArray = pptx
     /** Moves an added object one step up (in front) or down (behind) in the drawing order. */
     fun reorderObject(slide: Int, id: Int, forward: Boolean) {}
     /** Every shape of the slide can be selected and changed, not only those added here. */

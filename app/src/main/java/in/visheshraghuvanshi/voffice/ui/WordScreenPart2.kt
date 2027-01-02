@@ -180,9 +180,9 @@ internal fun ParaField(
                     if (o < e) runSpan(r, render)?.let { addStyle(it, o, e) }
                     o += r.text.length
                 }
-                // Drop cap: the first letter large (inline; the editor does not float text around it).
+                // Drop cap: the first letters large (inline; the editor does not float text around it).
                 if (p.dropCap && txt.text.isNotEmpty() && style.fontSize.isSpecified)
-                    addStyle(androidx.compose.ui.text.SpanStyle(fontSize = style.fontSize * 2.6f), 0, 1)
+                    addStyle(androidx.compose.ui.text.SpanStyle(fontSize = style.fontSize * 2.6f), 0, documents.core.docDropLen(place?.drop ?: documents.core.docDrop(), txt.text).toInt().coerceIn(0, txt.text.length))
             }.let { a -> tabs.fill(a, txt.text) { part -> measurer.measure(part, style.copy(textIndent = null), softWrap = false).multiParagraph.maxIntrinsicWidth }.apply(unit,
                 place ?: plainPlace(), numberAt?.text ?: place?.let { it.left + it.first } ?: p.firstLine.safePt(), render.tabEvery, if (place != null) column else column - p.indent.safePt() - (if (label.isNotEmpty()) 18f + 18f * p.level.coerceIn(0, DocLists.MAX) else 0f)) }
             TransformedText(a, OffsetMapping.Identity)

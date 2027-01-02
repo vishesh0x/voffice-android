@@ -323,7 +323,7 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
         /** Draws the lines of paragraph [i] beside the objects of the page, and the others under them. */
         fun drawAround(i: Int, t: Laid, text: CharSequence, justRtl: Boolean, widow: Boolean) {
             val margin = (t.layout.text as? android.text.Spanned)?.getSpans(0, 1, android.text.style.LeadingMarginSpan::class.java)?.firstOrNull()
-            val first = (margin?.getLeadingMargin(true) ?: 0).toFloat(); val rest = (margin?.getLeadingMargin(false) ?: 0).toFloat()
+            val rest = (margin?.getLeadingMargin(false) ?: 0).toFloat(); val first = if (t.cap != null) rest else (margin?.getLeadingMargin(true) ?: 0).toFloat()
             val far = (width - t.xOff - t.layout.width).coerceAtLeast(0f)   // the indent at the other side
             val shade = t.place?.shade ?: 0
             var pos = 0; var h = t.heights[0]; var misses = 0
@@ -540,12 +540,26 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
                 else documents.core.docSplitLines(t.heights, bottomY - y, frame, y <= top, keepLines, widow)
             if (onPara != null && !placed && idx < m.paras.size) { val over = y > top && plan.firstOrNull() == 0u; onPara(idx, if (over) pageNo + 1 else pageNo, if (over) top else y) }
             if (plan.firstOrNull() == 0u) { nextFrame(); t = built(idx); plan = documents.core.docSplitLines(t.heights, bottomY - y, frame, true, keepLines, widow) }
+            // The large first letters stay with the lines beside them.
+            t.cap?.let { k ->
+                val n = minOf(k.lines, t.heights.size); val now = plan.first { it > 0u }.toInt()
+                if (now < n && y > top && k.high <= frame) { nextFrame(); t = built(idx); plan = documents.core.docSplitLines(t.heights, bottomY - y, frame, true, keepLines, widow) }
+            }
             val layout = t.layout; val paint = t.paint; val label = t.label; val mark = t.mark; val markW = t.markW
             val around = t.place?.takeIf { it.framed }
             // Beside an object each line has its own width, and so it has in columns of different widths.
             val shared = t.mark == null && t.heights.isNotEmpty() && layout.text.isNotEmpty() && (uneven && plan.size > 1 || blocks.isNotEmpty() && !docFree(blocks.values.toList(), left, left + width, y, t.heights.sum()).whole ||
                 y + t.heights.sum() > bottomY && !known.early[pageNo + 1].isNullOrEmpty())
             if (shared) {
+                // Beside an object they are an object too.
+                t.cap?.let { k ->
+                    if (y + k.high > bottomY && y > top) nextFrame()
+                    val rtl = t.place?.rtl == true
+                    val at = if (rtl) 0f else (docFree(blocks.values.toList(), left, left + width, y, t.heights[0]).parts.firstOrNull() ?: left) - left
+                    if (onPara == null) k.draw(page.canvas, left + at, y)
+                    val x = if (rtl) left + width - k.side else left + at
+                    if (k.side > 0f) blocks[(idx.toLong() shl 20) + 0xFFFFF] = DocBlock(x, y, x + k.side, y + k.high - 0.5f, 0u)
+                }
                 val text = android.text.SpannableStringBuilder(layout.text).also { s -> s.getSpans(0, s.length, android.text.style.LeadingMarginSpan::class.java).forEach(s::removeSpan) }
                 drawAround(idx, t, text, t.place?.rtl == true, widow); laid.remove(idx); y += t.after
                 continue
@@ -565,6 +579,7 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
                     page.canvas.drawBitmap(bm, null, android.graphics.RectF(mx, mid - h / 2, mx + markW, mid + h / 2), Paint(Paint.FILTER_BITMAP_FLAG))
                 }
             }
+            if (onPara == null) t.cap?.draw(page.canvas, left, y)
             drawLayout(layout, t.heights, t.xOff, t.strikes, plan) { from, n -> if (around != null && onPara == null) drawBox(around, t.heights, from, n, idx) }
             if (around != null && !sameBox(idx, idx + 1)) y += around.rules[2].room
             laid.remove(idx)

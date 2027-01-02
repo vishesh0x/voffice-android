@@ -15,7 +15,21 @@ internal class Laid(val look: Look, val paint: TextPaint, val layout: StaticLayo
            /** Lays a part of the same text out for another width. */
            val part: (CharSequence, Int, Int, Int) -> StaticLayout,
            /** The heights of the lines of such a part. */
-           val high: (StaticLayout) -> List<Float>)
+           val high: (StaticLayout) -> List<Float>,
+           /** Its large first letters, which are not in [layout]. */
+           val cap: LaidCap? = null)
+
+/** The large first letters of a paragraph, [x] from the start of its column, beside the first [lines] of its lines; [side] is the room that these leave for them. */
+internal class LaidCap(val layout: StaticLayout, val x: Float, val side: Float, val lines: Int, /** From the top of the lines to what the letters stand on. */ val base: Float, /** How high the lines are together. */ val high: Float) {
+    fun draw(c: android.graphics.Canvas, left: Float, top: Float) { val s = c.save(); c.translate(left + x, top + base - layout.getLineBaseline(0)); layout.draw(c); c.restoreToCount(s) }
+}
+
+/** The room that the first [lines] lines leave for the large letters, and where the others start. */
+private class CapMargin(private val lines: Int, private val first: Int, private val rest: Int) : android.text.style.LeadingMarginSpan.LeadingMarginSpan2 {
+    override fun getLeadingMargin(first: Boolean): Int = if (first) this.first else rest
+    override fun getLeadingMarginLineCount(): Int = lines
+    override fun drawLeadingMargin(c: android.graphics.Canvas?, p: Paint?, x: Int, dir: Int, top: Int, baseline: Int, bottom: Int, text: CharSequence?, start: Int, end: Int, first: Boolean, layout: Layout?) = Unit
+}
 
 /** Lays out the paragraphs of [m], in the text and in the cells of its tables. */
 internal class ParaMaker(val m: DocModel, /** What holds the places of the paragraphs. */ val kept: documents.core.DocKept? = m.kept,
@@ -114,18 +128,22 @@ internal class ParaMaker(val m: DocModel, /** What holds the places of the parag
         val number = if (own != null) `in`.visheshraghuvanshi.voffice.ui.NumberAt(place, own, labelPaint.measureText(label), tabEvery, width) else null
         val hang = if (label.isNotEmpty() && number == null) 18f + 18f * p.level.coerceIn(0, DocLists.MAX) else 0f
         val strikes = ArrayList<Strike>(); val inLine = p.inLine()
+        // The large first letters are no part of the lines.
+        val drop = if (p.dropCap && p.mark == null) place?.drop ?: documents.core.docDrop() else null
+        val big = if (drop == null) 0 else documents.core.docDropLen(drop, p.text).toInt()
+        val (letters, runs) = if (big == 0) emptyList<Run>() to p.runs else p.runs.partAt(big)
         val kind = place?.lineKind?.toInt() ?: 0
         val lines = FontLines(kind, place?.line?.coerceIn(1f, 1584f) ?: 0f, if (kind != 0) 1f else (p.line ?: look.line).coerceIn(0.1f, 20f))
         val txt = android.text.SpannableStringBuilder().also { sb ->
             // A paragraph with nothing else has the height of its objects.
-            if (inLine.isEmpty() && p.runs.all { it.hidden || it.text.isEmpty() }) { sb.append(" "); lines.add(0, 1, size(look.sizePt), fits.of(look.font, look.bold, look.italic)) }
-            var from = 0; var next = 0
+            if (inLine.isEmpty() && runs.all { it.hidden || it.text.isEmpty() }) { sb.append(" "); lines.add(0, 1, size(look.sizePt), fits.of(look.font, look.bold, look.italic)) }
+            var from = big; var next = 0
             fun objects(until: Int) { while (next < inLine.size && inLine[next].at!! <= until) {
                 val d = inLine[next++]; val k = minOf(1f, (width - (place?.right ?: 0f) - (place?.left ?: 0f)).coerceAtLeast(20f) / d.w); val st = sb.length
                 sb.append('\uFFFC'); sb.setSpan(SceneSpan(d, k, this), st, st + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); lines.add(st, d.h * k)
             } }
             fun put(r: Run) = appendRuns(sb, listOf(r), look.bold, look.italic, strikes, look.sizePt, paint.color, look.font, auto, lines)
-            for (r in p.runs) {
+            for (r in runs) {
                 // A part of the text ends at each object in it.
                 var a = 0
                 while (next < inLine.size && inLine[next].at!! < from + r.text.length) {
@@ -155,9 +173,40 @@ internal class ParaMaker(val m: DocModel, /** What holds the places of the parag
             .setIncludePad(false)
             .setTextDirection(when (place?.rtl) { true -> android.text.TextDirectionHeuristics.RTL; false -> android.text.TextDirectionHeuristics.LTR; else -> android.text.TextDirectionHeuristics.FIRSTSTRONG_LTR })
             .setJustificationMode(if (p.align == 3) android.graphics.text.LineBreaker.JUSTIFICATION_MODE_INTER_WORD else android.graphics.text.LineBreaker.JUSTIFICATION_MODE_NONE).build()
-        val layout = part(txt, 0, txt.length, (width - from - (place?.right ?: 0f) - hang - markW - markGap).toInt())
-        return Laid(look, paint, layout, before, after, label, hang, mark, markW, if (place?.rtl == true) place.right else from + hang + markW + markGap, strikes,
-            lines.heights(layout), place, labelPaint,
-            if (number == null) p.indent else if (place?.rtl == true) width - number.number - labelPaint.measureText(label) else number.number, ::part, lines::heights)
+        val room = (width - from - (place?.right ?: 0f) - hang - markW - markGap).toInt()
+        var layout = part(txt, 0, txt.length, room); val off = if (place?.rtl == true) place.right else from + hang + markW + markGap
+        val heights = lines.heights(layout).toMutableList(); var cap: LaidCap? = null
+        if (drop != null && letters.any { !it.hidden && it.text.isNotBlank() } && heights.isNotEmpty()) {
+            // They go from the top of the capitals in the first line to what the last of their lines stands on.
+            val n = drop.lines.toInt().coerceIn(1, 20); val k = minOf(n, layout.lineCount)
+            val first = runs.firstOrNull { !it.hidden && it.text.isNotEmpty() }; val own = letters.first { !it.hidden && it.text.isNotEmpty() }
+            fun bold(r: Run?) = r?.b == true || look.bold && (r == null || r.off and Run.NOT_BOLD == 0)
+            fun italic(r: Run?) = r?.i == true || look.italic && (r == null || r.off and Run.NOT_ITALIC == 0)
+            fun capital(r: Run?) = TextPaint(Paint.ANTI_ALIAS_FLAG).run { textSize = 1000f; typeface = face(r?.font ?: look.font, bold(r), italic(r)); val b = android.graphics.Rect(); getTextBounds("H", 0, 1, b); b.height().coerceAtLeast(300) / 1000f }
+            val deep = heights.last() * (n - k)   // a paragraph with fewer lines than that
+            val base = layout.getLineBaseline(k - 1) + deep
+            val high = base - layout.getLineBaseline(0) + capital(first) * size(first?.size?.takeIf { it > 0f } ?: look.sizePt)
+            val sb = android.text.SpannableStringBuilder(); val sz = (high / capital(own)).coerceIn(1f, 1638f)
+            appendRuns(sb, letters.map { it.copy(size = sz, va = 0) }, look.bold, look.italic, null, sz, paint.color, look.font, auto)
+            val w = Layout.getDesiredWidth(sb, paint); val l = StaticLayout.Builder.obtain(sb, 0, sb.length, paint, kotlin.math.ceil(w).toInt() + 1).setIncludePad(false).build()
+            val gap = drop.gap.coerceIn(0f, 1000f); val rtl = place?.rtl == true
+            val old = txt.getSpans(0, txt.length, android.text.style.LeadingMarginSpan::class.java).toList()
+            val start = old.sumOf { it.getLeadingMargin(true) }; val rest = old.sumOf { it.getLeadingMargin(false) }
+            val side = if (drop.margin) 0f else w + gap
+            if (side < room - start - 20f) {
+                if (side > 0f) {
+                    old.forEach(txt::removeSpan)
+                    txt.setSpan(CapMargin(n, start + Math.round(side), rest), 0, txt.length, android.text.Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+                    layout = part(txt, 0, txt.length, room)
+                    heights.clear(); heights.addAll(lines.heights(layout))
+                }
+                val more = heights.last() * (n - layout.lineCount).coerceAtLeast(0); heights[heights.lastIndex] += more
+                val x = if (drop.margin) -w - gap else start.toFloat()
+                cap = LaidCap(l, if (rtl) off + room - x - w else off + x, start + Math.round(side) - rest.toFloat(), n, layout.getLineBaseline(minOf(n, layout.lineCount) - 1) + more, heights.take(n).sum())
+            }
+        }
+        return Laid(look, paint, layout, before, after, label, hang, mark, markW, off, strikes,
+            heights, place, labelPaint,
+            if (number == null) p.indent else if (place?.rtl == true) width - number.number - labelPaint.measureText(label) else number.number, ::part, lines::heights, cap)
     }
 }

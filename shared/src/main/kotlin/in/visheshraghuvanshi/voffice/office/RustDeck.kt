@@ -50,7 +50,7 @@ internal object RustDeck {
 
     private fun SLine.native() = DeckLine(
         text, sizePt, bold, bullet, color, refId(), italic, align, level, bulletChar, underline, prefix, font, spacing, spaceBefore, spaceAfter,
-        runs.map { DeckRun(it.end, it.sizePt, it.bold, it.italic, it.underline, it.color, it.font, it.caps, it.rise, it.strike, it.letterPt, it.back) }, list, at,
+        runs.map { DeckRun(it.end, it.sizePt, it.bold, it.italic, it.underline, it.color, it.font, it.caps, it.rise, it.strike, it.letterPt, it.back, it.link) }, list, at,
         para?.let { DeckPara(it.margin, it.indent, it.endMargin, it.rtl, it.linePt, it.even, it.justify, it.markColor, it.markSize) },
     )
 
@@ -200,6 +200,11 @@ abstract class RustDeckDoc(private val handle: DeckHandle) : DeckDoc {
     }
     override fun setBackground(slide: Int, color: Int?) = mut(slide) { handle.setBackground(slide, color) }
     override fun setNotes(slide: Int, text: String) = mut(slide) { handle.setNotes(slide, text) }
+    override fun comments(slide: Int): List<documents.core.DeckComment> = handle.comments(slide)
+    override fun putComment(slide: Int, c: documents.core.DeckComment): String? = mut(slide) { handle.putComment(slide, c) }
+    override fun removeComment(slide: Int, id: String) { mut(slide) { handle.removeComment(slide, id) } }
+    override fun commentStates(slide: Int): Boolean = handle.commentStates(slide)
+    override fun withComments(pptx: ByteArray): ByteArray = handle.withComments(pptx, false)
     override fun reorderObject(slide: Int, id: Int, forward: Boolean) = mut(slide) { handle.reorderObject(slide, id, forward) }
     override fun duplicateObject(slide: Int, id: Int): Int? = mut(slide) { handle.duplicateObject(slide, id) }
     override fun setFill(slide: Int, id: Int, color: Int?) = mut(slide) { handle.setFill(slide, id, color) }

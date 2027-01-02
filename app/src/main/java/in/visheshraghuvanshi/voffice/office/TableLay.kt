@@ -182,6 +182,7 @@ internal class TableLay(private val maker: ParaMaker, val grid: TableGrid, /** T
             drawParaBox(c, f, RectF(x0, if (p.above) y - l.before else y, x1, if (p.below) end + l.around(2) + l.after else end + l.around(2)), topLine = !p.above, bottomLine = !p.below)
         }
         if (l.label.isNotEmpty() && l.layout.lineCount > 0) c.drawText(l.label, x + l.labelX, text + l.layout.getLineBaseline(0), l.labelPaint)
+        l.cap?.draw(c, x, text)
         c.withTranslation(x + l.xOff, text) { l.layout.draw(this); drawStrikes(this, l.layout, l.strikes) }
     }
 

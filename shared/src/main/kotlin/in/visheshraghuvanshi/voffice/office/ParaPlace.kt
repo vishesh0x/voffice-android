@@ -3,6 +3,7 @@ package `in`.visheshraghuvanshi.voffice.office
 import documents.core.DocAsk
 import documents.core.DocKept
 import documents.core.DocParaPlace
+import documents.core.docDrop
 import documents.core.docTabEnd
 
 // Where the text of a paragraph stands as its file says it: indents, tab stops, line heights, lines and colours around it, and the
@@ -65,7 +66,7 @@ val DocParaPlace.framed: Boolean get() = shade != 0 || rules.any { it.width > 0f
 class TabGap(val at: Int, val width: Float, val lead: Char?)
 
 /** A paragraph that only the app places: its text starts at [left]. */
-fun plainPlace(left: Float = 0f) = DocParaPlace(left, 0f, 0f, emptyList(), 0u, 0f, emptyList(), 0, null, null)
+fun plainPlace(left: Float = 0f) = DocParaPlace(left, 0f, 0f, emptyList(), 0u, 0f, emptyList(), 0, null, null, docDrop())
 
 /**
  * The tabs of [text], whose first line starts at [from], in a column of [width]. [every] is the distance of the stops that no
@@ -95,4 +96,15 @@ fun tabGaps(text: CharSequence, place: DocParaPlace, from: Float, every: Float, 
         }
     }
     return out
+}
+
+/** The first [n] letters of these runs, and the rest. */
+fun List<Run>.partAt(n: Int): Pair<List<Run>, List<Run>> {
+    val a = ArrayList<Run>(); val b = ArrayList<Run>(); var left = n
+    for (r in this) {
+        val k = left.coerceIn(0, r.text.length); left -= k
+        if (k > 0) a += if (k == r.text.length) r else r.copy(text = r.text.substring(0, k))
+        if (k < r.text.length || k == 0) b += if (k == 0) r else r.copy(text = r.text.substring(k))
+    }
+    return a to b
 }
