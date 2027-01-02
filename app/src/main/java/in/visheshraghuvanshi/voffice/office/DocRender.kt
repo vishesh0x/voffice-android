@@ -398,16 +398,16 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
             val inLine = !hidden && p.drawings.any { it.standsInLine }
             val (beside, inFlow) = wholes.drawings(p).filter { it.place == null && !it.standsInLine }.partition { it.around != null && it.h <= floor - top }
             if (beside.isNotEmpty()) {
-                // They stay with the first line of their paragraph.
+                // They stay with the first line of their paragraph. Their place is from its start, and that is over its space.
                 val words = if (!hidden && (inLine || !(p.drawnAlone && p.text.isEmpty())) && im == null && tb == null && p.textBox == null) built(idx) else null
                 if (y > top) {
                     val (_, lines, widow) = if (words != null) keepsOf(p, words.look) else Triple(false, false, false)
                     if (documents.core.docSplitLines(words?.heights ?: listOf(14f), bottomY - y - (words?.before ?: 0f), frame, false, lines, widow).firstOrNull() == 0u) nextFrame()
-                    else if (beside.any { crowds(it.around!!, it.w, it.h, y + (words?.before ?: 0f)) }) nextFrame()
+                    else if (beside.any { crowds(it.around!!, it.w, it.h, y) }) nextFrame()
                 }
                 if (onPara != null && idx < m.paras.size && words == null) onPara(idx, pageNo, y)
                 beside.forEachIndexed { k, d ->
-                    val (x, at) = place((idx.toLong() shl 20) + k, d.around!!, d.w, d.h, y + if (y > top || starts) words?.before ?: 0f else 0f)
+                    val (x, at) = place((idx.toLong() shl 20) + k, d.around!!, d.w, d.h, y)
                     if (onPara == null) page.canvas.withTranslation(x, at) { d.draw(page.canvas, 1f, if (pg.color != 0) pg.color else 0xFFFFFFFF.toInt(), maker) }
                 }
             }
@@ -550,6 +550,7 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
                 }
                 if (documents.core.docKeepBreakBefore(need, bottomY - y - t.before, frame, false)) { nextFrame(); t = built(idx) }
             }
+            val own = y
             y += if (y > top || starts) t.before else 0f
             // How many lines go in each column or page (keep lines together and widow / orphan control are decided in the core).
             val (_, keepLines, widow) = keepsOf(p, look)
@@ -557,7 +558,7 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
             // a call into the core for each paragraph (a 100,000-line text file is laid out again while typing).
             var plan = if (t.heights.isNotEmpty() && t.heights.sum() <= bottomY - y) listOf(t.heights.size.toUInt())
                 else documents.core.docSplitLines(t.heights, bottomY - y, frame, y <= top, keepLines, widow)
-            if (onPara != null && !placed && idx < m.paras.size) { val over = y > top && plan.firstOrNull() == 0u; onPara(idx, if (over) pageNo + 1 else pageNo, if (over) top else y) }
+            if (onPara != null && !placed && idx < m.paras.size) { val over = y > top && plan.firstOrNull() == 0u; onPara(idx, if (over) pageNo + 1 else pageNo, if (over) top else own) }
             if (plan.firstOrNull() == 0u) { nextFrame(); t = built(idx); plan = documents.core.docSplitLines(t.heights, bottomY - y, frame, true, keepLines, widow) }
             // The large first letters stay with the lines beside them.
             t.cap?.let { k ->
