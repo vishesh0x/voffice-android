@@ -110,7 +110,7 @@ class SlideLookTest : ScreenTestBase() {
             assertTrue(green(b.getPixel(304, 150)) && green(b.getPixel(200, 96))); assertEquals(Color.RED, b.getPixel(200, 150)); assertEquals(Color.WHITE, b.getPixel(350, 150))
             assertTrue("it gets weaker", Color.red(b.getPixel(303, 150)) < Color.red(b.getPixel(318, 150)))
         }
-        for (pic in listOf(null, two)) box(soft = 20f, image = pic).let { b ->
+        for (pic in listOf(null, two)) box(soft = 10f, image = pic).let { b ->
             assertTrue("nothing at the edge", Color.green(b.getPixel(101, 150)) > 220); assertEquals("${pic != null}", Color.RED, b.getPixel(150, 150))
             assertTrue("half on the way", Color.green(b.getPixel(110, 150)) in 90..165)
         }

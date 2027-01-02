@@ -67,13 +67,13 @@ internal object SlideEffects {
         return Cover(b.width, b.height, FloatArray(px.size) { (px[it] ushr 24) / 255f }) to q
     }
 
-    /** What [body] draws goes clear from [far] inside its edge to the edge. */
+    /** What [body] draws goes clear at its edge: at [far] inside it half of it shows, and all at twice as far. */
     fun soft(c: Canvas, l: Float, t: Float, w: Float, h: Float, far: Float, body: (Canvas) -> Unit) {
-        val room = far + 2f
+        val room = 2 * far + 2f
         val (b, _) = picture(l, t, w, h, room, LARGE, body) ?: return
         val (cover, q) = cover(l, t, w, h, room, body) ?: return
         // Half of the places around an edge are covered: there nothing is left, and all where all are.
-        val near = cover.soft(Math.round(far * q).coerceAtLeast(1))
+        val near = cover.soft(Math.round(2 * far * q).coerceAtLeast(1))
         val mask = near.picture(Color.BLACK) { x, y -> 2 * near.at(x, y) - 1 }
         Canvas(b).drawBitmap(mask, null, RectF(0f, 0f, b.width.toFloat(), b.height.toFloat()), Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) })
         c.drawBitmap(b, null, RectF(l - room, t - room, l + w + room, t + h + room), Paint(Paint.FILTER_BITMAP_FLAG))
