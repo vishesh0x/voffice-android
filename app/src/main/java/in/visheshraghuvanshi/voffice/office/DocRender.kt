@@ -383,9 +383,12 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
                 y += high; h = high; pos = end
             }
         }
+        val bareTop = m.kept?.spacing()?.bareTop == true
         fun tableLay(i: Int): TableLay = tables.getOrPut(i) { TableLay(maker, TableGrid(all[i], m.kept, width)) }
         for ((idx, p) in all.withIndex()) {
             if (idx in 1..m.paras.lastIndex && all[idx - 1].sectionBreak) nextSection()
+            // The space over a paragraph counts at the top of a page only where the file starts that page, and not where the one before is full.
+            val starts = (idx == 0 || all[idx - 1].sectionBreak || p.pageBreak) && !bareTop
             if (p.colBreak) { nextFrame(); cut = true } else if (p.pageBreak && idx > 0 && (y > top || col > 0)) newPage()
             // The room of the next column or page.
             val frame = when { col + 1 == cols - 1 -> floor - band; col + 1 < cols -> (even[section to pageNo] ?: (floor - band)).coerceAtMost(floor - band); else -> floor - top }.coerceAtLeast(20f)
@@ -404,7 +407,7 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
                 }
                 if (onPara != null && idx < m.paras.size && words == null) onPara(idx, pageNo, y)
                 beside.forEachIndexed { k, d ->
-                    val (x, at) = place((idx.toLong() shl 20) + k, d.around!!, d.w, d.h, y + if (y > top) words?.before ?: 0f else 0f)
+                    val (x, at) = place((idx.toLong() shl 20) + k, d.around!!, d.w, d.h, y + if (y > top || starts) words?.before ?: 0f else 0f)
                     if (onPara == null) page.canvas.withTranslation(x, at) { d.draw(page.canvas, 1f, if (pg.color != 0) pg.color else 0xFFFFFFFF.toInt(), maker) }
                 }
             }
@@ -547,7 +550,7 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
                 }
                 if (documents.core.docKeepBreakBefore(need, bottomY - y - t.before, frame, false)) { nextFrame(); t = built(idx) }
             }
-            y += if (y > top) t.before else 0f
+            y += if (y > top || starts) t.before else 0f
             // How many lines go in each column or page (keep lines together and widow / orphan control are decided in the core).
             val (_, keepLines, widow) = keepsOf(p, look)
             // A paragraph that fits whole where it is goes there as one piece: this is what the core's split gives too, and it saves

@@ -58,10 +58,11 @@ class WordAroundTest {
         val t = "<w:tbl><w:tblPr><w:tblpPr w:leftFromText=\"200\" w:rightFromText=\"200\" w:horzAnchor=\"page\" w:tblpX=\"7000\" w:vertAnchor=\"text\" w:tblpY=\"400\"/><w:tblW w:w=\"4000\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:trPr><w:trHeight w:val=\"1200\" w:hRule=\"exact\"/></w:trPr><w:tc><w:tcPr><w:tcW w:w=\"4000\" w:type=\"dxa\"/><w:shd w:val=\"clear\" w:fill=\"$blue\"/></w:tcPr>${p("")}</w:tc></w:tr></w:tbl>"
         val b = print(p(words(20, green), tight) + t + p(words(300), tight))[0]
         val at = box(b, blue)!!; val g = box(b, green)!!
-        assertEquals(350f, at.left.toFloat(), 2f); assertEquals(200f, at.width().toFloat(), 2f); assertEquals(60f, at.height().toFloat(), 2f)
+        // The file is of Word 2007: the text of the first cell stands at 350, and the edge of the table 5.4 before it.
+        assertEquals(344.6f, at.left.toFloat(), 2f); assertEquals(200f, at.width().toFloat(), 2f); assertEquals(60f, at.height().toFloat(), 2f)
         assertTrue("20 under the start of the next paragraph: $at $g", at.top - g.bottom in 15..27)
-        assertEquals(null, inside(b, red, Rect(342, at.top + 2, 558, at.bottom - 2)))
-        assertTrue("the text goes on at its left", inside(b, red, Rect(0, at.top, 340, at.bottom)) != null)
+        assertEquals(null, inside(b, red, Rect(337, at.top + 2, 552, at.bottom - 2)))
+        assertTrue("the text goes on at its left", inside(b, red, Rect(0, at.top, 335, at.bottom)) != null)
         assertTrue("and there is no empty place for the table in it", box(b, red)!!.top - g.bottom < 15)
     }
 

@@ -22,7 +22,7 @@ internal fun t(s: String) = "<w:r><w:t>$s</w:t></w:r>"
 internal fun section(w: Int = 600, h: Int = 800, more: String = "", heads: String = "", kind: String = "") =
     "<w:sectPr>$heads$kind<w:pgSz w:w=\"${w * 20}\" w:h=\"${h * 20}\"/><w:pgMar w:left=\"1000\" w:right=\"1000\" w:top=\"1000\" w:bottom=\"1000\" w:header=\"400\" w:footer=\"400\"/>$more</w:sectPr>"
 
-internal fun docx(body: String, styles: String = "", numbering: String = "", pictures: Map<String, ByteArray> = emptyMap(), heads: Map<String, String> = emptyMap(), sect: String = ""): ByteArray {
+internal fun docx(body: String, styles: String = "", numbering: String = "", pictures: Map<String, ByteArray> = emptyMap(), heads: Map<String, String> = emptyMap(), sect: String = "", settings: String = ""): ByteArray {
     val ns = listOf("w" to "http://schemas.openxmlformats.org/wordprocessingml/2006/main", "wp" to "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing",
         "a" to "http://schemas.openxmlformats.org/drawingml/2006/main", "wps" to "http://schemas.microsoft.com/office/word/2010/wordprocessingShape", "r" to "http://schemas.openxmlformats.org/officeDocument/2006/relationships").joinToString(" ") { "xmlns:${it.first}=\"${it.second}\"" }
     val rel = "http://schemas.openxmlformats.org/package/2006/relationships"
@@ -31,11 +31,12 @@ internal fun docx(body: String, styles: String = "", numbering: String = "", pic
         for ((n, s) in listOf(
             "[Content_Types].xml" to "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"xml\" ContentType=\"application/xml\"/><Default Extension=\"gif\" ContentType=\"image/gif\"/></Types>",
             "_rels/.rels" to "<Relationships xmlns=\"$rel\"><Relationship Id=\"a\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/></Relationships>",
-            "word/_rels/document.xml.rels" to "<Relationships xmlns=\"$rel\"><Relationship Id=\"s\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/><Relationship Id=\"n\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering\" Target=\"numbering.xml\"/>" + pictures.keys.joinToString("") { "<Relationship Id=\"$it\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image\" Target=\"media/$it.gif\"/>" }+ heads.keys.joinToString("") { "<Relationship Id=\"$it\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/${if (it[0] == 'f') "footer" else "header"}\" Target=\"$it.xml\"/>" } + "</Relationships>",
+            "word/_rels/document.xml.rels" to "<Relationships xmlns=\"$rel\"><Relationship Id=\"s\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/><Relationship Id=\"n\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering\" Target=\"numbering.xml\"/>" + (if (settings.isEmpty()) "" else "<Relationship Id=\"e\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings\" Target=\"settings.xml\"/>") + pictures.keys.joinToString("") { "<Relationship Id=\"$it\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image\" Target=\"media/$it.gif\"/>" }+ heads.keys.joinToString("") { "<Relationship Id=\"$it\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/${if (it[0] == 'f') "footer" else "header"}\" Target=\"$it.xml\"/>" } + "</Relationships>",
             "word/styles.xml" to "<w:styles $ns>$styles</w:styles>",
             "word/numbering.xml" to "<w:numbering $ns>$numbering</w:numbering>",
             "word/document.xml" to "<w:document $ns><w:body>$body${sect.ifEmpty { section() }}</w:body></w:document>",
         )) { z.putNextEntry(ZipEntry(n)); z.write(s.toByteArray()); z.closeEntry() }
+        if (settings.isNotEmpty()) { z.putNextEntry(ZipEntry("word/settings.xml")); z.write("<w:settings $ns>$settings</w:settings>".toByteArray()); z.closeEntry() }
         for ((n, x) in heads) { val tag = if (n[0] == 'f') "ftr" else "hdr"; z.putNextEntry(ZipEntry("word/$n.xml")); z.write("<w:$tag $ns>$x</w:$tag>".toByteArray()); z.closeEntry() }
         for ((n, b) in pictures) { z.putNextEntry(ZipEntry("word/media/$n.gif")); z.write(b); z.closeEntry() }
     }

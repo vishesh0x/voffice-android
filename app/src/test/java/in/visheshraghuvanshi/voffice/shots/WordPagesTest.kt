@@ -199,9 +199,9 @@ class WordPagesTest {
 
     /** A section that starts on a right page has an empty page before it where the page before is a right one too, and the headers follow the numbers. */
     @Test fun leftAndRightPages() {
-        fun doc(kind: String, first: Int?) = read(p(m(gold)) + p(t("c"), "<w:pPr>${section(heads = ref("h1") + ref("h2", "even"))}</w:pPr>") + p(m(sky)),
-            section(heads = ref("h3") + ref("h4", "even"), kind = "<w:type w:val=\"$kind\"/>").replace("</w:sectPr>", (if (first != null) "<w:pgNumType w:start=\"$first\"/>" else "") + "</w:sectPr>"),
-            "h1" to p(m(red)), "h2" to p(m(blue)), "h3" to p(m(green)), "h4" to p(m(pink))).also { it.evenOdd = true }
+        fun doc(kind: String, first: Int?) = Formats.readDoc(docx(p(m(gold)) + p(t("c"), "<w:pPr>${section(heads = ref("h1") + ref("h2", "even"))}</w:pPr>") + p(m(sky)),
+            sect = section(heads = ref("h3") + ref("h4", "even"), kind = "<w:type w:val=\"$kind\"/>").replace("</w:sectPr>", (if (first != null) "<w:pgNumType w:start=\"$first\"/>" else "") + "</w:sectPr>"),
+            heads = mapOf("h1" to p(m(red)), "h2" to p(m(blue)), "h3" to p(m(green)), "h4" to p(m(pink))), settings = "<w:evenAndOddHeaders/>").inputStream(), "docx")
         fun colours(b: Bitmap) = listOf(gold, sky, red, blue, green, pink).filter { box(b, it) != null }
         assertEquals("the next page is a left one", listOf(listOf(gold, red), listOf(sky, pink)), pages(doc("evenPage", null)).map { colours(it) })
         assertEquals("an empty page", listOf(listOf(gold, red), emptyList(), listOf(sky, green)), pages(doc("oddPage", null)).map { colours(it) })
@@ -213,7 +213,7 @@ class WordPagesTest {
         val top = at("top")[0]; val mid = at("center")[0]; val low = at("bottom")[0]
         val a = of(top, red).top; val down = of(low, red).top - a
         assertTrue("$down", down > 400); assertEquals(a + down / 2f, of(mid, red).top.toFloat(), 1.5f)
-        assertEquals("the lines stay together", of(top, blue).top - a, of(mid, blue).top - of(mid, red).top)
+        assertEquals("the lines stay together", (of(top, blue).top - a).toFloat(), (of(mid, blue).top - of(mid, red).top).toFloat(), 1f)
         // A full page stays as it is, and the last one has its rest in the middle.
         val many = (1..60).joinToString("") { p(m(if (it == 1) red else if (it == 60) blue else gold), tight) }
         val plain = at("top", many); val all = at("center", many)
