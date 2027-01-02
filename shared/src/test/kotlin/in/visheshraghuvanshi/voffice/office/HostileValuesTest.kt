@@ -30,6 +30,8 @@ class HostileValuesTest {
     private fun make(t: KType, r: Random, deep: Int = 0): Any? {
         if (t.isMarkedNullable && r.nextInt(3) == 0) return null
         val c = t.classifier as KClass<*>
+        // An object of the library, such as what a document keeps of its file: only the core makes one.
+        if (t.isMarkedNullable && documents.core.Disposable::class.java.isAssignableFrom(c.java) && c.primaryConstructor == null && !c.isSealed) return null
         return when (c) {
             Boolean::class -> r.nextBoolean()
             Int::class -> ints.random(r); Long::class -> if (r.nextBoolean()) ints.random(r).toLong() else Long.MAX_VALUE
