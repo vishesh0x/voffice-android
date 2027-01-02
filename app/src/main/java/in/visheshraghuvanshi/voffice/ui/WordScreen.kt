@@ -195,8 +195,9 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
             val format = withContext(Dispatchers.IO) { Formats.detect(ctx, uri, nm) }
             pageless = format in PAGELESS || nm.substringAfterLast('.', "").lowercase() in PAGELESS
             model = withContext(Dispatchers.IO) {
-                password?.let { p -> OfficePassword.open(ctx, uri, p).inputStream().use { Formats.readDoc(it, format, keepChanges = true) } }
+                val m = password?.let { p -> OfficePassword.open(ctx, uri, p).inputStream().use { Formats.readDoc(it, format, keepChanges = true) } }
                     ?: Formats.readDoc(ctx, uri, nm, format, keepChanges = true)
+                newDates(m, nm)
             }
             // Legacy .doc, .docm / .dotx and files whose content is not what the name says are opened as a copy: the first Save asks
             // for a modern name instead of overwriting the original with something else.
@@ -350,6 +351,18 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
         MacroEnd(end.failure, end.save)
     }, ::toast) { save() }
 
+    /** The dates, pages, references, numbers of figures and calculations of now; one step for undo. */
+    fun newFields() {
+        val m = model ?: return; val h = history ?: return
+        focusManager.clearFocus(); typing = 0
+        scope.launch {
+            val end = withContext(Dispatchers.Default) { updateFields(m, title) }
+            end.doc?.let { d -> val new = withContext(Dispatchers.Default) { RustDoc.model(d) }; h.replace(new); afterHistory() }
+            val n = end.changed.toInt()
+            toast(when { !end.found -> ctx.getString(R.string.fields_none); n == 0 -> ctx.getString(R.string.fields_same); else -> ctx.resources.getQuantityString(R.plurals.fields_new, n, n) })
+        }
+    }
+
     val cur = model?.paras?.getOrNull(focused)
     HandoffEffect(docUri, Kind.DOC, focused)
     val listState = rememberLazyListState()
@@ -475,6 +488,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                                 if (m != null) (reader ?: ReadAloud(ctx).also { reader = it }).start(m.paras.mapIndexed { i, p -> i to (p.table?.cells?.joinToString(". ") { it.joinToString(", ") } ?: p.text) }, focused) { reader?.shutdown(); reader = null }
                             })
                             DropdownMenuItem(text = { Text(stringResource(R.string.mail_merge)) }, leadingIcon = { Icon(Icons.Rounded.Contacts, null) }, onClick = { menu = false; showMerge = true })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.update_fields)) }, leadingIcon = { Icon(Icons.Rounded.Autorenew, null) }, enabled = model != null, onClick = { menu = false; newFields() })
                             DropdownMenuItem(text = { Text(stringResource(R.string.macros_dots)) }, leadingIcon = { Icon(Icons.Rounded.Code, null) }, enabled = model != null, onClick = { menu = false; macros.open = true })
                             HorizontalDivider(Modifier.padding(vertical = 4.dp))
                             MenuHeader(stringResource(R.string.menu_file))

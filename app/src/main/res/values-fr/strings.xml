@@ -845,6 +845,14 @@
     <string name="page_text_copied">Texte de la page copié</string>
     <string name="theme_paper">Papier</string>
     <string name="mail_merge">Publipostage</string>
+    <string name="update_fields">Mettre à jour les champs</string>
+    <string name="fields_none">Ce document n\'a pas de champs</string>
+    <string name="fields_same">Tous les champs sont à jour</string>
+    <plurals name="fields_new">
+        <item quantity="one">%d champ mis à jour</item>
+        <item quantity="many">%d champs mis à jour</item>
+        <item quantity="other">%d champs mis à jour</item>
+    </plurals>
     <string name="mail_merge_hint">Remplissez les champs «Champ» depuis un classeur ou un CSV. La première ligne nomme les champs ; chaque ligne suivante crée une copie de ce document.</string>
     <string name="merge_choose_data">Choisir le fichier de données</string>
     <string name="merge_data_unreadable">Impossible de lire les champs de ce fichier. La première ligne doit nommer les colonnes.</string>

@@ -819,6 +819,12 @@
     <string name="page_text_copied">Teks halaman disalin</string>
     <string name="theme_paper">Kertas</string>
     <string name="mail_merge">Surat massal</string>
+    <string name="update_fields">Perbarui bidang</string>
+    <string name="fields_none">Dokumen ini tidak memiliki bidang</string>
+    <string name="fields_same">Semua bidang sudah terbaru</string>
+    <plurals name="fields_new">
+        <item quantity="other">%d bidang diperbarui</item>
+    </plurals>
     <string name="mail_merge_hint">Isi kolom «Kolom» dari spreadsheet atau CSV. Baris pertama memberi nama kolom; setiap baris berikutnya membuat satu salinan dokumen ini.</string>
     <string name="merge_choose_data">Pilih file data</string>
     <string name="merge_data_unreadable">Tidak dapat membaca kolom dari file itu. Baris pertama harus menamai kolomnya.</string>

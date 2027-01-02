@@ -832,6 +832,13 @@
     <string name="page_text_copied">Seitentext kopiert</string>
     <string name="theme_paper">Papier</string>
     <string name="mail_merge">Serienbrief</string>
+    <string name="update_fields">Felder aktualisieren</string>
+    <string name="fields_none">Dieses Dokument hat keine Felder</string>
+    <string name="fields_same">Alle Felder sind aktuell</string>
+    <plurals name="fields_new">
+        <item quantity="one">%d Feld ist neu</item>
+        <item quantity="other">%d Felder sind neu</item>
+    </plurals>
     <string name="mail_merge_hint">Füllen Sie «Feld»-Platzhalter aus einer Tabelle oder CSV aus. Die erste Zeile benennt die Felder; jede weitere Zeile erzeugt eine Kopie dieses Dokuments.</string>
     <string name="merge_choose_data">Datendatei auswählen</string>
     <string name="merge_data_unreadable">Felder aus dieser Datei konnten nicht gelesen werden. Die erste Zeile muss die Spalten benennen.</string>

@@ -901,6 +901,13 @@
     <string name="page_text_copied">Page text copied</string>
     <string name="theme_paper">Paper</string>
     <string name="mail_merge">Mail merge</string>
+    <string name="update_fields">Update fields</string>
+    <string name="fields_none">This document has no fields</string>
+    <string name="fields_same">All fields are up to date</string>
+    <plurals name="fields_new">
+        <item quantity="one">%d field is new</item>
+        <item quantity="other">%d fields are new</item>
+    </plurals>
     <string name="mail_merge_hint">Fill «Field» placeholders from a spreadsheet or CSV. Its first row names the fields; each row after it makes one copy of this document.</string>
     <string name="merge_choose_data">Choose data file</string>
     <string name="merge_data_unreadable">Couldn\'t read fields from that file. Its first row should name the columns.</string>

@@ -141,9 +141,10 @@ object RustDoc {
 
     private fun Para.cell() = DocCellPara(style.ordinal.toUByte(), styleId, runs.map { it.native() }, align, image?.native(), before, after, line, indent, firstLine, pageBreak, level, standIn, dropCap)
 
+    /** The paragraphs that go to the core: all but the place of a picture that comes back at a save, as long as nobody typed there. */
+    fun sent(m: DocModel): List<Para> = m.paras.filterNot { m.leftOut.isNotEmpty() && it.standIn && !it.isBlock && it.text.isEmpty() }.ifEmpty { m.paras.toList() }
     fun data(m: DocModel): DocData {
-        // The place of a picture that comes back at a save, as long as nobody typed there.
-        val live = m.paras.filterNot { m.leftOut.isNotEmpty() && it.standIn && !it.isBlock && it.text.isEmpty() }.ifEmpty { m.paras.toList() }
+        val live = sent(m)
         fun at(p: Para?) = live.indexOfFirst { it === p }.takeIf { it >= 0 }?.toUInt()
         val paras = live.map { p ->
             val t = p.table?.let { t ->

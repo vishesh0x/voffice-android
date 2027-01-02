@@ -845,6 +845,14 @@
     <string name="page_text_copied">Texto da página copiado</string>
     <string name="theme_paper">Papel</string>
     <string name="mail_merge">Mala direta</string>
+    <string name="update_fields">Atualizar campos</string>
+    <string name="fields_none">Este documento não tem campos</string>
+    <string name="fields_same">Todos os campos estão atualizados</string>
+    <plurals name="fields_new">
+        <item quantity="one">%d campo atualizado</item>
+        <item quantity="many">%d campos atualizados</item>
+        <item quantity="other">%d campos atualizados</item>
+    </plurals>
     <string name="mail_merge_hint">Preencha os campos «Campo» com uma planilha ou CSV. A primeira linha dá nome aos campos; cada linha seguinte cria uma cópia deste documento.</string>
     <string name="merge_choose_data">Escolher arquivo de dados</string>
     <string name="merge_data_unreadable">Não foi possível ler os campos desse arquivo. A primeira linha deve nomear as colunas.</string>

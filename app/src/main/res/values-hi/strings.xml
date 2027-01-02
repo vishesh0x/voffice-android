@@ -842,6 +842,13 @@
     <string name="page_text_copied">पेज का टेक्स्ट कॉपी हो गया</string>
     <string name="theme_paper">पेपर</string>
     <string name="mail_merge">मेल मर्ज</string>
+    <string name="update_fields">फ़ील्ड अपडेट करें</string>
+    <string name="fields_none">इस दस्तावेज़ में कोई फ़ील्ड नहीं है</string>
+    <string name="fields_same">सभी फ़ील्ड अप-टू-डेट हैं</string>
+    <plurals name="fields_new">
+        <item quantity="one">%d फ़ील्ड अपडेट हुआ</item>
+        <item quantity="other">%d फ़ील्ड अपडेट हुए</item>
+    </plurals>
     <string name="mail_merge_hint">स्प्रेडशीट या CSV से «फ़ील्ड» भरें। पहली पंक्ति फ़ील्ड के नाम देती है; उसके बाद की हर पंक्ति इस दस्तावेज़ की एक प्रति बनाती है।</string>
     <string name="merge_choose_data">डेटा फ़ाइल चुनें</string>
     <string name="merge_data_unreadable">उस फ़ाइल से फ़ील्ड नहीं पढ़े जा सके। पहली पंक्ति में कॉलम के नाम होने चाहिए।</string>
