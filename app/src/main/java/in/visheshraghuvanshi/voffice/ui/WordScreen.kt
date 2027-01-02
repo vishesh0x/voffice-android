@@ -334,6 +334,18 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
     BackHandler(enabled = dirty) { showDiscard = true }
     BackHandler(enabled = typing > 0) { focusManager.clearFocus(); typing = 0 }   // first Back stops typing, the next one leaves
 
+    val macros = rememberMacros(uri, model != null)
+    /** A macro works on a copy of the document; what it did is one step for undo. */
+    fun macro(start: documents.core.MacroStart) = macros.start(start, scope, { run, project, policy, s ->
+        val m = model; val h = history
+        if (m == null || h == null) return@start MacroEnd(null, false)
+        focusManager.clearFocus(); typing = 0
+        val before = RustDoc.data(m)
+        val end = withContext(Dispatchers.IO) { run.onDoc(project, policy, s, title, before) }
+        end.doc?.let { d -> val new = withContext(Dispatchers.Default) { RustDoc.model(d) }; h.replace(new); afterHistory() }
+        MacroEnd(end.failure, end.save)
+    }, ::toast) { save() }
+
     val cur = model?.paras?.getOrNull(focused)
     HandoffEffect(docUri, Kind.DOC, focused)
     val listState = rememberLazyListState()
@@ -357,7 +369,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
     val aboveToolbar = keepClearOf(80.dp)   // the text cursor stays above the floating toolbar, not only above the keyboard
     val rootFocus = remember { FocusRequester() }
     LaunchedEffect(model != null) { quietly { rootFocus.requestFocus() } }
-    Scaffold(
+    androidx.compose.runtime.CompositionLocalProvider(LocalMacroPress provides { p -> macros.press(p, ::toast)?.let(::macro) }) { Scaffold(
         modifier = Modifier.focusRequester(rootFocus).focusTarget().onPreviewKeyEvent { e ->
             if (zoomKey(e, zoom)) true
             else if (e.type == KeyEventType.KeyDown && e.isCtrlPressed) when (e.key) {
@@ -459,6 +471,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                                 if (m != null) (reader ?: ReadAloud(ctx).also { reader = it }).start(m.paras.mapIndexed { i, p -> i to (p.table?.cells?.joinToString(". ") { it.joinToString(", ") } ?: p.text) }, focused) { reader?.shutdown(); reader = null }
                             })
                             DropdownMenuItem(text = { Text(stringResource(R.string.mail_merge)) }, leadingIcon = { Icon(Icons.Rounded.Contacts, null) }, onClick = { menu = false; showMerge = true })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.macros_dots)) }, leadingIcon = { Icon(Icons.Rounded.Code, null) }, enabled = model != null, onClick = { menu = false; macros.open = true })
                             HorizontalDivider(Modifier.padding(vertical = 4.dp))
                             MenuHeader(stringResource(R.string.menu_file))
                             DropdownMenuItem(text = { Text(stringResource(R.string.print)) }, leadingIcon = { Icon(Icons.Rounded.Print, null) }, onClick = { menu = false; printDoc() })
@@ -474,6 +487,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                 focused = pi; scope.launch { quietly { listState.animateScrollToItem(itemOf(pi)) }; p.jump = TextRange(a, b) }
             }, onChanged = { changed() }, onClose = { showFind = false }, edits = edits)
             reader?.let { r -> ReadAloudBar(r, onClose = { r.shutdown(); reader = null }) }
+            MacroNote(macros)
         } },
     ) { pad ->
         // The desk behind the pages (shows at the sides on wide windows and between pages everywhere).
@@ -762,7 +776,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                 }
             }
         }
-    }
+    } }
 
     if (showLink) cur?.takeIf { !it.isBlock }?.let { p -> LinkDialog(p, onDone = { showLink = false; changed() }, onDismiss = { showLink = false }) }
     if (showPageSetup) model?.let { mm -> PageSetupDialog(mm, onDone = { showPageSetup = false; changed() }, onDismiss = { showPageSetup = false }) }
@@ -782,6 +796,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
             model?.let { mm -> p.jump = TextRange(mm.putSynonym(p, range, s)); p.pending = null; changed() }
         }, onDismiss = { showThesaurus = false })
     }
+    MacroLayer(macros, title, ::macro)
     if (showWatermark) model?.let { mm -> WatermarkDialog(mm.watermark, onDone = { mm.watermark = it; changed(); showWatermark = false }, onDismiss = { showWatermark = false }) }
     if (showMerge) model?.let { mm -> MailMergeDialog(mm, title.substringBeforeLast('.'), mergeData, onData = { mergeData = it }, onInsert = { insertText(it) }, onDismiss = { showMerge = false }) }
     if (showDate) DateTimeDialog(onPick = { showDate = false; insertText(it) }, onDismiss = { showDate = false })

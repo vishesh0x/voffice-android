@@ -44,10 +44,10 @@ internal fun DrawScope.scene(d: DocScene, pxPerPt: Float, paper: Color) = drawIn
 @Composable
 internal fun DrawingsView(list: List<DocScene>, all: Boolean, indent: Float = 0f, selected: Boolean = false, onSelect: (() -> Unit)? = null, onDelete: (() -> Unit)? = null) {
     val r = LocalDocRender.current
-    val name = stringResource(R.string.picture)
+    val name = stringResource(R.string.picture); val start = LocalMacroPress.current
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         for (d in list) if (all || d.place == null) BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val paper = r.paper
+            val paper = r.paper; val press = d.press
             val k = r.scale.safePt(8f)
             // One on the page has its own size and side, also where that is in the margins.
             val page = r.looks.page
@@ -58,8 +58,9 @@ internal fun DrawingsView(list: List<DocScene>, all: Boolean, indent: Float = 0f
                 else Modifier.size(w, h).align(when (d.align) { 1 -> Alignment.TopCenter; 2 -> Alignment.TopEnd; else -> Alignment.TopStart })
             Canvas(place
                 .then(if (selected) Modifier.border(2.dp, r.accent) else Modifier)
-                .then(if (onSelect != null) Modifier.clickable(onClickLabel = stringResource(R.string.select_picture)) { onSelect() } else Modifier)
-                .semantics { contentDescription = d.alt.ifBlank { name }; role = Role.Image }) { scene(d, size.width / d.w, paper) }
+                .then(if (press != null && start != null) Modifier.clickable(onClickLabel = stringResource(R.string.macro_run)) { start(press) }
+                    else if (onSelect != null) Modifier.clickable(onClickLabel = stringResource(R.string.select_picture)) { onSelect() } else Modifier)
+                .semantics { contentDescription = press?.words?.ifBlank { null } ?: d.alt.ifBlank { name }; role = if (press != null) Role.Button else Role.Image }) { scene(d, size.width / d.w, paper) }
         }
         if (selected && onDelete != null) OnPage { ExIconButton(onClick = onDelete) { Icon(Icons.Rounded.Delete, stringResource(R.string.delete)) } }
     }
@@ -86,21 +87,24 @@ internal fun Modifier.sheetInk(ink: SheetInk?, r: DocRender): Modifier = if (ink
 /** The words of the objects that lie on the sheet, for a screen reader, at the paragraph that they belong to. */
 @Composable
 internal fun SheetArtWords(p: Para, list: List<DocScene>, onOpen: (() -> Unit)? = null) {
-    val name = stringResource(R.string.picture); val open = stringResource(R.string.select_picture)
+    val name = stringResource(R.string.picture); val open = stringResource(R.string.select_picture); val run = stringResource(R.string.macro_run); val start = LocalMacroPress.current
     Column { for (d in list) if (d.place != null) Spacer(Modifier.size(1.dp).semantics {
-        contentDescription = p.textBox?.text?.takeIf { it.isNotBlank() } ?: d.alt.ifBlank { name }; role = Role.Image
-        if (onOpen != null) onClick(open) { onOpen(); true }
+        val press = d.press
+        contentDescription = press?.words?.ifBlank { null } ?: p.textBox?.text?.takeIf { it.isNotBlank() } ?: d.alt.ifBlank { name }; role = if (press != null) Role.Button else Role.Image
+        if (press != null && start != null) onClick(run) { start(press); true }
+        else if (onOpen != null) onClick(open) { onOpen(); true }
     }) }
 }
 
-/** The places of the objects of [ink] in this row that a tap opens: those behind the text are under it, the others over it. */
+/** The places of the objects of [ink] in this row that a tap opens, and the buttons that start a macro: those behind the text are under it, the others over it. */
 @Composable
 internal fun BoxScope.SheetArtTaps(ink: SheetInk?, behind: Boolean, onOpen: (Para) -> Unit) {
-    val arts = ink?.arts?.filter { it.para != null && it.scene.place?.behind == behind }.orEmpty()
+    val start = LocalMacroPress.current
+    val arts = ink?.arts?.filter { (it.para != null || it.scene.press != null && start != null) && it.scene.place?.behind == behind }.orEmpty()
     if (ink == null || arts.isEmpty()) return
     val k = LocalDocRender.current.scale.safePt(8f)
     Box(Modifier.matchParentSize().clipToBounds()) {
         for (a in arts) Box(Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).offset((a.x * k).dp, ((a.y - ink.top) * k).dp)
-            .requiredSize((a.scene.w * k).dp.safePad(8192.dp), (a.scene.h * k).dp.safePad(8192.dp)).pointerInput(a) { detectTapGestures { a.para?.let(onOpen) } })
+            .requiredSize((a.scene.w * k).dp.safePad(8192.dp), (a.scene.h * k).dp.safePad(8192.dp)).pointerInput(a) { detectTapGestures { a.scene.press?.let { start?.invoke(it) } ?: a.para?.let(onOpen) } })
     }
 }

@@ -4,6 +4,7 @@ import android.net.Uri
 import android.view.View
 import android.view.ViewGroup
 import android.view.inspector.WindowInspector
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -14,12 +15,17 @@ import androidx.core.view.children
 import androidx.test.core.app.ApplicationProvider
 import documents.core.MacroProject
 import documents.core.noMacros
+import documents.core.readMacros
 import documents.core.saveMacros
 import `in`.visheshraghuvanshi.voffice.core.MacroRules
+import `in`.visheshraghuvanshi.voffice.office.DocModel
 import `in`.visheshraghuvanshi.voffice.office.Formats
+import `in`.visheshraghuvanshi.voffice.office.PStyle
+import `in`.visheshraghuvanshi.voffice.office.Para
 import `in`.visheshraghuvanshi.voffice.office.Sheet
 import `in`.visheshraghuvanshi.voffice.office.Workbook
 import `in`.visheshraghuvanshi.voffice.ui.SheetScreen
+import `in`.visheshraghuvanshi.voffice.ui.WordScreen
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -32,67 +38,76 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
-/** The macros of a file: off at first, and a run only after a yes. */
-@Config(sdk = [36], qualifiers = "w412dp-h915dp-xhdpi")
-class MacroTest : ScreenTestBase() {
-    private val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+/** What the tests of macros need: files with macros, and ways to look at all windows and to press in them. */
+abstract class MacroTestBase : ScreenTestBase() {
+    protected val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
 
     @After fun allOff() { rule.mainClock.autoAdvance = true; MacroRules.forgetAll(ctx) }
 
-    private fun project(ext: String, text: String): MacroProject {
+    protected fun project(ext: String, text: String): MacroProject {
         val p = noMacros(ext)!!.add()!!; val m = p.modules().last()
         return p.change(m.library, m.name, text)!!
     }
 
-    private fun sheets(text: String, name: String = "sums.ods", also: (ByteArray) -> ByteArray = { it }): File {
-        val s = Sheet("One"); s.set(0, 0, "1"); s.set(1, 0, "2")
-        val b = ByteArrayOutputStream().also { Formats.writeSheet(Workbook(mutableListOf(s, Sheet("Two"))), name, it) }.toByteArray()
-        val out = saveMacros(name, ByteArray(0), also(b), project(name.substringAfterLast('.'), text)).bytes!!
+    protected fun saved(b: ByteArray, text: String, name: String): File {
+        val out = saveMacros(name, ByteArray(0), b, project(name.substringAfterLast('.'), text)).bytes!!
         return File(File(ctx.filesDir, "m${System.nanoTime()}").also { it.mkdirs() }, name).also { it.writeBytes(out) }
     }
 
+    protected fun sheets(text: String, name: String = "sums.ods", also: (ByteArray) -> ByteArray = { it }): File {
+        val s = Sheet("One"); s.set(0, 0, "1"); s.set(1, 0, "2")
+        val b = ByteArrayOutputStream().also { Formats.writeSheet(Workbook(mutableListOf(s, Sheet("Two"))), name, it) }.toByteArray()
+        return saved(also(b), text, name)
+    }
+
     /** Puts [text] into the part [part] of a package, before [mark]. */
-    private fun into(b: ByteArray, part: String, mark: String, text: String): ByteArray {
+    protected fun into(b: ByteArray, part: String, mark: String, text: String): ByteArray {
         val out = ByteArrayOutputStream()
         ZipInputStream(b.inputStream()).use { z -> ZipOutputStream(out).use { o ->
             while (true) {
                 val e = z.nextEntry ?: break; val d = z.readBytes()
-                o.putNextEntry(ZipEntry(e.name)); o.write(if (e.name == part) String(d).replaceFirst(mark, text + mark).toByteArray() else d); o.closeEntry()
+                o.putNextEntry(ZipEntry(e.name)); o.write(if (e.name == part) String(d).let { t -> val at = Regex(mark).find(t)!!.range.first; t.substring(0, at) + text + t.substring(at) }.toByteArray() else d); o.closeEntry()
             }
         } }
         return out.toByteArray()
     }
 
     /** Time passes without waiting for idle: a dialog with a text field does not go idle here, and a macro works on a thread of its own. */
-    private fun wait(rounds: Int) = repeat(rounds) {
+    protected fun wait(rounds: Int) = repeat(rounds) {
         androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
         rule.mainClock.advanceTimeBy(100); Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper()
     }
     /** What all windows show at this moment, read from the trees themselves: the finders of the rule wait for idle first. */
-    private fun shown(): List<SemanticsNode> {
+    protected fun shown(): List<SemanticsNode> {
         fun under(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap { under(it) }
         fun roots(v: View): List<ViewRootForTest> = listOfNotNull(v as? ViewRootForTest) + ((v as? ViewGroup)?.children?.flatMap { roots(it) }?.toList() ?: emptyList())
         return WindowInspector.getGlobalWindowViews().flatMap { roots(it) }.flatMap { under(it.semanticsOwner.rootSemanticsNode) }
     }
-    private fun SemanticsNode.words() = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } + listOfNotNull(config.getOrNull(SemanticsProperties.EditableText)?.text)
-    private fun SemanticsNode.named(t: String) = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it == t }
-    private fun has(t: String) = shown().any { n -> n.words().any { t in it } }
-    private fun until(what: () -> Boolean) {
+    protected fun SemanticsNode.words() = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } + listOfNotNull(config.getOrNull(SemanticsProperties.EditableText)?.text)
+    protected fun SemanticsNode.named(t: String) = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it == t }
+    protected fun has(t: String) = shown().any { n -> n.words().any { t in it } }
+    protected fun until(what: () -> Boolean) {
         val end = System.nanoTime() + 20_000_000_000
-        while (!what()) { if (System.nanoTime() > end) throw AssertionError("it does not show in: " + shown().flatMap { it.words() }.filter { it.isNotBlank() }.joinToString().take(2000)); wait(1) }
+        while (!what()) { if (System.nanoTime() > end) throw AssertionError("it does not show in: " + shown().flatMap { it.words() + it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().map { d -> "[$d]" } }.filter { it.isNotBlank() }.joinToString().take(2000)); wait(1) }
     }
     /** The node that [pick] takes, as soon as it is there. */
-    private fun node(pick: (SemanticsNode) -> Boolean): SemanticsNode { until { shown().any(pick) }; return shown().last(pick) }
-    private fun SemanticsNode.click() { config[SemanticsActions.OnClick].action!!(); wait(2) }
-    private fun tap(t: String) = node { n -> SemanticsActions.OnClick in n.config && (n.words().contains(t) || n.named(t)) && SemanticsActions.SetText !in n.config }.click()
-    private fun write(now: (SemanticsNode) -> Boolean, t: String) { node { SemanticsActions.SetText in it.config && now(it) }.config[SemanticsActions.SetText].action!!(AnnotatedString(t)); wait(2) }
+    protected fun node(pick: (SemanticsNode) -> Boolean): SemanticsNode { until { shown().any(pick) }; return shown().last(pick) }
+    protected fun SemanticsNode.click() { config[SemanticsActions.OnClick].action!!(); wait(2) }
+    protected fun tap(t: String) = node { n -> SemanticsActions.OnClick in n.config && (n.words().contains(t) || n.named(t)) && SemanticsActions.SetText !in n.config }.click()
+    protected fun write(now: (SemanticsNode) -> Boolean, t: String) { node { SemanticsActions.SetText in it.config && now(it) }.config[SemanticsActions.SetText].action!!(AnnotatedString(t)); wait(2) }
 
-    private fun open(f: File) { shot("macro") { SheetScreen(Uri.fromFile(f), {}) }; rule.mainClock.autoAdvance = false; until { has("This file has macros. They are off.") } }
-    private fun run() { tap("Macros…"); tap("Run") }
-    private fun allow() = tap("Allow until the file closes")
+    protected open fun open(f: File) = open { SheetScreen(Uri.fromFile(f), {}) }
+    protected fun open(screen: @Composable () -> Unit) { shot("macro") { screen() }; rule.mainClock.autoAdvance = false; until { has("This file has macros. They are off.") } }
+    protected fun run() { tap("Macros…"); tap("Run") }
+    protected fun allow() = tap("Allow until the file closes")
     /** The formula bar shows the cell that is selected. */
-    private fun cell(r: String, v: String) = until { shown().any { SemanticsActions.SetText in it.config && v in it.words() } && has(r) }
+    protected fun cell(r: String, v: String) = until { shown().any { SemanticsActions.SetText in it.config && v in it.words() } && has(r) }
 
+}
+
+/** The macros of a sheet: off at first, and a run only after a yes. */
+@Config(sdk = [36], qualifiers = "w412dp-h915dp-xhdpi")
+class MacroTest : MacroTestBase() {
     private val writes = "Sub Main\n ThisComponent.Sheets(0).getCellByPosition(0, 0).String = \"done\"\nEnd Sub\n"
 
     @Test fun macrosAreOffUntilThePersonSaysYes() {
@@ -202,5 +217,67 @@ class MacroTest : ScreenTestBase() {
         tap("Large")
         tap("Order it")
         cell("A1", "Eve/1/Large")
+    }
+}
+
+/** The macros of a text document. */
+@Config(sdk = [36], qualifiers = "w412dp-h915dp-xhdpi")
+class MacroWordTest : MacroTestBase() {
+    override fun open(f: File) = open { WordScreen(Uri.fromFile(f), {}, {}) }
+
+    private fun doc(text: String, name: String, also: (ByteArray) -> ByteArray = { it }): File {
+        val m = DocModel(listOf(Para(PStyle.BODY, "First line"), Para(PStyle.BODY, "Second line"))); m.header = "Head"
+        return saved(also(ByteArrayOutputStream().also { Formats.writeDoc(m, name, it) }.toByteArray()), text, name)
+    }
+
+    @Test fun aMacroOfWordChangesTheTextAsOneStep() {
+        open(doc("Sub Main()\n  ActiveDocument.Paragraphs(1).Range.Text = \"By a macro\" & vbCr\n  ActiveDocument.Content.InsertAfter \" and more\"\nEnd Sub\n", "letter.docm"))
+        assertTrue(has("First line"))
+        run()
+        until { has("Let the macros in “letter.docm” run?") }
+        allow()
+        until { has("By a macro") && has("Second line and more") }
+        assertFalse(has("First line"))
+        tap("Undo")
+        until { has("First line") && !has("By a macro") && !has("and more") }
+        tap("Redo")
+        until { has("By a macro") && has("Second line and more") }
+    }
+
+    @Test fun aMacroThatOnlyReadsLeavesNoStep() {
+        open(doc("Sub Main()\n  MsgBox ActiveDocument.Paragraphs.Count\nEnd Sub\n", "letter.docm")); run(); allow()
+        until { has("From a macro in “letter.docm”") }
+        assertTrue(has("2"))
+        tap("OK")
+        until { has("The macro “Main” is done.") }
+        assertTrue("nothing to take back", shown().none { it.named("Undo") })
+    }
+
+    @Test fun aButtonInTheTextStartsItsMacro() {
+        val r = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+        val button = "<w:p><w:r><w:object w:dxaOrig=\"1440\" w:dyaOrig=\"480\"><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" id=\"_x0000_i1025\" alt=\"Go on\" style=\"width:72pt;height:24pt\"><v:imagedata xmlns:r=\"$r\" r:id=\"rId901\"/></v:shape>" +
+            "<w:control xmlns:r=\"$r\" r:id=\"rId902\" w:name=\"GoButton\" w:shapeid=\"_x0000_i1025\"/></w:object></w:r></w:p>"
+        val png = ByteArrayOutputStream().also { o -> android.graphics.Bitmap.createBitmap(144, 48, android.graphics.Bitmap.Config.ARGB_8888).also { it.eraseColor(-0xff0100) }.compress(android.graphics.Bitmap.CompressFormat.PNG, 90, o) }.toByteArray()
+        val rels = "<Relationship Id=\"rId901\" Type=\"$r/image\" Target=\"media/button.png\"/><Relationship Id=\"rId902\" Type=\"$r/control\" Target=\"activeX/activeX1.xml\"/>"
+        val click = "Private Sub GoButton_Click()\n  ActiveDocument.Content.Text = \"All new\"\nEnd Sub\n"
+        val f = doc("Sub Other()\nEnd Sub\n", "letter.docm") { b ->
+            val x = into(into(b, "word/document.xml", "<w:p[ >]", button), "word/_rels/document.xml.rels", "</Relationships>", rels)
+            val out = ByteArrayOutputStream()
+            ZipInputStream(x.inputStream()).use { z -> ZipOutputStream(out).use { o ->
+                while (true) { val e = z.nextEntry ?: break; val d = z.readBytes(); o.putNextEntry(ZipEntry(e.name)); o.write(if (e.name == "[Content_Types].xml") String(d).replace("</Types>", "<Default Extension=\"png\" ContentType=\"image/png\"/></Types>").toByteArray() else d); o.closeEntry() }
+                o.putNextEntry(ZipEntry("word/media/button.png")); o.write(png); o.closeEntry()
+                o.putNextEntry(ZipEntry("word/activeX/activeX1.xml")); o.write("<ax:ocx xmlns:ax=\"http://schemas.microsoft.com/office/2006/activeX\" ax:classid=\"{D7053240-CE69-11CD-A777-00DD01143C57}\" ax:persistence=\"persistPropertyBag\"/>".toByteArray()); o.closeEntry()
+            } }
+            out.toByteArray()
+        }
+        // The text for a button is in the module of the document, which each file with macros has.
+        val p = readMacros(f.readBytes())!!
+        f.writeBytes(saveMacros(f.name, f.readBytes(), f.readBytes(), p.change("", "ThisDocument", click)!!).bytes!!)
+        open(f)
+        tap("Go on")
+        allow()
+        until { has("All new") }
+        tap("Undo")
+        until { has("First line") }
     }
 }

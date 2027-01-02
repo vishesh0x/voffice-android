@@ -41,6 +41,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** What a button in a document does: it starts its macro, after a yes for the file. */
+internal val LocalMacroPress = staticCompositionLocalOf<((MacroPress) -> Unit)?> { null }
+
 /** What a macro left: why it stopped (null: it came to its end), and whether it asked to save the file. */
 class MacroEnd(val failure: MacroFailure?, val save: Boolean)
 
