@@ -198,6 +198,22 @@ internal fun rememberMacros(uri: android.net.Uri?, ready: Boolean): MacroState {
     return st
 }
 
+/** The formulas of [wb] use the functions of the macros, after a yes for the file [name]. */
+@Composable
+internal fun MacroFormulas(st: MacroState, wb: `in`.visheshraghuvanshi.voffice.office.Workbook, name: String) {
+    LaunchedEffect(wb, st.project, st.answered) {
+        val p = st.project?.takeIf { st.answered == MacroAnswered.ALLOWED }
+        wb.useFunctions(withContext(Dispatchers.Default) { p?.let { runCatching { macroFunctions(it, st.policy, name) }.getOrNull() } }, FormulaThread)
+    }
+}
+
+/** Formulas that use macros calculate on one thread of their own. */
+private object FormulaThread : `in`.visheshraghuvanshi.voffice.office.CalcAway {
+    private val one by lazy { java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "formulas").apply { isDaemon = true } } }
+    override val onScreen get() = Looper.myLooper() == Looper.getMainLooper()
+    override fun later(job: () -> Unit) = one.execute(job)
+}
+
 /** The line over the document that says that the macros are off. */
 @Composable
 internal fun MacroNote(st: MacroState, modifier: Modifier = Modifier) {

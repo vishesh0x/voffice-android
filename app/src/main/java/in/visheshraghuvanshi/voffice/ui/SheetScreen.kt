@@ -199,6 +199,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
         }
     }
     val macros = rememberMacros(uri, wb != null)
+    wb?.let { MacroFormulas(macros, it, title) }
     DraftOnStop(draftKey, dirty, wb?.let { b -> macros.into("draft.xlsm", macros.toSave(docUri == null), { null }) { os -> Formats.writeSheet(b, "draft.xlsx", os) } },
         autoUri = docUri, autoWrite = wb?.let { b -> { os -> Formats.writeSheet(b, docUri?.let { ctx.queryMeta(it).name } ?: "draft.xlsx", os) } },
         macros = macros.toSave(false), onAutoSaved = { dirty = false; macros.changed = false })

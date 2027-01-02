@@ -57,8 +57,8 @@ abstract class MacroTestBase : ScreenTestBase() {
         return File(File(ctx.filesDir, "m${System.nanoTime()}").also { it.mkdirs() }, name).also { it.writeBytes(out) }
     }
 
-    protected fun sheets(text: String, name: String = "sums.ods", also: (ByteArray) -> ByteArray = { it }): File {
-        val s = Sheet("One"); s.set(0, 0, "1"); s.set(1, 0, "2")
+    protected fun sheets(text: String, name: String = "sums.ods", formula: String? = null, also: (ByteArray) -> ByteArray = { it }): File {
+        val s = Sheet("One"); s.set(0, 0, "1"); s.set(1, 0, "2"); formula?.let { s.set(0, 1, it) }
         val b = ByteArrayOutputStream().also { Formats.writeSheet(Workbook(mutableListOf(s, Sheet("Two"))), name, it) }.toByteArray()
         return saved(also(b), text, name)
     }
@@ -190,6 +190,26 @@ class MacroTest : MacroTestBase() {
         tap("Go on")
         allow()
         cell("A1", "done")
+    }
+
+    /** The sheet shows [v] in a cell. */
+    private fun shows(v: String) = until { shown().any { n -> v in n.words() && SemanticsActions.SetText !in n.config } }
+
+    @Test fun formulasUseTheFunctionsOfMacrosAfterAYes() {
+        open(sheets("Function Twice(x)\n Twice = x * 2 + 0.25\nEnd Function\n$writes", formula = "=Twice(A2)"))
+        assertFalse("not before the yes", has("4.25"))
+        run(); allow()
+        shows("4.25")
+    }
+
+    @Test fun aSlowFunctionDoesNotHoldTheScreen() {
+        open(sheets("Function Slow(x)\n Do\n Loop\nEnd Function\n$writes", formula = "=Slow(A2)"))
+        tap("Macros…"); tap("Run"); allow()
+        val from = System.nanoTime()
+        until { has("The macro “Main” is done.") }
+        wait(3)
+        assertTrue("the screen waited", System.nanoTime() - from < 2_500_000_000)
+        shows("#VALUE!")
     }
 
     @Test fun aDialogOfAMacro() {

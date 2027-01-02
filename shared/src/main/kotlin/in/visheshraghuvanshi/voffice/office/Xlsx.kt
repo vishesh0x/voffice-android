@@ -242,6 +242,8 @@ class Sheet(var name: String) {
     var filter by androidx.compose.runtime.mutableStateOf<AutoFilter?>(null)
     /** Conditional formats; the first rule that covers a cell and whose condition it meets decides its look. */
     val cond = mutableStateListOf<CondRule>()
+    /** The looks of before, for the time in which the formulas calculate. */
+    @Volatile private var lastLooks: Map<Int, Map<Long, documents.core.CondLookRec>> = emptyMap()
     // What the rules give the cells, worked out in the Rust core for blocks of rows as they are asked for; a change of a cell or a
     // rule starts again. Formula rules (=$B2>10) read the whole workbook.
     private var epoch by androidx.compose.runtime.mutableIntStateOf(0)
@@ -252,6 +254,8 @@ class Sheet(var name: String) {
     fun condLook(r: Int, c: Int): documents.core.CondLookRec? {
         if (cond.isEmpty() || cond.none { it.covers(r, c) }) return null
         val at = r / COND_BLOCK
+        if (waits()) return lastLooks[at]?.get(cellKey(r, c))
+        if (book?.away != null) lastLooks = condLooks
         return condLooks.getOrPut(at) { SheetCalc.condLooks(this, at * COND_BLOCK, (at + 1) * COND_BLOCK - 1) }[cellKey(r, c)]
     }
     /** Data validations: lists to pick from and limits on what can be typed. */
@@ -387,16 +391,33 @@ class Sheet(var name: String) {
             if (t.isEmpty() && hasFormulas()) values()[k]?.let { return it }
             return literal(t)
         }
-        return values()[k] ?: SheetErr("#ERR!")
+        return values()[k] ?: if (waits()) "" else SheetErr("#ERR!")
+    }
+
+    /** The values of before, for the time in which the formulas calculate. */
+    @Volatile private var last: Map<Long, Any> = emptyMap()
+    /** Counts the times that the formulas calculated away from the screen: who reads a value draws again then. */
+    private var arrived by androidx.compose.runtime.mutableIntStateOf(0)
+    private val busy = java.util.concurrent.atomic.AtomicBoolean()
+
+    /** Whether the values of now are not there yet and the screen asks: they come from a thread of their own (see [CalcAway]). */
+    private fun waits(): Boolean {
+        val away = book?.away?.takeIf { it.onScreen } ?: return false
+        arrived
+        if (memo != null) return false
+        if (busy.compareAndSet(false, true)) away.later { try { values() } finally { busy.set(false); arrived++ } }
+        return true
     }
 
     /// The values of this sheet's formulas and of the cells their arrays spilled into, by cell key.
     private fun values(): Map<Long, Any> {
+        if (waits()) return last
         memo?.let { return it }
         synchronized(SheetCalc.lock) {
             memo?.let { return it }
             val g = generation
             val m = SheetCalc.values(this)
+            last = m
             if (generation == g) memo = m
             return m
         }
@@ -488,7 +509,24 @@ class StructureStep internal constructor(val prev: StructureStep?, val sheets: L
 class WholeBook internal constructor(internal val sheets: List<Pair<Sheet, documents.core.SheetEngine>>, internal val names: Map<String, String>, internal val step: StructureStep?, val size: Int)
 
 /** Sheets of one file. Sheets that do not belong to a workbook yet join this one (a temporary one-sheet copy for export does not take them). */
+/** Where the formulas calculate while they use functions of macros: a function can take seconds, so the screen does not wait for it. */
+interface CalcAway {
+    /** Whether this is the thread that the screen draws on. */
+    val onScreen: Boolean
+    /** Runs [job] on a thread of its own. */
+    fun later(job: () -> Unit)
+}
+
 class Workbook(val sheets: MutableList<Sheet>) {
+    /** The functions of the macros that the formulas can use, after the yes of the person. */
+    internal var functions: documents.core.MacroFunctions? = null; private set
+    internal var away: CalcAway? = null; private set
+    /** Lets the formulas use the functions [f] of the macros. Null takes them away. */
+    fun useFunctions(f: documents.core.MacroFunctions?, away: CalcAway) {
+        if (f == null && functions == null) return
+        functions = f; this.away = away.takeIf { f != null }
+        sheets.forEach { it.changedAll() }
+    }
     /** Workbook names (name to formula text such as "Data!$A$1:$A$9" or "=0.18"): filled from the file by RustCore,
      *  used by the Name Box and sent to the Rust engine for formula evaluation (see SheetCalc). */
     val names = mutableStateMapOf<String, String>()

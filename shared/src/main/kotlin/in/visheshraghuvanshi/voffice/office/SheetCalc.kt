@@ -43,6 +43,8 @@ internal object SheetCalc {
         var names: List<String> = emptyList()
         /** The workbook names last sent to the engine (null = none sent yet). */
         var sentNames: Map<String, String>? = null
+        /** The functions of macros that the engine has. */
+        var functions: documents.core.MacroFunctions? = null
         /** The rules of each sheet as the engine has them (see [rulesText]). */
         val sentRules = java.util.WeakHashMap<Sheet, Any>()
     }
@@ -66,6 +68,7 @@ internal object SheetCalc {
             n.engine.setNames(wbNames.keys.toList(), wbNames.values.toList())
             n.sentNames = wbNames
         }
+        if (wb != null && wb.functions !== n.functions) { n.engine.useFunctions(wb.functions); n.functions = wb.functions }
         list.forEachIndexed { i, sh ->
             val changes = sh.calc.take(n)
             when {
