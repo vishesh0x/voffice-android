@@ -396,14 +396,17 @@ class Sheet(var name: String) {
 
     /** The values of before, for the time in which the formulas calculate. */
     @Volatile private var last: Map<Long, Any> = emptyMap()
-    /** Counts the times that the formulas calculated away from the screen: who reads a value draws again then. */
+    /** Counts the times that the formulas calculated away from the screen, or that the functions of macros changed: who reads a value draws again then. */
     private var arrived by androidx.compose.runtime.mutableIntStateOf(0)
     private val busy = java.util.concurrent.atomic.AtomicBoolean()
 
+    /** The formulas can use other functions now, and no cell changed: the screen reads the values again. */
+    internal fun otherFunctions() { arrived++ }
+
     /** Whether the values of now are not there yet and the screen asks: they come from a thread of their own (see [CalcAway]). */
     private fun waits(): Boolean {
+        arrived   // always read: also a value from before the functions of macros came is read again when they come
         val away = book?.away?.takeIf { it.onScreen } ?: return false
-        arrived
         if (memo != null) return false
         if (busy.compareAndSet(false, true)) away.later { try { values() } finally { busy.set(false); arrived++ } }
         return true
@@ -526,6 +529,7 @@ class Workbook(val sheets: MutableList<Sheet>) {
         if (f == null && functions == null) return
         functions = f; this.away = away.takeIf { f != null }
         sheets.forEach { it.changedAll() }
+        sheets.forEach { it.otherFunctions() }
     }
     /** Workbook names (name to formula text such as "Data!$A$1:$A$9" or "=0.18"): filled from the file by RustCore,
      *  used by the Name Box and sent to the Rust engine for formula evaluation (see SheetCalc). */
