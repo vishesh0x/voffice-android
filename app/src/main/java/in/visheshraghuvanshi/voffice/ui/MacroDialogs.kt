@@ -34,8 +34,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -265,7 +263,7 @@ private fun Control(st: MacroDialogState, work: MacroWork, i: Int, c: MacroContr
         }
         MacroControlKind.SCROLL -> {
             val low = minOf(c.min, c.max).toFloat(); val top = maxOf(c.min, c.max).toFloat(); val name = st.nameOf(i)
-            Slider(c.now.toFloat().coerceIn(low, top), { v -> Math.round(v).let { if (it != c.now) give(MacroGiven.Number(it)) } }, Modifier.fillMaxWidth().semantics { contentDescription = name }, enabled = c.enabled, valueRange = low..maxOf(top, low + 1f))
+            ExSlider(c.now.toFloat().coerceIn(low, top), { v -> Math.round(v).let { if (it != c.now) give(MacroGiven.Number(it)) } }, Modifier.fillMaxWidth().semantics { contentDescription = name }, enabled = c.enabled, valueRange = low..maxOf(top, low + 1f))
         }
         MacroControlKind.PROGRESS -> LinearProgressIndicator(progress = { ((c.now.toLong() - c.min).toFloat() / (c.max.toLong() - c.min).coerceAtLeast(1)).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
         MacroControlKind.FRAME, MacroControlKind.PAGE -> {}
@@ -288,9 +286,18 @@ private fun rememberFocus(send: (MacroAct) -> Unit): (androidx.compose.ui.focus.
 private fun Field(st: MacroDialogState, i: Int, c: MacroControl, send: (MacroAct) -> Unit, write: (String) -> Unit) {
     val name = st.nameOf(i); val keys = remember { FocusRequester() }
     LaunchedEffect(st.focus) { if (st.focus == i) { quietly { keys.requestFocus() }; st.focus = null } }
+    if (c.password) {
+        // The hidden field has a state of its own: it gives what the person types to the macro, and takes what the macro puts in.
+        val state = remember { androidx.compose.foundation.text.input.TextFieldState(c.value) }; val give by rememberUpdatedState(write); val now by rememberUpdatedState(c)
+        LaunchedEffect(c.value) { if (state.text.toString() != c.value) state.edit { replace(0, length, c.value) } }
+        LaunchedEffect(state) { snapshotFlow { state.text.toString() }.collect { if (it != now.value) give(it) } }
+        OutlinedSecureTextField(state, Modifier.fillMaxWidth().focusRequester(keys).onFocusChanged(rememberFocus(send)).semantics { contentDescription = name }, enabled = c.enabled && !c.locked,
+            textObfuscationMode = androidx.compose.foundation.text.input.TextObfuscationMode.Hidden,
+            inputTransformation = if (c.limit > 0u) androidx.compose.foundation.text.input.InputTransformation { if (length > c.limit.toInt()) replace(c.limit.toInt(), length, "") } else null)
+        return
+    }
     OutlinedTextField(c.value.replace("\r\n", "\n"), { t -> write(if (c.limit > 0u) t.take(c.limit.toInt()) else t) },
         Modifier.fillMaxWidth().focusRequester(keys).onFocusChanged(rememberFocus(send)).semantics { contentDescription = name },
         enabled = c.enabled, readOnly = c.locked, singleLine = !c.lines, minLines = if (c.lines) 3 else 1, maxLines = if (c.lines) 8 else 1,
-        visualTransformation = if (c.password) PasswordVisualTransformation() else VisualTransformation.None,
         textStyle = LocalTextStyle.current.copy(textAlign = when (c.align.toInt()) { 1 -> TextAlign.Center; 2 -> TextAlign.End; else -> TextAlign.Start }))
 }

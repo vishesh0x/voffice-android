@@ -95,9 +95,9 @@ abstract class MacroTestBase : ScreenTestBase() {
     }
     /** The node that [pick] takes, as soon as it is there. */
     protected fun node(pick: (SemanticsNode) -> Boolean): SemanticsNode { until { shown().any(pick) }; return shown().last(pick) }
-    protected fun SemanticsNode.click() { config[SemanticsActions.OnClick].action!!(); wait(2) }
+    protected fun SemanticsNode.click() { assertTrue(config[SemanticsActions.OnClick].action!!()); wait(2) }
     protected fun tap(t: String) = node { n -> SemanticsActions.OnClick in n.config && (n.words().contains(t) || n.named(t)) && SemanticsActions.SetText !in n.config }.click()
-    protected fun write(now: (SemanticsNode) -> Boolean, t: String) { node { SemanticsActions.SetText in it.config && now(it) }.config[SemanticsActions.SetText].action!!(AnnotatedString(t)); wait(2) }
+    protected fun write(now: (SemanticsNode) -> Boolean, t: String) { node { SemanticsActions.SetText in it.config && now(it) }.config[SemanticsActions.SetText].action!!(AnnotatedString(t)).let(::assertTrue); wait(2) }
 
     protected open fun open(f: File) = open { SheetScreen(Uri.fromFile(f), {}) }
     protected fun open(screen: @Composable () -> Unit) { shot("macro") { screen() }; rule.mainClock.autoAdvance = false; until { has("This file has macros. They are off.") } }
@@ -215,11 +215,12 @@ class MacroTest : MacroTestBase() {
     @Test fun aDialogOfAMacro() {
         val form = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><dlg:window xmlns:dlg=\"http://openoffice.org/2000/dialog\" xmlns:script=\"http://openoffice.org/2000/script\" dlg:id=\"Dialog1\" dlg:left=\"10\" dlg:top=\"10\" dlg:width=\"160\" dlg:height=\"90\" dlg:title=\"Order\">" +
             "<dlg:bulletinboard><dlg:text dlg:id=\"L\" dlg:left=\"6\" dlg:top=\"8\" dlg:width=\"40\" dlg:height=\"10\" dlg:value=\"~Name\"/><dlg:textfield dlg:id=\"Name\" dlg:left=\"50\" dlg:top=\"6\" dlg:width=\"100\" dlg:height=\"12\"/>" +
+            "<dlg:text dlg:id=\"K\" dlg:left=\"6\" dlg:top=\"56\" dlg:width=\"40\" dlg:height=\"10\" dlg:value=\"Secret\"/><dlg:textfield dlg:id=\"Key\" dlg:left=\"50\" dlg:top=\"54\" dlg:width=\"100\" dlg:height=\"12\" dlg:echochar=\"*\" dlg:maxlength=\"4\"/>" +
             "<dlg:checkbox dlg:id=\"Fast\" dlg:left=\"6\" dlg:top=\"24\" dlg:width=\"100\" dlg:height=\"10\" dlg:value=\"Send it fast\" dlg:checked=\"false\"/>" +
             "<dlg:menulist dlg:id=\"Size\" dlg:left=\"6\" dlg:top=\"40\" dlg:width=\"60\" dlg:height=\"12\" dlg:dropdown=\"true\"><dlg:menupopup><dlg:menuitem dlg:value=\"Small\"/><dlg:menuitem dlg:value=\"Large\"/></dlg:menupopup></dlg:menulist>" +
             "<dlg:button dlg:id=\"Ok\" dlg:left=\"100\" dlg:top=\"70\" dlg:width=\"50\" dlg:height=\"14\" dlg:value=\"~Order it\" dlg:button-type=\"ok\" dlg:default=\"true\"/></dlg:bulletinboard></dlg:window>"
         val text = "Sub Main\n Dim d\n DialogLibraries.LoadLibrary(\"Standard\")\n d = CreateUnoDialog(DialogLibraries.Standard.Dialog1)\n If d.execute() = 1 Then\n" +
-            "  ThisComponent.Sheets(0).getCellByPosition(0, 0).String = d.getControl(\"Name\").Text & \"/\" & d.getControl(\"Fast\").State & \"/\" & d.getControl(\"Size\").SelectedItem\n End If\nEnd Sub\n"
+            "  ThisComponent.Sheets(0).getCellByPosition(0, 0).String = d.getControl(\"Name\").Text & \"/\" & d.getControl(\"Fast\").State & \"/\" & d.getControl(\"Size\").SelectedItem & \"/\" & d.getControl(\"Key\").Text\n End If\nEnd Sub\n"
         val f = sheets(text)
         // The dialog goes beside the module.
         val b = ByteArrayOutputStream()
@@ -235,11 +236,13 @@ class MacroTest : MacroTestBase() {
         until { has("Order it") }
         assertTrue("its title and where it comes from", has("Order") && has("From a macro in “sums.ods”"))
         write({ it.named("Name") }, "Eve")
+        write({ it.named("Secret") }, "abcdef")
+        assertTrue("its letters do not show", SemanticsProperties.Password in node { it.named("Secret") }.config)
         tap("Send it fast")
         node { it.named("Size") && SemanticsActions.OnClick in it.config }.click()
         tap("Large")
         tap("Order it")
-        cell("A1", "Eve/1/Large")
+        cell("A1", "Eve/1/Large/abcd")
     }
 }
 
@@ -379,7 +382,7 @@ class MacroEditTest : MacroTestBase() {
         backOut()
         tap("Save"); until { macrosOf(f).keys == setOf("Tools") }
     }
-    private fun backOut() { node { SemanticsActions.Dismiss in it.config }.config[SemanticsActions.Dismiss].action!!(); wait(8) }
+    private fun backOut() { node { SemanticsActions.Dismiss in it.config }.config[SemanticsActions.Dismiss].action!!().let(::assertTrue); wait(8) }
 
     @Test fun aFileThatHoldsNoMacrosGetsANewOne() {
         val f = plain("own.xlsx"); show(f); menu(); tap("Write a macro")

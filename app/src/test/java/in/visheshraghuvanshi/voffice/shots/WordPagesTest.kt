@@ -122,7 +122,7 @@ class WordPagesTest {
         assertEquals(listOf(false, true, false), doc.paras.map { it.colBreak })
         doc.paras[1] = doc.paras[1].snap().toPara()
         val out = java.io.ByteArrayOutputStream(); Docx.write(doc, out)
-        val xml = java.util.zip.ZipInputStream(out.toByteArray().inputStream()).use { z -> generateSequence { z.nextEntry }.first { it.name == "word/document.xml" }; z.readBytes().decodeToString() }
+        val xml = java.util.zip.ZipInputStream(out.toByteArray().inputStream()).use { z -> while (z.nextEntry.name != "word/document.xml") continue; z.readBytes().decodeToString() }
         assertTrue(xml, "w:type=\"column\"" in xml && "pageBreakBefore" !in xml)
         doc.paras[1].pageBreak = false
         assertEquals("no break at all", false, doc.paras[1].colBreak)

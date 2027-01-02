@@ -70,7 +70,7 @@ class HostileValuesTest {
             // How many answers the app asks for is its own number, not one of a file.
             val args = f.parameters.map { if (it.name == "n" || it.name == "count") r.nextInt(0, 50).let { v -> if (it.type.classifier == UInt::class) v.toUInt() else v } else make(it.type, r) }
             last.writeText(f.name + "\n" + args.joinToString("\n") { it.toString().take(2000) })   // what stopped the whole run, when one does
-            val call = pool.submit { f.call(*args.toTypedArray()) }
+            val call = pool.submit(java.util.concurrent.Callable { f.call(*args.toTypedArray()) })
             val fault = try { call.get(10, TimeUnit.SECONDS); null } catch (e: TimeoutException) { "takes more than 10 s" } catch (e: ExecutionException) {
                 val x = (e.cause as? InvocationTargetException)?.targetException ?: e.cause
                 if (x is documents.core.InternalException) "panic: ${x.message}" else null
