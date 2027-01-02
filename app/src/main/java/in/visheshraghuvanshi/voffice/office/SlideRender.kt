@@ -184,19 +184,31 @@ fun Pptx.draw(c: Canvas, s: SlideM, w: Float, h: Float, wPt: Float, frames: Map<
             val onDark = textOnDark(sh, bg)
             if (part.only != null) { SlideText.lay(sh, bw, bh, k, onDark, hide = part::hides)?.let { SlideText.draw(c, it, l, t, bw, bh) }; continue }
             sh.look?.shadow?.let { drawShadow(c, sh, it, l, t, bw, bh, k, frames) }
-            val hasFill = fillPaint(fillP, sh, l, t, bw, bh)
-            val hasLine = sh.table == null && linePaint(lineP, sh, k)
-            val img = sh.image
-            if (img == null) { if (hasFill || hasLine) drawOutline(c, sh, l, t, bw, bh, if (hasFill) fillP else null, if (hasLine) lineP else null) }
-            else {   // a picture sits between its shape's fill and its outline
-                if (hasFill) drawOutline(c, sh, l, t, bw, bh, fillP, null)
-                if (sh.opacity > 0f) drawPicture(c, sh, img, l, t, bw, bh, k, frames)
-                if (hasLine) drawOutline(c, sh, l, t, bw, bh, null, lineP)
+            val fx = sh.look?.effects
+            /** The shape without its words. */
+            fun body(c: Canvas) {
+                val hasFill = fillPaint(fillP, sh, l, t, bw, bh)
+                val hasLine = sh.table == null && linePaint(lineP, sh, k)
+                val img = sh.image
+                if (img == null) { if (hasFill || hasLine) drawOutline(c, sh, l, t, bw, bh, if (hasFill) fillP else null, if (hasLine) lineP else null) }
+                else {   // a picture sits between its shape's fill and its outline
+                    if (hasFill) drawOutline(c, sh, l, t, bw, bh, fillP, null)
+                    if (sh.opacity > 0f) drawPicture(c, sh, img, l, t, bw, bh, k, frames)
+                    if (hasLine) drawOutline(c, sh, l, t, bw, bh, null, lineP)
+                }
             }
-            sh.grid?.let { SlideTable.draw(c, it, l, t, k, bg) { cv, p, x, y, pw, ph -> drawPicture(cv, SShape(0f, 0f, 1f, 1f), p, x, y, pw, ph, k, frames) } }
-                ?: sh.table?.let { drawTable(c, it, l, t, bw, bh, k, sh.line ?: 0xFF333333.toInt(), dark, sh.tableFill) }
-            sh.chart?.let { ChartDraw.draw(c, it, l, t, bw, bh, k, if (dark) Color.WHITE else 0xFF333333.toInt()) }
-            if (part.words?.invoke(sh, l, t, bw, bh, onDark) != true) SlideText.lay(sh, bw, bh, k, onDark, hide = part::hides)?.let { SlideText.draw(c, it, l, t, bw, bh) }
+            fun whole(c: Canvas) {
+                val far = (fx?.softPt ?: 0f) * k
+                if (far > 0f) SlideEffects.soft(c, l, t, bw, bh, far, ::body) else body(c)
+                fx?.inner?.let { SlideEffects.inner(c, l, t, bw, bh, k, it, ::body) }
+                sh.grid?.let { SlideTable.draw(c, it, l, t, k, bg) { cv, p, x, y, pw, ph -> drawPicture(cv, SShape(0f, 0f, 1f, 1f), p, x, y, pw, ph, k, frames) } }
+                    ?: sh.table?.let { drawTable(c, it, l, t, bw, bh, k, sh.line ?: 0xFF333333.toInt(), dark, sh.tableFill) }
+                sh.chart?.let { ChartDraw.draw(c, it, l, t, bw, bh, k, if (dark) Color.WHITE else 0xFF333333.toInt()) }
+                if (part.words?.invoke(sh, l, t, bw, bh, onDark) != true) SlideText.lay(sh, bw, bh, k, onDark, hide = part::hides)?.let { SlideText.draw(c, it, l, t, bw, bh) }
+            }
+            if (fx != null && fx.glowPt > 0f) drawGlow(c, sh, fx, l, t, bw, bh, k)
+            fx?.mirror?.let { SlideEffects.mirror(c, l, t, bw, bh, k, it, ::whole) }
+            whole(c)
             }
         }
     }
@@ -542,6 +554,20 @@ private fun linePaint(p: Paint, sh: SShape, k: Float): Boolean {
 private fun pathOf(cmds: List<documents.core.SlidePathCmd>): Path = Path().apply {
     for (cmd in cmds) { val q = cmd.p
         when (cmd.op.toInt()) { 0 -> moveTo(q[0], q[1]); 1 -> lineTo(q[0], q[1]); 2 -> cubicTo(q[0], q[1], q[2], q[3], q[4], q[5]); 3 -> quadTo(q[0], q[1], q[2], q[3]); 4 -> close() } }
+}
+
+/** Light around the shape: its outline grown and soft, in the colour of the light. */
+private fun drawGlow(c: Canvas, sh: SShape, fx: documents.core.SlideEffects, l: Float, t: Float, bw: Float, bh: Float, k: Float) {
+    val filled = sh.image != null || (sh.look?.fill?.let { it.kind.toInt() != SlideLook.NONE } ?: (sh.fill != null))
+    val line = sh.look?.line?.takeIf { it.color != null }?.let { if (it.widthPt > 0f) it.widthPt else 1.2f } ?: if (sh.line != null) maxOf(sh.lineW, 1.2f) else 0f
+    if (!filled && line == 0f) return
+    val far = (fx.glowPt * k).coerceAtMost(4000f)
+    val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = fx.glow; strokeJoin = Paint.Join.ROUND; strokeWidth = line * k + far
+        style = if (filled) Paint.Style.FILL_AND_STROKE else Paint.Style.STROKE
+        maskFilter = BlurMaskFilter((far / 2).coerceAtLeast(0.5f), BlurMaskFilter.Blur.NORMAL)
+    }
+    if (filled) drawOutline(c, sh, l, t, bw, bh, p, null) else drawOutline(c, sh, l, t, bw, bh, null, p)
 }
 
 /**

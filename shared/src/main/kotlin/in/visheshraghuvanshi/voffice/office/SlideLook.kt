@@ -29,7 +29,7 @@ object SlideLook {
     fun isRich(s: SlideShapeStyle?): Boolean {
         if (s == null) return false
         val f = s.fill; val l = s.line
-        return s.shadow != null || (f != null && (f.kind.toInt() == LINEAR || f.kind.toInt() == RADIAL || (f.kind.toInt() == SOLID && (f.color ushr 24) != 0xFF))) ||
+        return s.shadow != null || s.effects != null || (f != null && (f.kind.toInt() == LINEAR || f.kind.toInt() == RADIAL || (f.kind.toInt() == SOLID && (f.color ushr 24) != 0xFF))) ||
             (l?.color != null && (l.dash.toInt() != 0 || l.head.toInt() != 0 || l.tail.toInt() != 0 || (l.color!! ushr 24) != 0xFF || l.widthPt > 0f))
     }
 

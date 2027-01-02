@@ -6,6 +6,8 @@ import android.graphics.Color
 import android.graphics.Rect
 import documents.core.DeckRecolor
 import documents.core.DeckTile
+import documents.core.SlideEffects
+import documents.core.SlideMirror
 import documents.core.SlideShadow
 import documents.core.SlideShapeStyle
 import `in`.visheshraghuvanshi.voffice.office.Picture
@@ -97,5 +99,31 @@ class SlideLookTest : ScreenTestBase() {
         assertEquals(Color.GREEN, at(Color.TRANSPARENT, 210)); assertEquals(Color.WHITE, at(Color.TRANSPARENT, 250)); assertEquals(Color.WHITE, at(Color.TRANSPARENT, 310))
         assertEquals("a full picture", Color.GREEN, at(Color.BLUE, 310))
         assertEquals("a fill behind it", Color.GREEN, at(Color.TRANSPARENT, 310, Color.YELLOW))
+    }
+
+    @Test fun lightSoftEdgesAShadowInAShapeAndItsMirror() {
+        fun box(glowPt: Float = 0f, soft: Float = 0f, inner: SlideShadow? = null, mirror: SlideMirror? = null, image: Picture? = null) =
+            slide(SShape(0.1f, 0.2f, 0.2f, 0.2f, fill = Color.RED, image = image, look = SlideShapeStyle(null, null, null, false, false, SlideEffects(Color.GREEN, glowPt, soft, inner, mirror))))
+        fun green(p: Int) = Color.green(p) > 200 && Color.red(p) < 240
+        // A red box of 200 x 100 at 100, 100.
+        box(glowPt = 30f).let { b ->
+            assertTrue(green(b.getPixel(304, 150)) && green(b.getPixel(200, 96))); assertEquals(Color.RED, b.getPixel(200, 150)); assertEquals(Color.WHITE, b.getPixel(350, 150))
+            assertTrue("it gets weaker", Color.red(b.getPixel(303, 150)) < Color.red(b.getPixel(318, 150)))
+        }
+        for (pic in listOf(null, two)) box(soft = 20f, image = pic).let { b ->
+            assertTrue("nothing at the edge", Color.green(b.getPixel(101, 150)) > 220); assertEquals("${pic != null}", Color.RED, b.getPixel(150, 150))
+            assertTrue("half on the way", Color.green(b.getPixel(110, 150)) in 90..165)
+        }
+        box(inner = SlideShadow(Color.BLACK, 0f, 10f, 0f)).let { b ->
+            assertEquals("the hole is moved to the right", Color.BLACK, b.getPixel(104, 150)); assertEquals(Color.RED, b.getPixel(115, 150)); assertEquals(Color.RED, b.getPixel(296, 150)); assertEquals(Color.WHITE, b.getPixel(97, 150))
+        }
+        box(mirror = SlideMirror(10f, 0f, 0.5f, 0f, 0f, 0.5f)).let { b ->
+            assertEquals("it starts 10 under the box", Color.WHITE, b.getPixel(200, 205)); assertTrue(b.getPixel(200, 212).let { Color.red(it) > 250 && Color.green(it) in 120..150 })
+            assertTrue(Color.green(b.getPixel(200, 240)) in 180..215); assertEquals("and ends at half of its height", Color.WHITE, b.getPixel(200, 262))
+        }
+        // It is upside down: the picture on top of a box is the lowest in its mirror.
+        val b = slide(SShape(0.1f, 0.2f, 0.2f, 0.2f, listOf(SLine("HHHH", 30f, align = 0)), anchor = 0, fill = Color.RED, look = SlideShapeStyle(null, null, null, false, false, SlideEffects(0, 0f, 0f, null, SlideMirror(0f, 0f, 1f, 1f, 0f, 1f)))))
+        fun dark(y: Int) = (100 until 300).count { b.getPixel(it, y) != Color.RED }
+        assertTrue(dark(120) > 5 && dark(280) > 5 && dark(220) == 0)
     }
 }
