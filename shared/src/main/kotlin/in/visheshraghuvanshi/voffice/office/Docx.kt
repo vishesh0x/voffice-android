@@ -405,6 +405,8 @@ class Para(style: PStyle = PStyle.BODY, runs: List<Run> = emptyList()) {
     constructor(style: PStyle, text: String) : this(style, if (text.isEmpty()) emptyList() else listOf(Run(text)))
     /** Its own number while the app runs: the key of its row on the screen (two objects can have one identity hash). */
     val id: Int = ids.incrementAndGet()
+    /** The number of the paragraph that this one stands for after an undo: what hangs on that one (a comment) goes over to it. */
+    internal var standsFor: Int = id
     private var styleState by mutableStateOf(style)
     /** Changing the style here drops the file's own style id, so the new style's look applies. */
     var style: PStyle
@@ -832,32 +834,57 @@ class DocModel(paras: List<Para> = listOf(Para()), looks: DocLooks = DocLooks.De
  * undo); it keeps the state before the change. Up to [limit] steps.
  */
 class DocHistory(private val m: DocModel, private val limit: Int = 100) {
-    /** The paragraphs and the page setup / styles (which the page setup dialog replaces as a whole). */
-    private data class State(val paras: List<ParaSnap>, val looks: DocLooks)
+    /**
+     * The paragraphs and the page setup / styles (which the page setup dialog replaces as a whole). [marks] are the numbers of the
+     * paragraphs, so that a comment finds its paragraph again, and [rest] is what the document has beside them; only [replace] changes it.
+     */
+    private class State(val paras: List<ParaSnap>, val marks: IntArray, val looks: DocLooks, val rest: DocRest)
+    private var rest = DocRest()
     /**
      * The state now. A paragraph that did not change keeps the snapshot object of the last state, so the steps share them and a step
      * of a large document costs about one reference per paragraph.
      */
-    private fun state(before: List<ParaSnap> = last.paras): State {
+    private fun state(before: List<ParaSnap>): State {
         val now = ArrayList<ParaSnap>(m.paras.size)
         for ((i, p) in m.paras.withIndex()) { val s = p.snap(); val old = before.getOrNull(i); now += if (old == s) old else s }
-        return State(now, m.looks)
+        return State(now, IntArray(m.paras.size) { m.paras[it].standsFor }, m.looks, rest)
     }
     /** Fewer steps for very long documents: about 4 million kept paragraph references in all (100 steps up to 40,000 paragraphs). */
     private val steps get() = (4_000_000 / m.paras.size.coerceAtLeast(1)).coerceIn(5, limit)
-    private fun restore(s: State) { m.restore(s.paras); m.looks = s.looks }
+    /** Puts [s] back. [record] ran just before, so [last] is what the document has now. */
+    private fun restore(s: State) {
+        if (s.rest !== rest) rest.take(m)
+        // A paragraph that is the same in both states stays the same object.
+        val have = HashMap<Int, Int>(); last.marks.forEachIndexed { i, k -> have[k] = i }
+        val old = m.paras.toList()
+        val now = s.paras.mapIndexed { i, t ->
+            val k = have[s.marks[i]]
+            if (k != null && (last.paras[k] === t || last.paras[k] == t)) old[k] else t.toPara().also { it.standsFor = s.marks[i] }
+        }
+        m.paras.clear(); m.paras.addAll(now.ifEmpty { listOf(Para()) })
+        m.looks = s.looks
+        if (s.rest !== rest) { rest = s.rest; rest.give(m) }
+        hang()
+    }
+    /** Comments and bookmarks go to the paragraphs that stand for theirs. */
+    private fun hang() {
+        if (m.comments.isEmpty() && m.bookmarks.isEmpty()) return
+        val at = HashMap<Int, Para>(); m.paras.forEach { at[it.standsFor] = it }
+        for (c in m.comments) c.para?.let { p -> at[p.standsFor]?.let { if (it !== p) c.para = it } }
+        for (b in m.bookmarks) b.para?.let { p -> at[p.standsFor]?.let { if (it !== p) b.para = it } }
+    }
     private val undos = ArrayDeque<State>()
     private val redos = ArrayDeque<State>()
     private var last: State = state(emptyList())
     var canUndo by mutableStateOf(false); private set
     var canRedo by mutableStateOf(false); private set
     private fun update() { canUndo = undos.isNotEmpty(); canRedo = redos.isNotEmpty() }
+    private fun push(s: State) { undos.addLast(s); while (undos.size > steps) undos.removeFirst() }
 
     fun record() {
-        val now = state()
-        if (now == last) return
-        undos.addLast(last); while (undos.size > steps) undos.removeFirst()
-        redos.clear(); last = now; update()
+        val now = state(last.paras)
+        if (now.paras == last.paras && now.looks == last.looks) return
+        push(last); redos.clear(); last = now; update()
     }
     fun undo(): Boolean {
         record()
@@ -867,6 +894,39 @@ class DocHistory(private val m: DocModel, private val limit: Int = 100) {
     fun redo(): Boolean {
         val next = redos.removeLastOrNull() ?: return false
         undos.addLast(last); restore(next); last = next; update(); return true
+    }
+
+    /** The document becomes [new] (what a macro left), as one step. [new] gives its paragraphs away. */
+    fun replace(new: DocModel) {
+        record(); rest.take(m); push(last); redos.clear()
+        m.paras.clear(); m.paras.addAll(new.paras); m.looks = new.looks
+        rest = DocRest().also { it.take(new); it.give(m) }
+        last = state(last.paras); update()
+    }
+}
+
+/** What a document has beside its paragraphs and its looks. */
+internal class DocRest {
+    private var texts = emptyList<String>(); private var flags = emptyList<Boolean>()
+    private var arts = HfArt() to HfArt()
+    private var fonts = emptyList<EmbeddedFont>()
+    private var kept: documents.core.DocKept? = null; private var leftOut = emptyList<UInt>()
+    private var comments = emptyList<Comment>(); private var bookmarks = emptyList<Bookmark>()
+    private var notes = emptyList<String>() to emptyList<String>()
+    private var sections = emptyList<SectionProps>()
+
+    fun take(m: DocModel) {
+        texts = listOf(m.header, m.footer, m.firstHeader, m.firstFooter, m.evenHeader, m.evenFooter, m.watermark); flags = listOf(m.firstPage, m.evenOdd)
+        arts = m.headerArt to m.footerArt; fonts = m.fonts; kept = m.kept; leftOut = m.leftOut
+        comments = m.comments.toList(); bookmarks = m.bookmarks.toList(); notes = m.footnotes.toList() to m.endnotes.toList(); sections = m.sections.toList()
+    }
+    fun give(m: DocModel) {
+        m.header = texts[0]; m.footer = texts[1]; m.firstHeader = texts[2]; m.firstFooter = texts[3]; m.evenHeader = texts[4]; m.evenFooter = texts[5]; m.watermark = texts[6]
+        m.firstPage = flags[0]; m.evenOdd = flags[1]
+        m.headerArt = arts.first; m.footerArt = arts.second; m.fonts = fonts; m.kept = kept; m.leftOut = leftOut
+        m.comments.clear(); m.comments.addAll(comments); m.bookmarks.clear(); m.bookmarks.addAll(bookmarks)
+        m.footnotes.clear(); m.footnotes.addAll(notes.first); m.endnotes.clear(); m.endnotes.addAll(notes.second)
+        m.sections.clear(); m.sections.addAll(sections)
     }
 }
 
