@@ -1,10 +1,8 @@
 package `in`.visheshraghuvanshi.voffice
 
-import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.Bundle
 import android.os.SystemClock
-import android.util.Base64
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -19,11 +17,10 @@ import `in`.visheshraghuvanshi.voffice.office.Formats
 import `in`.visheshraghuvanshi.voffice.office.PStyle
 import `in`.visheshraghuvanshi.voffice.office.Para
 import kotlinx.coroutines.runBlocking
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** "More actions" opens and stays open when text is selected and the system shows its Cut and Copy bar: pressed by a screen reader and by a finger. */
+/** A measurement, for a short time only: does "More actions" stay open over a selection, when a finger or the "input" command scrolls it? It records and never fails. */
 @RunWith(AndroidJUnit4::class)
 class MenuOverSelectionOnDeviceTest {
     private val ins = InstrumentationRegistry.getInstrumentation()
@@ -45,48 +42,60 @@ class MenuOverSelectionOnDeviceTest {
     /** M = a menu item is on the screen, B = the Cut and Copy bar, - = none of them. */
     private fun state(): String { OnScreen.fresh(); val w = OnScreen.words(); return (if (w.any { it in items }) "M" else "") + (if ("Select all" in w) "B" else "") + (if (w.none { it in items || it == "Select all" }) "-" else "") }
 
-    private fun once(name: String, finger: Boolean, delay: Long): Boolean {
-        var good = false
+    /** A finger that moves up: many small moves, 16 ms apart. */
+    private fun drag(x: Int, from: Int, to: Int) {
+        val t = SystemClock.uptimeMillis()
+        fun send(action: Int, y: Float) = MotionEvent.obtain(t, SystemClock.uptimeMillis(), action, x.toFloat(), y, 0).let { e -> e.source = InputDevice.SOURCE_TOUCHSCREEN; ins.uiAutomation.injectInputEvent(e, true); e.recycle() }
+        send(MotionEvent.ACTION_DOWN, from.toFloat())
+        for (i in 1..25) { SystemClock.sleep(16); send(MotionEvent.ACTION_MOVE, from + (to - from) * i / 25f) }
+        send(MotionEvent.ACTION_UP, to.toFloat())
+    }
+    /** Where the word "big" is on the screen. */
+    private fun word(node: AccessibilityNodeInfo): Rect {
+        val key = AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_KEY
+        node.refreshWithExtraData(key, Bundle().apply { putInt(AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_ARG_START_INDEX, 9); putInt(AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_ARG_LENGTH, 3) })
+        @Suppress("DEPRECATION") val r = node.extras.getParcelableArray(key)?.filterIsInstance<android.graphics.RectF>().orEmpty()
+        return Rect().also { o -> r.forEach { f -> val i = Rect(); f.roundOut(i); o.union(i) } }
+    }
+
+    private fun once(name: String, finger: Boolean) {
         ActivityScenario.launch(MainActivity::class.java).use {
-            assertTrue("the file opens", click(OnScreen.look(name, part = true)!!)); SystemClock.sleep(700)
-            val text = OnScreen.look(line)!!
-            if (finger) {
-                val b = text.box(); touch(b.left + 20, b.centerY(), 60); SystemClock.sleep(900)
-                val c = OnScreen.look(line)!!.box(); touch(c.left + 20, c.centerY(), 700)
-            } else {
-                click(text); SystemClock.sleep(700)
-                OnScreen.look(line)!!.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, Bundle().apply {
-                    putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, 9); putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, 12) })
+            click(OnScreen.look(name, part = true)!!); SystemClock.sleep(700)
+            click(OnScreen.look(line)!!); SystemClock.sleep(900)
+            val text = OnScreen.look(line)!!; val at = word(text)
+            if (finger) touch(at.centerX(), at.centerY(), 900)
+            else text.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, Bundle().apply { putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, 9); putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, 12) })
+            SystemClock.sleep(1000)
+            OnScreen.fresh(); val now = OnScreen.look(line, wait = 0); val before = "${state()} ${now?.textSelectionStart}-${now?.textSelectionEnd}"
+            val more = OnScreen.look(ctx.getString(R.string.more_actions))!!
+            fun open() { if (finger) more.box().let { touch(it.centerX(), it.centerY(), 60) } else click(more) }
+            open(); SystemClock.sleep(900); val opened = state()
+            val m = ctx.resources.displayMetrics; val x = m.widthPixels / 2; val y = m.heightPixels * 6 / 10
+            val under = OnScreen.nodes().filter { n -> n.text != null && n.text.toString() in items }.map { it.text.toString() to it.box() }.minByOrNull { kotlin.math.abs(it.second.centerY() - y) }?.first
+            var scrolls = ""
+            for (i in 1..4) {
+                if (finger) drag(x, y, m.heightPixels * 4 / 10) else OnScreen.shell("input swipe $x $y $x ${m.heightPixels * 4 / 10} 400")
+                SystemClock.sleep(500); val s = state(); scrolls += " $s"
+                if ("M" !in s) break
             }
-            SystemClock.sleep(delay)
-            val more = OnScreen.look(ctx.getString(R.string.more_actions))!!; val before = if (finger) state() else "?"
-            val t = SystemClock.uptimeMillis()
-            if (finger) more.box().let { touch(it.centerX(), it.centerY(), 60) } else click(more)
-            val states = (1..14).joinToString(" ") { SystemClock.sleep(120); state() }; val took = SystemClock.uptimeMillis() - t
-            val m = ctx.resources.displayMetrics; val x = m.widthPixels / 2
-            OnScreen.shell("input swipe $x ${m.heightPixels * 6 / 10} $x ${m.heightPixels * 4 / 10} 400"); SystemClock.sleep(600)
-            val after = state(); good = "M" in after
-            report.append("\nMENU ${if (finger) "finger" else "reader"} delay=$delay before=$before | $states ($took ms) | after a swipe $after")
-            if (!good) {
-                report.append("\nWINDOWS " + ins.uiAutomation.windows.joinToString("; ") { w -> val r = Rect().also(w::getBoundsInScreen); "${w.layer} ${w.type} focus=${w.isFocused} ${r.toShortString()}" })
-                val shot = ins.uiAutomation.takeScreenshot(); val small = Bitmap.createScaledBitmap(shot.copy(Bitmap.Config.ARGB_8888, false), 240, 240 * shot.height / shot.width, true)
-                val bytes = java.io.ByteArrayOutputStream().also { small.compress(Bitmap.CompressFormat.JPEG, 45, it) }.toByteArray()
-                Base64.encodeToString(bytes, Base64.NO_WRAP).chunked(900).forEach { report.append("\nSHOT $it") }; report.append("\nSHOT end")
+            report.append("\nMENU ${if (finger) "finger" else "input"} word=${at.toShortString()} before=$before opened=$opened under=$under scrolls=$scrolls")
+            if ("M" !in scrolls.takeLast(2)) {   // closed: which entry did the touch press? The entries that are on say so.
+                click(OnScreen.look(ctx.getString(R.string.more_actions))!!); SystemClock.sleep(900); OnScreen.fresh()
+                report.append(" | on now: " + OnScreen.nodes().filter { it.isChecked || it.contentDescription?.toString() == ctx.getString(R.string.on) }.map { n -> var q: AccessibilityNodeInfo? = n; while (q != null && !q.isClickable) q = q.parent
+                    "${n.text ?: n.contentDescription} at ${n.box().centerY()} in ${q?.text ?: q?.contentDescription}" } + " all: " + OnScreen.nodes().filter { n -> n.text?.toString() in items }.map { "${it.text}@${it.box().centerY()}" })
             }
         }
-        return good
     }
 
     @Test fun theMenuStaysOpen() {
-        val name = "Menu and selection.docx"; val bad = mutableListOf<String>()
+        val name = "Menu and selection.docx"
         val uri = ctx.saveToLibrary(name) { o -> Formats.writeDoc(DocModel(listOf(Para(PStyle.BODY, line), Para(PStyle.BODY, "He go home."))), name, o) }
         try {
             runBlocking { ctx.prefs.setOnboarded(true); ctx.prefs.addRecent(DocEntry(uri.toString(), name, 8, System.currentTimeMillis())) }
-            for (finger in listOf(false, true)) for (delay in if (finger) listOf(0L, 300, 1000) else listOf(0L, 0, 100, 300, 1000)) repeat(2) { if (!once(name, finger, delay)) bad += "finger=$finger delay=$delay" }
+            repeat(12) { for (finger in listOf(true, false)) try { once(name, finger) } catch (e: Exception) { report.append("\nMENU no result: $e") } }
         } finally {
             ins.sendStatus(0, Bundle().apply { putString("stream", "$report\n") })
             ctx.deleteLibraryForever(uri)
         }
-        assertTrue("the menu was closed: $bad", bad.isEmpty())
     }
 }

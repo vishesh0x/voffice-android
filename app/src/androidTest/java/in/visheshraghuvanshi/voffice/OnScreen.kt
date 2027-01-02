@@ -36,11 +36,12 @@ internal object OnScreen {
         while (true) {
             nodes().firstOrNull { n -> listOf(n.text, n.contentDescription).any { it != null && (it.toString() == what || part && what in it) } }?.let { return it }
             if (SystemClock.uptimeMillis() > end) return null
-            // What is below the edge of the screen has no node yet: a slow swipe up.
+            // What is below the edge of the screen has no node yet. The lists scroll by their own action, as a screen reader does it:
+            // on the Android 10 emulator, a swipe of the "input" command can close an open menu.
             if (scroll) {
-                val m = ctx.resources.displayMetrics; val x = m.widthPixels / 2
-                if (steps.size < 12) note("before a swipe from $x,${m.heightPixels * 6 / 10} for \"$what\"")
-                shell("input swipe $x ${m.heightPixels * 6 / 10} $x ${m.heightPixels * 4 / 10} 400"); SystemClock.sleep(1000)
+                val lists = nodes().filter { AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD in it.actionList }
+                if (steps.size < 12) note("before a scroll (${lists.size} lists) for \"$what\"")
+                lists.forEach { it.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) }; SystemClock.sleep(600)
             }
             SystemClock.sleep(400); fresh()
         }
