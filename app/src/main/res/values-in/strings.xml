@@ -1859,4 +1859,7 @@
     <string name="macro_less">Lebih sedikit</string>
     <string name="macro_files">File yang selalu boleh menjalankan makronya: %1$s</string>
     <string name="macro_all_off">Nonaktifkan semua</string>
+    <string name="comment_on_slide_hint">Komentari slide ini</string>
+    <string name="no_comments_on_slide">Belum ada komentar di slide ini.</string>
+    <string name="comments_on_slide">Komentar di slide ini: %1$d</string>
 </resources>

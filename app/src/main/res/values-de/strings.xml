@@ -1887,4 +1887,7 @@
     <string name="macro_less">Weniger</string>
     <string name="macro_files">Dateien, die ihre Makros immer ausführen dürfen: %1$s</string>
     <string name="macro_all_off">Alle ausschalten</string>
+    <string name="comment_on_slide_hint">Diese Folie kommentieren</string>
+    <string name="no_comments_on_slide">Noch keine Kommentare zu dieser Folie.</string>
+    <string name="comments_on_slide">Kommentare zu dieser Folie: %1$d</string>
 </resources>

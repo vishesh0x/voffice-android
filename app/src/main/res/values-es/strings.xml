@@ -1915,4 +1915,7 @@
     <string name="macro_less">Menos</string>
     <string name="macro_files">Archivos que siempre pueden ejecutar sus macros: %1$s</string>
     <string name="macro_all_off">Desactivar todas</string>
+    <string name="comment_on_slide_hint">Comenta esta diapositiva</string>
+    <string name="no_comments_on_slide">Aún no hay comentarios en esta diapositiva.</string>
+    <string name="comments_on_slide">Comentarios en esta diapositiva: %1$d</string>
 </resources>

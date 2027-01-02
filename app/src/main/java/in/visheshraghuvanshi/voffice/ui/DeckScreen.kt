@@ -39,6 +39,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.Comment
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
@@ -193,6 +194,7 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
     var showPictures by remember { mutableStateOf(false) }
     var showPdfOptions by remember { mutableStateOf(false) }
     var showNotesPage by remember { mutableStateOf(false) }
+    var showComments by remember { mutableStateOf(false) }
     var showPreview by remember { mutableStateOf(false) }
     var pdfOptions by remember { mutableStateOf(SlidePdfOptions()) }
     // Undo / redo behind the EditorHistory seam (docs/CORE_EDIT_MIGRATION.md): moments of the core that share the
@@ -319,7 +321,9 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
     if (current >= count && count > 0) current = count - 1
 
     val pptxOut = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.presentationml.presentation")) { dst ->
-        val d = deck; if (dst != null && d != null) { val pd = doc; val inPlace = pd is PptxDoc && !outlineMode; scope.exportFile(ctx, dst, ctx.getString(R.string.saved), ::toast) { if (inPlace) pd.write(it) else Pptx.write(d, it) } }
+        val d = deck; if (dst != null && d != null) { val pd = doc; val inPlace = pd is PptxDoc && !outlineMode; scope.exportFile(ctx, dst, ctx.getString(R.string.saved), ::toast) {
+            if (inPlace) pd.write(it) else if (pd != null && !outlineMode) it.write(pd.withComments(java.io.ByteArrayOutputStream().also { b -> Pptx.write(d, b) }.toByteArray())) else Pptx.write(d, it)
+        } }
     }
     val pdfOut = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { dst ->
         val d = deck; val opt = pdfOptions
@@ -500,6 +504,7 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                             DropdownMenuItem(text = { Text(stringResource(R.string.print)) }, leadingIcon = { Icon(Icons.Rounded.Print, null) }, onClick = { menu = false; printDeck() })
                             DropdownMenuItem(text = { Text(stringResource(R.string.export_as_pdf)) }, leadingIcon = { Icon(Icons.Rounded.PictureAsPdf, null) }, onClick = { menu = false; showPdfOptions = true }, enabled = count > 0)
                             DropdownMenuItem(text = { Text(stringResource(R.string.notes_page)) }, leadingIcon = { Icon(Icons.Rounded.EditNote, null) }, onClick = { menu = false; showNotesPage = true }, enabled = count > 0)
+                            if (!outlineMode && doc != null) DropdownMenuItem(text = { Text(stringResource(R.string.comments)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Comment, null) }, onClick = { menu = false; showComments = true }, enabled = count > 0)
                             DropdownMenuItem(text = { Text(stringResource(R.string.preview_transition)) }, leadingIcon = { Icon(Icons.Rounded.Replay, null) }, onClick = { menu = false; showPreview = true }, enabled = count > 0)
                             DropdownMenuItem(text = { Text(stringResource(R.string.slide_sorter)) }, leadingIcon = { Icon(Icons.Rounded.GridView, null) }, onClick = { menu = false; showSorter = true }, enabled = count > 0)
                             // One item and a small choice (this slide or all, PNG or JPG) in place of four export lines.
@@ -538,6 +543,8 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                             MenuRow(R.string.delete, Icons.Rounded.Delete, enabled = count > 1) { close(); slideCommand(DeckSlideCommand.Delete(i)) { it.delete(i) }; current = i.coerceAtMost(count - 2).coerceAtLeast(0) }
                         }
                     }
+                    val noted = remember(doc, readVer, d.slides.size, outlineMode) { if (outlineMode) emptyList() else doc?.let { x -> d.slides.indices.map { x.comments(it).size } }.orEmpty() }
+                    fun commentsOf(i: Int) = noted.getOrElse(i) { 0 }
                     val thumbs: @Composable () -> Unit = {
                         if (win.compact) LazyRow(contentPadding = PaddingValues(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             itemsIndexed(d.slides) { i, s -> Thumb(i, s, d, i == current, { close -> slideMenu(i, close) }) { current = i } }
@@ -592,6 +599,7 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                                     tableFor?.let { id -> objs.firstOrNull { it.id == id }?.let { o ->
                                         Box(Modifier.offset { androidx.compose.ui.unit.IntOffset((o.x * w).toInt(), (o.y * w * d.hPt / d.wPt).toInt()) }) { TableMenu(true, { tableFor = null }) { r, c -> tableFor = id; insert.table(r, c); tableFor = null } } } }
                                     if (chartFor != null) ChartInsertDialog({ chartFor = null }) { kind, cats, series, name -> insert.chart(kind, cats, series, name); chartFor = null }
+                                    if (!text.isOpen) SlideCommentsMark(commentsOf(current), Modifier.align(Alignment.TopEnd)) { showComments = true }
                                 }
                             } else androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 // Reading: pinch, Ctrl + wheel or Ctrl + = to look closer at small text, then drag to pan.
@@ -602,6 +610,7 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                                     Box(Modifier.widthIn(max = 1000.dp).aspectRatio(d.shape).onContextPress { menuAt = it }) {
                                         SlideCanvas(sl, d, Modifier.fillMaxSize().zoomed(slideZoom))
                                         MenuAt(menuAt, { menuAt = null }) { slideMenu(current) { menuAt = null } }
+                                        SlideCommentsMark(commentsOf(current), Modifier.align(Alignment.TopEnd)) { showComments = true }
                                     }
                                 }
                             }
@@ -623,6 +632,7 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
                                     Box(Modifier.fillMaxWidth().onContextPress { menuAt = it }) {
                                         SlideCanvas(s, d, Modifier.fillMaxWidth().shadow(3.dp, MaterialTheme.shapes.small).clip(MaterialTheme.shapes.small), border = false)
                                         MenuAt(menuAt, { menuAt = null }) { slideMenu(i) { menuAt = null } }
+                                        SlideCommentsMark(commentsOf(i), Modifier.align(Alignment.TopEnd)) { current = i; showComments = true }
                                     }
                                     Text(pageOf(i + 1, d.slides.size), style = MaterialTheme.typography.labelSmall.counterDirection(), color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
@@ -735,6 +745,7 @@ fun DeckScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templa
         pdfOptions = opt; showPdfOptions = false; pdfOut.launch(title.substringBeforeLast('.') + ".pdf")
     }
     if (showNotesPage) deck?.let { NotesPageDialog(it, current) { showNotesPage = false } }
+    if (showComments && !outlineMode) doc?.let { SlideCommentsSheet(it, current, readVer, { block -> edit(false, block) }) { showComments = false } }
     if (showPreview) deck?.let { SlidePreviewDialog(it, current) { showPreview = false } }
     if (showName) {
         var name by remember { mutableStateOf(sourceName?.substringBeforeLast('.') ?: outline.firstOrNull()?.title?.take(40)?.trim().orEmpty().ifBlank { ctx.getString(R.string.name_presentation) }) }

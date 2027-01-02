@@ -1897,4 +1897,7 @@
     <string name="macro_less">कम</string>
     <string name="macro_files">फ़ाइलें जो अपने मैक्रो हमेशा चला सकती हैं: %1$s</string>
     <string name="macro_all_off">सभी बंद करें</string>
+    <string name="comment_on_slide_hint">इस स्लाइड पर टिप्पणी</string>
+    <string name="no_comments_on_slide">इस स्लाइड पर अभी कोई टिप्पणी नहीं।</string>
+    <string name="comments_on_slide">इस स्लाइड पर टिप्पणियाँ: %1$d</string>
 </resources>

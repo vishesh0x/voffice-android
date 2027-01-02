@@ -1898,4 +1898,7 @@
     <string name="macro_less">Less</string>
     <string name="macro_files">Files that may always run their macros: %1$s</string>
     <string name="macro_all_off">Turn all off</string>
+    <string name="comment_on_slide_hint">Comment on this slide</string>
+    <string name="no_comments_on_slide">No comments on this slide yet.</string>
+    <string name="comments_on_slide">Comments on this slide: %1$d</string>
 </resources>
