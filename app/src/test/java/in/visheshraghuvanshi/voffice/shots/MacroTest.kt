@@ -305,6 +305,28 @@ class MacroWordTest : MacroTestBase() {
     }
 }
 
+/** The shapes and buttons of an OpenDocument text. */
+@Config(sdk = [36], qualifiers = "w412dp-h915dp-xhdpi")
+class MacroOpenTextTest : MacroTestBase() {
+    override fun open(f: File) = open { WordScreen(Uri.fromFile(f), {}, {}) }
+
+    @Test fun aButtonOfAnOpenTextStartsItsMacroAndABoxShowsItsWords() {
+        val ns = "xmlns:form=\"urn:oasis:names:tc:opendocument:xmlns:form:1.0\" xmlns:script=\"urn:oasis:names:tc:opendocument:xmlns:script:1.0\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\" xmlns:svg=\"urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0\""
+        val address = "vnd.sun.star.script:Standard.Module1.Main?language=Basic&amp;location=document"
+        val forms = "<office:forms $ns><form:form form:name=\"F\"><form:button form:name=\"Go\" form:label=\"Go on\" xml:id=\"c1\" form:id=\"c1\"><office:event-listeners><script:event-listener script:language=\"ooo:script\" script:event-name=\"form:performaction\" xlink:href=\"$address\"/></office:event-listeners></form:button></form:form></office:forms>" +
+            "<text:p $ns>Press <draw:control text:anchor-type=\"as-char\" svg:width=\"80pt\" svg:height=\"24pt\" draw:control=\"c1\"/><draw:frame text:anchor-type=\"paragraph\" svg:x=\"20pt\" svg:y=\"40pt\" svg:width=\"150pt\"><draw:text-box><text:p>In the box</text:p></draw:text-box></draw:frame></text:p>"
+        val b = ByteArrayOutputStream().also { Formats.writeDoc(DocModel(listOf(Para(PStyle.BODY, "First line"))), "letter.odt", it) }.toByteArray()
+        val f = saved(into(b, "content.xml", "<text:p[ >]", forms), "Sub Main\n ThisComponent.Text.String = \"All new\"\nEnd Sub\n", "letter.odt")
+        open(f)
+        until { has("In the box") || shown().any { it.named("In the box") } }
+        tap("Go on")
+        allow()
+        until { has("All new") }
+        tap("Undo")
+        until { has("First line") }
+    }
+}
+
 /** Writing and changing macros, and the save that keeps them. */
 @Config(sdk = [36], qualifiers = "w412dp-h915dp-xhdpi")
 class MacroEditTest : MacroTestBase() {

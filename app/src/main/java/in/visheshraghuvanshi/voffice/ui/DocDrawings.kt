@@ -60,11 +60,15 @@ internal fun DrawingsView(list: List<DocScene>, all: Boolean, indent: Float = 0f
                 .then(if (selected) Modifier.border(2.dp, r.accent) else Modifier)
                 .then(if (press != null && start != null) Modifier.clickable(onClickLabel = stringResource(R.string.macro_run)) { start(press) }
                     else if (onSelect != null) Modifier.clickable(onClickLabel = stringResource(R.string.select_picture)) { onSelect() } else Modifier)
-                .semantics { contentDescription = press?.words?.ifBlank { null } ?: d.alt.ifBlank { name }; role = if (press != null) Role.Button else Role.Image }) { scene(d, size.width / d.w, paper) }
+                .semantics { contentDescription = d.said(name); role = if (press != null) Role.Button else Role.Image }) { scene(d, size.width / d.w, paper) }
         }
         if (selected && onDelete != null) OnPage { ExIconButton(onClick = onDelete) { Icon(Icons.Rounded.Delete, stringResource(R.string.delete)) } }
     }
 }
+
+/** What a screen reader says for an object: the words of a button, what the file says about it, the words in its shapes, or [name]. */
+private fun DocScene.said(name: String): String =
+    press?.words?.ifBlank { null } ?: alt.ifBlank { null } ?: slide.shapes.flatMap { it.lines }.map { it.text }.filter { it.isNotBlank() }.joinToString("\n").ifBlank { name }
 
 /** An object on a sheet: [x] and [y] in points from the corner of the sheet. [para]: the paragraph that a tap on it opens. */
 internal class SheetArt(val scene: DocScene, val x: Float, val y: Float, val para: Para? = null)
@@ -90,7 +94,7 @@ internal fun SheetArtWords(p: Para, list: List<DocScene>, onOpen: (() -> Unit)? 
     val name = stringResource(R.string.picture); val open = stringResource(R.string.select_picture); val run = stringResource(R.string.macro_run); val start = LocalMacroPress.current
     Column { for (d in list) if (d.place != null) Spacer(Modifier.size(1.dp).semantics {
         val press = d.press
-        contentDescription = press?.words?.ifBlank { null } ?: p.textBox?.text?.takeIf { it.isNotBlank() } ?: d.alt.ifBlank { name }; role = if (press != null) Role.Button else Role.Image
+        contentDescription = if (press == null && p.textBox?.text.isNullOrBlank().not()) p.textBox?.text.orEmpty() else d.said(name); role = if (press != null) Role.Button else Role.Image
         if (press != null && start != null) onClick(run) { start(press); true }
         else if (onOpen != null) onClick(open) { onOpen(); true }
     }) }
