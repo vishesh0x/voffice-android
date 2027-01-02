@@ -185,7 +185,7 @@ internal fun ParaField(
                     addStyle(androidx.compose.ui.text.SpanStyle(fontSize = style.fontSize * 2.6f), 0, documents.core.docDropLen(place?.drop ?: documents.core.docDrop(), txt.text).toInt().coerceIn(0, txt.text.length))
             }.let { a -> tabs.fill(a, txt.text) { part -> measurer.measure(part, style.copy(textIndent = null), softWrap = false).multiParagraph.maxIntrinsicWidth }.apply(unit,
                 place ?: plainPlace(), numberAt?.text ?: place?.let { it.left + it.first } ?: p.firstLine.safePt(), render.tabEvery, if (place != null) column else column - p.indent.safePt() - (if (label.isNotEmpty()) 18f + 18f * p.level.coerceIn(0, DocLists.MAX) else 0f)) }
-            TransformedText(a, OffsetMapping.Identity)
+            TransformedText(asianRoom(a, p.runs, unit, screen, look.sizePt) { part -> measurer.measure(part, style.copy(textIndent = null), softWrap = false).multiParagraph.maxIntrinsicWidth }, OffsetMapping.Identity)
         }
     }
     // Spelling: checked a moment after typing stops; wavy lines are drawn under the words from the text's own layout.
@@ -256,6 +256,7 @@ internal fun ParaField(
             onValueChange = change,
             textStyle = style, cursorBrush = SolidColor(render.accent), visualTransformation = rich, onTextLayout = { layout = it },
             modifier = Modifier.fillMaxWidth().onRightClick { menuAt = it }.drawWithContent { drawContent(); val l = layout; if (l != null && tabs.gaps.any { it.lead != null } && l.layoutInput.text.length == tfv.text.length) drawTabLeads(l, tabs.gaps, style.color); if (l != null && misspelt.isNotEmpty() && l.layoutInput.text.length == tfv.text.length) drawSquiggles(l, misspelt, tfv.text.length, render.revision)
+                    if (l != null && l.layoutInput.text.length == tfv.text.length && p.runs.any { it.asian != null }) drawSmallLetters(l, p.runs, render, look.sizePt, style.color)
                     // Double strikethrough: two lines that Compose cannot draw as a text decoration.
                     if (l != null && l.layoutInput.text.length == tfv.text.length && p.runs.any { it.doubleStrike })
                         drawDoubleStrikes(l, p.runs, render) { run -> if (run.size > 0f && run.size.isFinite()) (run.size.safePt(200f) * render.scale.safePt(8f)).sp.toPx() else if (style.fontSize.isSpecified) style.fontSize.toPx() else 14.sp.toPx() } }.focusRequester(fr).onFocusChanged { f -> if (f.isFocused != wasFocused) { wasFocused = f.isFocused; onTyping(f.isFocused) }; if (f.isFocused) onFocused() }

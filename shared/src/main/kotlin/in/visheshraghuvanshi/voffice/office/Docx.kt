@@ -11,8 +11,8 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 /** A [Run] as the Rust core's record, and back (the run operations live in core_more.rs). */
-internal fun Run.ffi() = documents.core.DocRun(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps, doubleStrike, caps, hidden, off.toUByte())
-internal fun documents.core.DocRun.kotlinRun() = Run(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps, doubleStrike, caps, hidden, off.toInt())
+internal fun Run.ffi() = documents.core.DocRun(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps, doubleStrike, caps, hidden, off.toUByte(), asian)
+internal fun documents.core.DocRun.kotlinRun() = Run(text, b, i, u, size, color, font, strike, hl, va, link, rev, uStyle, spacing, smallCaps, doubleStrike, caps, hidden, off.toInt(), asian)
 internal fun List<Run>.ffi() = map { it.ffi() }
 internal fun List<documents.core.DocRun>.kotlinRuns() = map { it.kotlinRun() }
 
@@ -51,18 +51,20 @@ data class Run(val text: String, val b: Boolean = false, val i: Boolean = false,
                /** Hidden text: it stays in the file, does not show and does not print. */
                val hidden: Boolean = false,
                /** What the style of the paragraph gives and this text does not take: [NOT_BOLD], [NOT_ITALIC], [NOT_COLOR]. */
-               val off: Int = 0) {
+               val off: Int = 0,
+               /** Small letters over the text, two lines in one, and other looks of Japanese and Chinese text. */
+               val asian: documents.core.DocAsian? = null) {
     companion object { const val NOT_BOLD = 1; const val NOT_ITALIC = 2; const val NOT_COLOR = 4 }
     fun bold(look: Look) = b || look.bold && off and NOT_BOLD == 0
     fun italic(look: Look) = i || look.italic && off and NOT_ITALIC == 0
     fun sameFmt(o: Run) = b == o.b && i == o.i && u == o.u && size == o.size && color == o.color && font == o.font && strike == o.strike &&
         hl == o.hl && va == o.va && link == o.link && rev == o.rev && uStyle == o.uStyle && spacing == o.spacing && smallCaps == o.smallCaps &&
-        doubleStrike == o.doubleStrike && caps == o.caps && hidden == o.hidden && off == o.off
+        doubleStrike == o.doubleStrike && caps == o.caps && hidden == o.hidden && off == o.off && asian == o.asian
     /** True when the run has any direct formatting (beyond its paragraph style), or is a tracked change. */
     val formatted get() = b || i || u || strike || size > 0f || color != 0 || font != null || hl != 0 || va != 0 || link != null || rev != 0 ||
         spacing != 0f || smallCaps || doubleStrike || caps || hidden || off != 0
     /** The same text with no direct formatting (a link, a tracked change and hidden text are kept: they are content, not looks). */
-    fun plainFmt() = Run(text, link = link, rev = rev, hidden = hidden)
+    fun plainFmt() = Run(text, link = link, rev = rev, hidden = hidden, asian = asian)
     fun has(attr: Int) = when (attr) { 0 -> b; 1 -> i; else -> u }
     fun with(attr: Int, v: Boolean) = when (attr) { 0 -> copy(b = v); 1 -> copy(i = v); else -> copy(u = v) }
 }

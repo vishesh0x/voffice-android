@@ -11,6 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.SpanStyle
@@ -120,6 +122,8 @@ fun docTextStyle(look: Look, p: Para?, r: DocRender): TextStyle {
     val place = p?.place(r.kept)
     val size = (look.sizePt.safePt(MAX_TEXT_PT) * r.scale.safePt(8f)).coerceAtLeast(1f)
     val line = (p?.line ?: look.line).let { if (it.isFinite()) it.coerceIn(0.5f, 4f) else 1.08f }
+    // Small letters over the text need room over each line.
+    val small = (p?.runs?.maxOfOrNull { run -> (run.asian?.look as? documents.core.DocAsianLook.Ruby)?.let { smallLetters(it, run, look.sizePt).run { up + down } } ?: 0f } ?: 0f).let { if (it > 0f) (it + look.sizePt.safePt(MAX_TEXT_PT) * 0.25f) * r.scale.safePt(8f) else 0f }
     return TextStyle(
         fontFamily = fontFamilyOf(look.font), fontSize = size.sp,
         fontWeight = if (look.bold) FontWeight.Bold else if (DocLooks.isLight(look.font)) FontWeight.Light else FontWeight.Normal,
@@ -128,13 +132,62 @@ fun docTextStyle(look: Look, p: Para?, r: DocRender): TextStyle {
         color = if (look.color != 0) r.readable(look.color) else if (r.mode == 0 && place != null && isDark(place.shade)) Color.White else r.ink,
         // Word's single line is about 1.17 em for most fonts.
         lineHeight = (if (place != null && place.lineKind.toInt() == 1) place.line.coerceIn(1f, MAX_SPACE_PT) * r.scale.safePt(8f)
-            else if (place != null && place.lineKind.toInt() == 2) maxOf(size * 1.17f, place.line.safePt() * r.scale.safePt(8f)) else size * line * 1.17f).sp,
-        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+            else if (place != null && place.lineKind.toInt() == 2) maxOf(size * 1.17f, place.line.safePt() * r.scale.safePt(8f)) else maxOf(size * line * 1.17f, small)).sp,
+        lineHeightStyle = LineHeightStyle(if (small > 0f) LineHeightStyle.Alignment.Bottom else LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
         textAlign = when (p?.align ?: look.align) { 1 -> TextAlign.Center; 2 -> TextAlign.End; 3 -> TextAlign.Justify; else -> TextAlign.Start },
         textIndent = if (p != null && p.firstLine > 0f) TextIndent(firstLine = (p.firstLine.safePt() * r.scale.safePt(8f)).sp) else null,
         // Each paragraph reads in the direction of its own text (Arabic or Hebrew right to left), whatever the phone's language.
         textDirection = when (place?.rtl) { true -> androidx.compose.ui.text.style.TextDirection.Rtl; false -> androidx.compose.ui.text.style.TextDirection.Ltr; else -> androidx.compose.ui.text.style.TextDirection.Content },
     )
+}
+
+private fun smallLetters(look: documents.core.DocAsianLook.Ruby, run: Run, size: Float) = `in`.visheshraghuvanshi.voffice.office.SmallLetters(look, (if (run.size > 0f) run.size else size).safePt(MAX_TEXT_PT))
+
+/** The stretches of [runs] with a look of Japanese or Chinese text: the look, the first run, and where the text starts and ends. */
+private inline fun asianParts(runs: List<Run>, n: Int, f: (documents.core.DocAsianLook, Run, Int, Int) -> Unit) {
+    var o = 0; var i = 0
+    while (i < runs.size) {
+        val r = runs[i]; val s = o; o += r.text.length; i++
+        val a = r.asian ?: continue
+        while (i < runs.size && runs[i].asian == a) { o += runs[i].text.length; i++ }
+        if (!r.hidden && s < minOf(o, n)) f(a.look, r, s, minOf(o, n))
+    }
+}
+
+/** [text] with the room between its letters that small letters over it, or the width that it has to fit, ask for. [unit]: the pixels of a point. */
+internal fun asianRoom(text: androidx.compose.ui.text.AnnotatedString, runs: List<Run>, unit: Float, density: androidx.compose.ui.unit.Density, size: Float, measure: (androidx.compose.ui.text.AnnotatedString) -> Float): androidx.compose.ui.text.AnnotatedString {
+    if (runs.none { it.asian != null }) return text
+    return androidx.compose.ui.text.buildAnnotatedString {
+        append(text)
+        asianParts(runs, text.length) { look, run, s, e ->
+            val want = when (look) {
+                is documents.core.DocAsianLook.Fit -> look.width * unit
+                is documents.core.DocAsianLook.Ruby -> android.text.TextPaint().apply { textSize = smallLetters(look, run, size).size * unit }.measureText(look.text)
+                else -> return@asianParts
+            }
+            val got = measure(text.subSequence(s, e))
+            if (want > got || look is documents.core.DocAsianLook.Fit) addStyle(SpanStyle(letterSpacing = with(density) { ((want - got) / (e - s)).coerceAtLeast(-got / (e - s) / 2).toSp() }), s, e)
+        }
+    }
+}
+
+/** The small letters over Japanese and Chinese text, drawn from the layout of the text. */
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSmallLetters(layout: androidx.compose.ui.text.TextLayoutResult, runs: List<Run>, r: DocRender, size: Float, ink: Color) {
+    val unit = r.scale.safePt(8f) * density * fontScale
+    asianParts(runs, layout.layoutInput.text.length) { look, run, s, e ->
+        if (look !is documents.core.DocAsianLook.Ruby) return@asianParts
+        val k = smallLetters(look, run, size)
+        val p = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = k.size * unit; color = (if (run.rev != 0) r.revision else if (run.color != 0) r.readable(run.color) else ink).toArgb() }
+        var done = 0
+        for (l in layout.getLineForOffset(s)..layout.getLineForOffset(e - 1)) {
+            val a = maxOf(s, layout.getLineStart(l)); val b = minOf(e, layout.getLineEnd(l, visibleEnd = true)); if (a >= b) continue
+            val first = layout.getBoundingBox(a); val last = layout.getBoundingBox(b - 1); val x1 = minOf(first.left, last.left); val x2 = maxOf(first.right, last.right)
+            // Over two lines each one has its part of them.
+            val to = if (b == e) look.text.length else look.text.length * (b - s) / (e - s)
+            if (to > done) `in`.visheshraghuvanshi.voffice.office.place(drawContext.canvas.nativeCanvas, look.text.substring(done, to), x1, layout.getLineBaseline(l) - k.raise * unit, x2 - x1, p, look.align)
+            done = maxOf(done, to)
+        }
+    }
 }
 
 /** Whether white text reads better on [argb] than black (0: no colour). */

@@ -208,9 +208,11 @@ private fun CellText(p: Para, render: DocRender, style: androidx.compose.ui.text
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     // Double strikethrough is drawn from the layout (the number in front shifts the runs by its length).
     val struck = if (p.runs.any { it.doubleStrike }) listOf(Run(lead)) + p.runs.filterNot { it.hidden } else emptyList()
-    Text(text, modifier.drawWithContent {
+    val small = if (p.runs.any { it.asian != null }) listOf(Run(lead)) + p.runs.filterNot { it.hidden } else emptyList()
+    Text(if (small.isEmpty()) text else asianRoom(text, small, unit, LocalDensity.current, render.looks.of(p).sizePt) { part -> measurer.measure(part, style.copy(textIndent = null), softWrap = false).multiParagraph.maxIntrinsicWidth }, modifier.drawWithContent {
         drawContent(); val l = layout
         if (l != null && l.layoutInput.text.length == raw.length && tabs.gaps.any { it.lead != null }) drawTabLeads(l, tabs.gaps, style.color)
+        if (l != null && small.isNotEmpty()) drawSmallLetters(l, small, render, render.looks.of(p).sizePt, style.color)
         if (l != null && struck.isNotEmpty()) drawDoubleStrikes(l, struck, render) { run ->
             if (run.size > 0f) (run.size * render.scale).sp.toPx() else if (style.fontSize.isSpecified) style.fontSize.toPx() else 14.sp.toPx() }
     }, style = style, onTextLayout = { layout = it })

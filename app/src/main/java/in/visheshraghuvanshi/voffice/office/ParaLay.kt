@@ -106,6 +106,22 @@ internal class ParaMaker(val m: DocModel, /** What holds the places of the parag
         }
     }
 
+    /** Text with a look of Japanese or Chinese text, as one letter of the line. One that is wider than the line goes on in the next ones. */
+    private fun asian(r: Run, look: documents.core.DocAsianLook, width: Float, p: TextPaint, sb: android.text.SpannableStringBuilder, lines: FontLines, put: (Run) -> Unit) {
+        val span = AsianSpan(look); var rest = r.text
+        if (r.va != 0) p.textSize *= 0.6f
+        while (rest.isNotEmpty()) {
+            var n = rest.length
+            if (look is documents.core.DocAsianLook.TwoLines) while (n > 2 && span.wide(rest.substring(0, n), p) > width) n -= maxOf(1, n / 16)
+            if (n < rest.length && Character.isLowSurrogate(rest[n])) n--
+            val st = sb.length; put(r.copy(text = rest.substring(0, n))); rest = rest.substring(n)
+            // Small letters over more than a line stay away: the text has to go on in the next line.
+            if (sb.length == st || look is documents.core.DocAsianLook.Ruby && span.wide(r.text, p) > width) continue
+            sb.setSpan(AsianSpan(look), st, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            if (look is documents.core.DocAsianLook.Ruby) lines.add(st, sb.length, SmallLetters(look, p.textSize))
+        }
+    }
+
     /** The objects that stand in the lines of this paragraph as letters do, in order. */
     private fun Para.inLine(): List<DocScene> = if (isBlock) emptyList() else drawings.filter { it.standsInLine }.sortedBy { it.at }
 
@@ -143,7 +159,13 @@ internal class ParaMaker(val m: DocModel, /** What holds the places of the parag
                 sb.append('\uFFFC'); sb.setSpan(SceneSpan(d, k, this), st, st + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); lines.add(st, d.h * k)
             } }
             fun put(r: Run) = appendRuns(sb, listOf(r), look.bold, look.italic, strikes, look.sizePt, paint.color, look.font, auto, lines)
-            for (r in runs) {
+            for (r in runs.together()) {
+                val look2 = r.asian?.look
+                if (look2 != null && !r.hidden && r.text.isNotEmpty()) {
+                    while (next < inLine.size && inLine[next].at!! < from + r.text.length) objects(inLine[next].at!!)
+                    asian(r, look2, width - (place?.left ?: p.indent) - (place?.right ?: 0f), TextPaint(paint).apply { if (r.size > 0f) textSize = size(r.size); typeface = face(r.font ?: look.font, r.bold(look), r.italic(look)) }, sb, lines, ::put)
+                    from += r.text.length; continue
+                }
                 // A part of the text ends at each object in it.
                 var a = 0
                 while (next < inLine.size && inLine[next].at!! < from + r.text.length) {

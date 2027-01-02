@@ -55,6 +55,8 @@ internal class FontLines(private val kind: Int, private val line: Float, private
 
     /** An object in the line, which stands on it. */
     fun add(at: Int, high: Float) { pieces += Piece(at, at + 1, high, 0f) }
+    /** Small letters over or under the text, which the line has room for. */
+    fun add(start: Int, end: Int, k: SmallLetters) { pieces += Piece(start, end, k.up, k.down) }
     fun add(start: Int, end: Int, size: Float, fit: FontFit) { pieces += Piece(start, end, fit.ascent * size, fit.descent * size) }
 
     /** How far the line from [start] to [end] goes up and down. [fm]: what Android found, which counts for letters of other fonts. */
