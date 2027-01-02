@@ -139,7 +139,7 @@ object RustDoc {
         return m
     }
 
-    private fun Para.cell() = DocCellPara(style.ordinal.toUByte(), styleId, runs.map { it.native() }, align, image?.native(), before, after, line, indent, firstLine, pageBreak, level, standIn, dropCap)
+    private fun Para.cell() = DocCellPara(style.ordinal.toUByte(), styleId, runs.map { it.native() }, align, image?.native(), before, after, line, indent, firstLine, pageBreak, level, standIn, dropCap, tight)
 
     /** The paragraphs that go to the core: all but the place of a picture that comes back at a save, as long as nobody typed there. */
     fun sent(m: DocModel): List<Para> = m.paras.filterNot { m.leftOut.isNotEmpty() && it.standIn && !it.isBlock && it.text.isEmpty() }.ifEmpty { m.paras.toList() }
@@ -157,7 +157,7 @@ object RustDoc {
                     t.vAlign.entries.sortedBy { it.key }.map { (k, v) -> DocCellValue((k ushr 16).toUInt(), (k and 0xFFFF).toUInt(), v) })
             }
             NPara(p.style.ordinal.toUByte(), p.styleId, p.runs.map { it.native() }, p.align, p.image?.native(), t, p.before, p.after, p.line, p.indent, p.firstLine, p.pageBreak, p.level, p.joined, false, p.dropCap, p.sectionBreak, p.textBox?.let { DocTextBox(it.text, it.shape, it.fill) }, p.mark?.native(), p.start,
-                p.keepNext, p.keepLines, p.widow, p.hidden, p.kept.toUInt(), colBreak = p.colBreak)
+                p.keepNext, p.keepLines, p.widow, p.hidden, p.kept.toUInt(), colBreak = p.colBreak, tight = p.tight)
         }
         val lk = m.looks; val pg = lk.page
         return DocData(paras, lk.byStyle.map { (s, l) -> DocStyleLook(s.ordinal.toUByte(), l.native()) }, lk.byId.map { (id, l) -> DocIdLook(id, l.native()) },
