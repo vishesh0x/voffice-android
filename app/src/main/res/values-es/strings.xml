@@ -1904,7 +1904,6 @@
     <string name="macro_text">Texto de la macro</string>
     <string name="macro_new_module">Módulo nuevo</string>
     <string name="macro_rename_module">Cambiar el nombre del módulo</string>
-    <string name="macro_delete_module">Eliminar el módulo</string>
     <string name="macro_module_name">Nombre del módulo</string>
     <string name="macro_delete_q">¿Eliminar el módulo «%1$s»?</string>
     <string name="macro_delete_body">Se eliminan todas sus macros. Esto no se puede deshacer.</string>
@@ -1918,7 +1917,6 @@
     <string name="macro_name_rule">Use letras, números y «_». El primer carácter es una letra.</string>
     <string name="macro_no_button">Este botón inicia una macro que no está en el archivo.</string>
     <string name="macro_no_name">El archivo no tiene ninguna macro con el nombre «%1$s».</string>
-    <string name="macro_choices">Opciones</string>
     <string name="macro_more">Más</string>
     <string name="macro_less">Menos</string>
     <string name="macro_files">Archivos que siempre pueden ejecutar sus macros: %1$s</string>

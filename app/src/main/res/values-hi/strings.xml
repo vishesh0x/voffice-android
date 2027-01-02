@@ -1885,7 +1885,6 @@
     <string name="macro_text">मैक्रो का पाठ</string>
     <string name="macro_new_module">नया मॉड्यूल</string>
     <string name="macro_rename_module">मॉड्यूल का नाम बदलें</string>
-    <string name="macro_delete_module">मॉड्यूल हटाएँ</string>
     <string name="macro_module_name">मॉड्यूल का नाम</string>
     <string name="macro_delete_q">मॉड्यूल “%1$s” हटाएँ?</string>
     <string name="macro_delete_body">इसके सभी मैक्रो हट जाएँगे। इसे पूर्ववत नहीं किया जा सकता।</string>
@@ -1899,7 +1898,6 @@
     <string name="macro_name_rule">अक्षर, अंक और “_” का उपयोग करें। पहला वर्ण अक्षर होना चाहिए।</string>
     <string name="macro_no_button">यह बटन एक ऐसा मैक्रो शुरू करता है जो फ़ाइल में नहीं है।</string>
     <string name="macro_no_name">फ़ाइल में “%1$s” नाम का कोई मैक्रो नहीं है।</string>
-    <string name="macro_choices">विकल्प</string>
     <string name="macro_more">और</string>
     <string name="macro_less">कम</string>
     <string name="macro_files">फ़ाइलें जो अपने मैक्रो हमेशा चला सकती हैं: %1$s</string>

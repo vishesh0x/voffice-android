@@ -132,7 +132,7 @@ object MetaDraw : documents.core.MetafilePainter {
 
     /** The font of a file, or the one of Android that is most like it. */
     fun face(name: String, bold: Boolean, italic: Boolean): Typeface = DocFonts.typeface(name, bold, italic)
-        ?: Typeface.create(when (DocLooks.family(name)) { 1 -> Typeface.SERIF; 2 -> Typeface.MONOSPACE; else -> Typeface.SANS_SERIF }, (if (bold) Typeface.BOLD else 0) or (if (italic) Typeface.ITALIC else 0))
+        ?: Typeface.create(when (DocLooks.family(name)) { 1 -> Typeface.SERIF; 2 -> Typeface.MONOSPACE; else -> Typeface.SANS_SERIF }, when { bold && italic -> Typeface.BOLD_ITALIC; bold -> Typeface.BOLD; italic -> Typeface.ITALIC; else -> Typeface.NORMAL })
 
     private fun words(c: Canvas, t: MetaWords) {
         if (t.text.isEmpty() || !(t.size > 0f)) return

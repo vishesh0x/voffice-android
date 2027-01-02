@@ -6,6 +6,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -83,7 +84,7 @@ internal class DocSheets(private val m: DocModel) {
     }
 
     /** The object of the file whose pieces show as paragraphs, because a person edits them; -1 for none. */
-    var open by mutableStateOf(-1)
+    var open by mutableIntStateOf(-1)
     val wholes: WholeObjects by derivedStateOf { WholeObjects(m.paras) }
     /** Whether an object of the file shows in place of [p]. */
     fun hides(p: Para) = p.piece != null && p.piece?.of != open && wholes.hides(p)

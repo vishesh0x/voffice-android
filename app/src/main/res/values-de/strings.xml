@@ -1875,7 +1875,6 @@
     <string name="macro_text">Text des Makros</string>
     <string name="macro_new_module">Neues Modul</string>
     <string name="macro_rename_module">Modul umbenennen</string>
-    <string name="macro_delete_module">Modul löschen</string>
     <string name="macro_module_name">Name des Moduls</string>
     <string name="macro_delete_q">Modul „%1$s“ löschen?</string>
     <string name="macro_delete_body">Alle Makros darin werden gelöscht. Das lässt sich nicht rückgängig machen.</string>
@@ -1889,7 +1888,6 @@
     <string name="macro_name_rule">Verwenden Sie Buchstaben, Ziffern und „_“. Das erste Zeichen ist ein Buchstabe.</string>
     <string name="macro_no_button">Diese Schaltfläche startet ein Makro, das nicht in der Datei ist.</string>
     <string name="macro_no_name">Die Datei enthält kein Makro mit dem Namen „%1$s“.</string>
-    <string name="macro_choices">Auswahl</string>
     <string name="macro_more">Mehr</string>
     <string name="macro_less">Weniger</string>
     <string name="macro_files">Dateien, die ihre Makros immer ausführen dürfen: %1$s</string>

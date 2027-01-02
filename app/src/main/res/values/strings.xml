@@ -1886,7 +1886,6 @@
     <string name="macro_text">Text of the macro</string>
     <string name="macro_new_module">New module</string>
     <string name="macro_rename_module">Rename the module</string>
-    <string name="macro_delete_module">Delete the module</string>
     <string name="macro_module_name">Name of the module</string>
     <string name="macro_delete_q">Delete the module “%1$s”?</string>
     <string name="macro_delete_body">All macros in it go away. You cannot undo this.</string>
@@ -1900,7 +1899,6 @@
     <string name="macro_name_rule">Use letters, digits and “_”. The first one is a letter.</string>
     <string name="macro_no_button">This button starts a macro that is not in the file.</string>
     <string name="macro_no_name">The file has no macro with the name “%1$s”.</string>
-    <string name="macro_choices">Choices</string>
     <string name="macro_more">More</string>
     <string name="macro_less">Less</string>
     <string name="macro_files">Files that may always run their macros: %1$s</string>

@@ -1846,7 +1846,6 @@
     <string name="macro_text">Teks makro</string>
     <string name="macro_new_module">Modul baru</string>
     <string name="macro_rename_module">Ganti nama modul</string>
-    <string name="macro_delete_module">Hapus modul</string>
     <string name="macro_module_name">Nama modul</string>
     <string name="macro_delete_q">Hapus modul “%1$s”?</string>
     <string name="macro_delete_body">Semua makro di dalamnya akan dihapus. Ini tidak dapat diurungkan.</string>
@@ -1860,7 +1859,6 @@
     <string name="macro_name_rule">Gunakan huruf, angka, dan “_”. Karakter pertama harus huruf.</string>
     <string name="macro_no_button">Tombol ini menjalankan makro yang tidak ada di dalam file.</string>
     <string name="macro_no_name">File ini tidak memiliki makro bernama “%1$s”.</string>
-    <string name="macro_choices">Pilihan</string>
     <string name="macro_more">Lainnya</string>
     <string name="macro_less">Lebih sedikit</string>
     <string name="macro_files">File yang selalu boleh menjalankan makronya: %1$s</string>
