@@ -474,18 +474,18 @@ fun SaveAction(visible: Boolean, enabled: Boolean = true, onSave: () -> Unit) {
 fun DraftOnStop(
     key: String, dirty: Boolean, write: ((java.io.OutputStream) -> Unit)?,
     autoUri: android.net.Uri? = null, autoWrite: ((java.io.OutputStream) -> Unit)? = null,
-    onAutoSaved: () -> Unit = {},
+    macros: documents.core.MacroProject? = null, onAutoSaved: () -> Unit = {},
 ) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val w by androidx.compose.runtime.rememberUpdatedState(write); val d by androidx.compose.runtime.rememberUpdatedState(dirty)
     val au by androidx.compose.runtime.rememberUpdatedState(autoUri); val aw by androidx.compose.runtime.rememberUpdatedState(autoWrite)
-    val saved by androidx.compose.runtime.rememberUpdatedState(onAutoSaved)
+    val saved by androidx.compose.runtime.rememberUpdatedState(onAutoSaved); val mac by androidx.compose.runtime.rememberUpdatedState(macros)
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) {
         val fn = w
         if (d && fn != null) kotlin.concurrent.thread(name = "draft") {
             val afn = aw
             val done = afn != null && kotlinx.coroutines.runBlocking {
-                `in`.visheshraghuvanshi.voffice.core.AutoSave.saveIfEnabled(ctx, au, true, key, afn)
+                `in`.visheshraghuvanshi.voffice.core.AutoSave.saveIfEnabled(ctx, au, true, key, mac, afn)
             }
             if (done) saved() else `in`.visheshraghuvanshi.voffice.core.Drafts.save(ctx, key, fn)
         }
@@ -499,7 +499,7 @@ fun DraftOnStop(
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 val afn = aw
                 val done = afn != null &&
-                    `in`.visheshraghuvanshi.voffice.core.AutoSave.saveIfEnabled(ctx, au, true, key, afn)
+                    `in`.visheshraghuvanshi.voffice.core.AutoSave.saveIfEnabled(ctx, au, true, key, mac, afn)
                 if (done) saved() else {
                     `in`.visheshraghuvanshi.voffice.core.Drafts.save(ctx, key, fn)
                     if (!d) `in`.visheshraghuvanshi.voffice.core.Drafts.clear(ctx, key)   // saved meanwhile: the draft is not needed

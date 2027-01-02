@@ -232,7 +232,7 @@ fun Context.copyToCache(uri: Uri, name: String = "tmp_${System.nanoTime()}"): Fi
  * The new content is serialised to a scratch file first, so a failure while encoding (or an exception in [write]) never leaves the
  * original truncated: the original is only opened for writing once the complete new file exists.
  */
-fun Context.writeBack(uri: Uri, write: (java.io.OutputStream) -> Unit): Boolean = writeBackChecked(uri, allowLoss = true, write) == WriteBack.Saved
+fun Context.writeBack(uri: Uri, write: (java.io.OutputStream) -> Unit): Boolean = writeBackChecked(uri, allowLoss = true, write = write) == WriteBack.Saved
 
 /** The result of [writeBackChecked]. */
 sealed interface WriteBack {
@@ -240,6 +240,8 @@ sealed interface WriteBack {
     data object Failed : WriteBack
     /** Nothing was written: the save would drop these kinds of content that the file has now. */
     class WouldLose(val losses: List<documents.core.SaveLoss>) : WriteBack
+    /** Nothing was written: the macros that the person changed cannot go into the file. */
+    class NoMacros(val why: documents.core.MacroRefusal) : WriteBack
 }
 
 /** The formats whose writers make a new package from the model, so a save over the file can drop content. */
@@ -249,13 +251,18 @@ private val CHECKED_SAVE = setOf("docx", "docm", "dotx", "dotm", "xlsx", "xlsm",
  * [writeBack], with the check of a save over a package (rust/core/src/save_loss.rs): the parts of the file that can go back
  * unchanged (custom XML, custom properties, print setup, macros of OpenDocument files ...) are put back into what [write]
  * made, and when the save still drops content (pivot tables, Excel Tables, macros of Office files ...) and [allowLoss] is
- * false, nothing is written and the losses come back, so the editor can ask first.
+ * false, nothing is written and the losses come back, so the editor can ask first. [macros]: those that the person changed.
  */
-fun Context.writeBackChecked(uri: Uri, allowLoss: Boolean, write: (java.io.OutputStream) -> Unit): WriteBack {
+fun Context.writeBackChecked(uri: Uri, allowLoss: Boolean, macros: documents.core.MacroProject? = null, write: (java.io.OutputStream) -> Unit): WriteBack {
     val tmp = File(cacheDir, "wb_${System.nanoTime()}")
     return try {
         tmp.outputStream().buffered().use(write)
-        val losses = checkSave(uri, tmp)
+        var losses = checkSave(uri, tmp)
+        if (macros != null) {
+            val put = documents.core.saveMacros(queryMeta(uri).name, OfficePassword.plain(this, uri) ?: ByteArray(0), tmp.readBytes(), macros)
+            put.refusal?.let { return WriteBack.NoMacros(it) }
+            put.bytes?.let { b -> tmp.writeBytes(b); losses = losses.filter { it.id != "macros" } }
+        }
         if (!allowLoss && losses.isNotEmpty()) return WriteBack.WouldLose(losses)
         // A file that opened with its password is saved with the same password.
         if (OfficePassword.of(uri) != null) tmp.writeBytes(OfficePassword.protect(uri, tmp.readBytes()))

@@ -198,9 +198,10 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
             else error = ctx.openFailure(uri, e, ctx.getString(R.string.cant_open_spreadsheet_msg))
         }
     }
-    DraftOnStop(draftKey, dirty, wb?.let { b -> { os -> Formats.writeSheet(b, "draft.xlsx", os) } },
+    val macros = rememberMacros(uri, wb != null)
+    DraftOnStop(draftKey, dirty, wb?.let { b -> macros.into("draft.xlsm", macros.toSave(docUri == null), { null }) { os -> Formats.writeSheet(b, "draft.xlsx", os) } },
         autoUri = docUri, autoWrite = wb?.let { b -> { os -> Formats.writeSheet(b, docUri?.let { ctx.queryMeta(it).name } ?: "draft.xlsx", os) } },
-        onAutoSaved = { dirty = false })
+        macros = macros.toSave(false), onAutoSaved = { dirty = false; macros.changed = false })
     val sheet = wb?.sheets?.getOrNull(si)
     HandoffEffect(docUri, Kind.SHEET, selR, selC)
     LaunchedEffect(wb) { if (wb != null) Handoff.takePending()?.let { selR = it.first; selC = it.second } }
@@ -257,11 +258,15 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
             if (!lossAccepted && w.sheets.size > 1 && documents.core.writeSheetKind(name) == 0) {
                 lossAfter = after; lossWarning = listOf(documents.core.SaveLoss("sheets", w.sheets.size.toUInt(), 1u)); return@launch
             }
-            val r = withContext(Dispatchers.IO) { ctx.writeBackChecked(t, allowLoss = lossAccepted) { os -> Formats.writeSheet(w, ctx.queryMeta(t).name, os) } }
+            val mac = macros.toSave(false)
+            // This kind of file holds no macros: they go with the sheets into a new one.
+            if (mac != null && !documents.core.canHoldMacros(name, mac)) { suggested = name.substringBeforeLast('.'); nameAfter = after; showName = true; return@launch }
+            val r = withContext(Dispatchers.IO) { ctx.writeBackChecked(t, allowLoss = lossAccepted, macros = mac) { os -> Formats.writeSheet(w, ctx.queryMeta(t).name, os) } }
+            if (r is WriteBack.NoMacros) { toast(macros.why(r.why)); return@launch }
             if (r is WriteBack.WouldLose) { lossAfter = after; lossWarning = r.losses; return@launch }
             val ok = r == WriteBack.Saved
             val extras = w.sheets.any { it.charts.isNotEmpty() || it.fmts.isNotEmpty() }
-            if (ok) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm); dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(if (extras && documents.core.writeSheetKind(name) == 0) R.string.saved_csv_values else R.string.saved)); after() } else toast(ctx.getString(R.string.read_only_use_copy))
+            if (ok) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm); dirty = false; macros.changed = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(if (extras && documents.core.writeSheetKind(name) == 0) R.string.saved_csv_values else R.string.saved)); after() } else toast(ctx.getString(R.string.read_only_use_copy))
         }
     }
     val xlsxOut = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")) { dst ->
@@ -274,7 +279,6 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
         val s = sheet; if (dst != null && s != null) scope.exportFile(ctx, dst, ctx.getString(R.string.pdf_exported), ::toast) { SheetRender.exportPdf(s, it) }
     }
     BackHandler(enabled = dirty) { showDiscard = true }
-    val macros = rememberMacros(uri, wb != null)
     fun macro(start: documents.core.MacroStart) { macros.start(start, scope, { run, p, y, s -> st.macro(run, p, y, s) }, ::toast) { save() } }
 
     Scaffold(
@@ -969,15 +973,17 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
     if (renaming >= 0) wb?.sheets?.getOrNull(renaming)?.let { sh -> RenameSheetDialog(st, sh) }
     if (showName) {
         var name by remember { mutableStateOf(suggested ?: ctx.getString(R.string.name_spreadsheet)) }; var ext by remember { mutableIntStateOf(0) }
+        val mac = remember { macros.toSave(docUri == null) }
+        val kinds = remember { mac?.let { documents.core.macroFormat(title.substringAfterLast('.', "").lowercase()) }?.let { listOf(".$it") } ?: listOf(".xlsx", ".ods", ".csv") }
         AlertDialog(onDismissRequest = { showName = false; nameAfter = null }, title = { Text(stringResource(R.string.save_spreadsheet)) },
-            text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) { OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(stringResource(R.string.file_name)) }); ConnectedChoice(listOf(".xlsx", ".ods", ".csv"), ext, { ext = it }); if (ext == 2) Text(stringResource(R.string.csv_keeps_values), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) } },   // .csv said nothing of what it drops
+            text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) { OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(stringResource(R.string.file_name)) }); ConnectedChoice(kinds, ext, { ext = it }); if (ext == 2) Text(stringResource(R.string.csv_keeps_values), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) } },   // .csv said nothing of what it drops
             confirmButton = { ExTextButton(enabled = name.isNotBlank(), onClick = {
-                val fname = name.trim().replace('/', '-') + listOf(".xlsx", ".ods", ".csv")[ext]; showName = false
+                val fname = name.trim().replace('/', '-') + kinds[ext]; showName = false
                 wb!!.active = si
                 scope.launch {
                     // A failed write (full storage, a name the folder refuses) keeps the work and says so; it stopped the app.
-                    withContext(Dispatchers.IO) { runCatching { ctx.saveToLibrary(fname) { Formats.writeSheet(wb!!, fname, it) } } }
-                        .onSuccess { docUri = it; Stamps.land(ctx, R.string.stamp_saved); dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(R.string.saved_to_folder, APP_FOLDER)); nameAfter?.invoke(); nameAfter = null }
+                    withContext(Dispatchers.IO) { runCatching { ctx.saveToLibrary(fname, macros.into(fname, mac, { uri?.let { u -> OfficePassword.plain(ctx, u) } }) { Formats.writeSheet(wb!!, fname, it) }) } }
+                        .onSuccess { docUri = it; macros.changed = false; Stamps.land(ctx, R.string.stamp_saved); dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(R.string.saved_to_folder, APP_FOLDER)); nameAfter?.invoke(); nameAfter = null }
                         .onFailure { toast(ctx.getString(R.string.save_failed_try_again)) }
                 }
             }) { Text(stringResource(R.string.save)) } }, dismissButton = { ExTextButton(onClick = { showName = false; nameAfter = null }) { Text(stringResource(R.string.cancel)) } })
@@ -988,7 +994,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
             onSaveAnyway = { lossWarning = null; lossAccepted = true; save(lossAfter) },
             onDismiss = { lossWarning = null })
     }
-    MacroLayer(macros, title, ::macro)
+    MacroLayer(macros, title, { dirty = true }, ::macro)
     askPassword?.let { wrong ->
         PasswordDialog(wrong, onCancel = { askPassword = null; onBack() }, title = stringResource(R.string.this_file_is_protected)) { askPassword = null; password = it }
     }
@@ -998,7 +1004,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
     draft?.let { f ->
         RestoreDraftDialog(f, onRestore = {
             draft = null
-            scope.launch { runCatching { withContext(Dispatchers.IO) { f.inputStream().use { Formats.readSheet(it, "xlsx") } } }.onSuccess { wb = it; si = 0; dirty = true } }
+            scope.launch { runCatching { withContext(Dispatchers.IO) { f.inputStream().use { Formats.readSheet(it, "xlsx") } } }.onSuccess { wb = it; si = 0; dirty = true; macros.restore(f) } }
         }, onDiscard = { draft = null; Drafts.clear(ctx, draftKey) })
     }
 }

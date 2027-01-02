@@ -18,12 +18,15 @@ import documents.core.noMacros
 import documents.core.readMacros
 import documents.core.saveMacros
 import `in`.visheshraghuvanshi.voffice.core.MacroRules
+import `in`.visheshraghuvanshi.voffice.core.WriteBack
+import `in`.visheshraghuvanshi.voffice.core.writeBackChecked
 import `in`.visheshraghuvanshi.voffice.office.DocModel
 import `in`.visheshraghuvanshi.voffice.office.Formats
 import `in`.visheshraghuvanshi.voffice.office.PStyle
 import `in`.visheshraghuvanshi.voffice.office.Para
 import `in`.visheshraghuvanshi.voffice.office.Sheet
 import `in`.visheshraghuvanshi.voffice.office.Workbook
+import `in`.visheshraghuvanshi.voffice.office.readSheet
 import `in`.visheshraghuvanshi.voffice.ui.SheetScreen
 import `in`.visheshraghuvanshi.voffice.ui.WordScreen
 import org.junit.After
@@ -103,12 +106,12 @@ abstract class MacroTestBase : ScreenTestBase() {
     /** The formula bar shows the cell that is selected. */
     protected fun cell(r: String, v: String) = until { shown().any { SemanticsActions.SetText in it.config && v in it.words() } && has(r) }
 
+    protected val writes = "Sub Main\n ThisComponent.Sheets(0).getCellByPosition(0, 0).String = \"done\"\nEnd Sub\n"
 }
 
 /** The macros of a sheet: off at first, and a run only after a yes. */
 @Config(sdk = [36], qualifiers = "w412dp-h915dp-xhdpi")
 class MacroTest : MacroTestBase() {
-    private val writes = "Sub Main\n ThisComponent.Sheets(0).getCellByPosition(0, 0).String = \"done\"\nEnd Sub\n"
 
     @Test fun macrosAreOffUntilThePersonSaysYes() {
         open(sheets(writes)); cell("A1", "1")
@@ -279,5 +282,80 @@ class MacroWordTest : MacroTestBase() {
         until { has("All new") }
         tap("Undo")
         until { has("First line") }
+    }
+}
+
+/** Writing and changing macros, and the save that keeps them. */
+@Config(sdk = [36], qualifiers = "w412dp-h915dp-xhdpi")
+class MacroEditTest : MacroTestBase() {
+    private fun plain(name: String): File {
+        val s = Sheet("One"); s.set(0, 0, "1")
+        val f = File(File(ctx.filesDir, "p${System.nanoTime()}").also { it.mkdirs() }, name)
+        f.outputStream().use { Formats.writeSheet(Workbook(mutableListOf(s)), name, it) }; return f
+    }
+    private fun show(f: File) { shot("macro") { SheetScreen(Uri.fromFile(f), {}) }; rule.mainClock.autoAdvance = false; until { has("A1") } }
+    private fun menu() { tap("More actions"); tap("Macros…") }
+    private fun macrosOf(f: File) = readMacros(f.readBytes())?.modules().orEmpty().filter { it.text.isNotBlank() }.associate { it.name to it.text.replace("\r\n", "\n") }
+    private fun text(now: String, t: String) { until { has(now) }; write({ n -> n.named("Text of the macro") && n.words().any { now in it } }, t) }
+
+    @Test fun thePersonWritesTheFirstMacroOfAFile() {
+        val f = plain("own.ods"); show(f); menu()
+        until { has("This file has no macros") }
+        tap("Write a macro")
+        text("Sub ", "Sub Fill\n ThisComponent.Sheets(0).getCellByPosition(0, 0).String = \"mine\"\nEnd Sub\n")
+        tap("Back"); until { has("Fill") }
+        tap("Run")
+        // The person wrote it, so there is no question.
+        cell("A1", "mine")
+        assertFalse(has("run?"))
+        tap("Save"); until { macrosOf(f).isNotEmpty() }
+        assertTrue(macrosOf(f).values.single().startsWith("Sub Fill"))
+        assertEquals("mine", Formats.readSheet(ctx, Uri.fromFile(f), f.name).sheets[0].raw(0, 0))
+    }
+
+    @Test fun aChangedMacroKeepsTheYesAndGoesIntoTheFile() {
+        val f = sheets(writes); open(f); run(); allow(); cell("A1", "done")
+        menu(); tap("Text of the macro")
+        text("Sub Main", "Sub Main\n ThisComponent.Sheets(0).getCellByPosition(0, 0).String = \"again\"\nEnd Sub\n")
+        tap("Back"); tap("Run"); cell("A1", "again")
+        tap("Save"); until { "again" in macrosOf(f).values.single() }
+    }
+
+    @Test fun modulesAreMadeRenamedAndDeleted() {
+        val f = sheets(writes); open(f); tap("Macros…")
+        tap("New module"); tap("Back")
+        until { has("Module2") }
+        node { it.named("More actions: Module2") }.click(); tap("Rename")
+        write({ "Module2" in it.words() }, "1 bad")
+        assertTrue("a name starts with a letter", node { SemanticsActions.OnClick in it.config && "Rename" in it.words() }.config.contains(SemanticsProperties.Disabled))
+        write({ "1 bad" in it.words() }, "Tools"); tap("Rename")
+        until { has("Tools") && !has("Module2") }
+        node { it.named("More actions: Module1") }.click(); tap("Delete")
+        until { has("Delete the module “Module1”?") && shown().count { SemanticsActions.OnClick in it.config && "Delete" in it.words() } == 1 }
+        node { SemanticsActions.OnClick in it.config && "Delete" in it.words() }.click()
+        until { !has("Module1") }
+        backOut()
+        tap("Save"); until { macrosOf(f).keys == setOf("Tools") }
+    }
+    private fun backOut() { node { SemanticsActions.Dismiss in it.config }.config[SemanticsActions.Dismiss].action!!(); wait(8) }
+
+    @Test fun aFileThatHoldsNoMacrosGetsANewOne() {
+        val f = plain("own.xlsx"); show(f); menu(); tap("Write a macro")
+        text("Sub ", "Sub Fill()\n  Range(\"A1\").Value = \"mine\"\nEnd Sub\n")
+        tap("Back"); until { has("Fill") }; tap("Run"); cell("A1", "mine")
+        tap("Save")
+        // The name of the new file, and its ending.
+        until { has("Save spreadsheet") && has(".xlsm") }
+        assertFalse(has(".csv"))
+        assertTrue("the old file stays as it was", macrosOf(f).isEmpty() && Formats.readSheet(ctx, Uri.fromFile(f), f.name).sheets[0].raw(0, 0) == "1")
+    }
+
+    @Test fun theSaveOfAFileKeepsChangedMacros() {
+        val f = sheets(writes); val p = readMacros(f.readBytes())!!; val m = p.modules().last()
+        val put = { os: java.io.OutputStream -> Formats.writeSheet(Formats.readSheet(ctx, Uri.fromFile(f), f.name), f.name, os) }
+        assertEquals(WriteBack.Saved, ctx.writeBackChecked(Uri.fromFile(f), allowLoss = false, macros = p.change(m.library, m.name, "Sub Other\nEnd Sub\n")!!, write = put))
+        assertEquals("Sub Other\nEnd Sub\n", macrosOf(f).values.single())
+        assertEquals(WriteBack.Saved, ctx.writeBackChecked(Uri.fromFile(f), allowLoss = false, write = put))
+        assertEquals("a save without a change keeps them", 1, macrosOf(f).size)
     }
 }

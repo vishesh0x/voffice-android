@@ -15,7 +15,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DriveFileRenameOutline
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -102,10 +107,44 @@ internal class MacroState(private val ctx: Context) {
         val p = withContext(Dispatchers.IO) { runCatching { bytes()?.let { readMacros(it) } }.getOrNull() }
         project = p; refresh()
     }
+    /** The person changed the macros: the next save puts them into the file. */
+    var changed by mutableStateOf(false)
+    /** The module whose text the person writes, and the line to begin at. */
+    var edits by mutableStateOf<Pair<MacroModule, Int?>?>(null)
+    /** Some macros are more than the empty modules that Office gives each file. */
+    private val worth by derivedStateOf { project?.let { p -> p.locked() || p.modules().any { it.text.isNotBlank() } } == true }
+    /** What the next save must put into the file: changed macros, or those of an old file that is saved under a new name. */
+    fun toSave(copy: Boolean): MacroProject? = project?.takeIf { changed || copy && worth }
+    fun change(new: MacroProject?) {
+        val old = project
+        if (new == null || old == null) return
+        policy.changed(old, new); MacroRules.keep(ctx)
+        project = new; changed = true; refresh()
+    }
+    /** [write] with the macros [p] in what it makes, for a new file [name]. */
+    fun into(name: String, p: MacroProject?, first: () -> ByteArray?, write: (java.io.OutputStream) -> Unit): (java.io.OutputStream) -> Unit = if (p == null) write else { os ->
+        val b = java.io.ByteArrayOutputStream().also(write).toByteArray()
+        val r = saveMacros(name, first() ?: ByteArray(0), b, p)
+        r.refusal?.let { throw java.io.IOException(why(it)) }
+        os.write(r.bytes ?: b)
+    }
+    fun why(r: MacroRefusal): String = when (r) {
+        MacroRefusal.Locked -> ctx.getString(R.string.macros_locked)
+        is MacroRefusal.Letter -> ctx.getString(R.string.macro_letter, r.letter)
+        MacroRefusal.Damaged -> ctx.getString(R.string.macros_damaged)
+    }
+    /** A draft that came back has the macros that the person changed in it. */
+    suspend fun restore(f: java.io.File) {
+        val p = withContext(Dispatchers.IO) { runCatching { readMacros(f.readBytes()) }.getOrNull() } ?: return
+        project = p; changed = true; refresh()
+    }
     fun refresh() { answered = project?.let { policy.answered(it) } ?: MacroAnswered.NOTHING }
     /** The file closed: a yes for this time ends, and a macro that still works stops. */
     fun closed() { work?.stop(); project?.let { policy.closed(it) } }
     fun allow(always: Boolean) { project?.let { policy.allow(it, always) }; if (always) MacroRules.keep(ctx); refresh() }
+
+    /** A file without macros gets its first ones. */
+    fun begin(empty: MacroProject) { project = empty }
 
     /** The macro of a button, or null after a message that says why there is none. */
     fun press(p: MacroPress, toast: (String) -> Unit): MacroStart? {
@@ -187,8 +226,10 @@ private fun wantText(w: MacroWant) = stringResource(when (w) {
 
 /** All that the macros of a file show: the list, the question for the file, messages, dialogs, and the way to stop a macro. */
 @Composable
-internal fun MacroLayer(st: MacroState, file: String, start: (MacroStart) -> Unit) {
-    if (st.open) MacroList(st, file, start)
+internal fun MacroLayer(st: MacroState, file: String, onChange: () -> Unit, start: (MacroStart) -> Unit) {
+    fun change(new: MacroProject?) { if (new != null) { st.change(new); onChange() } }
+    if (st.open) MacroList(st, file, ::change, start)
+    st.edits?.let { (m, line) -> st.project?.let { p -> MacroEditor(p, m, line) { t -> st.edits = null; if (t != m.text.replace("\r\n", "\n")) change(p.change(m.library, m.name, t)) } } }
     st.waits?.let { s ->
         val p = st.project ?: return@let
         val wants = remember(p) { p.wants() }
@@ -289,12 +330,22 @@ private fun lineOf(text: String, name: String): Int =
 /** The macros of the file, each with its module, and the text of a module to read. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MacroList(st: MacroState, file: String, start: (MacroStart) -> Unit) {
+private fun MacroList(st: MacroState, file: String, change: (MacroProject?) -> Unit, start: (MacroStart) -> Unit) {
     val p = st.project
+    val can = p == null || p.canChange()
+    // A file without macros can get some when a file of its kind can hold them.
+    val none = remember(p, file) { if (p == null) noMacros(file.substringAfterLast('.', "").lowercase()) else null }
+    fun add() {
+        val from = p ?: none ?: return
+        val new = from.add() ?: return
+        if (p == null) st.begin(from)
+        change(new); new.modules().lastOrNull { m -> from.modules().none { it.name == m.name && it.library == m.library } }?.let { st.edits = it to null }
+    }
+    var renames by remember { mutableStateOf<MacroModule?>(null) }; var deletes by remember { mutableStateOf<MacroModule?>(null) }
     val modules = remember(p) { p?.modules().orEmpty() }
     val items = remember(p) { p?.list().orEmpty() }
     // The modules whose text shows: the one with the fault.
-    val open = remember(p) { mutableStateMapOf<String, Boolean>().also { m -> st.at?.let { m[it.first.lowercase()] = true } } }
+    val open = remember { mutableStateMapOf<String, Boolean>().also { m -> st.at?.let { m[it.first.lowercase()] = true } } }
     val list = rememberLazyListState()
     LaunchedEffect(Unit) { st.at?.let { a -> modules.indexOfFirst { it.name.equals(a.first, true) }.takeIf { it >= 0 }?.let { list.scrollToItem(it + 1) } } }
     ModalBottomSheet(onDismissRequest = { st.open = false; st.at = null }) {
@@ -316,12 +367,23 @@ private fun MacroList(st: MacroState, file: String, start: (MacroStart) -> Unit)
             // A project with a password shows its macros and not their text.
             val rows = if (modules.isNotEmpty()) modules.map { Triple(it.library, it.name, it.text) } else items.map { Triple<String, String, String?>(it.library, it.module, null) }.distinct()
             itemsIndexed(rows) { _, (library, module, text) ->
-                val key = module.lowercase()
+                val key = module.lowercase(); val m0 = modules.firstOrNull { it.name == module && it.library == library }
                 Surface(shape = MaterialTheme.shapes.largeIncreased, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Column(Modifier.padding(vertical = 6.dp)) {
                         Row(Modifier.fillMaxWidth().then(if (text != null) Modifier.clickable(onClickLabel = stringResource(R.string.macro_text)) { open[key] = open[key] != true } else Modifier).heightIn(min = 48.dp).padding(horizontal = 16.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Text(module, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                            if (m0 != null && can) {
+                                ExIconButton(onClick = { st.edits = m0 to st.at?.takeIf { it.first.equals(module, true) }?.second }) { Icon(Icons.Rounded.Edit, stringResource(R.string.macro_text)) }
+                                if (m0.kind != MacroModuleKind.DOCUMENT) Box {
+                                    var menu by remember { mutableStateOf(false) }
+                                    ExIconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more_actions) + ": " + module) }
+                                    DropdownMenu(menu, { menu = false }) {
+                                        if (m0.kind != MacroModuleKind.FORM) DropdownMenuItem(text = { Text(stringResource(R.string.rename)) }, leadingIcon = { Icon(Icons.Rounded.DriveFileRenameOutline, null) }, onClick = { menu = false; renames = m0 })
+                                        DropdownMenuItem(text = { Text(stringResource(R.string.delete)) }, leadingIcon = { Icon(Icons.Rounded.Delete, null) }, onClick = { menu = false; deletes = m0 })
+                                    }
+                                }
+                            }
                             if (text != null) Icon(if (open[key] == true) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null)
                         }
                         items.filter { it.module == module && it.library == library }.forEach { m ->
@@ -336,7 +398,16 @@ private fun MacroList(st: MacroState, file: String, start: (MacroStart) -> Unit)
                     }
                 }
             }
+            if (can && (p != null || none != null)) item {
+                ExTonalButton(onClick = { add() }) { Icon(Icons.Rounded.Add, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(if (p == null || rows.isEmpty()) R.string.macro_write else R.string.macro_new_module)) }
+            }
         }
+    }
+    renames?.let { m -> RenameModule(p ?: return@let, m) { to -> renames = null; if (to != null && to != m.name) change(p.rename(m.library, m.name, to)) } }
+    deletes?.let { m ->
+        AlertDialog(onDismissRequest = { deletes = null }, title = { Text(stringResource(R.string.macro_delete_q, m.name)) }, text = { Text(stringResource(R.string.macro_delete_body)) },
+            confirmButton = { ExTextButton(onClick = { deletes = null; change(p?.remove(m.library, m.name)) }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { ExTextButton(onClick = { deletes = null }) { Text(stringResource(R.string.cancel)) } })
     }
 }
 

@@ -1881,4 +1881,6 @@
     <string name="macro_choices">Auswahl</string>
     <string name="macro_more">Mehr</string>
     <string name="macro_less">Weniger</string>
+    <string name="macro_files">Dateien, die ihre Makros immer ausführen dürfen: %1$s</string>
+    <string name="macro_all_off">Alle ausschalten</string>
 </resources>

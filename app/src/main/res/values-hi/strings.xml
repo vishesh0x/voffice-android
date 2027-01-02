@@ -1891,4 +1891,6 @@
     <string name="macro_choices">विकल्प</string>
     <string name="macro_more">और</string>
     <string name="macro_less">कम</string>
+    <string name="macro_files">फ़ाइलें जो अपने मैक्रो हमेशा चला सकती हैं: %1$s</string>
+    <string name="macro_all_off">सभी बंद करें</string>
 </resources>

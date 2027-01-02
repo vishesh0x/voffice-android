@@ -1892,4 +1892,6 @@
     <string name="macro_choices">Choices</string>
     <string name="macro_more">More</string>
     <string name="macro_less">Less</string>
+    <string name="macro_files">Files that may always run their macros: %1$s</string>
+    <string name="macro_all_off">Turn all off</string>
 </resources>

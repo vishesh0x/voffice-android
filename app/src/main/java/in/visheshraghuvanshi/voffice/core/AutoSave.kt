@@ -33,12 +33,13 @@ object AutoSave {
         uri: Uri?,
         dirty: Boolean,
         draftKey: String? = null,
+        macros: documents.core.MacroProject? = null,
         write: (OutputStream) -> Unit,
     ): Boolean {
         if (uri == null || !dirty || !enabled(ctx)) return false
         // An auto-save never drops content that the file has (pivot tables, macros ...): then only the draft is kept, and the
         // editor asks before its next Save.
-        val ok = runCatching { ctx.writeBackChecked(uri, allowLoss = false, write) == WriteBack.Saved }.getOrDefault(false)
+        val ok = runCatching { ctx.writeBackChecked(uri, allowLoss = false, macros, write) == WriteBack.Saved }.getOrDefault(false)
         if (ok && draftKey != null) Drafts.clear(ctx, draftKey)
         return ok
     }

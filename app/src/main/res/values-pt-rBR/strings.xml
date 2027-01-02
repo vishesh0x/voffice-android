@@ -1909,4 +1909,6 @@
     <string name="macro_choices">Opções</string>
     <string name="macro_more">Mais</string>
     <string name="macro_less">Menos</string>
+    <string name="macro_files">Arquivos que sempre podem executar suas macros: %1$s</string>
+    <string name="macro_all_off">Desativar todas</string>
 </resources>

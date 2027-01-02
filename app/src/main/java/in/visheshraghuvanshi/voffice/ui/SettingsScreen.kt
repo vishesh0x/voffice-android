@@ -90,6 +90,7 @@ fun SettingsScreen() {
                     ConnectedChoice(listOf(stringResource(R.string.latin), "देवनागरी", "中文", "日本語", "한국어"), s.ocrScript.ordinal, { scope.launch { ctx.prefs.setOcrScript(OcrScript.entries[it]) } })
                     Text(stringResource(R.string.ocr_script_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } }
+                MacroCard()
                 CustomFontCard { scope.launch { snack.showSnackbar(it) } }
                 // Keyboard shortcuts only where there is a keyboard (a phone without one listed Ctrl keys).
                 if (desktop || androidx.compose.ui.platform.LocalConfiguration.current.keyboard != android.content.res.Configuration.KEYBOARD_NOKEYS) HairCard { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -242,6 +243,18 @@ private fun CustomFontCard(say: (String) -> Unit) {
 }
 
 /** Local crash logs (see core/CrashLog.kt): list, read, share by hand, or delete. Nothing leaves the device on its own. */
+/** The files that may always run their macros: how many there are, and a way to turn them all off again. */
+@Composable
+private fun MacroCard() {
+    val ctx = LocalContext.current
+    var n by remember { mutableIntStateOf(`in`.visheshraghuvanshi.voffice.core.MacroRules.of(ctx).kept().toInt()) }
+    HairCard { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        CardTitle(Icons.Rounded.Code, stringResource(R.string.macros))
+        Text(stringResource(R.string.macro_files, n.toString()), style = MaterialTheme.typography.bodyMedium)
+        ExOutlinedButton(enabled = n > 0, onClick = { `in`.visheshraghuvanshi.voffice.core.MacroRules.forgetAll(ctx); n = 0 }) { Text(stringResource(R.string.macro_all_off)) }
+    } }
+}
+
 @Composable
 private fun CrashLogCard() {
     val ctx = LocalContext.current

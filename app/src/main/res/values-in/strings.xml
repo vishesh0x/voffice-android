@@ -1853,4 +1853,6 @@
     <string name="macro_choices">Pilihan</string>
     <string name="macro_more">Lainnya</string>
     <string name="macro_less">Lebih sedikit</string>
+    <string name="macro_files">File yang selalu boleh menjalankan makronya: %1$s</string>
+    <string name="macro_all_off">Nonaktifkan semua</string>
 </resources>

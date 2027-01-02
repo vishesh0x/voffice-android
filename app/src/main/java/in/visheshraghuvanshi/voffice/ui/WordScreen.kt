@@ -106,9 +106,10 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
     // Unsaved changes are written to a draft when the app goes to the background (Android may then close it to free memory) and offered back on the next open.
     val draftKey = remember(uri) { Drafts.key(uri, "docx") }
     var draft by remember(uri) { mutableStateOf<java.io.File?>(null) }
-    DraftOnStop(draftKey, dirty, model?.let { m -> { os -> Formats.writeDoc(m, "draft.docx", os) } },
+    val macros = rememberMacros(uri, model != null)
+    DraftOnStop(draftKey, dirty, model?.let { m -> macros.into("draft.docm", macros.toSave(docUri == null), { null }) { os -> Formats.writeDoc(m, "draft.docx", os) } },
         autoUri = docUri, autoWrite = model?.let { m -> { os -> writeDoc(m, docUri?.let { ctx.queryMeta(it).name } ?: "draft.docx", os) } },
-        onAutoSaved = { dirty = false })
+        macros = macros.toSave(false), onAutoSaved = { dirty = false; macros.changed = false })
     var focused by remember { mutableIntStateOf(0) }
     // Pictures and tables show as selected, and an empty paragraph shows its hint, only once the user has picked a block: a file
     // that starts with a picture should not open with it selected.
@@ -318,7 +319,11 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
         if (t == null) { nameAfter = after; showName = true; return }   // the step after Save (leave) waits for the name
         quietly { refreshToc(m) }   // the contents follow the headings and pages as they are now
         scope.launch {
-            val r = withContext(Dispatchers.IO) { ctx.writeBackChecked(t, allowLoss = lossAccepted) { writeDoc(m, ctx.queryMeta(t).name, it) } }
+            val mac = macros.toSave(false); val name = ctx.queryMeta(t).name
+            // This kind of file holds no macros: they go with the text into a new one.
+            if (mac != null && !documents.core.canHoldMacros(name, mac)) { suggested = name.substringBeforeLast('.'); nameAfter = after; showName = true; return@launch }
+            val r = withContext(Dispatchers.IO) { ctx.writeBackChecked(t, allowLoss = lossAccepted, macros = mac) { writeDoc(m, name, it) } }
+            if (r is WriteBack.NoMacros) { toast(macros.why(r.why)); return@launch }
             if (r is WriteBack.WouldLose) { lossAfter = after; lossWarning = r.losses; return@launch }
             val ok = r == WriteBack.Saved
             val ext = ctx.queryMeta(t).name.substringAfterLast('.', "").lowercase()
@@ -327,14 +332,13 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
                 ext in setOf("txt", "text") && m.paras.any { it.table != null } -> ctx.getString(R.string.saved_tables_text)
                 else -> ctx.getString(R.string.saved)
             }
-            if (ok) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm); dirty = false; Drafts.clear(ctx, draftKey); toast(note); after() } else { toast(ctx.getString(R.string.read_only_choose_copy)); export.launch(title.substringBeforeLast('.') + ".docx") }
+            if (ok) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm); dirty = false; macros.changed = false; Drafts.clear(ctx, draftKey); toast(note); after() } else { toast(ctx.getString(R.string.read_only_choose_copy)); export.launch(title.substringBeforeLast('.') + ".docx") }
         }
     }
     fun attemptBack() { if (dirty) showDiscard = true else onBack() }
     BackHandler(enabled = dirty) { showDiscard = true }
     BackHandler(enabled = typing > 0) { focusManager.clearFocus(); typing = 0 }   // first Back stops typing, the next one leaves
 
-    val macros = rememberMacros(uri, model != null)
     /** A macro works on a copy of the document; what it did is one step for undo. */
     fun macro(start: documents.core.MacroStart) = macros.start(start, scope, { run, project, policy, s ->
         val m = model; val h = history
@@ -796,7 +800,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
             model?.let { mm -> p.jump = TextRange(mm.putSynonym(p, range, s)); p.pending = null; changed() }
         }, onDismiss = { showThesaurus = false })
     }
-    MacroLayer(macros, title, ::macro)
+    MacroLayer(macros, title, { changed() }, ::macro)
     if (showWatermark) model?.let { mm -> WatermarkDialog(mm.watermark, onDone = { mm.watermark = it; changed(); showWatermark = false }, onDismiss = { showWatermark = false }) }
     if (showMerge) model?.let { mm -> MailMergeDialog(mm, title.substringBeforeLast('.'), mergeData, onData = { mergeData = it }, onInsert = { insertText(it) }, onDismiss = { showMerge = false }) }
     if (showDate) DateTimeDialog(onPick = { showDate = false; insertText(it) }, onDismiss = { showDate = false })
@@ -879,22 +883,24 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
     if (showName) {
         var name by remember { mutableStateOf(suggested ?: model?.paras?.firstOrNull()?.text?.take(40)?.trim().orEmpty().ifBlank { ctx.getString(R.string.name_untitled) }) }
         var ext by remember { mutableIntStateOf(0) }
+        val mac = remember { macros.toSave(docUri == null) }
+        val kinds = remember { mac?.let { documents.core.macroFormat(title.substringAfterLast('.', "").lowercase()) }?.let { listOf(".$it") } ?: listOf(".docx", ".odt", ".rtf", ".md", ".txt") }
         AlertDialog(onDismissRequest = { showName = false; nameAfter = null }, title = { Text(stringResource(R.string.save_document)) },
             text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // A typed ending (".odt") picks that type and is not added twice ("report.docx.docx").
                 OutlinedTextField(name, { v ->
-                    val k = listOf(".docx", ".odt", ".rtf", ".md", ".txt").indexOfFirst { v.trim().endsWith(it, ignoreCase = true) }
-                    if (k >= 0) { ext = k; name = v.trim().dropLast(listOf(".docx", ".odt", ".rtf", ".md", ".txt")[k].length) } else name = v
+                    val k = kinds.indexOfFirst { v.trim().endsWith(it, ignoreCase = true) }
+                    if (k >= 0) { ext = k; name = v.trim().dropLast(kinds[k].length) } else name = v
                 }, singleLine = true, label = { Text(stringResource(R.string.file_name)) })
-                ConnectedChoice(listOf(".docx", ".odt", ".rtf", ".md", ".txt"), ext, { ext = it })
+                ConnectedChoice(kinds, ext, { ext = it })
             } },
             confirmButton = { ExTextButton(enabled = name.isNotBlank(), onClick = {
-                val fname = name.trim().replace('/', '-') + listOf(".docx", ".odt", ".rtf", ".md", ".txt")[ext]
+                val fname = name.trim().replace('/', '-') + kinds[ext]
                 showName = false
                 scope.launch {
                     // A failed write (full storage, a name the folder refuses) keeps the work and says so; it must not stop the app.
-                    val saved = withContext(Dispatchers.IO) { runCatching { ctx.saveToLibrary(fname) { writeDoc(model!!, fname, it) } } }
-                    saved.onSuccess { Stamps.land(ctx, R.string.stamp_saved); docUri = it; dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(R.string.saved_to_folder, APP_FOLDER)); nameAfter?.invoke(); nameAfter = null }
+                    val saved = withContext(Dispatchers.IO) { runCatching { ctx.saveToLibrary(fname, macros.into(fname, mac, { uri?.let { u -> OfficePassword.plain(ctx, u) } }) { writeDoc(model!!, fname, it) }) } }
+                    saved.onSuccess { Stamps.land(ctx, R.string.stamp_saved); docUri = it; macros.changed = false; dirty = false; Drafts.clear(ctx, draftKey); toast(ctx.getString(R.string.saved_to_folder, APP_FOLDER)); nameAfter?.invoke(); nameAfter = null }
                         .onFailure { toast(ctx.getString(R.string.save_failed_try_again)) }
                 }
             }) { Text(stringResource(R.string.save)) } },
@@ -955,7 +961,7 @@ fun WordScreen(uri: Uri?, onBack: () -> Unit, onOpenSaved: (Uri) -> Unit, closeI
     draft?.let { f ->
         RestoreDraftDialog(f, onRestore = {
             draft = null
-            scope.launch { runCatching { withContext(Dispatchers.IO) { f.inputStream().use { Formats.readDoc(it, "docx", keepChanges = true) } } }.onSuccess { model = it; changed() } }
+            scope.launch { runCatching { withContext(Dispatchers.IO) { f.inputStream().use { Formats.readDoc(it, "docx", keepChanges = true) } } }.onSuccess { model = it; changed(); macros.restore(f) } }
         }, onDiscard = { draft = null; Drafts.clear(ctx, draftKey) })
     }
 }
