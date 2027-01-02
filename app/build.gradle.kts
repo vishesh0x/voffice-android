@@ -157,6 +157,7 @@ android {
     }
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        resources.excludes += "DebugProbesKt.bin"   // a part of the coroutines library for debuggers; the app does not use it
         jniLibs.useLegacyPackaging = true // compress native libs inside the APK (smaller download; installs a little larger)
         // JNA ships libjnidispatch.so prebuilt, and the NDK strip tool cannot process it: package it as it is, without the build note.
         jniLibs.keepDebugSymbols += "**/libjnidispatch.so"

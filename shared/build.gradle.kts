@@ -40,7 +40,7 @@ val buildRustCore = tasks.register<Exec>("buildRustCore") {
     inputs.dir(rustDir.resolve("ffi/src"))
     inputs.dir(rustDir.resolve("uniffi-bindgen/src"))
     inputs.files(rustDir.resolve("Cargo.toml"), rustDir.resolve("Cargo.lock"), rustDir.resolve("core/Cargo.toml"), rustDir.resolve("ffi/Cargo.toml"),
-        rustDir.resolve("ffi/uniffi.toml"), rustDir.resolve("build-android.sh"), rustDir.resolve("build-host.sh"))
+        rustDir.resolve("ffi/uniffi.toml"), rustDir.resolve("build-android.sh"), rustDir.resolve("build-host.sh"), rustDir.resolve("paths.sh"))
     inputs.property("abis", abiList)
     inputs.property("hostOnly", hostOnly)
     if (!hostOnly) {
