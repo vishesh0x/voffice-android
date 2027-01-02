@@ -103,7 +103,7 @@ import `in`.visheshraghuvanshi.voffice.office.readSheet
  * [st]; printing and the file pickers for export are the screen's, through the callbacks.
  */
 @Composable
-internal fun ColumnScope.SheetMoreMenuItems(st: SheetState, onPrint: () -> Unit, onExportPdf: () -> Unit, onExportCsv: () -> Unit, onSaveCopy: () -> Unit) {
+internal fun ColumnScope.SheetMoreMenuItems(st: SheetState, onPrint: () -> Unit, onExportPdf: () -> Unit, onExportCsv: () -> Unit, onSaveCopy: () -> Unit, onMacros: () -> Unit) {
     val ctx = LocalContext.current
     val res = androidx.compose.ui.platform.LocalResources.current
     val sheet = st.sheet
@@ -156,6 +156,7 @@ internal fun ColumnScope.SheetMoreMenuItems(st: SheetState, onPrint: () -> Unit,
     DropdownMenuItem(enabled = !sh.sheetProtected, text = { Text(stringResource(R.string.conditional_formatting)) }, leadingIcon = { Icon(Icons.Rounded.FormatColorFill, null) }, onClick = { menu = false; showCond = true })
     DropdownMenuItem(enabled = !sh.sheetProtected, text = { Text(stringResource(R.string.data_validation)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Rule, null) }, onClick = { menu = false; showValid = true })
     DropdownMenuItem(text = { Text(stringResource(R.string.sheet_flash_fill)) }, leadingIcon = { Icon(Icons.Rounded.AutoFixHigh, null) }, onClick = { menu = false; flashFill() })
+    DropdownMenuItem(text = { Text(stringResource(R.string.macros_dots)) }, leadingIcon = { Icon(Icons.Rounded.Code, null) }, onClick = { menu = false; onMacros() })
     DropdownMenuItem(text = { Text(stringResource(R.string.sheet_pivot)) }, leadingIcon = { Icon(Icons.Rounded.TableChart, null) }, onClick = { menu = false; showPivot = true })
     DropdownMenuItem(enabled = !sh.sheetProtected, text = { Text(stringResource(R.string.sheet_spark_line)) }, leadingIcon = { Icon(Icons.Rounded.BarChart, null) }, onClick = { menu = false; insertSparkline(0) })
     DropdownMenuItem(enabled = !sh.sheetProtected, text = { Text(stringResource(R.string.sheet_spark_column)) }, leadingIcon = { Icon(Icons.Rounded.BarChart, null) }, onClick = { menu = false; insertSparkline(1) })

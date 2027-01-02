@@ -1,5 +1,7 @@
 package `in`.visheshraghuvanshi.voffice.ui
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.content.Context
 import android.net.Uri
 import androidx.compose.runtime.getValue
@@ -106,11 +108,40 @@ internal class SheetState(uri: Uri?, private val ctx: Context) {
     fun selectRows(a: Int, b: Int) { selC = 0; selR = b; ancC = lastCol; ancR = a }
 
     fun push() { sheet?.let { undo.add(si to it.snapshot()); SheetSnap.trim(undo); redo.clear() } }
+
+    /**
+     * Runs a macro on a copy of the workbook; what it did is one step for undo. A macro that only reads, or only goes to other cells,
+     * leaves no step.
+     */
+    suspend fun macro(run: documents.core.MacroRun, project: documents.core.MacroProject, policy: documents.core.MacroPolicy, start: documents.core.MacroStart): MacroEnd {
+        val w = wb ?: return MacroEnd(null, false)
+        if (editing) commit(false)
+        val before = withContext(Dispatchers.Default) { w.whole() }; val was = si
+        val at = documents.core.MacroCells(si.toUInt(), selR.toUInt(), selC.toUInt(), (if (ancR < 0) selR else ancR).toUInt(), (if (ancC < 0) selC else ancC).toUInt())
+        val end = withContext(Dispatchers.IO) { run.onBook(project, policy, start, title, w.engines(before), at) }
+        if (end.sheets.isNotEmpty()) {
+            w.take(end.sheets)
+            undo.add(was to SheetSnap(emptyMap(), emptyMap(), whole = before)); SheetSnap.trim(undo); redo.clear(); dirty = true
+        }
+        if (end.at != at) {
+            si = end.at.sheet.toInt().coerceIn(0, w.sheets.size - 1)
+            selR = end.at.row.toInt(); selC = end.at.col.toInt()
+            val one = end.at.row == end.at.row2 && end.at.col == end.at.col2
+            ancR = if (one) -1 else end.at.row2.toInt(); ancC = if (one) -1 else end.at.col2.toInt()
+        }
+        return MacroEnd(end.failure, end.save)
+    }
     fun undoStep() = step(undo, redo)
     fun redoStep() = step(redo, undo)
     /** The last state of [from] goes back into its sheet (also after the tabs moved), which then shows; [to] gets the state before it. */
     private fun step(from: MutableList<Pair<Int, SheetSnap>>, to: MutableList<Pair<Int, SheetSnap>>) {
-        val (_, snap) = from.removeLastOrNull() ?: return
+        val (at, snap) = from.removeLastOrNull() ?: return
+        snap.whole?.let { b ->
+            val w = wb ?: return
+            to.add(si to SheetSnap(emptyMap(), emptyMap(), whole = w.whole())); SheetSnap.trim(to)
+            w.restore(b); si = at.coerceIn(0, w.sheets.size - 1); dirty = true
+            return
+        }
         val i = wb?.sheets?.indexOfFirst { it === snap.of } ?: return
         val sh = wb?.sheets?.getOrNull(i) ?: return
         to.add(i to sh.snapshot()); SheetSnap.trim(to); sh.restore(snap); si = i; dirty = true

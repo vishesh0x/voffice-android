@@ -58,6 +58,9 @@ object OfficePassword {
         return runCatching { documents.core.fileUnprotect(bytes, pw) }.getOrDefault(bytes)
     }
 
+    /** The file at [uri] without its password, or null when it cannot be read. */
+    fun plain(ctx: Context, uri: Uri): ByteArray? = read(ctx, uri)?.let { unprotect(uri, it) }
+
     private val OLE = byteArrayOf(0xD0.toByte(), 0xCF.toByte(), 0x11, 0xE0.toByte(), 0xA1.toByte(), 0xB1.toByte(), 0x1A, 0xE1.toByte())
 
     private val ZIP = byteArrayOf('P'.code.toByte(), 'K'.code.toByte())

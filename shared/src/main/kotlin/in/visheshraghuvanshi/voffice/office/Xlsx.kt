@@ -96,9 +96,10 @@ class SheetSnap(val cells: Map<Long, String>, val fmts: Map<Long, CellFmt>, val 
                 val rowHeights: Map<Int, Float> = emptyMap(), val rowOutline: Map<Int, Int> = emptyMap(), val colOutline: Map<Int, Int> = emptyMap(),
                 val sparklines: List<SparklineSpec> = emptyList(), val filter: AutoFilter? = null,
                 /** The sheet this is from, so that it goes back there also after the tabs moved. */ val of: Sheet? = null,
-                /** The last change of rows or columns in the workbook before this state (see [StructureStep]). */ internal val step: StructureStep? = null) {
+                /** The last change of rows or columns in the workbook before this state (see [StructureStep]). */ internal val step: StructureStep? = null,
+                /** The whole workbook, for a step that changed all of it (a macro); the rest is then empty. */ val whole: WholeBook? = null) {
     /** Kept entries (cells and formats): each costs about 70 bytes in a step. */
-    val size: Int get() = cells.size + fmts.size + comments.size + rowHeights.size + rowOutline.size + colOutline.size + sparklines.size
+    val size: Int get() = whole?.size ?: cells.size + fmts.size + comments.size + rowHeights.size + rowOutline.size + colOutline.size + sparklines.size
 
     companion object {
         /** Undo keeps at most 100 steps (core UNDO_STEPS) and at most this many entries in all (about 100 MB), so a large sheet keeps fewer steps. */
@@ -483,6 +484,9 @@ class StructureStep internal constructor(val prev: StructureStep?, val sheets: L
                              /** Formulas on other sheets: cell, text before, text after. */ val cells: List<Pair<Sheet, List<Triple<Long, String, String>>>>,
                              /** Workbook names: name, formula before, formula after. */ val names: List<Triple<String, String, String>>)
 
+/** All of a workbook as it was: each sheet with all that the core needs to make it again. */
+class WholeBook internal constructor(internal val sheets: List<Pair<Sheet, documents.core.SheetEngine>>, internal val names: Map<String, String>, internal val step: StructureStep?, val size: Int)
+
 /** Sheets of one file. Sheets that do not belong to a workbook yet join this one (a temporary one-sheet copy for export does not take them). */
 class Workbook(val sheets: MutableList<Sheet>) {
     /** Workbook names (name to formula text such as "Data!$A$1:$A$9" or "=0.18"): filled from the file by RustCore,
@@ -514,6 +518,31 @@ class Workbook(val sheets: MutableList<Sheet>) {
         sheets.forEach { it.changedAll() }
     }
     init { sheets.forEach { if (it.book == null) it.book = this } }
+
+    /** All of the workbook as it is now, for a step that can change everything. The engines are copies for a macro too. */
+    fun whole() = WholeBook(sheets.map { it to RustCore.engineFor(it) }, names.toMap(), step, sheets.sumOf { it.cells.size + it.fmts.size })
+    /** The engines of [b], in the order of the sheets. */
+    fun engines(b: WholeBook): List<documents.core.SheetEngine> = b.sheets.map { it.second }
+    /** Puts the state [b] back. */
+    fun restore(b: WholeBook) {
+        become(b.sheets); names.clear(); names.putAll(b.names); step = b.step
+    }
+    /** Takes the sheets that a macro left: a sheet keeps its place on the screen when it has its name still, or its number when only the name changed. */
+    fun take(after: List<documents.core.SheetEngine>) {
+        val old = sheets.toList(); val left = after.map { it.name() }
+        val rest = old.filter { o -> left.none { it == o.name } }.toMutableList()
+        become(after.mapIndexed { i, e ->
+            val same = old.firstOrNull { it.name == e.name() } ?: old.getOrNull(i)?.takeIf { old.size == after.size && it in rest }?.also { rest -= it }
+            (same ?: Sheet(e.name())) to e
+        })
+        names.clear(); after.firstOrNull()?.names()?.forEach { names[it.name] = it.formula }
+    }
+    private fun become(list: List<Pair<Sheet, documents.core.SheetEngine>>) {
+        sheets.forEach { s -> if (list.none { it.first === s }) s.book = null }
+        if (sheets.size != list.size || list.indices.any { sheets[it] !== list[it].first }) { sheets.clear(); sheets.addAll(list.map { it.first }) }
+        for ((s, e) in list) { s.book = this; s.name = e.name(); RustCore.copyInto(e, s) }
+        sheets.forEach { it.reloaded() }
+    }
     /** Moves sheet [i] by [delta] places in the tab order; false when it would leave the ends. */
     fun moveSheet(i: Int, delta: Int): Boolean {
         val j = i + delta

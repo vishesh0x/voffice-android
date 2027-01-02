@@ -274,6 +274,8 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
         val s = sheet; if (dst != null && s != null) scope.exportFile(ctx, dst, ctx.getString(R.string.pdf_exported), ::toast) { SheetRender.exportPdf(s, it) }
     }
     BackHandler(enabled = dirty) { showDiscard = true }
+    val macros = rememberMacros(uri, wb != null)
+    fun macro(start: documents.core.MacroStart) { macros.start(start, scope, { run, p, y, s -> st.macro(run, p, y, s) }, ::toast) { save() } }
 
     Scaffold(
         modifier = Modifier.focusRequester(fr).focusTarget().onPreviewKeyEvent { e ->
@@ -346,7 +348,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                             SheetMoreMenuItems(st, onPrint = { printSheet() },
                                 onExportPdf = { pdfOut.launch(title.substringBeforeLast('.') + ".pdf") },
                                 onExportCsv = { csvOut.launch(title.substringBeforeLast('.') + ".csv") },
-                                onSaveCopy = { xlsxOut.launch(title.substringBeforeLast('.') + ".xlsx") })
+                                onSaveCopy = { xlsxOut.launch(title.substringBeforeLast('.') + ".xlsx") }, onMacros = { macros.open = true })
                         }
                     }
                 })
@@ -359,6 +361,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                 error != null -> EmptyState(Icons.Rounded.ErrorOutline, stringResource(R.string.cant_open_spreadsheet), error!!, Modifier.weight(1f))
                 s == null -> Box(Modifier.weight(1f).fillMaxWidth()) { LoadingWithText(stringResource(R.string.opening_ellipsis), Modifier.align(Alignment.Center)) }
                 else -> {
+                    MacroNote(macros)
                     // Formula bar, with the Name Box on its left: tapping the reference opens go-to (a cell, a range,
                     // Sheet!A1, or a named range). The bar itself can be hidden from the overflow menu.
                     val formulaBar: @Composable (Modifier) -> Unit = { m -> Row(m.padding(horizontal = 12.dp, vertical = if (win.shortH) 2.dp else 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -834,7 +837,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
                     // Pictures, charts and shapes float over the cells. They move with the grid and stay below the column letters and
                     // right of the row numbers.
                     SheetOverLayer(s, over, gridList, Modifier.matchParentSize(), headW = hdrW + gutterW, headH = headH + (if (colGroups.isNotEmpty()) 22.dp * zf else 0.dp), zoom = zf,
-                        frozenRows = fRows, frozenCols = fCols, cols = xs, scroll = { hPos.floatValue }, rowHeight = ::rowHFor, colWidth = ::colW)
+                        frozenRows = fRows, frozenCols = fCols, cols = xs, scroll = { hPos.floatValue }, rowHeight = ::rowHFor, colWidth = ::colW, onPress = { p -> macros.press(p, ::toast)?.let(::macro) })
                     ZoomBar(zoom, Modifier.align(Alignment.BottomEnd).padding(12.dp))
                     }
                     }
@@ -985,6 +988,7 @@ fun SheetScreen(uri: Uri?, onBack: () -> Unit, closeIcon: Boolean = false, templ
             onSaveAnyway = { lossWarning = null; lossAccepted = true; save(lossAfter) },
             onDismiss = { lossWarning = null })
     }
+    MacroLayer(macros, title, ::macro)
     askPassword?.let { wrong ->
         PasswordDialog(wrong, onCancel = { askPassword = null; onBack() }, title = stringResource(R.string.this_file_is_protected)) { askPassword = null; password = it }
     }

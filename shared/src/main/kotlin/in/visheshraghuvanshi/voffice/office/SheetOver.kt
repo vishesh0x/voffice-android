@@ -17,6 +17,8 @@ class SheetOver(
     val words: String = "",
     /** It does not print. */
     val screenOnly: Boolean = false,
+    /** The macro that a press on it starts, after a yes for the file. */
+    val press: documents.core.MacroPress? = null,
 ) {
     companion object { const val PICTURE = 0; const val CHART = 1; const val SHAPES = 2 }
 }

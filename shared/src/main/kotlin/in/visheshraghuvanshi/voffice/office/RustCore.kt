@@ -36,7 +36,7 @@ object RustCore {
     private fun ChartSpec.native() = ChartInfo(type, r1.toUInt(), c1.toUInt(), r2.toUInt(), c2.toUInt(), header, title)
     internal fun chartInfo(c: ChartSpec) = c.native()
     internal fun over(o: documents.core.SheetOver) = SheetOver(o.kind.toInt(), o.index.toInt(), o.row.toInt(), o.col.toInt(), o.x, o.y, o.row2.toInt(), o.col2.toInt(), o.x2, o.y2,
-        o.chart?.let { SChart(0, emptyList(), emptyList(), art = it) }, with(RustDeck) { o.shapes.map { it.kotlin() } }, o.words, o.screenOnly)
+        o.chart?.let { SChart(0, emptyList(), emptyList(), art = it) }, with(RustDeck) { o.shapes.map { it.kotlin() } }, o.words, o.screenOnly, o.press)
     private fun ChartInfo.kotlin() = ChartSpec(kind, r1.toInt(), c1.toInt(), r2.toInt(), c2.toInt(), header, title)
 
     /**

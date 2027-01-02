@@ -360,7 +360,9 @@ class DocScene(val slide: SlideM, val w: Float, val h: Float, val align: Int = 0
     /** The text in the shapes [texts] as the file has it, body i of it in shape texts[i]: see [headBody]. */
     val words: documents.core.DocKept? = null, val texts: List<Int> = emptyList(),
     /** The boxes whose text can go on in another one. */
-    val links: List<documents.core.DocBoxLink> = emptyList())
+    val links: List<documents.core.DocBoxLink> = emptyList(),
+    /** The macro that a press on it starts, after a yes for the file. */
+    val press: documents.core.MacroPress? = null)
 
 /**
  * The object of the file that the picture or the text box of a paragraph is a piece of: number [of] of the document, which shows in
