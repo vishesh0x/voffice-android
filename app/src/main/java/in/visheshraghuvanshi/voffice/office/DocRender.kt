@@ -112,8 +112,11 @@ fun Docx.layoutPages(doc: DocModel, begin: (Int) -> android.graphics.Canvas, end
         }
         var canvas: android.graphics.Canvas? = null; var sheetNo = 0; var before = -1; var over: (() -> Unit)? = null
         layoutBody(m, maker, sheets, heads, begin = { n, sec -> val pg = sheets[sec.coerceIn(0, sheets.lastIndex)].page; (sheet?.invoke(n, pg) ?: begin(n)).also { c ->
+            canvas = c; sheetNo = n
             // The page colour under everything on the page.
             if (pg.color != 0) c.drawColor(pg.color)
+            // A page that is only there because the next one is a left or a right page.
+            if (heads.blank(n)) { over = null; return@also }
             watermark(c, pg)
             val opens = sec != before; before = sec
             val lines = sheets[sec.coerceIn(0, sheets.lastIndex)].borders
@@ -127,10 +130,9 @@ fun Docx.layoutPages(doc: DocModel, begin: (Int) -> android.graphics.Canvas, end
             val header = shown[0]?.text ?: m.headerOfSection(sec).takeIf { it != m.header } ?: m.headerOn(n)
             val footer = shown[1]?.text ?: m.footerOfSection(sec).takeIf { it != m.footer } ?: m.footerOn(n)
             // The file's logo and lines go with the default header and footer (not a different first page's or even pages').
-            val own = m.hfKindOn(n) == 0
+            val own = !(m.firstPage && n == 1) && !(m.evenOdd && heads.number(n) % 2 == 0)
             if (shown[0]?.lay == null) hf(c, header, pg.top / 2 + 3f, n, if (own) m.headerArt else HfArt(), artBitmaps[0], header = true, pg = pg)
             if (shown[1]?.lay == null) hf(c, footer, pg.hPt - pg.bottom / 2 - (footer.split("\n").size - 1) * 11f + 3f, n, if (own) m.footerArt else HfArt(), artBitmaps[1], header = false, pg = pg)
-            canvas = c; sheetNo = n
         } }, end = { canvas?.let { drawn(it, sheetNo, behind = false) }; over?.invoke(); end() })
     }
 
@@ -164,10 +166,10 @@ internal fun DocScene.draw(c: android.graphics.Canvas, k: Float, paper: Int, mak
 private fun layoutBody(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, heads: PageHeads, begin: (Int, Int) -> android.graphics.Canvas, end: () -> Unit, onPara: ((Int, Int, Float) -> Unit)? = null) {
         val known = Known()
         fun DocAround.early() = y.from.toInt() != 2 || y.by < 0f || y.align.toInt() != 0
-        if (sheets.indices.any { (sheets[it].columns?.size ?: sheets[it].page.cols) > 1 && it < sheets.lastIndex && sheets[it + 1].starts == 1 } ||
+        if (sheets.indices.any { (sheets[it].columns?.size ?: sheets[it].page.cols) > 1 && it < sheets.lastIndex && sheets[it + 1].starts == 1 } || sheets.any { it.stands % 2 == 1 } ||
             m.paras.any { p -> p.drawings.any { it.around != null } || p.piece?.look?.around != null || p.table != null && p.tablePlace(m.kept)?.around?.early() == true }) {
             val scratch = createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
-            for (k in 1..6) { val even = HashMap(known.even); val early = known.early; layoutRun(m, maker, sheets, heads, known, { _, _ -> android.graphics.Canvas(scratch) }, {}, null); if (even == known.even && early == known.early) break }
+            for (k in 1..6) { val even = HashMap(known.even); val early = known.early; val free = HashMap(known.free); layoutRun(m, maker, sheets, heads, known, { _, _ -> android.graphics.Canvas(scratch) }, {}, null); if (even == known.even && free == known.free && early == known.early) break }
         }
         layoutRun(m, maker, sheets, heads, known, begin, end, onPara)
 }
@@ -178,6 +180,8 @@ private class Known {
     val even = HashMap<Pair<Int, Int>, Float>()
     /** For each page, the objects that reach over the paragraph that they belong to: the text before it goes around them too. */
     var early: Map<Int, Map<Long, DocBlock>> = emptyMap()
+    /** The space that the text leaves free on each page where it does not stand at the top. */
+    val free = HashMap<Int, Float>()
 }
 
 private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, heads: PageHeads, known: Known, begin: (Int, Int) -> android.graphics.Canvas, end: () -> Unit, onPara: ((Int, Int, Float) -> Unit)? = null) {
@@ -188,7 +192,14 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
         var sheet = sheets[0]; var pg = sheet.page
         var pageNo = 1; var opens = true
         var top = pg.top; var floor = pg.hPt - pg.bottom
-        fun room() { heads.room(pageNo, section, opens).let { top = it.first; floor = it.second } }
+        /** How high the page is for its text, and where that stands on it. */
+        var high = 0f; var stands = 0
+        fun room(blank: Boolean = false) {
+            heads.begin(pageNo, section, blank)
+            heads.room(pageNo, section, opens).let { top = it.first; floor = it.second }
+            high = floor - top; stands = sheet.stands
+            known.free[pageNo]?.let { top += when (stands) { 1 -> it / 2; 3 -> it; else -> 0f } }
+        }
         /** This section has a column break: its columns end where the file says. */
         var cut = false
         // Newspaper columns: text fills a column top to bottom, then the next, then the next page.
@@ -225,7 +236,12 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
             val low = band + maxOf(full.maxOrNull() ?: 0f, y - band); var x = pg.left
             for (k in 0 until col) { x += wide[k].first + wide[k].second; (x - wide[k].second / 2).let { page.canvas.drawLine(it, band, it, low, Paint().apply { strokeWidth = 0.5f; color = 0xFF000000.toInt() }) } }
         }
-        fun newPage() { divide(); end(); pageNo++; opens = false; fresh(); room(); page = Pg(begin(pageNo, section)); y = top; band = top; full.clear(); toColumn(0); limit() }
+        /** The page is full, or its text ends. */
+        fun done() {
+            if (stands % 2 == 1) known.free[pageNo] = if (cols == 1 && blocks.isEmpty()) (high - (y - top) - 0.5f).coerceAtLeast(0f) else 0f
+            end()
+        }
+        fun newPage() { divide(); done(); pageNo++; opens = false; fresh(); room(); page = Pg(begin(pageNo, section)); y = top; band = top; full.clear(); toColumn(0); limit() }
         /** Where text goes when the current column is full: the next column, or the next page. */
         fun nextFrame() { if (col < cols - 1) { full += y - band; toColumn(col + 1); y = band; limit() } else newPage() }
         fun ensure(h: Float) { if (y + h > bottomY && y > top) nextFrame() }
@@ -247,11 +263,11 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
                 y = maxOf(y, band + (full.maxOrNull() ?: 0f)); section++; sheet = next; pg = next.page; take(); band = y; full.clear(); limit()
                 return
             }
-            divide(); section++; sheet = next; pg = next.page; take()
-            fun open() { end(); pageNo++; opens = true; fresh(); room(); page = Pg(begin(pageNo, section)); y = top; band = top; full.clear(); limit() }
-            open()
+            divide(); done()
             // A section that starts on an odd or an even page can need an empty page before it.
-            if (next.starts == 2 && pageNo % 2 == 1 || next.starts == 3 && pageNo % 2 == 0) open()
+            if (next.starts == 2 + heads.number(pageNo) % 2) { pageNo++; opens = false; fresh(); room(blank = true); stands = 0; page = Pg(begin(pageNo, section)); end() }
+            section++; sheet = next; pg = next.page; take()
+            pageNo++; opens = true; fresh(); room(); page = Pg(begin(pageNo, section)); y = top; band = top; full.clear(); limit()
         }
         /** Draws a laid-out paragraph [off] from the left: [plan] says how many lines go in each column or page (`doc_split_lines`). [next] is told of each part after the first. */
         fun drawLayout(l: StaticLayout, heights: List<Float>, off: Float, strikes: List<Strike>, plan: List<UInt>, next: (Int, Int) -> Unit) {
@@ -587,7 +603,7 @@ private fun layoutRun(m: DocModel, maker: ParaMaker, sheets: List<PaperPage>, he
             y += t.after
         }
         known.early = early
-        divide(); end()
+        divide(); done()
     }
 
 /** The pagination that applies to [p]: its own setting, else its style's (keep with next, keep lines together, widow control). */

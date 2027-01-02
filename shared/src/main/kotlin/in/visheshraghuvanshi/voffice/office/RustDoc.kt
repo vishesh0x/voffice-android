@@ -75,7 +75,7 @@ object RustDoc {
         t.cellPad = table.cellPad; t.borderStyle = table.borderStyle; t.repeatHeader = table.repeatHeader
         t.lines = table.lines.map { TableEdge(it.width, it.color) }
         for (c in table.rich) t.rich[TableData.richKey(c.row.toInt(), c.col.toInt())] = c.paras.mapNotNull { cp ->
-            para(cp.style, cp.styleId, cp.runs, cp.align, cp.image, null, cp.before, cp.after, cp.line, cp.indent, cp.firstLine, cp.pageBreak, cp.level, false, cp.dropCap, inCell = true)?.also { it.standIn = cp.standIn }
+            para(cp.style, cp.styleId, cp.runs, cp.align, cp.image, null, cp.before, cp.after, cp.line, cp.indent, cp.firstLine, cp.pageBreak, cp.level, false, cp.dropCap, inCell = true)?.also { it.standIn = cp.standIn; it.tight = cp.tight }
         }
     }
 
@@ -97,7 +97,7 @@ object RustDoc {
         val got = arrayOfNulls<Para>(n)
         for ((k, p) in d.paras.withIndex()) if (!p.standIn)
             got[k] = para(p.style, p.styleId, p.runs, p.align, p.image, p.table, p.before, p.after, p.line, p.indent, p.firstLine, p.pageBreak, p.level, p.joined, p.dropCap, p.sectionBreak, p.textBox, p.mark, p.start,
-                Triple(p.keepNext, p.keepLines, p.widow))?.also { it.colBreak = p.colBreak; it.hidden = p.hidden; it.kept = p.kept.toInt(); it.draws(p) }
+                Triple(p.keepNext, p.keepLines, p.widow))?.also { it.colBreak = p.colBreak; it.tight = p.tight; it.hidden = p.hidden; it.kept = p.kept.toInt(); it.draws(p) }
         // Which stand-ins stay, which page breaks they take over and what the end trim drops is
         // decided in the Rust core (core_more.rs); making the paragraphs stays here, because a
         // picture the platform cannot read is only known here.
@@ -113,7 +113,7 @@ object RustDoc {
         )
         for ((k, p) in d.paras.withIndex()) {
             if (!p.standIn || !plan.keep[k]) continue
-            got[k] = para(p.style, p.styleId, p.runs, p.align, null, null, p.before, p.after, p.line, p.indent, p.firstLine, p.pageBreak, p.level, p.joined)?.also { it.standIn = true; it.colBreak = p.colBreak; it.draws(p) }
+            got[k] = para(p.style, p.styleId, p.runs, p.align, null, null, p.before, p.after, p.line, p.indent, p.firstLine, p.pageBreak, p.level, p.joined)?.also { it.standIn = true; it.colBreak = p.colBreak; it.tight = p.tight; it.draws(p) }
         }
         for (k in 0 until n) if (plan.clearBreak[k]) got[k]?.pageBreak = false
         val paras = ArrayList<Para>(n)

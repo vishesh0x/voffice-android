@@ -46,9 +46,9 @@ internal class SizeSpan(private val size: Float) : android.text.style.MetricAffe
 
 /**
  * The height of each line of a paragraph: that of the highest font in it, [times] as high. [line] points high ([kind] 1: exactly, 2: at
- * least), where the paragraph says so. Android counts in whole points, so each line ends at the whole point that is nearest to its end.
+ * least), where the paragraph says so. With a [grid] a line is as high as one or more lines of it, and its letters stand in the middle. Android counts in whole points, so each line ends at the whole point that is nearest to its end.
  */
-internal class FontLines(private val kind: Int, private val line: Float, private val times: Float) : android.text.style.LineHeightSpan {
+internal class FontLines(private val kind: Int, private val line: Float, private val times: Float, private val grid: Float = 0f) : android.text.style.LineHeightSpan {
     private class Piece(val start: Int, val end: Int, val up: Float, val down: Float)
     private val pieces = ArrayList<Piece>()
     private var sum = 0f
@@ -64,6 +64,12 @@ internal class FontLines(private val kind: Int, private val line: Float, private
         var up = 0f; var down = 0f
         for (p in pieces) if (p.start < end && p.end > start) { up = maxOf(up, p.up); down = maxOf(down, p.down) }
         if (up == 0f || (start until end).any { text[it].code.let { c -> c >= 0x0590 && c !in 0x1E00..0x27BF && c != 0xFEFF && c != 0xFFFC } }) if (fm != null) { up = maxOf(up, -fm.ascent.toFloat()); down = maxOf(down, fm.descent.toFloat()) }
+        if (grid > 0f && kind != 1 && up + down > 0f) {
+            val cells = kotlin.math.ceil((up + down) / grid - 0.01f).coerceAtLeast(1f) * grid
+            val whole = if (kind == 2) maxOf(cells, line) else cells
+            up += (whole - up - down) / 2
+            return up to whole * times.coerceAtLeast(1f) - up
+        }
         val h = (up + down) * times
         return when {
             kind == 0 || kind == 2 && h >= line -> up to h - up

@@ -175,4 +175,63 @@ class WordPagesTest {
         fun red(x: Int) = b.getPixel(x, 400).let { android.graphics.Color.red(it) > 200 && android.graphics.Color.green(it) < 90 }
         assertEquals(listOf(true, false, true), listOf(24, 27, 29).map { red(it) })
     }
+
+    @Test fun theSpaceBetweenParagraphsThatWordFinds() {
+        fun line(rgb: String, ppr: String) = "<w:p><w:pPr>$ppr</w:pPr><w:r><w:rPr><w:b/><w:color w:val=\"$rgb\"/><w:sz w:val=\"40\"/></w:rPr><w:t>HHHH</w:t></w:r></w:p>"
+        fun sp(t: String) = "<w:spacing w:line=\"240\" w:lineRule=\"auto\" $t/>"
+        val no = sp("w:before=\"0\" w:after=\"0\""); val auto = sp("w:before=\"100\" w:beforeAutospacing=\"1\" w:after=\"100\" w:afterAutospacing=\"1\"")
+        val ten = sp("w:before=\"200\" w:after=\"200\"")
+        fun tops(vararg ppr: String): List<Int> {
+            val doc = Formats.readDoc(docx(line("FF0000", ppr[0]) + line("0000FF", ppr[1]) + line("00C000", ppr[2])).inputStream(), "docx")
+            val again = doc.paras.map { it.snap().toPara().tight }
+            assertEquals("undo keeps it", doc.paras.map { it.tight }, again)
+            val b = sheets(doc)[0]
+            return listOf("FF0000", "0000FF", "00C000").map { box(b, it)!!.top }
+        }
+        val (a, b, c) = tops(no, no, no)
+        val (d, e, f) = tops(auto, auto, auto)
+        assertEquals("no space over the first one, 14 points between the others", listOf(a, b + 14, c + 28), listOf(d, e, f))
+        val (g, h, i) = tops(ten, "$ten<w:contextualSpacing/>", ten)
+        assertEquals("the second one has no space of its own", listOf(a + 10, b + 20, c + 30), listOf(g, h, i))
+        val (k, l, m) = tops(ten, "$ten<w:contextualSpacing/>", "$ten<w:contextualSpacing/>")
+        assertEquals("the last two have none between them", listOf(a + 10, b + 20, c + 20), listOf(k, l, m))
+    }
+
+    /** A section that starts on a right page has an empty page before it where the page before is a right one too, and the headers follow the numbers. */
+    @Test fun leftAndRightPages() {
+        fun doc(kind: String, first: Int?) = read(p(m(gold)) + p(t("c"), "<w:pPr>${section(heads = ref("h1") + ref("h2", "even"))}</w:pPr>") + p(m(sky)),
+            section(heads = ref("h3") + ref("h4", "even"), kind = "<w:type w:val=\"$kind\"/>").replace("</w:sectPr>", (if (first != null) "<w:pgNumType w:start=\"$first\"/>" else "") + "</w:sectPr>"),
+            "h1" to p(m(red)), "h2" to p(m(blue)), "h3" to p(m(green)), "h4" to p(m(pink))).also { it.evenOdd = true }
+        fun colours(b: Bitmap) = listOf(gold, sky, red, blue, green, pink).filter { box(b, it) != null }
+        assertEquals("the next page is a left one", listOf(listOf(gold, red), listOf(sky, pink)), pages(doc("evenPage", null)).map { colours(it) })
+        assertEquals("an empty page", listOf(listOf(gold, red), emptyList(), listOf(sky, green)), pages(doc("oddPage", null)).map { colours(it) })
+        assertEquals("page 8 is a left one", listOf(listOf(gold, red), listOf(sky, pink)), pages(doc("nextPage", 8)).map { colours(it) })
+    }
+
+    @Test fun textStandsInTheMiddleOrAtTheBottomOfItsPage() {
+        fun at(v: String, body: String = p(m(red), tight) + p(m(blue), tight)) = pages(read(body, section().replace("</w:sectPr>", "<w:vAlign w:val=\"$v\"/></w:sectPr>")))
+        val top = at("top")[0]; val mid = at("center")[0]; val low = at("bottom")[0]
+        val a = of(top, red).top; val down = of(low, red).top - a
+        assertTrue("$down", down > 400); assertEquals(a + down / 2f, of(mid, red).top.toFloat(), 1.5f)
+        assertEquals("the lines stay together", of(top, blue).top - a, of(mid, blue).top - of(mid, red).top)
+        // A full page stays as it is, and the last one has its rest in the middle.
+        val many = (1..60).joinToString("") { p(m(if (it == 1) red else if (it == 60) blue else gold), tight) }
+        val plain = at("top", many); val all = at("center", many)
+        assertEquals(plain.size, all.size); assertEquals(of(plain[0], red).top.toFloat(), of(all[0], red).top.toFloat(), 14f)
+        assertTrue(of(all.last(), blue).bottom > of(plain.last(), blue).bottom + 20)
+    }
+
+    @Test fun linesStandOnTheGridOfThePage() {
+        fun tops(grid: String, rule: String = ""): List<Int> {
+            val b = sheets(read(listOf(red, blue, green).joinToString("") { p(m(it), "<w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/>$rule</w:pPr>") }, section(more = grid)))[0]
+            return listOf(red, blue, green).map { of(b, it).top }
+        }
+        val on = "<w:docGrid w:type=\"lines\" w:linePitch=\"1000\"/>"
+        val plain = tops(""); val grid = tops(on)
+        assertEquals("each line is 50 high", listOf(50, 50), listOf(grid[1] - grid[0], grid[2] - grid[1]))
+        assertEquals("and its letters stand in the middle", plain[0] + (50 - (plain[1] - plain[0])) / 2f, grid[0].toFloat(), 1f)
+        assertEquals("a line that is too high takes two", 32, tops("<w:docGrid w:type=\"lines\" w:linePitch=\"320\"/>").let { it[1] - it[0] })
+        assertEquals("a paragraph can leave the grid", plain, tops(on, "<w:snapToGrid w:val=\"0\"/>"))
+        assertEquals("a grid without lines is none", plain, tops("<w:docGrid w:linePitch=\"1000\"/>"))
+    }
 }

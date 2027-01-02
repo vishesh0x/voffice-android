@@ -10,10 +10,22 @@ internal class PageHeads(private val m: DocModel, private val maker: ParaMaker, 
     /** [lay] null: the header is only its [text]. */
     class Shown(val text: String, val lay: TableLay?) { val height: Float get() = lay?.heights?.sum() ?: 0f }
 
+    private val numbers = HashMap<Int, Int>(); private val sections = HashMap<Int, Int>(); private val empty = HashSet<Int>()
+
+    /** Page [page] of the document (from 1) begins, in section [section]: it gets its number. [blank]: nothing stands on it, not even a header. */
+    fun begin(page: Int, section: Int, blank: Boolean = false) {
+        val first = sheets[section.coerceIn(0, sheets.lastIndex)].first?.takeIf { sections[page - 1] != section }
+        numbers[page] = first?.coerceIn(0, 1_000_000) ?: ((numbers[page - 1] ?: 0) + 1); sections[page] = section
+        if (blank) empty += page else empty -= page
+    }
+    /** The number of page [page]: its header and its side follow it. */
+    fun number(page: Int): Int = numbers[page] ?: page
+    fun blank(page: Int): Boolean = page in empty
+
     /** The header or the footer of page [page] (from 1), which is in section [section]. [opens]: the section begins on that page. */
     fun on(page: Int, section: Int, opens: Boolean, footer: Boolean, number: String = "1", pages: String = "1"): Shown? {
         val kept = m.kept ?: return null
-        val s = kept.head(now, footer, page.toUInt(), section.toUInt(), opens)
+        val s = kept.head(now, footer, number(page).toUInt(), section.toUInt(), opens)
         val body = s.body ?: return Shown(s.text, null)
         maker.page = number to pages
         val sheet = sheets[section.coerceIn(0, sheets.lastIndex)]

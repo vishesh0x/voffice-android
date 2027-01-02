@@ -49,7 +49,7 @@ fun DocModel.space(i: Int, top: Boolean): Float = space(paras, looks, rules, i, 
 fun space(paras: List<Para>, looks: DocLooks, rules: documents.core.DocSpacing?, i: Int, top: Boolean): Float {
     fun own(k: Int, over: Boolean): Float {
         val p = paras[k]; val look = looks.of(p); val o = paras.getOrNull(if (over) k - 1 else k + 1)
-        if (look.contextual && o != null && !o.isBlock && (o.styleId ?: o.style.name) == (p.styleId ?: p.style.name)) return 0f
+        if ((p.tight ?: look.contextual) && o != null && !o.isBlock && (o.styleId ?: o.style.name) == (p.styleId ?: p.style.name)) return 0f
         return (if (over) p.before ?: look.before else p.after ?: look.after).let { if (it.isFinite()) it.coerceAtLeast(0f) else 0f }
     }
     val space = own(i, top)
@@ -66,7 +66,7 @@ val DocParaPlace.framed: Boolean get() = shade != 0 || rules.any { it.width > 0f
 class TabGap(val at: Int, val width: Float, val lead: Char?)
 
 /** A paragraph that only the app places: its text starts at [left]. */
-fun plainPlace(left: Float = 0f) = DocParaPlace(left, 0f, 0f, emptyList(), 0u, 0f, emptyList(), 0, null, null, docDrop())
+fun plainPlace(left: Float = 0f) = DocParaPlace(left, 0f, 0f, emptyList(), 0u, 0f, emptyList(), 0, null, null, docDrop(), 0f)
 
 /**
  * The tabs of [text], whose first line starts at [from], in a column of [width]. [every] is the distance of the stops that no

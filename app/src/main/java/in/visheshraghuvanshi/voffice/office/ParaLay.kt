@@ -149,7 +149,7 @@ internal class ParaMaker(val m: DocModel, /** What holds the places of the parag
         val big = if (drop == null) 0 else documents.core.docDropLen(drop, p.text).toInt()
         val (letters, runs) = if (big == 0) emptyList<Run>() to p.runs else p.runs.partAt(big)
         val kind = place?.lineKind?.toInt() ?: 0
-        val lines = FontLines(kind, place?.line?.coerceIn(1f, 1584f) ?: 0f, if (kind != 0) 1f else (p.line ?: look.line).coerceIn(0.1f, 20f))
+        val lines = FontLines(kind, place?.line?.coerceIn(1f, 1584f) ?: 0f, if (kind != 0) 1f else (p.line ?: look.line).coerceIn(0.1f, 20f), place?.grid?.takeIf { it.isFinite() }?.coerceIn(0f, 500f) ?: 0f)
         val txt = android.text.SpannableStringBuilder().also { sb ->
             // A paragraph with nothing else has the height of its objects.
             if (inLine.isEmpty() && runs.all { it.hidden || it.text.isEmpty() }) { sb.append(" "); lines.add(0, 1, size(look.sizePt), fits.of(look.font, look.bold, look.italic)) }

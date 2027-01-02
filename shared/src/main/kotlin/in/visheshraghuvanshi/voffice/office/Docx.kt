@@ -392,7 +392,7 @@ private data class ParaFmt(val align: Int = 0, val image: ImageBlock? = null, va
                            val pageBreak: Boolean = false, val level: Int = 0, val dropCap: Boolean = false,
                            val sectionBreak: Boolean = false, val textBox: TextBoxBlock? = null, val mark: ImageBlock? = null,
                            val keepNext: Boolean? = null, val keepLines: Boolean? = null, val widow: Boolean? = null,
-                           val hidden: Boolean = false, val colBreak: Boolean = false) {
+                           val hidden: Boolean = false, val colBreak: Boolean = false, val tight: Boolean? = null) {
     companion object { val Plain = ParaFmt() }
 }
 
@@ -462,6 +462,8 @@ class Para(style: PStyle = PStyle.BODY, runs: List<Run> = emptyList()) {
     var pageBreak: Boolean get() = fmt.pageBreak; set(v) { if (v != fmt.pageBreak) fmt = fmt.copy(pageBreak = v, colBreak = false) }
     /** With [pageBreak]: starts at the top of the next column (a new page only where no column is left). Set it after [pageBreak]. */
     var colBreak: Boolean get() = fmt.colBreak; set(v) { if (v != fmt.colBreak) fmt = fmt.copy(colBreak = v && fmt.pageBreak) }
+    /** No space between this paragraph and one of the same style (null: as its style, see [Look.contextual]). Only a file sets it. */
+    var tight: Boolean? get() = fmt.tight; set(v) { if (v != fmt.tight) fmt = fmt.copy(tight = v) }
     /** Starts on a new page, whatever the columns are. */
     val newPage: Boolean get() = pageBreak && !colBreak
     /** Pagination set on the paragraph (null: as its style, see [Look]): on the same page as the next paragraph, all lines
@@ -514,19 +516,19 @@ data class ParaSnap(val style: PStyle, val styleId: String?, val runs: List<Run>
                     val firstLine: Float, val pageBreak: Boolean, val level: Int = 0, val joined: Boolean = false,
                     val dropCap: Boolean = false, val sectionBreak: Boolean = false, val textBox: TextBoxBlock? = null, val mark: ImageBlock? = null,
                     val start: Int = 0, val keepNext: Boolean? = null, val keepLines: Boolean? = null, val widow: Boolean? = null,
-                    val hidden: Boolean = false, val kept: Int = 0, val standIn: Boolean = false, val drawings: List<DocScene> = emptyList(), val drawnAlone: Boolean = false, val piece: FilePiece? = null, val colBreak: Boolean = false) {
+                    val hidden: Boolean = false, val kept: Int = 0, val standIn: Boolean = false, val drawings: List<DocScene> = emptyList(), val drawnAlone: Boolean = false, val piece: FilePiece? = null, val colBreak: Boolean = false, val tight: Boolean? = null) {
     fun toPara(): Para = Para(style, runs).also { p ->
         p.mark = mark
         p.styleId = styleId; p.align = align; p.image = image?.also { it.frac = frac }; p.table = table?.toTable()
         p.before = before; p.after = after; p.line = line; p.indent = indent; p.firstLine = firstLine; p.pageBreak = pageBreak; p.colBreak = colBreak; p.level = level; p.joined = joined; p.start = start
         p.dropCap = dropCap; p.sectionBreak = sectionBreak; p.textBox = textBox?.copy()
         p.keepNext = keepNext; p.keepLines = keepLines; p.widow = widow; p.hidden = hidden; p.kept = kept; p.standIn = standIn
-        p.drawings = drawings; p.drawnAlone = drawnAlone; p.piece = piece
+        p.drawings = drawings; p.drawnAlone = drawnAlone; p.piece = piece; p.tight = tight
     }
 }
 
 fun Para.snap() = ParaSnap(style, styleId, runs, align, image, image?.frac ?: 0f, table?.snap(), before, after, line, indent, firstLine, pageBreak, level, joined,
-    dropCap, sectionBreak, textBox?.copy(), mark, start, keepNext, keepLines, widow, hidden, kept, standIn, drawings, drawnAlone, piece, colBreak)
+    dropCap, sectionBreak, textBox?.copy(), mark, start, keepNext, keepLines, widow, hidden, kept, standIn, drawings, drawnAlone, piece, colBreak, tight)
 
 /** Multi-level lists: each level's label, and the numbers of numbered paragraphs (each level counts on its own, as in Word).
  *  Implemented in the Rust core (`rust/core/src/doc/mod.rs` lists, reached through core_more). */

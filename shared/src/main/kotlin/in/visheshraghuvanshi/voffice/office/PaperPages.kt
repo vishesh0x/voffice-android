@@ -17,12 +17,16 @@ class PaperPage(val page: PageSetup, val headAt: Float, val footAt: Float, val h
             /** A line stands between the columns. */
             val columnLine: Boolean = false,
             /** The lines around the pages. */
-            val borders: DocPageBorders? = null)
+            val borders: DocPageBorders? = null,
+            /** The number of its first page (null: it counts on). */
+            val first: Int? = null,
+            /** Where the text stands on a page that it does not fill: 0 at the top, 1 in the middle, 2 from the top to the bottom, 3 at the bottom. */
+            val stands: Int = 0)
 
 private fun DocSheet.paper(own: PageSetup?) = PaperPage((own ?: page.let { PageSetup(it.w, it.h, it.left, it.right, it.top, it.bottom, it.cols, it.colGap, it.lineNumbers, it.color) }).sane(),
     headAt.coerceIn(0f, 2000f), footAt.coerceIn(0f, 2000f), headGap.coerceIn(0f, 500f), footGap.coerceIn(0f, 500f), starts.toInt(),
     columns.takeIf { own == null || own.cols == page.cols && own.colGap == page.colGap && own.wPt == page.w && own.left == page.left && own.right == page.right }, columnLine && (own == null || own.cols == page.cols),
-    borders?.takeIf { own == null || own.wPt == page.w && own.hPt == page.h })
+    borders?.takeIf { own == null || own.wPt == page.w && own.hPt == page.h }, first, stands.toInt())
 
 /** The page of each section, in order. The last one is the page of the document, which the app can change. */
 fun DocModel.paperPages(): List<PaperPage> {
@@ -30,7 +34,7 @@ fun DocModel.paperPages(): List<PaperPage> {
     val breaks = paras.filterIndexed { i, p -> p.sectionBreak && i < paras.lastIndex }
     if (breaks.isEmpty()) return listOf(last)
     // A section that the file does not know has the page of the document, and a page break of its own where it needs one.
-    val own = PaperPage(last.page, last.headAt, last.footAt, last.headGap, last.footGap, 1, last.columns, last.columnLine, last.borders)
+    val own = PaperPage(last.page, last.headAt, last.footAt, last.headGap, last.footGap, 1, last.columns, last.columnLine, last.borders, stands = last.stands)
     val all = breaks.map { p -> if (p.kept > 0) kept?.sectionSheet(p.kept.toUInt())?.paper(null) ?: own else own }
     return all + if (breaks.any { it.kept > 0 }) last else own
 }

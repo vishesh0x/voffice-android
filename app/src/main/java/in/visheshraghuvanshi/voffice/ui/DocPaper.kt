@@ -130,9 +130,10 @@ fun docTextStyle(look: Look, p: Para?, r: DocRender): TextStyle {
         fontStyle = if (look.italic) FontStyle.Italic else FontStyle.Normal,
         // Text without a colour of its own is white on a dark colour behind its paragraph, as in Word.
         color = if (look.color != 0) r.readable(look.color) else if (r.mode == 0 && place != null && isDark(place.shade)) Color.White else r.ink,
-        // Word's single line is about 1.17 em for most fonts.
+        // Word's single line is about 1.17 em for most fonts, and on a page with a grid it is as high as one or more lines of that.
         lineHeight = (if (place != null && place.lineKind.toInt() == 1) place.line.coerceIn(1f, MAX_SPACE_PT) * r.scale.safePt(8f)
-            else if (place != null && place.lineKind.toInt() == 2) maxOf(size * 1.17f, place.line.safePt() * r.scale.safePt(8f)) else maxOf(size * line * 1.17f, small)).sp,
+            else if (place != null && place.lineKind.toInt() == 2) maxOf(size * 1.17f, place.line.safePt() * r.scale.safePt(8f)) else if (place != null && place.grid > 0f && place.grid.isFinite()) (place.grid * r.scale.safePt(8f)).let { g -> kotlin.math.ceil(maxOf(size * 1.17f, small) / g - 0.01f).coerceIn(1f, 50f) * g * maxOf(line, 1f) }
+            else maxOf(size * line * 1.17f, small)).sp,
         lineHeightStyle = LineHeightStyle(if (small > 0f) LineHeightStyle.Alignment.Bottom else LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
         textAlign = when (p?.align ?: look.align) { 1 -> TextAlign.Center; 2 -> TextAlign.End; 3 -> TextAlign.Justify; else -> TextAlign.Start },
         textIndent = if (p != null && p.firstLine > 0f) TextIndent(firstLine = (p.firstLine.safePt() * r.scale.safePt(8f)).sp) else null,
